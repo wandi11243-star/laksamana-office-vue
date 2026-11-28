@@ -853,14 +853,14 @@ function klik(mejaId: string) {
   font-weight: 800;
   /* A short number in a narrow box (M11 in the Lantai 2 strip) may grow past
      26cqw: --n is the id length, so a long "EXT 10" still fits on one line. */
-  font-size: min(clamp(0.55rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))));
+  font-size: min(clamp(0.55rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))), 34cqh);
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
 }
 
 .denah.fit .sn {
-  font-size: min(clamp(0.65rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))));
+  font-size: min(clamp(0.65rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))), 34cqh);
 }
 
 /*
@@ -882,23 +882,33 @@ function klik(mejaId: string) {
 }
 
 .sp {
-  font-size: min(clamp(0.5rem, 0.9vw, 0.7rem), 21cqw);
+  font-size: min(clamp(0.5rem, 0.9vw, 0.7rem), 21cqw, 24cqh);
   font-weight: 700;
   opacity: 0.85;
 }
 
 .denah.fit .sp {
-  font-size: min(clamp(0.55rem, 0.9vw, 0.7rem), 21cqw);
+  font-size: min(clamp(0.55rem, 0.9vw, 0.7rem), 21cqw, 24cqh);
 }
 
 .sub {
   margin-top: 1px;
-  font-size: min(clamp(0.5rem, 1.05vw, 0.75rem), 21cqw);
+  font-size: min(clamp(0.5rem, 1.05vw, 0.75rem), 21cqw, 24cqh);
   font-weight: 800;
 }
 
 .denah.fit .sub {
-  font-size: min(clamp(0.55rem, 1.05vw, 0.75rem), 21cqw);
+  font-size: min(clamp(0.55rem, 1.05vw, 0.75rem), 21cqw, 24cqh);
+}
+
+/* A short wide table (the M1-M10 column): one line each so nothing is cut off. */
+@container (max-height: 3.5rem) {
+  .sp,
+  .sub {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    line-height: 1.1;
+  }
 }
 
 .ikon {
