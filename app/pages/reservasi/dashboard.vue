@@ -1131,7 +1131,9 @@ function bukaPindah(r: Reservasi, mode: 'move' | 'add') {
   aksiId.value = r.id
   sheetAksi.value = false
   pindahMode.value = mode
-  pindahSels.value = mode === 'add' ? tablesOf(r) : []
+  // Both modes start with the booking's own tables picked (owner, Nov 2026):
+  // click one to drop it (cancel one table), click a free one to add it.
+  pindahSels.value = tablesOf(r)
   dipaksaPindah.value = []
   // Start on the floor of the booking's own table; else the floor the map shows.
   const lt = tablesOf(r).map(id => petaLantai.value.get(id)).find(Boolean)
@@ -2858,6 +2860,27 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
           />
           <span class="text-sm text-muted">{{ namaDenahPindah }}</span>
         </div>
+        <div
+          v-if="pindahSels.length"
+          class="flex flex-wrap items-center gap-2"
+        >
+          <span class="text-sm text-muted">Meja terpilih:</span>
+          <UButton
+            v-for="m in pindahSels"
+            :key="m"
+            :label="m"
+            trailing-icon="i-lucide-x"
+            color="neutral"
+            variant="solid"
+            size="sm"
+            class="normal-case"
+            :title="`Lepas meja ${m}`"
+            @click="pilihPindah(m)"
+          />
+        </div>
+        <p class="text-sm text-muted">
+          Klik meja di denah untuk menambah, klik lagi (atau ✕ di atas) untuk melepas — misalnya tamu batal pakai satu meja.
+        </p>
         <DenahPeta
           v-if="!saringBerlaku && denahPindah"
           :layout="denahPindah"
