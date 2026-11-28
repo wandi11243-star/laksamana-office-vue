@@ -204,6 +204,35 @@ const kotak = (o: { x: number, y: number, w: number, h: number }) => ({
   height: pc(o.h, SEAT_H),
 })
 
+type Kotak = { x: number, y: number, w: number, h: number }
+/**
+ * Short wide tables only (the M1-M10 / M31-M40 strips: h < 60 and at least
+ * twice as wide as tall), owner Nov 2026: drawn bigger than the saved box by
+ * growing into the free space around them, up to a small gap from the
+ * neighbours. The saved layout is not changed; every other table keeps its box.
+ */
+const kotakMeja = computed(() => {
+  const semua: Kotak[] = [...meja.value, ...fix.value]
+  const hasil = new Map<string, Kotak>()
+  const JARAK = 2
+  for (const t of meja.value) {
+    if (t.h >= 60 || t.w < t.h * 2) continue
+    const lain = semua.filter(o => o !== t)
+    const kolom = lain.filter(o => o.x < t.x + t.w && o.x + o.w > t.x)
+    const baris = lain.filter(o => o.y < t.y + t.h && o.y + o.h > t.y)
+    const atas = Math.min(40, ...kolom.filter(o => o.y + o.h <= t.y).map(o => t.y - (o.y + o.h)))
+    const bawah = Math.min(40, ...kolom.filter(o => o.y >= t.y + t.h).map(o => o.y - (t.y + t.h)))
+    const kiri = Math.min(40, ...baris.filter(o => o.x + o.w <= t.x).map(o => t.x - (o.x + o.w)))
+    const kanan = Math.min(40, ...baris.filter(o => o.x >= t.x + t.w).map(o => o.x - (t.x + t.w)))
+    // Grow evenly so the strip stays straight; each side takes half the gap.
+    const gy = Math.max(0, Math.min(atas, bawah) / 2 - JARAK / 2)
+    const gx = Math.max(0, Math.min(kiri, kanan) / 2 - JARAK / 2)
+    hasil.set(String(t.id), { x: t.x - gx, y: t.y - gy, w: t.w + gx * 2, h: t.h + gy * 2 })
+  }
+  return hasil
+})
+const kotakT = (t: Kotak & { id: string | number }) => kotakMeja.value.get(String(t.id)) ?? t
+
 // --- what a table says -------------------------------------------------------
 
 const namaDepan = (r?: Reservasi | null) => String(r?.name ?? '').split(' ')[0] || '—'
@@ -491,9 +520,9 @@ function klik(mejaId: string) {
           :key="String(t.id)"
           type="button"
           class="seat"
-          :class="[kelasT(states.get(String(t.id))!), t.zone === 'green' ? 'bulat' : '', kelasSorot(String(t.id))]"
+          :class="[kelasT(states.get(String(t.id))!), t.zone === 'green' ? 'bulat' : '', kelasSorot(String(t.id)), kotakMeja.has(String(t.id)) ? 'strip' : '']"
           :data-meja="String(t.id)"
-          :style="[kotak(t), { '--n': String(t.id).length }]"
+          :style="[kotak(kotakT(t)), { '--n': String(t.id).length }]"
           :title="judul(states.get(String(t.id))!, t.cap)"
           :aria-label="judul(states.get(String(t.id))!, t.cap)"
           @click="klik(String(t.id))"
@@ -551,7 +580,7 @@ function klik(mejaId: string) {
             :key="`n${t.id}`"
             class="note"
             :class="catatanT(t, states.get(String(t.id))!)?.kls"
-            :style="kotak({ x: t.x, y: t.y + t.h + 3, w: t.w, h: 30 })"
+            :style="kotak({ x: t.x, y: kotakT(t).y + kotakT(t).h + 3, w: t.w, h: 30 })"
           >
             <span>{{ catatanT(t, states.get(String(t.id))!)?.txt }}</span>
           </div>
@@ -904,6 +933,20 @@ function klik(mejaId: string) {
 
 .denah.fit .sub {
   font-size: min(clamp(0.45rem, 1.05vw, 0.7rem), 17cqw);
+}
+
+/* The grown strip tables: same stacked lines, sized by the box's height so all three fit. */
+.seat.strip .sn {
+  font-size: min(1rem, 32cqh, 22cqw);
+}
+
+.seat.strip .sp,
+.seat.strip .sub,
+.seat.strip .telat {
+  font-size: min(0.7rem, 21cqh, 15cqw);
+  line-height: 1.1;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
 }
 
 .ikon {
