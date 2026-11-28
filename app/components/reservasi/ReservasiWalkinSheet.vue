@@ -23,6 +23,10 @@ const props = withDefaults(defineProps<{
   hariIniMap: boolean
   dineEst: number
   denahTerpilih?: LayoutDenah | null
+  /** The other floor's plan, so extra tables can come from Lantai 1 and 2. */
+  denahLain?: LayoutDenah | null
+  /** The floor `denahTerpilih` belongs to. */
+  lantai?: 1 | 2
   semuaHari: Reservasi[]
   master: Master
   masterKunci: MasterDenah & { dineEstMin?: number, clashLeadMin?: number }
@@ -32,6 +36,8 @@ const props = withDefaults(defineProps<{
   initialSharing: false,
   initialPax: 0,
   denahTerpilih: null,
+  denahLain: null,
+  lantai: 1,
   saringAktif: false,
 })
 
@@ -96,7 +102,11 @@ const pitaWalkinList = computed(() => mejaWalkin.value
   .filter((x): x is { meja: string, nx: NonNullable<ReturnType<typeof berikutDi>> } => !!x.nx)
   .map(x => ({ meja: x.meja, ...x.nx, mepet: mepetKah(x.nx.menit) })))
 
+/** Which floor the extra-table picker shows (starts on the map's floor). */
+const lantaiPilih = ref<1 | 2>(1)
+const denahPilih = computed(() => (lantaiPilih.value === props.lantai ? props.denahTerpilih : props.denahLain) ?? props.denahTerpilih)
 function bukaPilihMejaWalkin() {
+  if (!pilihMejaWalkin.value) lantaiPilih.value = props.lantai
   jamWalkin.value = jamKini()
   pilihMejaWalkin.value = !pilihMejaWalkin.value
   tanyaWalkin.value = null
@@ -327,12 +337,25 @@ async function simpanWalkin() {
           v-if="pilihMejaWalkin && denahTerpilih"
           class="mt-3 space-y-2"
         >
+          <div
+            v-if="denahLain"
+            class="flex flex-wrap items-center gap-2"
+          >
+            <UButton
+              v-for="l in ([1, 2] as const)"
+              :key="l"
+              :label="`Lantai ${l}`"
+              :color="lantaiPilih === l ? 'primary' : 'neutral'"
+              :variant="lantaiPilih === l ? 'solid' : 'outline'"
+              @click="lantaiPilih = l"
+            />
+          </div>
           <p class="text-sm text-muted">
             Klik meja kosong untuk menambah, klik lagi untuk melepas.
           </p>
           <DenahPeta
             class="mx-auto w-full lg:w-[85%]"
-            :layout="denahTerpilih"
+            :layout="denahPilih!"
             :reservasi="semuaHari"
             :tanggal="tglDenah"
             :jam="jamWalkin"

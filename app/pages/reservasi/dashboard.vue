@@ -2944,6 +2944,8 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
       :hari-ini-map="hariIniMap"
       :dine-est="dineEst"
       :denah-terpilih="denahTerpilih"
+      :denah-lain="getLayout(master, layerMap === 2 ? kunciL1 : kunciL2)"
+      :lantai="layerMap === 2 ? 2 : 1"
       :semua-hari="semuaHari ?? []"
       :master="master"
       :master-kunci="masterKunci"
