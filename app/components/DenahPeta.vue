@@ -204,35 +204,6 @@ const kotak = (o: { x: number, y: number, w: number, h: number }) => ({
   height: pc(o.h, SEAT_H),
 })
 
-type Kotak = { x: number, y: number, w: number, h: number }
-/**
- * A short table (h < 60, the M1-M10 / M31-M40 strips) is drawn bigger than its
- * saved box (owner, Nov 2026): it grows into the free space around it, up to a
- * small gap from its neighbours, so its text can be bigger. The saved layout is
- * not changed; tables that are tall enough keep their own box.
- */
-const kotakMeja = computed(() => {
-  const semua: Kotak[] = [...meja.value, ...fix.value]
-  const hasil = new Map<string, Kotak>()
-  const JARAK = 2
-  for (const t of meja.value) {
-    if (t.h >= 60) continue
-    const lain = semua.filter(o => o !== t)
-    const kolom = lain.filter(o => o.x < t.x + t.w && o.x + o.w > t.x)
-    const baris = lain.filter(o => o.y < t.y + t.h && o.y + o.h > t.y)
-    const atas = Math.min(40, ...kolom.filter(o => o.y + o.h <= t.y).map(o => t.y - (o.y + o.h)))
-    const bawah = Math.min(40, ...kolom.filter(o => o.y >= t.y + t.h).map(o => o.y - (t.y + t.h)))
-    const kiri = Math.min(40, ...baris.filter(o => o.x + o.w <= t.x).map(o => t.x - (o.x + o.w)))
-    const kanan = Math.min(40, ...baris.filter(o => o.x >= t.x + t.w).map(o => o.x - (t.x + t.w)))
-    // Grow evenly so the strip stays straight; each side takes half the gap.
-    const gy = Math.max(0, Math.min(atas, bawah) / 2 - JARAK / 2)
-    const gx = Math.max(0, Math.min(kiri, kanan) / 2 - JARAK / 2)
-    hasil.set(String(t.id), { x: t.x - gx, y: t.y - gy, w: t.w + gx * 2, h: t.h + gy * 2 })
-  }
-  return hasil
-})
-const kotakT = (t: Kotak & { id: string | number }) => kotakMeja.value.get(String(t.id)) ?? t
-
 // --- what a table says -------------------------------------------------------
 
 const namaDepan = (r?: Reservasi | null) => String(r?.name ?? '').split(' ')[0] || '—'
@@ -420,9 +391,6 @@ function judul(stat: ReturnType<typeof statusMeja>, cap: string) {
     if (nanti.length) baris.push(`Berikutnya di meja ini: ${nanti.map(x => `${x.name} ${jamR(x)}`).join(', ')}`)
   }
   else if (stat.lain) baris.push(`Ada ${stat.lain} reservasi lain di meja ini.`)
-  const tl = telatT(stat)
-  if (tl) baris.push(`Pemesan ${tl}.`)
-  else if (fuT(stat) === 'fu') baris.push('Segera follow up pemesan.')
   if (stat.next) {
     const m = menitMenuju(stat.next, now.value)
     baris.push(`Kosong sekarang. Dipesan ${stat.next.name} jam ${jamR(stat.next)} (${m > 0 ? `${fmtMenit(m)} lagi` : `jamnya sudah lewat ${fmtMenit(-m)}`}, ${stat.next.pax} pax).`)
@@ -525,18 +493,16 @@ function klik(mejaId: string) {
           class="seat"
           :class="[kelasT(states.get(String(t.id))!), t.zone === 'green' ? 'bulat' : '', kelasSorot(String(t.id))]"
           :data-meja="String(t.id)"
-          :style="[kotak(kotakT(t)), { '--n': String(t.id).length }]"
+          :style="[kotak(t), { '--n': String(t.id).length }]"
           :title="judul(states.get(String(t.id))!, t.cap)"
           :aria-label="judul(states.get(String(t.id))!, t.cap)"
           @click="klik(String(t.id))"
         >
-          <span class="kepala">
-            <span class="sn">{{ t.id }}</span>
-            <span
-              v-if="labelT(states.get(String(t.id))!, t.cap, String(t.id))"
-              class="sp"
-            >{{ labelT(states.get(String(t.id))!, t.cap, String(t.id)) }}</span>
-          </span>
+          <span class="sn">{{ t.id }}</span>
+          <span
+            v-if="labelT(states.get(String(t.id))!, t.cap, String(t.id))"
+            class="sp"
+          >{{ labelT(states.get(String(t.id))!, t.cap, String(t.id)) }}</span>
           <span
             v-if="subT(states.get(String(t.id))!) || gembok(states.get(String(t.id))!)"
             class="sub"
@@ -548,6 +514,14 @@ function klik(mejaId: string) {
             />
             {{ subT(states.get(String(t.id))!) }}
           </span>
+          <span
+            v-if="telatT(states.get(String(t.id))!)"
+            class="telat"
+          >{{ telatT(states.get(String(t.id))!) }}</span>
+          <span
+            v-else-if="fuT(states.get(String(t.id))!) === 'fu'"
+            class="telat telat-fu"
+          >follow up</span>
           <span
             v-if="lainT(String(t.id), states.get(String(t.id))!)"
             class="multi"
@@ -577,7 +551,7 @@ function klik(mejaId: string) {
             :key="`n${t.id}`"
             class="note"
             :class="catatanT(t, states.get(String(t.id))!)?.kls"
-            :style="kotak({ x: t.x, y: kotakT(t).y + kotakT(t).h + 3, w: t.w, h: 30 })"
+            :style="kotak({ x: t.x, y: t.y + t.h + 3, w: t.w, h: 30 })"
           >
             <span>{{ catatanT(t, states.get(String(t.id))!)?.txt }}</span>
           </div>
@@ -884,14 +858,14 @@ function klik(mejaId: string) {
   font-weight: 800;
   /* A short number in a narrow box (M11 in the Lantai 2 strip) may grow past
      26cqw: --n is the id length, so a long "EXT 10" still fits on one line. */
-  font-size: min(clamp(0.55rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))), 34cqh);
+  font-size: min(clamp(0.55rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))));
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
 }
 
 .denah.fit .sn {
-  font-size: min(clamp(0.65rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))), 34cqh);
+  font-size: min(clamp(0.65rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))));
 }
 
 /*
@@ -908,69 +882,28 @@ function klik(mejaId: string) {
   white-space: normal;
   text-align: center;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .sp {
-  font-size: min(clamp(0.5rem, 0.9vw, 0.7rem), 21cqw, 24cqh);
+  font-size: min(clamp(0.4rem, 0.85vw, 0.65rem), 17cqw);
   font-weight: 700;
   opacity: 0.85;
 }
 
 .denah.fit .sp {
-  font-size: min(clamp(0.55rem, 0.9vw, 0.7rem), 21cqw, 24cqh);
+  font-size: min(clamp(0.45rem, 0.85vw, 0.65rem), 17cqw);
 }
 
 .sub {
   margin-top: 1px;
-  font-size: min(clamp(0.5rem, 1.05vw, 0.75rem), 21cqw, 24cqh);
+  font-size: min(clamp(0.4rem, 1.05vw, 0.7rem), 17cqw);
   font-weight: 800;
 }
 
 .denah.fit .sub {
-  font-size: min(clamp(0.55rem, 1.05vw, 0.75rem), 21cqw, 24cqh);
-}
-
-/* Number + guest: stacked normally; side by side on a short wide table. */
-.kepala {
-  display: contents;
-}
-
-/*
-  A short wide table (the M1-M10 column, owner Nov 2026): number and guest on
-  one line, the time under it, so two big lines fit instead of three cut ones.
-*/
-@container (max-height: 3.5rem) {
-  .kepala {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 0.3em;
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  .sn,
-  .denah.fit .sn {
-    flex-shrink: 0;
-    font-size: min(0.95rem, 36cqh, 20cqw);
-  }
-
-  .sp,
-  .sub,
-  .denah.fit .sp,
-  .denah.fit .sub {
-    font-size: min(0.75rem, 28cqh, 14cqw);
-    line-height: 1.15;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-  }
-
-  .sp {
-    min-width: 0;
-    opacity: 1;
-  }
+  font-size: min(clamp(0.45rem, 1.05vw, 0.7rem), 17cqw);
 }
 
 .ikon {
@@ -1018,6 +951,26 @@ function klik(mejaId: string) {
 
 .note-sisa { color: var(--color-meja-note-sisa); }
 .note-penuh { color: var(--color-meja-note-penuh); }
+
+/* The booker is late (old .seat-telat): a small red tag under the time. */
+.telat {
+  display: block;
+  max-width: 100%;
+  margin-top: 1px;
+  padding: 0 4px;
+  white-space: nowrap;
+  font-size: min(clamp(0.4rem, 0.7vw, 0.625rem), 14cqw);
+  font-weight: 800;
+  line-height: 1.4;
+  color: white;
+  background: var(--color-meja-datang);
+  border-radius: 4px;
+}
+
+.telat-fu {
+  background: var(--color-meja-pending);
+  color: var(--color-meja-pending-ink);
+}
 
 /*
   Today's map, a booker still to come (old .fu-warn / .fu-late): within 10
