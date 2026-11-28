@@ -207,8 +207,8 @@ const kotak = (o: { x: number, y: number, w: number, h: number }) => ({
 type Kotak = { x: number, y: number, w: number, h: number }
 /**
  * Short wide tables only (the M1-M10 / M31-M40 strips: h < 60 and at least
- * twice as wide as tall), owner Nov 2026: drawn bigger than the saved box by
- * growing into the free space around them, up to a small gap from the
+ * twice as wide as tall), owner Nov 2026: drawn taller than the saved box by
+ * growing into the free space above and below, up to a small gap from the
  * neighbours. The saved layout is not changed; every other table keeps its box.
  */
 const kotakMeja = computed(() => {
@@ -219,15 +219,11 @@ const kotakMeja = computed(() => {
     if (t.h >= 60 || t.w < t.h * 2) continue
     const lain = semua.filter(o => o !== t)
     const kolom = lain.filter(o => o.x < t.x + t.w && o.x + o.w > t.x)
-    const baris = lain.filter(o => o.y < t.y + t.h && o.y + o.h > t.y)
     const atas = Math.min(40, ...kolom.filter(o => o.y + o.h <= t.y).map(o => t.y - (o.y + o.h)))
     const bawah = Math.min(40, ...kolom.filter(o => o.y >= t.y + t.h).map(o => o.y - (t.y + t.h)))
-    const kiri = Math.min(40, ...baris.filter(o => o.x + o.w <= t.x).map(o => t.x - (o.x + o.w)))
-    const kanan = Math.min(40, ...baris.filter(o => o.x >= t.x + t.w).map(o => o.x - (t.x + t.w)))
-    // Grow evenly so the strip stays straight; each side takes half the gap.
+    // Taller only (owner: the width is fine): each side takes half the gap.
     const gy = Math.max(0, Math.min(atas, bawah) / 2 - JARAK / 2)
-    const gx = Math.max(0, Math.min(kiri, kanan) / 2 - JARAK / 2)
-    hasil.set(String(t.id), { x: t.x - gx, y: t.y - gy, w: t.w + gx * 2, h: t.h + gy * 2 })
+    hasil.set(String(t.id), { x: t.x, y: t.y - gy, w: t.w, h: t.h + gy * 2 })
   }
   return hasil
 })
