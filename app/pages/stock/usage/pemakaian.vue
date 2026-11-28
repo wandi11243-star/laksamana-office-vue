@@ -587,6 +587,7 @@ async function segarkan() {
         <div class="flex flex-wrap items-center gap-2">
           <UInput
             v-model="cari"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari kegiatan, bahan, atau PIC…"
             class="min-w-44 flex-1"

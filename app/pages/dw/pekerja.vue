@@ -178,6 +178,7 @@ const pernahKerja = (p: PekerjaDw) => !!(p.terakhirKerja || st(p).total || st(p)
         />
         <UInput
           v-model="q"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari nama / HP / skill…"
           class="w-full max-w-64"

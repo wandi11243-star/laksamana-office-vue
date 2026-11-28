@@ -198,6 +198,7 @@ function bersihkan(): void {
         <div class="mb-3 flex flex-wrap gap-2">
           <UInput
             v-model="cari"
+            type="search"
             placeholder="Cari menu…"
             icon="i-lucide-search"
             class="min-w-45 flex-1"

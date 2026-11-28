@@ -96,6 +96,7 @@ async function ubah(u: AccountUser, jenis: 'akses' | 'admin', v: boolean | 'inde
       <div class="flex flex-wrap items-center gap-2">
         <UInput
           v-model="cari"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari nama, username, atau tim"
           class="min-w-52 flex-1"

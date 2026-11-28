@@ -386,6 +386,7 @@ async function impor(e: Event) {
           />
           <UInput
             v-model="cari"
+            type="search"
             placeholder="Cari nama resep atau seksi…"
             icon="i-lucide-search"
           />

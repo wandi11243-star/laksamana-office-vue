@@ -473,6 +473,7 @@ const kosong = computed(() => {
               />
               <UInput
                 v-model="fe.q"
+                type="search"
                 icon="i-lucide-search"
                 placeholder="Cari event / client..."
                 class="w-full sm:w-64"

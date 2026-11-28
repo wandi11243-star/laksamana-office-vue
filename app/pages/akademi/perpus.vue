@@ -82,6 +82,7 @@ const mulaiDari = computed(() => tampil.value[0] ?? null)
     <div class="mb-4 space-y-3">
       <UInput
         v-model="q"
+        type="search"
         placeholder="Cari judul materi…"
         icon="i-lucide-search"
         class="max-w-md"

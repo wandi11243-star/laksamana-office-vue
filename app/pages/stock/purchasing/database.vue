@@ -421,6 +421,7 @@ async function simpanTemplate() {
           <UFormField label="Cari vendor">
             <UInput
               v-model="cariVendor"
+              type="search"
               icon="i-lucide-search"
               placeholder="Nama / WA / penerima…"
             />
@@ -541,6 +542,7 @@ async function simpanTemplate() {
           <UFormField label="Cari bahan">
             <UInput
               v-model="cariProduk"
+              type="search"
               icon="i-lucide-search"
               placeholder="Nama bahan…"
             />

@@ -932,6 +932,7 @@ async function segarkan() {
             <UFormField label="Cari">
               <UInput
                 v-model="cari"
+                type="search"
                 icon="i-lucide-search"
                 placeholder="Cari barang, sebab, atau PIC…"
                 class="w-full"
@@ -1447,6 +1448,7 @@ async function segarkan() {
           <div class="flex flex-wrap items-center gap-2">
             <UInput
               v-model="sq"
+              type="search"
               icon="i-lucide-search"
               placeholder="Cari nama, kategori, atau lokasi…"
               class="min-w-48 flex-1"

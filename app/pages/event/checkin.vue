@@ -593,6 +593,7 @@ onBeforeUnmount(matikanKamera)
           />
           <UInput
             v-model="cari"
+            type="search"
             placeholder="Cari nama / no. tiket / kursi…"
             icon="i-lucide-search"
             class="min-w-44 flex-1"

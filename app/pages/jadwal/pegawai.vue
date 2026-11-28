@@ -253,6 +253,7 @@ async function jalanHapus() {
             />
             <UInput
               v-model="q"
+              type="search"
               icon="i-lucide-search"
               placeholder="Cari nama, Tim, no HP, Employee ID, jabatan…"
               class="min-w-56 flex-1"

@@ -598,6 +598,7 @@ async function hapusGo() {
           <div class="px-5 py-4 lg:px-7">
             <UInput
               v-model="cariBelum"
+              type="search"
               icon="i-lucide-search"
               placeholder="Cari nama, no. HP, atau meja…"
               aria-label="Cari nama, no. HP, atau meja"
@@ -746,6 +747,7 @@ async function hapusGo() {
           </div>
           <UInput
             v-model="cariDaftar"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari nama tamu, akun Google, atau pencatat…"
             aria-label="Cari nama tamu, akun Google, atau pencatat"

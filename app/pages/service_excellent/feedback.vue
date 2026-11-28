@@ -450,6 +450,7 @@ async function lihatBukti(fb: Feedback) {
           />
           <UInput
             v-model="cari"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari nama, no. HP, atau isi catatan…"
             class="w-full sm:max-w-md"

@@ -192,6 +192,7 @@ async function jalanSinkron() {
         <div class="flex flex-wrap items-center gap-3">
           <UInput
             v-model="q"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari nama / jabatan…"
             class="w-full max-w-64"

@@ -757,6 +757,7 @@ async function pasang(kode: string, menu: string) {
             />
             <UInput
               v-model="cari"
+              type="search"
               placeholder="Cari menu…"
               icon="i-lucide-search"
               size="sm"
@@ -1079,6 +1080,7 @@ async function pasang(kode: string, menu: string) {
           <div class="mt-3 flex flex-wrap items-center gap-2.5">
             <UInput
               v-model="cariBahan"
+              type="search"
               placeholder="Cari bahan…"
               icon="i-lucide-search"
               size="sm"
@@ -1156,6 +1158,7 @@ async function pasang(kode: string, menu: string) {
             </p>
             <UInput
               v-model="cariResep"
+              type="search"
               placeholder="Cari menu…"
               icon="i-lucide-search"
               size="sm"

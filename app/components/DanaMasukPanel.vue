@@ -1341,6 +1341,7 @@ const kolomEv = computed<TableColumn<DpEvent>[]>(() => [
           >
             <UInput
               v-model="saring.q"
+              type="search"
               icon="i-lucide-search"
               placeholder="Nama tamu / no. HP / bank…"
               class="w-full"

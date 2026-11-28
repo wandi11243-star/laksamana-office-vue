@@ -492,6 +492,7 @@ function cetak() {
               <div class="flex w-full flex-wrap items-center gap-3">
                 <UInput
                   v-model="q"
+                  type="search"
                   placeholder="Cari nama event, klien, jenis, atau tanggal…"
                   icon="i-lucide-search"
                   class="min-w-0 flex-1"

@@ -196,6 +196,7 @@ async function hapus() {
           <UFormField label="Cari nama talent">
             <UInput
               v-model="q"
+              type="search"
               placeholder="Cari nama talent…"
               icon="i-lucide-search"
               class="w-full"

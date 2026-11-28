@@ -309,6 +309,7 @@ const selisihPos = computed(() => (nPos.value === null ? null : Math.max(0, nPos
         </template>
         <UInput
           v-model="cari"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari item, nomor bill, penginput, pihak yang salah, atau alasan"
           class="mb-3 w-full sm:w-[28rem]"

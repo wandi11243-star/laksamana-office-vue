@@ -401,6 +401,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
           <div class="px-4 pt-4">
             <UInput
               v-model="cariMalam"
+              type="search"
               placeholder="Cari nama band, kategori, atau hari…"
               icon="i-lucide-search"
               size="sm"
@@ -588,6 +589,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
           <div class="px-4 pt-4">
             <UInput
               v-model="cariOrg"
+              type="search"
               placeholder="Cari penampil…"
               icon="i-lucide-search"
               size="sm"

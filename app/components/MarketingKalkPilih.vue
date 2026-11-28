@@ -131,6 +131,7 @@ function pakai() {
         </div>
         <UInput
           v-model="cari"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari menu…"
           class="w-full"

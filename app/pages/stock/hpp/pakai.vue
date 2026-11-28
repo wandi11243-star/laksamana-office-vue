@@ -207,6 +207,7 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
       <template #head>
         <UInput
           v-model="cari"
+          type="search"
           placeholder="Cari bahan…"
           icon="i-lucide-search"
         />
