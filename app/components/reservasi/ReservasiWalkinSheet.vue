@@ -331,6 +331,7 @@ async function simpanWalkin() {
             Klik meja kosong untuk menambah, klik lagi untuk melepas.
           </p>
           <DenahPeta
+            class="mx-auto w-full lg:w-[85%]"
             :layout="denahTerpilih"
             :reservasi="semuaHari"
             :tanggal="tglDenah"
