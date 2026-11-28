@@ -2507,7 +2507,7 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
       v-model:open="sheetAksi"
       detail
       :title="aksi?.name ?? 'Detail reservasi'"
-      :description="aksi ? `${tglPendek(aksi.date)} · ${aksi.time} · meja ${aksi.table || '—'} · ${aksi.pax} pax` : ''"
+      :description="aksi ? `${tglPendek(aksi.date)} · ${aksi.time} · ${aksi.pax} pax` : ''"
     >
       <template #title>
         <!-- Name and status big enough to read the current state at a glance (owner, Nov 2026). -->
@@ -2521,6 +2521,17 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
           >
             {{ aksi.status }}
           </AppStatus>
+          <!-- The table number, big and solid: the first thing staff look for (owner, Nov 2026). -->
+          <span
+            v-if="aksi"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-ink-900 px-3 py-1 font-display text-lg font-bold text-white sm:text-xl"
+          >
+            <UIcon
+              name="i-lucide-armchair"
+              class="size-5"
+            />
+            Meja {{ aksi.table || '—' }}
+          </span>
         </span>
       </template>
       <div
