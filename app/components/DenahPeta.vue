@@ -886,14 +886,14 @@ function klik(mejaId: string) {
 */
 .sn {
   font-weight: 800;
-  font-size: min(clamp(0.7rem, 1.25vw, 1.05rem), calc(150cqw / var(--n, 5)));
+  font-size: min(clamp(0.7rem, 1.25vw, 1.05rem), calc(95cqw / var(--n, 5)));
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
 }
 
 .denah.fit .sn {
-  font-size: min(clamp(0.75rem, 1.25vw, 1.05rem), calc(150cqw / var(--n, 5)));
+  font-size: min(clamp(0.75rem, 1.25vw, 1.05rem), calc(95cqw / var(--n, 5)));
 }
 
 /*
