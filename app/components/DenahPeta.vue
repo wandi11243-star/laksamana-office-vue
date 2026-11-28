@@ -501,11 +501,13 @@ function klik(mejaId: string) {
           :aria-label="judul(states.get(String(t.id))!, t.cap)"
           @click="klik(String(t.id))"
         >
-          <span class="sn">{{ t.id }}</span>
-          <span
-            v-if="labelT(states.get(String(t.id))!, t.cap, String(t.id))"
-            class="sp"
-          >{{ labelT(states.get(String(t.id))!, t.cap, String(t.id)) }}</span>
+          <span class="kepala">
+            <span class="sn">{{ t.id }}</span>
+            <span
+              v-if="labelT(states.get(String(t.id))!, t.cap, String(t.id))"
+              class="sp"
+            >{{ labelT(states.get(String(t.id))!, t.cap, String(t.id)) }}</span>
+          </span>
           <span
             v-if="subT(states.get(String(t.id))!) || gembok(states.get(String(t.id))!)"
             class="sub"
@@ -901,13 +903,44 @@ function klik(mejaId: string) {
   font-size: min(clamp(0.55rem, 1.05vw, 0.75rem), 21cqw, 24cqh);
 }
 
-/* A short wide table (the M1-M10 column): one line each so nothing is cut off. */
+/* Number + guest: stacked normally; side by side on a short wide table. */
+.kepala {
+  display: contents;
+}
+
+/*
+  A short wide table (the M1-M10 column, owner Nov 2026): number and guest on
+  one line, the time under it, so two big lines fit instead of three cut ones.
+*/
 @container (max-height: 3.5rem) {
+  .kepala {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.3em;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .sn,
+  .denah.fit .sn {
+    flex-shrink: 0;
+    font-size: min(1rem, 40cqh, 24cqw);
+  }
+
   .sp,
-  .sub {
+  .sub,
+  .denah.fit .sp,
+  .denah.fit .sub {
+    font-size: min(0.8rem, 32cqh, 17cqw);
+    line-height: 1.15;
     -webkit-line-clamp: 1;
     line-clamp: 1;
-    line-height: 1.1;
+  }
+
+  .sp {
+    min-width: 0;
+    opacity: 1;
   }
 }
 
