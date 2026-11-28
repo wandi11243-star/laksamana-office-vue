@@ -954,14 +954,14 @@ function klik(mejaId: string) {
   .sn,
   .denah.fit .sn {
     flex-shrink: 0;
-    font-size: min(1.15rem, 44cqh, 24cqw);
+    font-size: min(0.95rem, 36cqh, 20cqw);
   }
 
   .sp,
   .sub,
   .denah.fit .sp,
   .denah.fit .sub {
-    font-size: min(0.95rem, 36cqh, 17cqw);
+    font-size: min(0.75rem, 28cqh, 14cqw);
     line-height: 1.15;
     -webkit-line-clamp: 1;
     line-clamp: 1;
