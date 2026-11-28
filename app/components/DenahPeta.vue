@@ -879,19 +879,21 @@ function klik(mejaId: string) {
   filter: none;
 }
 
-/* The table number shrinks to fit its table (cqw) rather than ending in "…". */
+/*
+  One number size for every table (owner, Nov 2026: small and round tables
+  showed a smaller number). It only shrinks when the id would not fit the
+  table's width (--n = id length, e.g. "EXT 10" on a narrow box).
+*/
 .sn {
   font-weight: 800;
-  /* A short number in a narrow box (M11 in the Lantai 2 strip) may grow past
-     26cqw: --n is the id length, so a long "EXT 10" still fits on one line. */
-  font-size: min(clamp(0.55rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))), 34cqh);
+  font-size: min(clamp(0.7rem, 1.25vw, 1.05rem), calc(150cqw / var(--n, 5)));
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
 }
 
 .denah.fit .sn {
-  font-size: min(clamp(0.65rem, 1.5vw, 1rem), max(26cqw, calc(125cqw / var(--n, 5))), 34cqh);
+  font-size: min(clamp(0.75rem, 1.25vw, 1.05rem), calc(150cqw / var(--n, 5)));
 }
 
 /*
@@ -951,10 +953,8 @@ function klik(mejaId: string) {
     min-width: 0;
   }
 
-  .sn,
-  .denah.fit .sn {
+  .sn {
     flex-shrink: 0;
-    font-size: min(0.95rem, 36cqh, 20cqw);
   }
 
   .sp,
