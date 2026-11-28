@@ -1121,16 +1121,15 @@ async function catat(detail: string, res: string | undefined, action: string) {
 // --- moving or adding a table (`:6805-6823`) -----------------------------------
 
 const sheetPindah = ref(false)
-const pindahMode = ref<'move' | 'add'>('move')
 const pindahSels = ref<string[]>([])
 /** Approval lasts one opening of the picker only — it is not kept. */
 const dipaksaPindah = ref<string[]>([])
 const tanyaPindah = ref<{ meja: string, pesan: string, kunci: boolean } | null>(null)
 
-function bukaPindah(r: Reservasi, mode: 'move' | 'add') {
+/** "Atur meja": one picker to move, add or drop tables (owner, Nov 2026). */
+function bukaPindah(r: Reservasi) {
   aksiId.value = r.id
   sheetAksi.value = false
-  pindahMode.value = mode
   // Both modes start with the booking's own tables picked (owner, Nov 2026):
   // click one to drop it (cancel one table), click a free one to add it.
   pindahSels.value = tablesOf(r)
@@ -1181,7 +1180,12 @@ async function simpanPindah() {
     : (r.izinTumpang ?? null)
   sheetPindah.value = false
   const ok = await patch(r, { table: meja, izinTumpang: izin }, `Meja ${r.name} → ${meja}`)
-  if (ok) await catat(`${r.name}: meja ${r.table || '-'} → ${meja}`, r.id, pindahMode.value === 'add' ? 'Tambah Meja' : 'Pindah Meja')
+  // The audit word follows what actually changed: only added, only dropped, or a move.
+  const lama = tablesOf(r)
+  const tambah = pindahSels.value.filter(m => !lama.includes(m)).length
+  const lepas = lama.filter(m => !pindahSels.value.includes(m)).length
+  const jenis = tambah && !lepas ? 'Tambah Meja' : lepas && !tambah ? 'Kurangi Meja' : 'Pindah Meja'
+  if (ok) await catat(`${r.name}: meja ${r.table || '-'} → ${meja}`, r.id, jenis)
 }
 
 // --- walk-in at a free table (`:1944-1975`) -------------------------------------
@@ -2607,25 +2611,14 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
             />
             <UButton
               v-if="bolehEdit && aksi.table"
-              label="Pindah meja"
+              label="Atur meja (pindah / tambah / kurangi)"
               icon="i-lucide-arrow-right-left"
               color="neutral"
               variant="outline"
               :ui="{ leadingIcon: 'text-info', label: 'whitespace-normal text-left' }"
               size="lg"
               class="min-h-12 text-base justify-start whitespace-normal"
-              @click="bukaPindah(aksi, 'move')"
-            />
-            <UButton
-              v-if="bolehEdit && aksi.table"
-              label="Tambah meja"
-              icon="i-lucide-armchair"
-              color="neutral"
-              variant="outline"
-              :ui="{ leadingIcon: 'text-vip', label: 'whitespace-normal text-left' }"
-              size="lg"
-              class="min-h-12 text-base justify-start whitespace-normal"
-              @click="bukaPindah(aksi, 'add')"
+              @click="bukaPindah(aksi)"
             />
             <UButton
               label="Buka & sunting"
@@ -2834,7 +2827,7 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
     <ResponsiveSheet
       v-model:open="sheetPindah"
       lebar="besar"
-      :title="pindahMode === 'add' ? 'Tambah meja' : 'Pindah meja'"
+      title="Atur meja"
       :description="aksi ? `${aksi.name} — ${pindahSels.length ? pindahSels.join(', ') : 'pilih meja tujuan'}` : ''"
     >
       <div class="space-y-3">
