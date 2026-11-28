@@ -2524,11 +2524,11 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
           <!-- The table number, big and solid: the first thing staff look for (owner, Nov 2026). -->
           <span
             v-if="aksi"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-ink-900 px-3 py-1 font-display text-lg font-bold text-white sm:text-xl"
+            class="inline-flex items-center gap-1.5 rounded-md bg-ink-900 px-2.5 py-0.5 text-sm font-bold text-white"
           >
             <UIcon
               name="i-lucide-armchair"
-              class="size-5"
+              class="size-4"
             />
             Meja {{ aksi.table || '—' }}
           </span>
