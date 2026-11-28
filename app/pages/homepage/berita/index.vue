@@ -148,6 +148,7 @@ const tanggal = (a: BeritaArtikel) => a.date ? tglBerita(a.date) : 'Belum bertan
         />
         <UInput
           v-model="q"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari judul atau penulis"
           class="min-w-48 flex-1 sm:max-w-72"

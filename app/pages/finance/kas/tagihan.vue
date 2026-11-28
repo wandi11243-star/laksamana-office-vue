@@ -594,6 +594,7 @@ const namaTagihan = (b: BayarTagihan) => tagihanDari(b.tagihanId)?.nama ?? `(tag
         <div class="mb-3 grid gap-2 sm:grid-cols-[1fr_12rem]">
           <UInput
             v-model="cari"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari tagihan, pencatat, catatan…"
             class="w-full"

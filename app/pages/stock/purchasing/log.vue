@@ -162,6 +162,7 @@ function reset() {
           <UFormField label="Cari">
             <UInput
               v-model="q"
+              type="search"
               icon="i-lucide-search"
               placeholder="Ringkas / aktor / aksi / tim…"
               class="w-full"

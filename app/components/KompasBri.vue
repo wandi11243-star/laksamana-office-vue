@@ -569,6 +569,7 @@ const dpTgl = (d: DpBri) => (d.tfTgl ? cbTglID(d.tfTgl) : d.resTgl ? cbTglID(d.r
         />
         <UInput
           v-model="cari"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari nama, nominal, tanggal…"
           class="w-full sm:w-64"
@@ -1075,6 +1076,7 @@ const dpTgl = (d: DpBri) => (d.tfTgl ? cbTglID(d.tfTgl) : d.resTgl ? cbTglID(d.r
       <div class="space-y-3">
         <UInput
           v-model="cariDp"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari nama, nominal, tanggal…"
           class="w-full"

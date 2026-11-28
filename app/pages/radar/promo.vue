@@ -114,6 +114,7 @@ useSegarSenyap(refresh)
         <UFormField label="Cari">
           <UInput
             v-model="f.q"
+            type="search"
             placeholder="Promo, partner, kode…"
             icon="i-lucide-search"
             class="w-full [&_input]:min-h-11 lg:[&_input]:min-h-9"

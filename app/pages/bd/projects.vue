@@ -254,6 +254,7 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
       <div class="mb-3 flex flex-wrap items-center gap-2">
         <UInput
           v-model="pTaskQ"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari task di project ini…"
           autocomplete="off"

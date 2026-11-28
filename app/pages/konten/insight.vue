@@ -448,6 +448,7 @@ async function arsipkan(i: InsightCampaign, arsip: boolean) {
           </UButton>
           <UInput
             v-model="cariTop"
+            type="search"
             placeholder="Cari judul konten"
             icon="i-lucide-search"
           />

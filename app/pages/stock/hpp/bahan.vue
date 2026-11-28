@@ -305,6 +305,7 @@ async function impor(e: Event) {
       <template #head>
         <UInput
           v-model="cari"
+          type="search"
           placeholder="Cari bahan, vendor, kategori…"
           icon="i-lucide-search"
         />

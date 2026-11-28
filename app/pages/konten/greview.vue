@@ -437,6 +437,7 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
                 />
                 <UInput
                   v-model="cari"
+                  type="search"
                   icon="i-lucide-search"
                   placeholder="Cari nama tamu atau isi review…"
                   size="sm"

@@ -50,7 +50,8 @@ const bolehFinance = computed(() => bolehAksi('finance', role.value))
 const bolehMaster = computed(() => bolehAksi('master', role.value))
 const bolehHapus = computed(() => bolehAksi('deleteReservation', role.value))
 
-const kelolaPenutupan = computed(() => bolehAksi('manageUsers', role.value))
+// Every Reservasi user may open/close for the public (owner, Nov 2026), not only admins.
+const kelolaPenutupan = computed(() => true)
 const sheetTutupUmum = ref(false)
 type Penutupan = { from: string, to: string }
 const jadwalTutup = useSectionVersi<Penutupan[]>('publicClosures')
@@ -1552,6 +1553,7 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
           />
           <UInput
             v-model="cari"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari nama tamu, nomor HP, atau meja…"
             class="min-w-0 flex-1 sm:max-w-md"
@@ -1694,6 +1696,7 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
         <UFormField label="Cari nama/HP">
           <UInput
             v-model="filter.q"
+            type="search"
             placeholder="Nama / No. HP"
             icon="i-lucide-search"
             class="w-full"

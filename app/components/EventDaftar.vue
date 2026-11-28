@@ -153,6 +153,7 @@ async function hapus() {
     <div class="mt-2 flex items-center gap-2">
       <UInput
         v-model="cari"
+        type="search"
         placeholder="Cari event, venue, atau PIC…"
         icon="i-lucide-search"
         class="max-w-md flex-1"

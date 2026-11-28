@@ -409,6 +409,7 @@ async function kirimImpor() {
         <div class="flex flex-wrap items-center gap-2 px-4 pt-4 lg:px-5">
           <UInput
             v-model="cari"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari nama atau username"
             class="min-w-48 flex-1 sm:max-w-72"

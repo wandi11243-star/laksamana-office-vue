@@ -367,6 +367,7 @@ async function terapkan() {
         <div class="flex flex-wrap items-center gap-3">
           <UInput
             v-model="f.q"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari nama, perusahaan, kontak..."
             class="w-full sm:w-72"

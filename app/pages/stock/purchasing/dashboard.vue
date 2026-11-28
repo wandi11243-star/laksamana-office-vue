@@ -555,6 +555,7 @@ function unduhCsv() {
       <div class="flex flex-wrap items-center gap-2">
         <UInput
           v-model="cari"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari no. PO / vendor / barang…"
           class="min-w-45 flex-1"

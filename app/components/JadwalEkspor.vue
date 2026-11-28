@@ -66,6 +66,7 @@ function unduh() {
       <div class="flex flex-wrap items-center gap-2">
         <UInput
           v-model="q"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari nama, Employee ID, jabatan…"
           class="min-w-40 flex-1"

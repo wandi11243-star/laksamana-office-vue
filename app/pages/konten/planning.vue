@@ -149,6 +149,7 @@ const kolom: TableColumn<KontenItem>[] = [
           <UFormField label="Cari">
             <UInput
               v-model="f.q"
+              type="search"
               placeholder="Cari judul / caption…"
               icon="i-lucide-search"
               class="w-full"

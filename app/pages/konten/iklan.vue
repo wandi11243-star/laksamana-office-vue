@@ -261,6 +261,7 @@ const KELOMPOK_AI = [
           />
           <UInput
             v-model="cari"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari iklan atau kampanye…"
             class="min-w-48 flex-1"

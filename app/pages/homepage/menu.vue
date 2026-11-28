@@ -233,6 +233,7 @@ const kategoriApi = {
         />
         <UInput
           v-model="q"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari nama atau komponen"
           class="min-w-48 flex-1 sm:max-w-72"

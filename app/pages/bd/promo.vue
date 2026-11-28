@@ -297,6 +297,7 @@ const statut = (p: BdPromo) => PROMO_ST[promoStatus(p)] || PROMO_ST.running!
         <UFormField label="Cari">
           <UInput
             v-model="f.cari"
+            type="search"
             placeholder="Promo, partner, kode…"
             icon="i-lucide-search"
             class="w-full"

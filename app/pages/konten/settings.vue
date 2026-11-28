@@ -254,6 +254,7 @@ const katalog = computed(() => ROLE_KEYS_KONTEN.map(r => ({
           <div class="flex flex-wrap items-center gap-3">
             <UInput
               v-model="fk.q"
+              type="search"
               placeholder="Cari nama, divisi, email…"
               icon="i-lucide-search"
               class="w-full sm:w-60"

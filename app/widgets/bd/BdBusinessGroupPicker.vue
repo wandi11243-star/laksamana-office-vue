@@ -101,6 +101,7 @@ onClickOutside(root, () => close())
       <UInput
         ref="searchInput"
         v-model="query"
+        type="search"
         aria-label="Cari atau tambah grup bisnis"
         placeholder="Cari atau ketik grup baru"
         maxlength="80"

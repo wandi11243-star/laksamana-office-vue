@@ -424,6 +424,7 @@ const zonaAgregat = computed(() => {
           <div class="px-4 pt-4">
             <UInput
               v-model="cari"
+              type="search"
               placeholder="Cari nomor meja, zona, kapasitas…"
               icon="i-lucide-search"
               size="sm"

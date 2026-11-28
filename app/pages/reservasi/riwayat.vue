@@ -207,6 +207,7 @@ const kolom = computed<TableColumn<Reservasi>[]>(() => [
           >
             <UInput
               v-model="cari"
+              type="search"
               icon="i-lucide-search"
               placeholder="Nama / No HP"
               class="w-full"

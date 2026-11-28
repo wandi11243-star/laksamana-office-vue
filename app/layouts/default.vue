@@ -108,6 +108,7 @@ onBeforeUnmount(() => {
         >
           <UInput
             v-model="q"
+            type="search"
             icon="i-lucide-search"
             :placeholder="shell.cari.placeholder"
             size="lg"

@@ -74,6 +74,7 @@ const kolom = computed<TableColumn<AuditRow>[]>(() => [
         <UFormField label="Cari nama tamu, kru, aksi, atau keterangan…">
           <UInput
             v-model="q"
+            type="search"
             placeholder="Cari nama tamu, kru, aksi, atau keterangan…"
             size="xl"
             class="w-full"

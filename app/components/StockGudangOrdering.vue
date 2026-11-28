@@ -454,6 +454,7 @@ const opsiSub = computed(() => [
         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
           <UInput
             v-model="cariStok"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari barang atau kategori…"
             class="w-full sm:max-w-xs"

@@ -246,6 +246,7 @@ const kolomV: TableColumn<VisitPenuh>[] = [
           <div class="flex flex-wrap items-center gap-3">
             <UInput
               v-model="fk.q"
+              type="search"
               placeholder="Cari nama / IG / TikTok / WA / niche…"
               icon="i-lucide-search"
               class="w-full sm:w-64"
@@ -507,6 +508,7 @@ const kolomV: TableColumn<VisitPenuh>[] = [
           <div class="flex flex-wrap items-center gap-3">
             <UInput
               v-model="fv.q"
+              type="search"
               placeholder="Cari event / lokasi / undangan…"
               icon="i-lucide-search"
               class="w-full sm:w-64"

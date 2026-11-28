@@ -485,6 +485,7 @@ async function segarkan() {
           <UFormField label="Cari">
             <UInput
               v-model="cari"
+              type="search"
               icon="i-lucide-search"
               placeholder="Cari produk, sebab, atau PIC…"
               class="w-full"

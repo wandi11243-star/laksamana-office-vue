@@ -302,6 +302,7 @@ const warnaStatus = (r: RequestDesainMkt) => {
             </div>
             <UInput
               v-model="fQ"
+              type="search"
               placeholder="Cari permintaan / acara…"
               icon="i-lucide-search"
             />

@@ -377,6 +377,7 @@ const kolomDetail: TableColumn<VoidSimpan>[] = [
           <div class="px-4 pt-4">
             <UInput
               v-model="cari"
+              type="search"
               placeholder="Cari menu / alasan / bill / nama…"
               icon="i-lucide-search"
               size="sm"

@@ -147,6 +147,7 @@ onUnmounted(() => document.removeEventListener('click', klikLuar))
     <UInput
       ref="inputEl"
       v-model="q"
+      type="search"
       icon="i-lucide-search"
       placeholder="Cari task, sub-task, project, PO…"
       autocomplete="off"

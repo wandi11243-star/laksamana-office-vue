@@ -250,6 +250,7 @@ const waTeks = computed(() => teksWA(set.value, peta.value, kruDiv.value, div.va
         >
           <UInput
             v-model="cari"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari nama kru…"
             class="w-full max-w-64"

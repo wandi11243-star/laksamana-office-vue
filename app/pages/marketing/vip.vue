@@ -481,6 +481,7 @@ const hal = computed(() => tbl.potong(tbl.susun(daftar.value)))
           <div class="grid w-full gap-2">
             <UInput
               v-model="q"
+              type="search"
               placeholder="Cari nama, HP, perusahaan, meja…"
               icon="i-lucide-search"
             />

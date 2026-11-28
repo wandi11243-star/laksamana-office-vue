@@ -226,6 +226,7 @@ watch(reqBuka, async (r) => {
       <div class="flex flex-wrap items-center gap-2.5">
         <UInput
           v-model="f.q"
+          type="search"
           icon="i-lucide-search"
           placeholder="Cari pekerjaan..."
           class="w-full sm:w-60"

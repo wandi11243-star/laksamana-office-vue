@@ -136,6 +136,7 @@ async function hapus(b: BahanHpp) {
       <template #head>
         <UInput
           v-model="cari"
+          type="search"
           placeholder="Cari barang…"
           icon="i-lucide-search"
         />

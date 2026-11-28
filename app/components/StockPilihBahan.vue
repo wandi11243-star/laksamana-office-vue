@@ -115,6 +115,7 @@ function pakai() {
       </div>
       <UInput
         v-model="cari"
+        type="search"
         icon="i-lucide-search"
         :placeholder="kat ? `Cari di ${kat}…` : 'Cari bahan di semua kategori…'"
         class="w-full"

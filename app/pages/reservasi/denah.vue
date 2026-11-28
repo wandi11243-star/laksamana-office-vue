@@ -978,6 +978,7 @@ const kolom: TableColumn<BarisMeja>[] = [
           </p>
           <UInput
             v-model="cariMeja"
+            type="search"
             icon="i-lucide-search"
             placeholder="Cari meja…"
             class="mb-3 w-full sm:w-64"

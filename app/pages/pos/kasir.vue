@@ -299,6 +299,7 @@ const sinkronLabel = computed(() => {
           </div>
           <UInput
             v-model="cari"
+            type="search"
             placeholder="Cari menu…"
             icon="i-lucide-search"
             class="mb-3"

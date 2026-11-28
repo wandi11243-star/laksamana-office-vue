@@ -167,6 +167,7 @@ useSegarSenyap(refresh, () => buka.value)
         <UFormField label="Cari">
           <UInput
             v-model="f.q"
+            type="search"
             placeholder="Nama, tempat, jenis…"
             icon="i-lucide-search"
             class="w-full [&_input]:min-h-11 lg:[&_input]:min-h-9"
