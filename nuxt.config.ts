@@ -1,3 +1,6 @@
+// LOCAL ONLY (not for commit): use the same-origin proxy for the dev API.
+process.env.NUXT_PUBLIC_API_BASE = '/api/v1'
+
 // SPA on a VPS; the backend is laksamana-api on the cPanel (ADR-0005 in laksamana-api).
 // `npm run build` = `nuxt generate` -> static files in .output/public, served by nginx.
 export default defineNuxtConfig({
@@ -47,6 +50,14 @@ export default defineNuxtConfig({
     checkOutdatedBuildInterval: 5 * 60_000,
   },
   compatibilityDate: '2026-09-01',
+
+  // LOCAL ONLY (not for commit): lets a phone on the same Wi-Fi log in. The dev API
+  // allows CORS for localhost only, so the dev server forwards /api/v1 itself.
+  nitro: {
+    devProxy: {
+      '/api/v1': { target: 'https://dev-api.laksamanamuda.id/api/v1', changeOrigin: true },
+    },
+  },
 
   eslint: { config: { stylistic: true } },
 
