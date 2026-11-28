@@ -391,6 +391,9 @@ function judul(stat: ReturnType<typeof statusMeja>, cap: string) {
     if (nanti.length) baris.push(`Berikutnya di meja ini: ${nanti.map(x => `${x.name} ${jamR(x)}`).join(', ')}`)
   }
   else if (stat.lain) baris.push(`Ada ${stat.lain} reservasi lain di meja ini.`)
+  const tl = telatT(stat)
+  if (tl) baris.push(`Pemesan ${tl}.`)
+  else if (fuT(stat) === 'fu') baris.push('Segera follow up pemesan.')
   if (stat.next) {
     const m = menitMenuju(stat.next, now.value)
     baris.push(`Kosong sekarang. Dipesan ${stat.next.name} jam ${jamR(stat.next)} (${m > 0 ? `${fmtMenit(m)} lagi` : `jamnya sudah lewat ${fmtMenit(-m)}`}, ${stat.next.pax} pax).`)
@@ -514,14 +517,6 @@ function klik(mejaId: string) {
             />
             {{ subT(states.get(String(t.id))!) }}
           </span>
-          <span
-            v-if="telatT(states.get(String(t.id))!)"
-            class="telat"
-          >{{ telatT(states.get(String(t.id))!) }}</span>
-          <span
-            v-else-if="fuT(states.get(String(t.id))!) === 'fu'"
-            class="telat telat-fu"
-          >follow up</span>
           <span
             v-if="lainT(String(t.id), states.get(String(t.id))!)"
             class="multi"
@@ -882,28 +877,28 @@ function klik(mejaId: string) {
   white-space: normal;
   text-align: center;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 .sp {
-  font-size: min(clamp(0.4rem, 0.85vw, 0.65rem), 17cqw);
+  font-size: min(clamp(0.5rem, 0.9vw, 0.7rem), 21cqw);
   font-weight: 700;
   opacity: 0.85;
 }
 
 .denah.fit .sp {
-  font-size: min(clamp(0.45rem, 0.85vw, 0.65rem), 17cqw);
+  font-size: min(clamp(0.55rem, 0.9vw, 0.7rem), 21cqw);
 }
 
 .sub {
   margin-top: 1px;
-  font-size: min(clamp(0.4rem, 1.05vw, 0.7rem), 17cqw);
+  font-size: min(clamp(0.5rem, 1.05vw, 0.75rem), 21cqw);
   font-weight: 800;
 }
 
 .denah.fit .sub {
-  font-size: min(clamp(0.45rem, 1.05vw, 0.7rem), 17cqw);
+  font-size: min(clamp(0.55rem, 1.05vw, 0.75rem), 21cqw);
 }
 
 .ikon {
@@ -951,26 +946,6 @@ function klik(mejaId: string) {
 
 .note-sisa { color: var(--color-meja-note-sisa); }
 .note-penuh { color: var(--color-meja-note-penuh); }
-
-/* The booker is late (old .seat-telat): a small red tag under the time. */
-.telat {
-  display: block;
-  max-width: 100%;
-  margin-top: 1px;
-  padding: 0 4px;
-  white-space: nowrap;
-  font-size: min(clamp(0.4rem, 0.7vw, 0.625rem), 14cqw);
-  font-weight: 800;
-  line-height: 1.4;
-  color: white;
-  background: var(--color-meja-datang);
-  border-radius: 4px;
-}
-
-.telat-fu {
-  background: var(--color-meja-pending);
-  color: var(--color-meja-pending-ink);
-}
 
 /*
   Today's map, a booker still to come (old .fu-warn / .fu-late): within 10

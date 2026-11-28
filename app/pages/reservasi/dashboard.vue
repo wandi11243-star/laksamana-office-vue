@@ -2538,7 +2538,7 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
               v-if="bolehEdit && ['Pending', 'Confirmed'].includes(aksi.status)"
               :label="aksiTelat ? 'Follow up tamu (telat)' : 'Follow up tamu'"
               icon="i-lucide-phone"
-              color="success"
+              color="error"
               variant="solid"
               :ui="{ label: 'whitespace-normal text-left' }"
               size="lg"
