@@ -88,6 +88,8 @@ export default defineNuxtConfig({
       ],
     },
     workbox: {
+      // Web Push handlers (review reminders open the installed app at the task).
+      importScripts: ['/push-sw.js'],
       navigateFallback: '/',
       // Precache the shell only (#147): html/css/icons/fonts. Route chunks
       // stay out, so a deploy stops re-downloading megabytes (TipTap et al.

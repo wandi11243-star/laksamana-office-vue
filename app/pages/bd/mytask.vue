@@ -24,6 +24,7 @@ import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
 import BdProjCard from '~/widgets/bd/BdProjCard.vue'
 import BdTaskSheet from '~/widgets/bd/BdTaskSheet.vue'
 import BdTaskTree from '~/widgets/bd/BdTaskTree.vue'
+import PushAjak from '~/widgets/push/PushAjak.vue'
 
 definePageMeta({ access: ['bd'] })
 
@@ -279,6 +280,8 @@ onUnmounted(() => {
         @click="baru"
       />
     </template>
+
+    <PushAjak />
 
     <UAlert
       v-if="!aku && people.length"
