@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
           aria-label="Kembali ke Beranda Office"
         >
           <img
-            src="/mark.png"
+            src="/app-icon.png"
             alt=""
             class="size-8"
           >

@@ -138,7 +138,7 @@ const inisial = computed(() => (me.value?.name ?? '?').split(/\s+/).map(s => s[0
         class="flex size-11 items-center justify-center rounded-field transition-colors hover:bg-muted"
       >
         <img
-          src="/mark.png"
+          src="/app-icon.png"
           alt=""
           class="size-8 object-contain"
         >
@@ -250,15 +250,13 @@ const inisial = computed(() => (me.value?.name ?? '?').split(/\s+/).map(s => s[0
     >
       <!-- WattVision brand block: a tinted icon tile, the name in the accent
            colour, the module in small spaced caps. -->
-      <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-default shadow-panel">
-        <img
-          src="/mark.png"
-          alt=""
-          class="size-7 object-contain"
-        >
-      </span>
+      <img
+        src="/app-icon.png"
+        alt=""
+        class="size-11 shrink-0 object-contain"
+      >
       <span class="min-w-0 leading-tight">
-        <span class="block truncate font-display text-lg font-extrabold text-gold-deep">Laksamana Muda</span>
+        <span class="block truncate font-display text-lg font-extrabold text-gold-deep">Laksamana Teams</span>
         <span class="mt-0.5 block truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
           {{ shell?.subjudul ?? 'Office' }}
         </span>

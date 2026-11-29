@@ -34,15 +34,13 @@ const menuAkun = [[
       class="flex min-w-0 items-center gap-3"
       aria-label="Beranda"
     >
-      <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-gold-soft lg:size-11">
-        <img
-          src="/mark.png"
-          alt=""
-          class="size-6 lg:size-7"
-        >
-      </span>
+      <img
+        src="/app-icon.png"
+        alt=""
+        class="size-10 shrink-0 object-contain lg:size-11"
+      >
       <span class="min-w-0 leading-tight">
-        <span class="block truncate text-sm font-bold text-highlighted lg:text-base">Laksamana Muda</span>
+        <span class="block truncate text-sm font-bold text-highlighted lg:text-base">Laksamana Teams</span>
         <span class="mt-0.5 block truncate text-[10px] font-semibold uppercase tracking-[0.25em] text-gold-deep">Internal office</span>
       </span>
     </NuxtLink>
