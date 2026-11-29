@@ -2,8 +2,11 @@
   Investor Compass › Management Fee (Nov 2026). Deposits recorded in Finance ›
   Brankas › Pengembalian Modal (the "Management Fee" record and every return of
   kind management_fee), per month, split by the fee composition set in Kelola
-  Akses. A recipient sees the total and only their own share; the full list is
-  the investor admin's — the server filters, this page only draws.
+  Akses. Per person (owner, 29 Nov 2026): each recipient sees the total paid
+  out and their own share, per month and per deposit; admin and management also
+  see every recipient. Someone who is both an investor and a recipient sees
+  their capital return (own dividends + own fee). The server filters, this page
+  only draws.
 -->
 <script setup lang="ts">
 import { getManagementFee, useInvestorIzin } from '~/composables/useInvestor'
@@ -21,7 +24,7 @@ const lblBulan = (b: string) => `${BLN[Number(b.slice(5)) - 1]} ${b.slice(2, 4)}
 const lblBulanPanjang = (b: string) => `${BLN[Number(b.slice(5)) - 1]} ${b.slice(0, 4)}`
 const persenSaya = computed(() => data.value?.saya?.persen ?? null)
 /** The chart shows the viewer's own share when they have one, else the whole fee (admin). */
-const nilaiGrafik = computed(() => bulan.value.map(b => (data.value?.perBulan[b] ?? 0) * (persenSaya.value !== null && !data.value?.penerima ? persenSaya.value / 100 : 1)))
+const nilaiGrafik = computed(() => bulan.value.map(b => (data.value?.perBulan[b] ?? 0) * (persenSaya.value !== null ? persenSaya.value / 100 : 1)))
 const modeGrafik = ref<'bar' | 'titik' | 'angka'>('bar')
 const pilihanMode = [{ value: 'bar' as const, label: 'Bar', icon: 'i-lucide-chart-column' }, { value: 'titik' as const, label: 'Titik', icon: 'i-lucide-chart-scatter' }, { value: 'angka' as const, label: 'Angka', icon: 'i-lucide-table' }]
 const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
@@ -51,7 +54,7 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
       variant="subtle"
       icon="i-lucide-lock"
       title="Halaman ini tidak boleh dibuka"
-      description="Management fee hanya untuk penerima yang terdaftar dan admin investor."
+      description="Management fee hanya untuk penerima yang terdaftar, management, dan admin investor."
     />
     <AppPanel
       v-else-if="status === 'pending' && !data"
@@ -80,7 +83,7 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
 
       <AppStatGrid :count="3">
         <AppStat
-          label="Total management fee"
+          label="Total management fee dibagikan"
           :value="rupiah(data.total)"
           icon="i-lucide-briefcase"
           tone="gold"
@@ -88,7 +91,7 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
         />
         <AppStat
           v-if="data.saya"
-          label="Bagian saya"
+          label="Yang saya terima"
           :value="rupiah(data.saya.nominal)"
           icon="i-lucide-user-check"
           tone="success"
@@ -104,7 +107,48 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
       </AppStatGrid>
 
       <AppPanel
-        :title="data.penerima || !data.saya ? 'Management fee per bulan' : 'Bagian saya per bulan'"
+        v-if="data.balikModal"
+        title="Pengembalian modal saya"
+        description="Dividen dan management fee yang sudah kamu terima, dibandingkan modal yang kamu setor."
+        class="mt-6"
+      >
+        <AppBar
+          label="Sudah kembali"
+          :value="fmtPersen(data.balikModal.persen)"
+          :persen="Math.min(100, data.balikModal.persen)"
+          tone="success"
+          :ket="`${rupiah(data.balikModal.dividen + data.balikModal.fee)} dari modal ${rupiah(data.balikModal.modal)}`"
+        />
+        <dl class="mt-4 grid grid-cols-1 gap-3 text-base sm:grid-cols-3">
+          <div>
+            <dt class="text-sm text-muted">
+              Dividen
+            </dt>
+            <dd class="font-semibold tabular-nums">
+              {{ rupiah(data.balikModal.dividen) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-sm text-muted">
+              Management fee
+            </dt>
+            <dd class="font-semibold tabular-nums">
+              {{ rupiah(data.balikModal.fee) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-sm text-muted">
+              Sisa modal belum kembali
+            </dt>
+            <dd class="font-semibold tabular-nums">
+              {{ rupiah(Math.max(0, data.balikModal.modal - data.balikModal.dividen - data.balikModal.fee)) }}
+            </dd>
+          </div>
+        </dl>
+      </AppPanel>
+
+      <AppPanel
+        :title="data.saya ? 'Yang saya terima per bulan' : 'Management fee per bulan'"
         class="mt-6"
       >
         <div class="mb-4">
@@ -117,7 +161,7 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
         <AnalyticsGrafikBiaya
           :kategori="bulan.map(lblBulan)"
           :judul="bulan.map(lblBulanPanjang)"
-          :nama="data.penerima || !data.saya ? 'Management fee' : 'Bagian saya'"
+          :nama="data.saya ? 'Yang saya terima' : 'Management fee'"
           warna="var(--color-gold)"
           :nilai="nilaiGrafik"
           :mode="modeGrafik"
@@ -128,7 +172,7 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
       <AppPanel
         v-if="data.penerima"
         title="Komposisi penerima"
-        description="Hanya admin investor yang melihat daftar ini. Atur penerima dan persennya di Kelola Akses."
+        description="Atur penerima dan persennya di Kelola Akses."
         class="mt-6"
       >
         <p
@@ -197,7 +241,7 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
             <span class="text-right">
               <b class="tabular-nums">{{ rupiah(r.nominal) }}</b>
               <span
-                v-if="data.saya && !data.penerima"
+                v-if="data.saya"
                 class="block text-xs text-muted tabular-nums"
               >bagian saya {{ rupiah(r.nominal * data.saya.persen / 100) }}</span>
             </span>
