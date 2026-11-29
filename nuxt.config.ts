@@ -16,7 +16,7 @@ export default defineNuxtConfig({
       title: 'Laksamana Office',
       meta: [{ name: 'theme-color', content: '#F7F6F4' }],
       link: [
-        { rel: 'icon', type: 'image/png', href: '/mark.png' },
+        { rel: 'icon', type: 'image/png', href: '/app-icon.png' },
         { rel: 'apple-touch-icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png' },
       ],
     },
@@ -84,7 +84,7 @@ export default defineNuxtConfig({
       icons: [
         { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-        { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
       ],
     },
     workbox: {
