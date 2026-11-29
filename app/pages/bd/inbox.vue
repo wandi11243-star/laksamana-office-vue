@@ -88,6 +88,30 @@ function bukaNotif(n: BdNotif) {
   }
 }
 
+/** Deep link from a push notification (?buka=ag:<id> | t:<id>): open that agenda or task once the state lands. */
+const route = useRoute()
+const router = useRouter()
+watch([() => route.query.buka, () => state.value.agenda.length + tasks.value.length], () => {
+  const buka = typeof route.query.buka === 'string' ? route.query.buka : ''
+  if (!buka) return
+  const [jenis, ...sisa] = buka.split(':')
+  const id = sisa.join(':')
+  if (jenis === 'ag') {
+    const e = state.value.agenda.find(x => x.id === id)
+    if (!e) return
+    agendaPilih.value = e
+    bukaAgenda.value = true
+  }
+  else if (jenis === 't') {
+    const t = tasks.value.find(x => x.id === id)
+    if (!t) return
+    taskPilih.value = t
+    bukaTask.value = true
+  }
+  else return
+  router.replace({ query: { ...route.query, buka: undefined } })
+}, { immediate: true })
+
 // ---- answers & verdicts, decided right here ----
 async function jawabUndangan(e: BdAgenda, nilai: 'hadir' | 'mungkin' | 'tidak') {
   if (!aku.value) return
