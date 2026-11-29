@@ -2,7 +2,8 @@
   Investor Compass › Laba Rugi (Nov 2026: Ringkasan + Laporan Laba Rugi merged).
   Exactly Analytics › Laba Rugi, nothing added (owner): the shared
   LabaRugiLaporan component. The monthly accounting PDFs were dropped (owner).
-  No Refresh here: Analytics refreshes the report.
+  No Refresh here: Analytics refreshes the report. No depresiasi or EBIT here
+  (owner, Nov 2026).
 -->
 <script setup lang="ts">
 import { useInvestorIzin } from '~/composables/useInvestor'
@@ -19,7 +20,7 @@ const lap = useTemplateRef('lap')
 <template>
   <AppPage
     title="Laba Rugi"
-    description="Omset, dana keluar, EBITDA, dan depresiasi dari laporan Laba Rugi ESB"
+    description="Omset, dana keluar, dan EBITDA dari laporan Laba Rugi ESB"
   >
     <template #actions>
       <UButton
@@ -46,6 +47,7 @@ const lap = useTemplateRef('lap')
         ref="lap"
         kunci="investor-labarugi"
         :boleh-refresh="bolehRefresh"
+        tanpa-depresiasi
       />
     </template>
   </AppPage>
