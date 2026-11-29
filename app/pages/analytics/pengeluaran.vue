@@ -17,7 +17,7 @@ const lap = useTemplateRef('lap')
 <template>
   <AppPage
     title="Laba Rugi"
-    description="Omset, dana keluar, EBITDA, dan depresiasi dari laporan Laba Rugi ESB"
+    description="Omset, dana keluar, dan EBITDA dari laporan Laba Rugi ESB"
   >
     <template #actions>
       <UButton

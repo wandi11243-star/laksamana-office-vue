@@ -5,7 +5,10 @@
   the page's action bar) asks ESB again for the years the range touches.
   "Dana keluar" = HPP + beban operasional (cash out); EBITDA, penjualan bersih
   and EBIT are ESB's own subtotals; depresiasi & amortisasi is non-cash and
-  shown apart, never added to dana keluar.
+  never added to dana keluar.
+  Depresiasi & EBIT are not highlighted (owner, Nov 2026): Investor never shows
+  them (tanpaDepresiasi); Analytics shows them only after "Lihat depresiasi &
+  EBIT" is pressed. The per-account depreciation panel was removed.
   Filter: plain-word presets + from/to + per month / per year; the comparison is
   always the same months a year earlier. Operating accounts are grouped
   (KELOMPOK); each group opens to its accounts.
@@ -21,8 +24,13 @@ const props = withDefaults(defineProps<{
   bolehRefresh?: boolean
   /** Viewing is allowed: false = nothing is fetched. */
   aktif?: boolean
-}>(), { bolehRefresh: true, aktif: true })
+  /** Never show depresiasi & EBIT, not even on request (Investor). */
+  tanpaDepresiasi?: boolean
+}>(), { bolehRefresh: true, aktif: true, tanpaDepresiasi: false })
 const bolehLihat = computed(() => props.aktif)
+/** Depresiasi & EBIT stay folded away until asked for (never on Investor). */
+const bukaDep = ref(false)
+const lihatDep = computed(() => !props.tanpaDepresiasi && bukaDep.value)
 
 const tahunIni = new Date().getFullYear()
 const TAHUN = [tahunIni - 2, tahunIni - 1, tahunIni]
@@ -271,11 +279,11 @@ interface SeriGrafik { value: string, label: string, warna: string, nilai: (ids:
 const opsiSeri = computed<SeriGrafik[]>(() => [
   { value: 'jual', label: 'Penjualan bersih', warna: 'var(--ui-success)', naikBaik: true, kel: 'Pendapatan & laba', nilai: ids => jumlahAngka(ids).penjualanBersih },
   { value: 'ebitda', label: 'EBITDA', warna: 'var(--color-brand-teal)', naikBaik: true, kel: 'Pendapatan & laba', nilai: ids => jumlahAngka(ids).ebitda },
-  { value: 'ebit', label: 'EBIT (laba operasional)', warna: 'var(--color-gold-deep)', naikBaik: true, kel: 'Pendapatan & laba', nilai: ids => jumlahAngka(ids).ebit },
+  ...(lihatDep.value ? [{ value: 'ebit', label: 'EBIT (laba operasional)', warna: 'var(--color-gold-deep)', naikBaik: true, kel: 'Pendapatan & laba', nilai: (ids: string[]) => jumlahAngka(ids).ebit }] : []),
   { value: 'dana', label: 'Total dana keluar', warna: 'var(--ui-error)', nilai: ids => jumlahAngka(ids).danaKeluar },
   { value: 'hpp', label: 'HPP', warna: 'var(--color-gold)', nilai: ids => jumlahAngka(ids).hpp },
   { value: 'ops', label: 'Operasional', warna: 'var(--color-brand-blue)', nilai: ids => jumlahAngka(ids).operasional },
-  { value: 'dep', label: 'Depresiasi', warna: 'var(--ui-text-muted)', nilai: ids => jumlahAngka(ids).depresiasi },
+  ...(lihatDep.value ? [{ value: 'dep', label: 'Depresiasi', warna: 'var(--ui-text-muted)', nilai: (ids: string[]) => jumlahAngka(ids).depresiasi }] : []),
   ...kelompokKeluar.value.filter(k => k.kel !== 'hpp').map(k => ({
     value: `k:${k.kel}`, label: k.nama, warna: k.warna,
     nilai: (ids: string[]) => k.akun.reduce((s, a) => s + jumlahAkun(a, ids), 0),
@@ -335,7 +343,7 @@ function unduhCsv() {
   const q = (s: string | number) => `"${String(s).replace(/"/g, '""')}"`
   const kepala = ['Kelompok', 'Jenis', 'Kode', 'Nama akun', ...r.map(lblBulanTh), `Total ${lblRentang(r)}`]
   if (tb.value) kepala.push(`Pembanding ${lblRentang(bandingAda.value)}`, 'Selisih', 'Perubahan %')
-  const semua = [...kelompokKeluar.value.flatMap(k => k.akun), ...akunDepresiasi.value]
+  const semua = [...kelompokKeluar.value.flatMap(k => k.akun), ...(lihatDep.value ? akunDepresiasi.value : [])]
   const isi = semua.map((a) => {
     const row: (string | number)[] = [a.grup === 'Depresiasi' ? 'Depresiasi' : KELOMPOK[a.kel]!.nama, a.grup, a.kode, a.nama, ...r.map(id => Math.round(a.v[id] ?? 0)), Math.round(a.nilai)]
     if (tb.value) {
@@ -513,7 +521,7 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
     </AppPanel>
     <template v-else-if="adaData">
       <AppStatGrid
-        :count="5"
+        :count="lihatDep ? 5 : 3"
         class="mt-6"
       >
         <AppStat
@@ -544,6 +552,7 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
           :sub="`Margin ${pct(t.ebitda, t.penjualanBersih)} dari penjualan bersih${tb ? ` · ${subBanding(tb.ebitda)}` : ''}`"
         />
         <AppStat
+          v-if="lihatDep"
           label="Depresiasi & Amortisasi"
           :value="rupiah(t.depresiasi)"
           icon="i-lucide-building"
@@ -553,6 +562,7 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
           :sub="`Beban non-tunai, tidak termasuk dana keluar${tb ? ` · ${subBanding(tb.depresiasi)}` : ''}`"
         />
         <AppStat
+          v-if="lihatDep"
           label="EBIT (laba operasional)"
           :value="rupiah(t.ebit)"
           icon="i-lucide-calculator"
@@ -563,7 +573,7 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
         />
       </AppStatGrid>
 
-      <!-- one chart for every figure: sales, EBITDA, EBIT and the costs -->
+      <!-- one chart for every figure: sales, EBITDA and the costs (EBIT/depresiasi only when opened) -->
       <AppPanel
         :title="`Grafik keuangan · ${tampilan === 'bulan' ? 'bulanan' : 'tahunan'}`"
         class="mt-6"
@@ -604,6 +614,19 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
         :title="`Per ${tampilan === 'bulan' ? 'bulan' : 'tahun'} · ${lblRentang(rentang)}`"
         class="mt-6"
       >
+        <template
+          v-if="!tanpaDepresiasi"
+          #actions
+        >
+          <UButton
+            size="sm"
+            color="neutral"
+            variant="ghost"
+            :icon="bukaDep ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+            :label="bukaDep ? 'Sembunyikan depresiasi & EBIT' : 'Lihat depresiasi & EBIT'"
+            @click="bukaDep = !bukaDep"
+          />
+        </template>
         <div class="mt-2 overflow-x-auto">
           <table class="w-full text-base">
             <thead class="text-left text-sm text-muted">
@@ -620,12 +643,14 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
                 <th class="px-3 py-3 text-right">
                   EBITDA
                 </th>
-                <th class="px-3 py-3 text-right">
-                  Depresiasi
-                </th>
-                <th class="px-3 py-3 text-right">
-                  EBIT
-                </th>
+                <template v-if="lihatDep">
+                  <th class="px-3 py-3 text-right">
+                    Depresiasi
+                  </th>
+                  <th class="px-3 py-3 text-right">
+                    EBIT
+                  </th>
+                </template>
               </tr>
             </thead>
             <tbody>
@@ -663,12 +688,14 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
                     :label="lencana(b.ebitda, baris[i - 1]!.ebitda, true)!.teks"
                   />
                 </td>
-                <td class="px-3 py-3.5 text-right tabular-nums text-muted">
-                  {{ rupiah(b.depresiasi) }}
-                </td>
-                <td class="px-3 py-3.5 text-right tabular-nums">
-                  {{ rupiah(b.ebit) }}
-                </td>
+                <template v-if="lihatDep">
+                  <td class="px-3 py-3.5 text-right tabular-nums text-muted">
+                    {{ rupiah(b.depresiasi) }}
+                  </td>
+                  <td class="px-3 py-3.5 text-right tabular-nums">
+                    {{ rupiah(b.ebit) }}
+                  </td>
+                </template>
               </tr>
             </tbody>
           </table>
@@ -808,39 +835,6 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
           </div>
           <p class="mt-3 text-sm text-muted">
             Angka kecil merah/hijau = naik/turun dibanding {{ tampilan === 'bulan' ? 'bulan' : 'tahun' }} sebelumnya. Kolom pertama tetap di tempat saat tabel digeser.
-          </p>
-        </AppPanel>
-        <AppPanel :title="`Depresiasi & amortisasi · ${lblRentang(rentang)}`">
-          <p
-            v-if="!akunDepresiasi.length"
-            class="text-muted"
-          >
-            Tidak ada beban depresiasi di periode ini.
-          </p>
-          <ul
-            v-else
-            class="divide-y divide-default"
-          >
-            <li
-              v-for="a in akunDepresiasi"
-              :key="a.kunci"
-              class="flex items-center gap-4 py-3.5"
-            >
-              <span
-                class="min-w-0 flex-1 truncate"
-                :title="`${a.kode} ${a.nama}${tb ? ` · sebelumnya ${rupiah(a.dulu ?? 0)}` : ''}`"
-              >{{ a.nama }}</span>
-              <span class="shrink-0 tabular-nums">{{ rupiah(a.nilai) }}</span>
-              <UBadge
-                v-if="lencana(a.nilai, a.dulu)"
-                variant="subtle"
-                :color="lencana(a.nilai, a.dulu)!.warna"
-                :label="lencana(a.nilai, a.dulu)!.teks"
-              />
-            </li>
-          </ul>
-          <p class="mt-4 text-sm text-muted">
-            Depresiasi bukan uang yang keluar dari kas; ia hanya menurunkan nilai aset di pembukuan.
           </p>
         </AppPanel>
       </div>
