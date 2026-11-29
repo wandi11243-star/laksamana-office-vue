@@ -216,13 +216,15 @@ export type HalInvestor = 'labarugi' | 'dividen' | 'fee' | 'event' | 'promo' | '
 export type TingkatInvestor = 0 | 1 | 2
 export interface PenerimaFee { akunId: string, nama: string, persen: number, nominal?: number }
 export interface InvestorSetelan {
-  saya: { peran: PeranInvestor, admin: boolean, penerimaFee: boolean, tingkat: Record<HalInvestor, TingkatInvestor> }
+  saya: { peran: PeranInvestor, admin: boolean, penerimaFee: boolean, lihatSemua: boolean, tingkat: Record<HalInvestor, TingkatInvestor> }
   bawaan: Record<PeranInvestor, Record<HalInvestor, TingkatInvestor>>
   peranList: PeranInvestor[]
   halaman: HalInvestor[]
   /** Only with "akses" ≥ Lihat. */
   matrix?: Partial<Record<PeranInvestor, Partial<Record<HalInvestor, TingkatInvestor>>>>
   roles?: Record<string, PeranInvestor>
+  /** Per role: sees every investor (true) or only its own data. Only with "akses" ≥ Lihat. */
+  lihatSemua?: Record<PeranInvestor, boolean>
   /** Investor admin only. */
   fee?: { penerima: PenerimaFee[] }
 }
@@ -231,8 +233,10 @@ export interface ManagementFee {
   perBulan: Record<string, number>
   riwayat: { tgl: string, nominal: number }[]
   saya: PenerimaFee | null
-  /** Investor admin only; null for everyone else. */
+  /** Every recipient, for anyone who opens the fee page. */
   penerima: PenerimaFee[] | null
+  /** Capital return for someone who is both an investor and a fee recipient; null otherwise. */
+  balikModal: { modal: number, dividen: number, fee: number, persen: number } | null
   gagal: boolean
 }
 
@@ -241,7 +245,7 @@ export const useInvestorSetelan = () =>
   useAsyncData('investor-setelan', () => useApi()<Envelope<InvestorSetelan> & { meta: { version?: string } }>('/kompas/investor/settings'), { dedupe: 'defer' })
 
 /** PUT /api/v1/kompas/investor/settings — investor admin; each part given replaces its whole part. */
-export const saveInvestorSetelan = (body: Partial<Pick<InvestorSetelan, 'matrix' | 'roles' | 'fee'>>, version: string) =>
+export const saveInvestorSetelan = (body: Partial<Pick<InvestorSetelan, 'matrix' | 'roles' | 'lihatSemua' | 'fee'>>, version: string) =>
   useApi()<Envelope<{ saved: boolean }>>('/kompas/investor/settings', { method: 'PUT', body, headers: { 'If-Match': `"${version}"` } })
 
 /** GET /api/v1/kompas/investor/management-fee. */

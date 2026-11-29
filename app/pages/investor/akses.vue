@@ -44,10 +44,9 @@ const halamanPeran = (p: PeranInvestor) => {
 
 // Per page: none / view; Kelola Akses also has "Kelola" (change). Laba Rugi is view-only (refresh in Analytics).
 const OPSI_HAL = [{ value: 0, label: 'Tidak' }, { value: 1, label: 'Lihat' }]
-const OPSI_DIVIDEN = [{ value: 0, label: 'Tidak' }, { value: 1, label: 'Milik sendiri' }, { value: 2, label: 'Semua investor' }]
-/** Highest level a page takes: Kelola Akses and Dividen have a third step. */
-const maksHal = (h: HalInvestor) => (h === 'akses' || h === 'dividen' ? 2 : 1)
-const opsiHal = (h: HalInvestor) => (h === 'akses' ? OPSI_AKSES : h === 'dividen' ? OPSI_DIVIDEN : OPSI_HAL)
+/** Highest level a page takes: only Kelola Akses has a third step (own vs every investor is the switch below). */
+const maksHal = (h: HalInvestor) => (h === 'akses' ? 2 : 1)
+const opsiHal = (h: HalInvestor) => (h === 'akses' ? OPSI_AKSES : OPSI_HAL)
 const OPSI_AKSES = [{ value: 0, label: 'Tidak' }, { value: 1, label: 'Lihat' }, { value: 2, label: 'Kelola' }]
 /** The admin role always manages Kelola Akses (the server enforces it too). */
 const terkunci = (p: PeranInvestor, h: HalInvestor) => p === 'admin' && h === 'akses'
@@ -55,6 +54,7 @@ const terkunci = (p: PeranInvestor, h: HalInvestor) => p === 'admin' && h === 'a
 // ─── working copies (reset whenever the server copy changes) ──
 const matriks = ref<Record<string, Record<string, TingkatInvestor>>>({})
 const peran = ref<Record<string, PeranInvestor>>({})
+const lihatSemua = ref<Record<string, boolean>>({})
 const penerima = ref<PenerimaFee[]>([])
 function muatDraf() {
   const s = isi.value
@@ -67,6 +67,7 @@ function muatDraf() {
   }
   matriks.value = m
   peran.value = { ...(s.roles ?? {}) }
+  lihatSemua.value = { ...(s.lihatSemua ?? {}) }
   penerima.value = (s.fee?.penerima ?? []).map(x => ({ ...x }))
 }
 watch(isi, muatDraf, { immediate: true })
@@ -104,6 +105,7 @@ async function simpan() {
   try {
     await saveInvestorSetelan({
       matrix: diff,
+      lihatSemua: { ...lihatSemua.value } as Record<PeranInvestor, boolean>,
       roles: Object.fromEntries(Object.entries(peran.value).filter(([, r]) => r && r !== 'investor')),
       fee: { penerima: penerima.value.map(x => ({ akunId: x.akunId, nama: namaAnggota(x.akunId) || x.nama, persen: Number(x.persen) })) },
     }, versi.value)
@@ -173,7 +175,7 @@ async function simpan() {
       <!-- what each role opens, per page -->
       <AppPanel
         title="Akses halaman per peran"
-        description="Atur halaman yang bisa dibuka tiap peran. Laba Rugi hanya bisa dilihat (Refresh dari Analytics). Dividen: Milik sendiri = hanya catatan investor yang ditautkan ke akunnya; Semua investor = seluruh investor tanpa perlu ditautkan. Peran Admin selalu bisa mengatur Kelola Akses. Penerima management fee selalu bisa membuka bagiannya di Management Fee."
+        description="Atur halaman yang bisa dibuka tiap peran. Laba Rugi hanya bisa dilihat (Refresh dari Analytics). Lihat semua investor: aktif = melihat dividen semua investor; mati = hanya dividen miliknya sendiri. Rincian management fee selalu terlihat oleh yang bisa membuka halamannya. Peran Admin selalu bisa mengatur Kelola Akses. Penerima management fee selalu bisa membuka bagiannya di Management Fee."
         class="mb-6"
       >
         <div class="overflow-x-auto">
@@ -212,6 +214,22 @@ async function simpan() {
                     :items="opsiHal(h)"
                     :disabled="!admin || terkunci(p, h)"
                     class="w-40"
+                  />
+                </td>
+              </tr>
+              <tr class="border-t border-default">
+                <td class="px-3 py-3 font-medium">
+                  Lihat semua investor
+                </td>
+                <td
+                  v-for="p in isi.peranList"
+                  :key="p"
+                  class="px-3 py-2"
+                >
+                  <USwitch
+                    v-model="lihatSemua[p]"
+                    :label="lihatSemua[p] ? 'Semua' : 'Milik sendiri'"
+                    :disabled="!admin"
                   />
                 </td>
               </tr>
