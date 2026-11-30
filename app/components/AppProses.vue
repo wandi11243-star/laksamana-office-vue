@@ -1,44 +1,103 @@
 <!--
-  The "Memproses…" pill for writes still running in the background (useProses).
-  Pinned bottom-centre, above the phone's bottom nav, and announced to screen
-  readers. Nothing is drawn while no write is running.
+  The one "busy" screen of Office (owner request, Nov 2026): the boot splash
+  (spa-loading-template.html) — icon, sliding bar, a line of text — over a
+  blurred page, so the page stays visible behind it. Shown for:
+    - a page change that takes a while (useLoadingIndicator),
+    - writes still running (useProses),
+    - Konten writes (konten-api-pending).
+  Waits 300 ms first, so quick work never flashes it.
 -->
 <script setup lang="ts">
 const { daftar } = useProses()
-const utama = computed(() => daftar.value[daftar.value.length - 1] ?? null)
+const { isLoading: pindahHalaman } = useLoadingIndicator()
+const kontenAktif = useState('konten-api-pending', () => ({ baca: 0, tulis: 0 }))
+
+const teks = computed(() => {
+  const proses = daftar.value[daftar.value.length - 1]
+  if (proses) return `Memproses… ${proses.teks}${daftar.value.length > 1 ? ` (+${daftar.value.length - 1} lagi)` : ''}`
+  if (kontenAktif.value.tulis) return 'Memproses perubahan…'
+  if (pindahHalaman.value) return 'Membuka halaman…'
+  return ''
+})
+
+const tampil = ref(false)
+let tunda: ReturnType<typeof setTimeout> | undefined
+watch(teks, (t) => {
+  clearTimeout(tunda)
+  if (!t) {
+    tampil.value = false
+    return
+  }
+  if (!tampil.value) {
+    tunda = setTimeout(() => {
+      tampil.value = true
+    }, 300)
+  }
+})
+onBeforeUnmount(() => clearTimeout(tunda))
 </script>
 
 <template>
   <Teleport to="body">
     <Transition
       enter-active-class="transition duration-150 ease-out"
-      enter-from-class="translate-y-2 opacity-0"
-      leave-active-class="transition duration-200 ease-in"
-      leave-to-class="translate-y-2 opacity-0"
+      enter-from-class="opacity-0"
+      leave-active-class="transition duration-150 ease-in"
+      leave-to-class="opacity-0"
     >
       <div
-        v-if="utama"
-        class="pointer-events-none fixed inset-x-0 bottom-24 z-[100] flex justify-center px-4 lg:bottom-6"
+        v-if="tampil && teks"
+        role="status"
+        aria-live="polite"
+        class="fixed inset-0 z-[200] flex flex-col items-center justify-center gap-3.5 bg-default/40 backdrop-blur-sm print:hidden"
       >
-        <div
-          role="status"
-          aria-live="polite"
-          class="flex max-w-full items-center gap-3 rounded-full bg-inverted px-4 py-2.5 text-sm text-inverted shadow-lg"
+        <img
+          src="/icon-192.png"
+          alt=""
+          width="72"
+          height="72"
+          class="rounded-[24%] shadow-panel"
         >
-          <UIcon
-            name="i-lucide-loader-circle"
-            class="size-5 shrink-0 animate-spin"
-          />
-          <span class="min-w-0">
-            <b>Memproses…</b>
-            <span class="ms-1">{{ utama.teks }}</span>
-            <span
-              v-if="daftar.length > 1"
-              class="ms-1 opacity-75"
-            >(+{{ daftar.length - 1 }} lagi)</span>
-          </span>
-        </div>
+        <div
+          class="muat-bar"
+          aria-hidden="true"
+        />
+        <p class="max-w-xs px-4 text-center text-[13px] text-muted">
+          {{ teks }}
+        </p>
       </div>
     </Transition>
   </Teleport>
 </template>
+
+<style scoped>
+.muat-bar {
+  position: relative;
+  width: 64px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: var(--ui-border-accented);
+}
+.muat-bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -50%;
+  width: 50%;
+  border-radius: 9999px;
+  background-color: var(--ui-text-muted);
+  animation: muat-geser 1.2s ease-in-out infinite;
+}
+@keyframes muat-geser {
+  0% { left: -50%; }
+  100% { left: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .muat-bar::after {
+    animation: none;
+    left: 25%;
+  }
+}
+</style>
