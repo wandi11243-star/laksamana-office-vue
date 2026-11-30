@@ -258,9 +258,9 @@ function cetak() {
               <section
                 v-for="s in seksiDok"
                 :key="s.id"
-                class="mb-5 break-inside-avoid last:mb-0"
+                class="mb-5 last:mb-0"
               >
-                <h3 class="mb-2 flex items-center gap-2 border-b border-default pb-2 text-sm font-semibold text-highlighted">
+                <h3 class="mb-2 flex items-center gap-2 border-b border-default pb-2 text-sm font-semibold text-highlighted break-after-avoid">
                   <span class="flex h-6 min-w-10 items-center justify-center rounded-md bg-yellow-light px-2 text-xs font-bold text-yellow-dark num">
                     {{ s.n }}
                   </span>
@@ -277,7 +277,7 @@ function cetak() {
               <!-- Closing money box: the old paper's finance paragraph as definition rows. -->
               <section
                 v-if="uang"
-                class="mb-5 break-inside-avoid last:mb-0"
+                class="mb-5 last:mb-0"
               >
                 <h3
                   v-if="mode === 'internal'"
