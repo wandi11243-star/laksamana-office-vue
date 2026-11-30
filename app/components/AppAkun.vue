@@ -1,16 +1,15 @@
 <!--
   The user at the foot of the menu (old Office sidebar): initials, name, the
-  role inside this module, and the power button (or the module's `kaki`).
+  team(s) they belong to, and the power button (or the module's `kaki`).
   Used by the desktop sidebar and the phone "Lainnya" sheet.
 -->
 <script setup lang="ts">
 const me = useMe()
-const { shell } = useModulShell()
-const siap = useMenuSiap()
 
 const inisial = computed(() => (me.value?.name ?? '?').split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase())
-// Blank until the module's roles are in, so a guessed role never shows first.
-const peran = computed(() => (siap.value ? shell.value?.peran?.(me.value) ?? me.value?.keterangan ?? '' : ''))
+// The same line in every module: the teams the person belongs to (owner
+// request, Nov 2026), not a per-module role.
+const peran = computed(() => (me.value?.tim ?? []).map(t => t.label).filter(Boolean).join(' · ') || me.value?.keterangan || '')
 </script>
 
 <template>
