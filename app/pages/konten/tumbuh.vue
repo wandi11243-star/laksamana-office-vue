@@ -17,7 +17,41 @@ const toast = useToast()
 const demo = computed(() => import.meta.dev && route.query.demo === '1')
 
 const platform = ref<'instagram' | 'tiktok'>('instagram')
-const hari = ref(30)
+const rentang = ref('30 hari')
+const dariPilih = ref('')
+const sampaiPilih = ref('')
+/** The chosen [dari, sampai] (WIB dates), like the Analytics period picker. */
+const periode = computed(() => {
+  const kini = wib(0)
+  const n = (x: number) => wib(-(x - 1))
+  switch (rentang.value) {
+    case '7 hari': return { dari: n(7), sampai: kini }
+    case '90 hari': return { dari: n(90), sampai: kini }
+    case '6 bulan': return { dari: n(180), sampai: kini }
+    case '1 tahun': return { dari: n(365), sampai: kini }
+    case 'Bulan ini': return { dari: kini.slice(0, 7) + '-01', sampai: kini }
+    case 'Bulan lalu': {
+      const d = new Date(kini.slice(0, 7) + '-01T00:00:00Z')
+      d.setUTCDate(0)
+      const akhirLalu = d.toISOString().slice(0, 10)
+      return { dari: akhirLalu.slice(0, 7) + '-01', sampai: akhirLalu }
+    }
+    case 'Tahun ini': return { dari: kini.slice(0, 4) + '-01-01', sampai: kini }
+    case 'Rentang…':
+      if (dariPilih.value && sampaiPilih.value) {
+        return dariPilih.value <= sampaiPilih.value ? { dari: dariPilih.value, sampai: sampaiPilih.value } : { dari: sampaiPilih.value, sampai: dariPilih.value }
+      }
+      return { dari: n(30), sampai: kini }
+    default: return { dari: n(30), sampai: kini }
+  }
+})
+const selisihHari = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000)
+/** Days in the period, and the same length right before it for comparison. */
+const hari = computed(() => selisihHari(periode.value.dari, periode.value.sampai) + 1)
+const awalLalu = computed(() => wib(-(selisihHari(periode.value.dari, wib(0)) + hari.value)))
+/** How many days back the API must return to cover both periods. */
+// The API returns twice the `hari` it is given (7–365), so ask for half.
+const hariAmbil = computed(() => Math.max(7, Math.min(365, Math.ceil((selisihHari(awalLalu.value, wib(0)) + 1) / 2))))
 const kelompok = ref<'hari' | 'minggu' | 'bulan'>('hari')
 const mode = ref<'garis' | 'batang' | 'angka'>('garis')
 const metrik = ref<string[]>(['views', 'reach', 'interaksi'])
@@ -65,7 +99,7 @@ async function muat() {
   memuat.value = true
   galat.value = ''
   try {
-    const d = demo.value ? dataDemo(hari.value) : (await getTumbuh(hari.value)).data
+    const d = demo.value ? dataDemo(hariAmbil.value) : (await getTumbuh(hariAmbil.value)).data
     if (id === reqId) data.value = d
   }
   catch (e) {
@@ -76,7 +110,7 @@ async function muat() {
   }
 }
 onMounted(muat)
-watch([hari, demo], muat)
+watch([hariAmbil, demo], muat)
 
 async function sinkronkan() {
   if (demo.value) return
@@ -94,10 +128,9 @@ async function sinkronkan() {
 }
 
 // ---- rows of the chosen platform, split into this period and the one before
-const batas = computed(() => wib(-hari.value))
 const semua = computed(() => (data.value?.harian ?? []).filter(r => r.platform === platform.value).sort((a, b) => a.tgl.localeCompare(b.tgl)))
-const kini = computed(() => semua.value.filter(r => r.tgl > batas.value))
-const lalu = computed(() => semua.value.filter(r => r.tgl <= batas.value))
+const kini = computed(() => semua.value.filter(r => r.tgl >= periode.value.dari && r.tgl <= periode.value.sampai))
+const lalu = computed(() => semua.value.filter(r => r.tgl >= awalLalu.value && r.tgl < periode.value.dari))
 
 const jumlah = (rows: HarianAkun[], k: keyof HarianAkun) => {
   const v = rows.map(r => r[k]).filter((x): x is number => typeof x === 'number')
@@ -199,7 +232,7 @@ const seriTiktok = computed<SeriTren[]>(() => {
 const seriIklan = computed<SeriTren[]>(() => {
   const iklan = data.value?.iklan ?? []
   return [{ nama: 'Biaya iklan', warna: 'var(--ui-error)', nilai: kunciUrut.value.map((g) => {
-    const v = iklan.filter(r => r.tgl > batas.value && kunci(r.tgl) === g).map(r => Number(r.spend))
+    const v = iklan.filter(r => r.tgl >= periode.value.dari && r.tgl <= periode.value.sampai && kunci(r.tgl) === g).map(r => Number(r.spend))
     return v.length ? v.reduce((a, b) => a + b, 0) : null
   }) }]
 })
@@ -253,10 +286,24 @@ const rincian = computed(() => [...kini.value].reverse())
             v-model="platform"
             :options="[{ value: 'instagram', label: 'Instagram', icon: 'i-lucide-instagram' }, { value: 'tiktok', label: 'TikTok', icon: 'i-lucide-music-2' }]"
           />
-          <AppSeg
-            v-model="hari"
-            :options="[{ value: 7, label: '7 hari' }, { value: 30, label: '30 hari' }, { value: 90, label: '90 hari' }, { value: 180, label: '6 bulan' }, { value: 365, label: '1 tahun' }]"
+          <USelect
+            v-model="rentang"
+            size="sm"
+            class="w-36"
+            aria-label="Periode"
+            :items="['7 hari', '30 hari', '90 hari', '6 bulan', '1 tahun', 'Bulan ini', 'Bulan lalu', 'Tahun ini', 'Rentang…']"
           />
+          <template v-if="rentang === 'Rentang…'">
+            <AppTanggal
+              v-model="dariPilih"
+              :max="wib(0)"
+            />
+            <span class="text-sm text-muted">s/d</span>
+            <AppTanggal
+              v-model="sampaiPilih"
+              :max="wib(0)"
+            />
+          </template>
           <AppSeg
             v-model="kelompok"
             :options="[{ value: 'hari', label: 'Harian' }, { value: 'minggu', label: 'Mingguan' }, { value: 'bulan', label: 'Bulanan' }]"

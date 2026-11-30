@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import type { Envelope } from '~/composables/useApi'
 import {
-  balasGoogleReview, tanganiGoogleReview, nomorResmiGreview, NOMOR_RESERVASI_GREVIEW,
+  balasGoogleReview, drafAiGoogleReview, tanganiGoogleReview, nomorResmiGreview, NOMOR_RESERVASI_GREVIEW,
   useGoogleReviewState, LABEL_TINGKAT_GREVIEW,
   type ReviewGoogle, type SaringGreview,
 } from '~/composables/useGoogleReview'
@@ -37,6 +37,25 @@ const cari = ref('')
 const buka = ref('')
 const draf = ref<Record<string, string | undefined>>({})
 const kirimJalan = ref('')
+/** Reviews whose reply box was filled by the AI draft (sent as "AI"). */
+const dariAi = ref<Record<string, boolean>>({})
+const drafJalan = ref('')
+async function drafAi(r: ReviewGoogle) {
+  drafJalan.value = r.id
+  try {
+    const res = await drafAiGoogleReview(r.id)
+    draf.value[r.id] = res.data.balasan
+    dariAi.value[r.id] = true
+  }
+  catch (e) { toast.add({ title: apiErrorMessage(e), color: 'error' }) }
+  drafJalan.value = ''
+}
+/** Who sent the reply: the AI draft, a person from the system, or Google directly. */
+function pengirimBalasan(r: ReviewGoogle) {
+  if (Number(r.balasanAi) === 1) return 'dibalas AI' + (r.balasanOleh ? ' · dikirim ' + r.balasanOleh : '')
+  if (r.balasanOleh) return 'dibalas manual · akun ' + r.balasanOleh
+  return 'dibalas langsung di Google (di luar sistem)'
+}
 
 const daftar = computed<ReviewGoogle[]>(() => {
   const semua = (data.value?.review ?? []).filter(r =>
@@ -80,10 +99,10 @@ const topikReview = (r: ReviewGoogle) => {
 const topikPilih = ref<IdTopik | ''>('')
 const hitungTopik = computed(() => TOPIK.map(k => ({ ...k, jumlah: ulasanTempat.value.filter(r => k.kata.test(` ${(r.teks || '').toLowerCase()} `)).length })).filter(k => k.jumlah))
 const kartuRating = (n: number) => Number(n) <= 2
-  ? 'border-red-500 bg-red-50'
+  ? 'border-l-error'
   : Number(n) === 3
-    ? 'border-amber-400 bg-amber-50'
-    : 'border-emerald-500 bg-emerald-50'
+    ? 'border-l-warning'
+    : 'border-l-success'
 const WARNA_SARING: Record<string, string> = { tangani: 'bg-orange-500', segera: 'bg-red-500', belum: 'bg-amber-500', rendah: 'bg-rose-500', dibalas: 'bg-sky-500', selesai: 'bg-emerald-500', semua: 'bg-neutral-400' }
 const tempat = computed(() => data.value?.tempat ?? [])
 
@@ -100,8 +119,9 @@ async function kirim(r: ReviewGoogle) {
   if (!confirm(`Kirim balasan ke ulasan ${r.penulis || 'tamu'} (${r.rating}★)?\n\nBalasan langsung terbit publik di Google Maps atas nama bisnis.`)) return
   kirimJalan.value = r.id
   try {
-    await balasGoogleReview(r.id, isi)
+    await balasGoogleReview(r.id, isi, !!dariAi.value[r.id])
     draf.value[r.id] = undefined
+    dariAi.value[r.id] = false
     buka.value = ''
     toast.add({ title: 'Balasan terkirim ke Google.', color: 'success' })
     await muat()
@@ -471,7 +491,7 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
             <div
               v-for="r in daftar"
               :key="r.id"
-              class="mb-3 rounded-xl border-l-8 p-4 last:mb-0"
+              class="mb-3 rounded-xl border border-accented border-l-4 bg-default p-4 last:mb-0"
               :class="kartuRating(r.rating)"
             >
               <div class="flex flex-wrap items-center gap-2">
@@ -484,8 +504,8 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
                   </p>
                   <p class="text-xs text-muted">
                     <span
-                      class="rounded-full px-2 py-0.5 text-sm font-bold text-white"
-                      :class="Number(r.rating) <= 2 ? 'bg-red-600' : Number(r.rating) === 3 ? 'bg-amber-500' : 'bg-emerald-600'"
+                      class="font-semibold"
+                      :class="Number(r.rating) <= 2 ? 'text-error' : Number(r.rating) === 3 ? 'text-warning' : 'text-success'"
                     >{{ r.rating }} ★</span>
                     · {{ r.waktuMs ? new Date(r.waktuMs).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '—' }}
                   </p>
@@ -545,14 +565,12 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
               </p>
               <div
                 v-if="r.balasan"
-                class="mt-3 rounded-xl border border-sky-200 bg-white p-3 text-sm"
+                class="mt-3 rounded-xl border border-default bg-muted p-3 text-sm"
               >
                 <p class="mb-1 text-[11px] text-muted">
                   Balasan bisnis<template v-if="r.balasanAt > 0">
                     · {{ new Date(r.balasanAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) }}
-                  </template><template v-if="r.balasanOleh">
-                    · dikirim {{ r.balasanOleh }} dari sistem
-                  </template>
+                  </template> · {{ pengirimBalasan(r) }}
                 </p>
                 {{ r.balasan }}
               </div>
@@ -596,7 +614,16 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
                   class="w-full"
                   @update:model-value="(v: string | number) => draf[r.id] = String(v)"
                 />
-                <div class="mt-2 flex justify-end">
+                <div class="mt-2 flex justify-end gap-2">
+                  <UButton
+                    label="Draf AI"
+                    icon="i-lucide-sparkles"
+                    size="sm"
+                    color="neutral"
+                    variant="outline"
+                    :loading="drafJalan === r.id"
+                    @click="drafAi(r)"
+                  />
                   <UButton
                     label="Kirim ke Google"
                     size="sm"
