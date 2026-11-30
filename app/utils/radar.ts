@@ -417,6 +417,16 @@ export function fmtDetVal(v: unknown): string {
   return ''
 }
 
+/** Money fields print as 10.000, not 10000 (owner request, Nov 2026). */
+const KUNCI_UANG = /nominal|harga|biaya|anggaran|budget|dealPax|sewa|deposit|tarif|fee/i
+function ribuanUang(k: string, t: string): string {
+  if (!KUNCI_UANG.test(k)) return t
+  return t.replace(/d[d.,]*/g, (x) => {
+    const angka = x.replace(/[.,]/g, '')
+    return angka.length >= 4 && /^d+$/.test(angka) && !/[.,]d{3}/.test(x) ? Number(angka).toLocaleString('id-ID') : x
+  })
+}
+
 export interface BarisDetail { k: string, label: string, teks: string, lampiran?: Lampiran[] }
 
 /** Menu Final / Menu Bar with at least one row: drawn as a table, not as text. */
@@ -430,7 +440,7 @@ export function detailFields(detail: Obj): BarisDetail[] {
   const baris = (k: string) => {
     const v = detail[k]
     // A plain list of menu rows has no text form, but it still has a table.
-    const t = fmtDetVal(v) || (adaTabelMenu(k, v) ? 'Menu' : '')
+    const t = ribuanUang(k, fmtDetVal(v)) || (adaTabelMenu(k, v) ? 'Menu' : '')
     if (t === '') return
     out.push(adalahLampiran(v) ? { k, label: detLabel(k), teks: t, lampiran: v } : { k, label: detLabel(k), teks: t })
   }

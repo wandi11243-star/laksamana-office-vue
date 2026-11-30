@@ -260,54 +260,51 @@ const nominal = (v: unknown) => {
       </div>
       <div class="grid grid-cols-1 gap-2">
         <div
+          v-if="(grup[g]?.rows?.length ?? 0) > 0"
+          class="hidden gap-2 px-2 text-xs font-medium text-muted md:grid"
+          :class="bar ? 'md:grid-cols-[2fr_7rem_9rem_auto]' : 'md:grid-cols-[1fr_2fr_7rem_9rem_auto]'"
+        >
+          <span v-if="!bar">Jenis</span>
+          <span>Menu</span>
+          <span>Jumlah{{ grup[g]?.qty ? ` (${grup[g]?.qty})` : '' }}</span>
+          <span>Jam{{ grup[g]?.jam ? ` (${grup[g]?.jam})` : '' }}</span>
+          <span class="w-8" />
+        </div>
+        <div
           v-for="(r, i) in (grup[g]?.rows ?? [])"
           :key="i"
-          class="grid gap-2 rounded-xl bg-muted p-2"
+          class="grid grid-cols-2 items-center gap-2 rounded-xl bg-muted p-2"
+          :class="bar ? 'md:grid-cols-[2fr_7rem_9rem_auto]' : 'md:grid-cols-[1fr_2fr_7rem_9rem_auto]'"
         >
-          <div
+          <UInput
             v-if="!bar"
-            class="grid grid-cols-[1fr_auto] items-end gap-2"
-          >
-            <UFormField label="Jenis">
-              <UInput
-                :model-value="String(r.kat ?? '')"
-                placeholder="pilih / ketik"
-                @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, kat: String($event) } : x) })"
-              />
-            </UFormField>
-            <UButton
-              icon="i-lucide-trash-2"
-              color="error"
-              variant="ghost"
-              aria-label="Hapus baris"
-              @click="hapusMenu(g, i)"
+            :model-value="String(r.kat ?? '')"
+            placeholder="Jenis"
+            aria-label="Jenis"
+            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, kat: String($event) } : x) })"
+          />
+          <UInput
+            :model-value="String(r.menu ?? '')"
+            placeholder="Nama menu"
+            aria-label="Menu"
+            :class="bar ? 'col-span-2 md:col-span-1' : ''"
+            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, menu: String($event) } : x) })"
+          />
+          <UInput
+            :model-value="String(r.qty ?? '')"
+            :placeholder="String(grup[g]?.qty || 'Jumlah')"
+            aria-label="Jumlah"
+            inputmode="numeric"
+            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, qty: String($event) } : x) })"
+          />
+          <div class="col-span-2 flex items-center gap-2 md:contents">
+            <AppJam
+              class="flex-1"
+              :model-value="String(r.jam ?? '')"
+              :placeholder="String(grup[g]?.jam || 'Jam')"
+              @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, jam: String($event) } : x) })"
             />
-          </div>
-          <UFormField label="Menu">
-            <UInput
-              :model-value="String(r.menu ?? '')"
-              placeholder="nama menu"
-              @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, menu: String($event) } : x) })"
-            />
-          </UFormField>
-          <div class="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
-            <UFormField :label="`Jumlah${grup[g]?.qty ? ` (kelompok: ${grup[g]?.qty})` : ''}`">
-              <UInput
-                :model-value="String(r.qty ?? '')"
-                :placeholder="String(grup[g]?.qty || 'ikut kelompok')"
-                inputmode="numeric"
-                @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, qty: String($event) } : x) })"
-              />
-            </UFormField>
-            <UFormField :label="`Jam${grup[g]?.jam ? ` (kelompok: ${grup[g]?.jam})` : ''}`">
-              <AppJam
-                :model-value="String(r.jam ?? '')"
-                :placeholder="String(grup[g]?.jam || 'ikut kelompok')"
-                @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, jam: String($event) } : x) })"
-              />
-            </UFormField>
             <UButton
-              v-if="bar"
               icon="i-lucide-trash-2"
               color="error"
               variant="ghost"

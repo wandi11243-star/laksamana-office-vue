@@ -27,6 +27,7 @@ import { adaBuktiDp, dpBaru, dpMetodeBawaan, normPhone, opsiDpMetode, pastikanDp
 import { cariTamuLewatNama, cariTamuLewatNomor, direktoriTamu, kelompokBarisTamu, profilTamuGabung } from '~/utils/riwayat'
 import { fmtRupiah, hariIni, normTime, rupiahVal, tambahHari, tglPendek } from '~/utils/format'
 import { bolehAksi, roleReservasi } from '~/utils/layar/reservasi'
+import { rentangVipMkt } from '~/utils/marketing-vip'
 import { parseDate, type DateValue } from '@internationalized/date'
 import { usePollReservasi } from '~/composables/usePollReservasi'
 import { buktiKeDataUri, namaBukti, tolakBukti } from '~/utils/berkas-ringan'
@@ -462,9 +463,23 @@ const tutupAktif = computed(() => {
   const jadwal = Array.isArray(penutupan.value) ? penutupan.value : []
   return jadwal.filter(j => slot >= j.from && slot < j.to).sort((a, b) => b.to.localeCompare(a.to))[0]
 })
-const pesanTutup = computed(() => tutupAktif.value
-  ? 'Reservasi umum ditutup untuk jam ini. Pilih jam mulai ' + tutupAktif.value.to.replace('T', ' ') + ' WIB atau sesudahnya.'
-  : '')
+/** VIP bookings on the chosen date: shown as a note, and their hours are closed to other bookings. */
+const vipHariIni = computed(() => (sekitar.value ?? []).filter(r => r.vip && r.date === form.date && r.id !== id.value
+  && r.status !== 'Cancelled' && r.status !== 'No-show' && rentangVipMkt(r.time, r.timeEnd)))
+const fmtVip = (r: Reservasi) => r.name + ' · ' + [normTime(r.time), normTime(r.timeEnd)].filter(Boolean).join(' – ') + ' WIB'
+const vipBentrok = computed(() => {
+  const m = rentangVipMkt(form.time, '')
+  if (!m || lama.value?.vip) return undefined
+  return vipHariIni.value.find((r) => {
+    const g = rentangVipMkt(r.time, r.timeEnd)!
+    return (m[0] >= g[0] && m[0] < g[1]) || (m[0] + 1440 >= g[0] && m[0] + 1440 < g[1])
+  })
+})
+const pesanTutup = computed(() => vipBentrok.value
+  ? 'Jam ini sudah dibooking Reservasi VIP (' + fmtVip(vipBentrok.value) + '). Pilih jam di luar rentang itu.'
+  : tutupAktif.value
+    ? 'Reservasi umum ditutup untuk jam ini. Pilih jam mulai ' + tutupAktif.value.to.replace('T', ' ') + ' WIB atau sesudahnya.'
+    : '')
 
 const WAJIB: [string, string][] = [['name', 'Nama Tamu'], ['phone', 'No. HP'], ['date', 'Tanggal'], ['time', 'Jam Datang'], ['pax', 'Jumlah Pax']]
 
@@ -818,6 +833,15 @@ async function hapus() {
         class="mt-0.5 size-4 shrink-0"
       />{{ galat }}
     </p>
+
+    <UAlert
+      v-if="vipHariIni.length && !vipBentrok"
+      :title="'Ada Reservasi VIP di tanggal ini: ' + vipHariIni.map(fmtVip).join('; ')"
+      icon="i-lucide-crown"
+      color="info"
+      variant="subtle"
+      class="mb-4"
+    />
 
     <UAlert
       v-if="pesanTutup"
