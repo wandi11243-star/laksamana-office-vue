@@ -26,14 +26,14 @@ const bacaMentah = (f: File): Promise<string> => new Promise((resolve, reject) =
   fr.readAsDataURL(f)
 })
 
-function kecilkan(dataUrl: string): Promise<string> {
+function kecilkan(dataUrl: string, maksSisi = MAKS_SISI, mutu = MUTU): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image()
     img.onload = () => {
       let w = img.width
       let h = img.height
-      if (w > MAKS_SISI || h > MAKS_SISI) {
-        const s = Math.min(MAKS_SISI / w, MAKS_SISI / h)
+      if (w > maksSisi || h > maksSisi) {
+        const s = Math.min(maksSisi / w, maksSisi / h)
         w = Math.round(w * s)
         h = Math.round(h * s)
       }
@@ -50,7 +50,7 @@ function kecilkan(dataUrl: string): Promise<string> {
       g.fillRect(0, 0, w, h)
       g.drawImage(img, 0, 0, w, h)
       try {
-        const hasil = c.toDataURL('image/jpeg', MUTU)
+        const hasil = c.toDataURL('image/jpeg', mutu)
         resolve(hasil.length < dataUrl.length ? hasil : dataUrl)
       }
       catch {
@@ -72,4 +72,21 @@ export async function buktiKeDataUri(f: File): Promise<string> {
 export function namaBukti(f: File, dataUri: string): string {
   if (!dataUri.startsWith('data:image/jpeg') || /\.jpe?g$/i.test(f.name)) return f.name
   return f.name.replace(/\.[^.]+$/, '') + '.jpg'
+}
+
+/**
+ * A photo made light enough to upload (owner report, Nov 2026: uploads to the
+ * API server crawl at ~10 KB/s, so a 3 MB phone photo took minutes). Images
+ * become a JPEG of at most 2000 px — sharp enough for a layout or rundown —
+ * when that is smaller; GIF/SVG and other files are returned untouched.
+ */
+export async function gambarRingan(f: File, maksSisi = 2000, mutu = 0.8): Promise<File> {
+  if (!adalahGambar(f) || /gif|svg/i.test(f.type)) return f
+  const mentah = await bacaMentah(f)
+  const hasil = await kecilkan(mentah, maksSisi, mutu)
+  if (hasil === mentah) return f
+  const bin = atob(hasil.split(',')[1] ?? '')
+  const buf = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i)
+  return new File([buf], f.name.replace(/.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' })
 }

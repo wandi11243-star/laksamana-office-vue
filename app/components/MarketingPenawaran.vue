@@ -73,7 +73,7 @@ async function simpanForm() {
   try {
     let file = pen.value.file
     if (pdf) {
-      const d = await unggahBertahapMkt(pdf, v => (pdfPersen.value = Math.round(v * 100)))
+      const d = await unggahBertahapMkt(pdf, p => (pdfPersen.value = Math.round(p.persen * 100)))
       if (!d.key) throw new Error('unggah gagal')
       file = { key: d.key, name: pdf.name, size: pdf.size, at: new Date().toISOString(), by: props.sayaNama }
     }

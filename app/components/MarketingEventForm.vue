@@ -13,7 +13,7 @@ import type { DrafEventMkt, FieldEventMkt, SeksiEventMkt } from '~/utils/marketi
 import {
   KUNCI_ATAS_EVENT_MKT, MAKS_BERKAS_MKT, berkasGambarOv, condTerpenuhiMkt, progresSeksiMkt, ringkasNilaiMkt,
 } from '~/utils/marketing-event'
-import { berkasKeBase64, bukaBerkasMkt, unggahBerkasMkt } from '~/composables/useMarketing'
+import { bukaBerkasMkt, unggahBertahapMkt } from '~/composables/useMarketing'
 import { ynBool } from '~/utils/marketing-uang'
 
 const props = defineProps<{
@@ -68,9 +68,12 @@ function toggleMulti(f: FieldEventMkt, o: string, on: boolean) {
 
 // ---- files: uploaded at once, like the old dpBuktiPilih ----
 const mengunggah = ref<string | null>(null)
+const persenUnggah = ref(0)
+const tahapUnggah = ref<'siapkan' | 'kirim'>('siapkan')
 async function pilihBerkas(f: FieldEventMkt, files: FileList | null) {
   if (!files?.length) return
   mengunggah.value = f.k
+  persenUnggah.value = 0
   try {
     const lama = Array.isArray(baca(f.k)) ? [...(baca(f.k) as Record<string, string>[])] : []
     for (const file of [...files]) {
@@ -82,9 +85,14 @@ async function pilihBerkas(f: FieldEventMkt, files: FileList | null) {
         toast.add({ title: 'File terlalu besar', description: `${file.name}: maksimal 8MB per berkas.`, color: 'error' })
         continue
       }
-      const b64 = await berkasKeBase64(file)
-      const r = await unggahBerkasMkt({ dataBase64: b64, fileName: file.name, mimeType: file.type || 'application/octet-stream' })
-      if (r.data?.key) lama.push({ key: r.data.key, name: r.data.name || file.name })
+      // In ~2 MB pieces: one base64 body of a big photo passed the server's
+      // 10 MB post limit and came back empty, so the upload never finished.
+      const r = await unggahBertahapMkt(file, (pr) => {
+        tahapUnggah.value = pr.tahap
+        persenUnggah.value = Math.round(pr.persen * 100)
+      })
+      if (!r.key) throw new Error(`${file.name} tidak tersimpan di server. Coba lagi.`)
+      lama.push({ key: r.key, name: r.name || file.name })
     }
     tulis(f.k, lama)
   }
@@ -451,7 +459,7 @@ function rentangSet(f: FieldEventMkt, i: number, v: string) {
                   v-if="mengunggah === f.k"
                   class="text-xs text-muted"
                 >
-                  Mengunggah…
+                  {{ tahapUnggah === 'siapkan' ? 'Menyiapkan gambar…' : `Mengunggah… ${persenUnggah}%` }}
                 </p>
               </div>
             </UFormField>
