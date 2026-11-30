@@ -21,6 +21,7 @@
 //
 // Not carried over: `ping`/`stats` (U3), whole-state `saveAll` (U4).
 import type { Me } from '~/composables/useMe'
+import { gambarRingan } from '~/utils/berkas-ringan'
 import { isAdminOf } from '~/composables/useMe'
 import type {
   AktivitasMkt, ClientMkt, EventMkt, FollowupMkt, KolomMkt, RequestDesainMkt, RoleAccMkt, SettingsMkt, UrutMkt, UserMkt, VipMkt,
@@ -446,8 +447,26 @@ export function useTabelMkt<T>(key: string, kolom: KolomMkt<T>[], sidik?: () => 
 export interface BerkasMkt { key: string, name: string, url?: string }
 
 /** POST /marketing/files — images or PDF, ≤40 MB. The record stores {key, name}. */
-export const unggahBerkasMkt = (body: { dataBase64: string, fileName: string, mimeType: string }) =>
-  useApi()<Envelope<BerkasMkt>>('/marketing/files', { method: 'POST', body })
+export async function unggahBerkasMkt(body: { dataBase64: string, fileName: string, mimeType: string }): Promise<Envelope<BerkasMkt>> {
+  // A big file in one body passed the server's 10 MB post limit and came
+  // back empty (Nov 2026): anything over ~2 MB of base64 goes in chunks.
+  const POTONG = 2 * 1024 * 1024
+  if (body.dataBase64.length <= POTONG) {
+    return useApi()<Envelope<BerkasMkt>>('/marketing/files', { method: 'POST', body })
+  }
+  const uploadId = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`
+  const n = Math.ceil(body.dataBase64.length / POTONG)
+  let hasil: Envelope<BerkasMkt> | null = null
+  for (let i = 0; i < n; i++) {
+    hasil = await unggahChunkMkt({
+      uploadId, seq: i, last: i === n - 1,
+      dataBase64: body.dataBase64.slice(i * POTONG, (i + 1) * POTONG),
+      mimeType: body.mimeType, fileName: body.fileName,
+    })
+  }
+  if (!hasil?.data?.key) throw new Error(`${body.fileName} tidak tersimpan di server. Coba lagi.`)
+  return hasil
+}
 
 /** POST /marketing/files/chunks — ~2 MB per chunk; the last one returns {key, name}. */
 export const unggahChunkMkt = (body: { uploadId: string, seq: number, last: boolean, dataBase64: string, mimeType: string, fileName: string }) =>
@@ -460,7 +479,10 @@ export const urlBerkasMkt = (key: string) => {
 }
 
 /** Read a File into pure base64 (no data: prefix), like the old fileToBase64. */
-export function berkasKeBase64(f: File): Promise<string> {
+export async function berkasKeBase64(f: File): Promise<string> {
+  return bacaBase64(f)
+}
+function bacaBase64(f: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader()
     r.onload = () => resolve(String(r.result).split(',').pop() ?? '')
@@ -469,28 +491,70 @@ export function berkasKeBase64(f: File): Promise<string> {
   })
 }
 
+/** Where an upload is: preparing the file, or sending it (0..1 of the bytes). */
+export interface ProgresUnggahMkt { tahap: 'siapkan' | 'kirim', persen: number }
+
+/** One chunk POST through XHR — fetch cannot report bytes sent. */
+function kirimChunkXhr(body: Record<string, unknown>, onBytes: (n: number) => void): Promise<BerkasMkt | null> {
+  const token = useToken()
+  const { apiBase } = useRuntimeConfig().public as { apiBase: string }
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest()
+    x.open('POST', `${apiBase}/marketing/files/chunks`)
+    x.setRequestHeader('Accept', 'application/json')
+    x.setRequestHeader('Content-Type', 'application/json')
+    if (token.value) x.setRequestHeader('Authorization', `Bearer ${token.value}`)
+    x.upload.onprogress = e => onBytes(e.loaded)
+    x.onload = () => {
+      let j: { data?: BerkasMkt, error?: { message?: string } } = {}
+      try {
+        j = JSON.parse(x.responseText || '{}')
+      }
+      catch { /* empty body */ }
+      if (x.status >= 200 && x.status < 300) resolve(j.data ?? null)
+      else reject(new Error(j.error?.message || `Unggah gagal (HTTP ${x.status})`))
+    }
+    x.onerror = () => reject(new Error('Koneksi ke server terputus saat mengunggah. Coba lagi.'))
+    x.ontimeout = () => reject(new Error('Unggah terlalu lama. Coba lagi dengan koneksi yang lebih stabil.'))
+    x.timeout = 5 * 60 * 1000
+    x.send(JSON.stringify(body))
+  })
+}
+
 /**
- * Upload in ~2 MB chunks (the old unggahBertahap for the 40 MB offer PDF).
- * Calls back with 0..1 progress.
+ * Upload in chunks (the old unggahBertahap), reporting the stage and the
+ * bytes actually sent, so a slow line shows movement from the first second
+ * (owner request, Nov 2026). Images are made lighter first (gambarRingan).
  */
-export async function unggahBertahapMkt(f: File, progress?: (v: number) => void): Promise<BerkasMkt> {
+export async function unggahBertahapMkt(asli: File, progress?: (p: ProgresUnggahMkt) => void): Promise<BerkasMkt> {
+  progress?.({ tahap: 'siapkan', persen: 0 })
+  const f = await gambarRingan(asli)
   const buf = new Uint8Array(await f.arrayBuffer())
   let bin = ''
   for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]!)
   const b64 = btoa(bin)
-  const POTONG = 2 * 1024 * 1024
+  progress?.({ tahap: 'kirim', persen: 0 })
+  // A multiple of 4 keeps each base64 piece valid.
+  const POTONG = 256 * 1024
   const uploadId = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`
   const n = Math.max(1, Math.ceil(b64.length / POTONG))
+  const total = b64.length + n * 200
+  let terkirim = 0
   let hasil: BerkasMkt = { key: '', name: f.name }
   for (let i = 0; i < n; i++) {
-    const r = await unggahChunkMkt({
+    const body = {
       uploadId, seq: i, last: i === n - 1,
       dataBase64: b64.slice(i * POTONG, (i + 1) * POTONG),
       mimeType: f.type || 'application/octet-stream', fileName: f.name,
+    }
+    const awal = terkirim
+    const r = await kirimChunkXhr(body, (bytes) => {
+      progress?.({ tahap: 'kirim', persen: Math.min(0.99, (awal + bytes) / total) })
     })
-    if (r.data?.key) hasil = r.data
-    progress?.((i + 1) / n)
+    terkirim += body.dataBase64.length + 200
+    if (r?.key) hasil = r
   }
+  progress?.({ tahap: 'kirim', persen: 1 })
   return hasil
 }
 
