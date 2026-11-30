@@ -160,6 +160,7 @@ function cetak() {
   <AppPage
     title="Event Brief & Quotation"
     description="Briefing internal & versi client, satu klik dari data event."
+    cetak-isi-saja
     :back="id ? { label: 'Kembali', to: `/marketing/event/${id}` } : { label: 'Pipeline', to: '/marketing/pipeline?tab=events' }"
   >
     <MarketingGerbang layar="brief">
@@ -172,7 +173,7 @@ function cetak() {
           v-if="id && ev"
           key="dok"
         >
-          <div class="mb-4 flex flex-wrap items-center gap-2">
+          <div class="mb-4 flex flex-wrap items-center gap-2 print:hidden">
             <AppSeg
               :model-value="mode"
               :options="[{ value: 'internal', label: 'Internal' }, { value: 'client', label: 'Client' }, { value: 'quote', label: 'Draft' }]"

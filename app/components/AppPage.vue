@@ -16,6 +16,8 @@ defineProps<{
   // A narrower column for launcher-style pages (Beranda) that read better
   // with breathing room left and right on wide screens.
   narrow?: boolean
+  /** Printing shows only the page's document: the back link and the title head stay off the paper. */
+  cetakIsiSaja?: boolean
 }>()
 </script>
 
@@ -28,6 +30,7 @@ defineProps<{
       v-if="back"
       :to="back.to"
       class="-ms-1 mb-1 inline-flex items-center gap-0.5 py-1 text-sm font-semibold text-muted hover:text-highlighted"
+      :class="cetakIsiSaja && 'print:hidden'"
     >
       <UIcon
         name="i-lucide-chevron-left"
@@ -37,6 +40,7 @@ defineProps<{
     <header
       v-if="!tanpaKepala"
       class="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:mb-8"
+      :class="cetakIsiSaja && 'print:hidden'"
     >
       <div class="min-w-0">
         <p
