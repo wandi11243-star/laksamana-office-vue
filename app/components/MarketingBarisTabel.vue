@@ -57,7 +57,9 @@ const grupAktif = computed(() => {
 })
 function setGrup(nama: string, g: GrupMenuMkt) {
   const semua = { ...grup.value }
-  const rows = (g.rows ?? []).filter(r => r.menu || r.qty || r.kat)
+  // Empty rows stay while being filled in: filtering them here dropped a
+  // freshly added row at once, so the menu name could never be typed.
+  const rows = g.rows ?? []
   if (!rows.length && !g.jam && !g.qty && !(props.groups ?? []).includes(nama)) {
     const { [nama]: _buang, ...sisanya } = semua
     void _buang
@@ -81,6 +83,36 @@ function salinDari(nama: string, dari: string) {
   if (!src?.rows?.length) return
   const g = grup.value[nama] ?? {}
   setGrup(nama, { ...g, rows: [...(g.rows ?? []), ...src.rows.map(r => ({ ...r }))] })
+}
+
+// ---- menu table helpers (old menuPasangBaris) ----
+const kolomMenu = computed(() => props.bar
+  ? 'md:grid-cols-[1.5rem_minmax(0,1fr)_6.5rem_9rem_2.25rem]'
+  : 'md:grid-cols-[1.5rem_11rem_minmax(0,1fr)_6.5rem_9rem_2.25rem]')
+const jamBuka = ref<Record<string, boolean>>({})
+const seret = ref<{ g: string, dari: number, atas: number } | null>(null)
+function ubahMenu(g: string, i: number, k: keyof BarisMenuMkt, v: string) {
+  const gr = grup.value[g] ?? {}
+  setGrup(g, { ...gr, rows: (gr.rows ?? []).map((x, j) => j === i ? { ...x, [k]: v } : x) })
+}
+function jatuhkan(g: string, ke: number) {
+  const s = seret.value
+  seret.value = null
+  if (!s || s.g !== g || s.dari === ke) return
+  const rows = [...(grup.value[g]?.rows ?? [])]
+  const [pindah] = rows.splice(s.dari, 1)
+  rows.splice(ke, 0, pindah!)
+  setGrup(g, { ...(grup.value[g] ?? {}), rows })
+}
+/** Enter: the last row adds a row, otherwise the same column one row down. */
+function enterMenu(g: string, i: number, e: KeyboardEvent) {
+  const kolom = (e.target as HTMLElement | null)?.closest('[data-kolom]')?.getAttribute('data-kolom') ?? 'menu'
+  const akhir = i >= (grup.value[g]?.rows?.length ?? 0) - 1
+  if (akhir) tambahMenu(g)
+  nextTick(() => {
+    const el = document.querySelector(`[data-baris="${CSS.escape(`${g}:${i + 1}`)}"] [data-kolom="${kolom}"] input`) as HTMLInputElement | null
+    el?.focus()
+  })
 }
 const nominal = (v: unknown) => {
   const n = +(v as number) || 0
@@ -211,22 +243,54 @@ const nominal = (v: unknown) => {
     />
   </div>
 
+  <!-- Menu groups in the old Office's table (menuGroupHTML): a head with the
+       group name, "Jam & jumlah kelompok" and "Salin dari…", then one row per
+       menu — Jenis (Kitchen only) · Menu · Jumlah · Jam · delete. Enter on the
+       last row adds a row; rows are dragged by the handle to reorder. -->
   <div
     v-else
     class="grid grid-cols-1 gap-3"
   >
+    <p
+      v-if="!grupAktif.length"
+      class="py-1.5 text-sm text-muted"
+    >
+      Centang dulu komponen menunya di atas — tabelnya menyesuaikan.
+    </p>
     <div
       v-for="g in grupAktif"
       :key="g"
-      class="rounded-xl border border-default p-2.5"
+      class="overflow-hidden rounded-xl border border-default bg-default"
     >
-      <div class="mb-2 flex flex-wrap items-center gap-2">
-        <p class="text-sm font-semibold">
+      <div class="flex flex-wrap items-center gap-2 border-b border-default bg-muted/50 px-3 py-2.5">
+        <p class="text-sm font-semibold text-highlighted">
           {{ g }}
         </p>
+        <UButton
+          size="sm"
+          color="neutral"
+          variant="outline"
+          label="Jam & jumlah kelompok"
+          @click="jamBuka[g] = !jamBuka[g]"
+        />
+        <template v-if="jamBuka[g] || grup[g]?.jam || grup[g]?.qty">
+          <AppJam
+            class="w-36"
+            :model-value="String(grup[g]?.jam ?? '')"
+            placeholder="jam kelompok"
+            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), jam: String($event) })"
+          />
+          <UInput
+            class="w-36"
+            :model-value="String(grup[g]?.qty ?? '')"
+            placeholder="jumlah, mis. 100"
+            inputmode="numeric"
+            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), qty: String($event) })"
+          />
+        </template>
         <select
-          v-if="grupAktif.length > 1"
-          class="ml-auto rounded-field border border-default bg-default px-2 py-1 text-xs text-muted"
+          v-if="grupAktif.some(x => x !== g && (grup[x]?.rows?.length ?? 0) > 0)"
+          class="ml-auto rounded-field border border-default bg-default px-2 py-1.5 text-sm text-muted"
           aria-label="Salin daftar menu dari kelompok lain"
           @change="salinDari(g, ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''"
         >
@@ -242,85 +306,87 @@ const nominal = (v: unknown) => {
           </option>
         </select>
       </div>
-      <div class="mb-2 grid grid-cols-2 gap-2">
-        <UFormField label="Jam kelompok">
-          <AppJam
-            :model-value="String(grup[g]?.jam ?? '')"
-            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), jam: String($event) })"
-          />
-        </UFormField>
-        <UFormField label="Jumlah kelompok">
-          <UInput
-            :model-value="String(grup[g]?.qty ?? '')"
-            placeholder="mis. 100"
-            inputmode="numeric"
-            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), qty: String($event) })"
-          />
-        </UFormField>
+      <div
+        class="hidden gap-2 border-b border-default px-3 py-2 text-xs font-semibold text-muted md:grid"
+        :class="kolomMenu"
+      >
+        <span /><span v-if="!bar">Jenis</span><span>Menu</span><span>Jumlah</span><span>Jam</span><span />
       </div>
-      <div class="grid grid-cols-1 gap-2">
-        <div
-          v-if="(grup[g]?.rows?.length ?? 0) > 0"
-          class="hidden gap-2 px-2 text-xs font-medium text-muted md:grid"
-          :class="bar ? 'md:grid-cols-[2fr_7rem_9rem_auto]' : 'md:grid-cols-[1fr_2fr_7rem_9rem_auto]'"
-        >
-          <span v-if="!bar">Jenis</span>
-          <span>Menu</span>
-          <span>Jumlah{{ grup[g]?.qty ? ` (${grup[g]?.qty})` : '' }}</span>
-          <span>Jam{{ grup[g]?.jam ? ` (${grup[g]?.jam})` : '' }}</span>
-          <span class="w-8" />
-        </div>
-        <div
-          v-for="(r, i) in (grup[g]?.rows ?? [])"
-          :key="i"
-          class="grid grid-cols-2 items-center gap-2 rounded-xl bg-muted p-2"
-          :class="bar ? 'md:grid-cols-[2fr_7rem_9rem_auto]' : 'md:grid-cols-[1fr_2fr_7rem_9rem_auto]'"
-        >
-          <UInput
-            v-if="!bar"
-            :model-value="String(r.kat ?? '')"
-            placeholder="Jenis"
-            aria-label="Jenis"
-            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, kat: String($event) } : x) })"
-          />
-          <UInput
-            :model-value="String(r.menu ?? '')"
-            placeholder="Nama menu"
-            aria-label="Menu"
-            :class="bar ? 'col-span-2 md:col-span-1' : ''"
-            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, menu: String($event) } : x) })"
-          />
-          <UInput
-            :model-value="String(r.qty ?? '')"
-            :placeholder="String(grup[g]?.qty || 'Jumlah')"
-            aria-label="Jumlah"
-            inputmode="numeric"
-            @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, qty: String($event) } : x) })"
-          />
-          <div class="col-span-2 flex items-center gap-2 md:contents">
-            <AppJam
-              class="flex-1"
-              :model-value="String(r.jam ?? '')"
-              :placeholder="String(grup[g]?.jam || 'Jam')"
-              @update:model-value="setGrup(g, { ...(grup[g] ?? {}), rows: (grup[g]?.rows ?? []).map((x, j) => j === i ? { ...x, jam: String($event) } : x) })"
-            />
-            <UButton
-              icon="i-lucide-trash-2"
-              color="error"
-              variant="ghost"
-              aria-label="Hapus baris"
-              @click="hapusMenu(g, i)"
-            />
-          </div>
-        </div>
+      <div
+        v-for="(r, i) in (grup[g]?.rows ?? [])"
+        :key="i"
+        :data-baris="`${g}:${i}`"
+        class="grid grid-cols-[1.5rem_minmax(0,1fr)_2.25rem] items-center gap-2 border-b border-default px-3 py-2 transition-colors md:border-b-0 md:py-1.5"
+        :class="[kolomMenu, seret?.g === g && seret.atas === i ? 'bg-gold-soft' : '']"
+        draggable="true"
+        @dragstart="seret = { g, dari: i, atas: -1 }"
+        @dragover.prevent="seret && seret.g === g && (seret.atas = i)"
+        @dragleave="seret && seret.atas === i && (seret.atas = -1)"
+        @drop.prevent="jatuhkan(g, i)"
+        @dragend="seret = null"
+        @keydown.enter.prevent="enterMenu(g, i, $event)"
+      >
+        <span
+          class="row-span-4 cursor-grab select-none self-center text-center text-muted md:row-span-1"
+          title="Seret untuk mengubah urutan"
+          aria-hidden="true"
+        >⠿</span>
+        <UInput
+          v-if="!bar"
+          size="lg"
+          :model-value="String(r.kat ?? '')"
+          placeholder="Jenis: pilih / ketik"
+          aria-label="Jenis"
+          data-kolom="kat"
+          class="md:col-auto"
+          @update:model-value="ubahMenu(g, i, 'kat', String($event))"
+        />
+        <UInput
+          size="lg"
+          :model-value="String(r.menu ?? '')"
+          placeholder="nama menu"
+          aria-label="Menu"
+          data-kolom="menu"
+          :class="bar ? '' : 'col-start-2 md:col-start-auto'"
+          @update:model-value="ubahMenu(g, i, 'menu', String($event))"
+        />
+        <UInput
+          size="lg"
+          :model-value="String(r.qty ?? '')"
+          :placeholder="String(grup[g]?.qty || 'ikut kelompok')"
+          title="Kosongkan untuk ikut jumlah kelompok"
+          aria-label="Jumlah"
+          inputmode="numeric"
+          data-kolom="qty"
+          class="col-start-2 md:col-start-auto"
+          @update:model-value="ubahMenu(g, i, 'qty', String($event))"
+        />
+        <AppJam
+          :model-value="String(r.jam ?? '')"
+          :placeholder="String(grup[g]?.jam || 'ikut jam kelompok')"
+          title="Kosongkan untuk ikut jam kelompok"
+          data-kolom="jam"
+          class="col-start-2 md:col-start-auto"
+          @update:model-value="ubahMenu(g, i, 'jam', String($event))"
+        />
+        <UButton
+          icon="i-lucide-trash-2"
+          color="neutral"
+          variant="ghost"
+          aria-label="Hapus baris"
+          class="col-start-3 row-start-1 justify-self-end md:col-start-auto md:row-start-auto"
+          @click="hapusMenu(g, i)"
+        />
+      </div>
+      <div class="flex flex-wrap items-center gap-3 border-t border-default px-3 py-2.5">
         <UButton
           icon="i-lucide-plus"
           color="neutral"
-          variant="ghost"
-          size="sm"
+          variant="outline"
           label="Tambah baris"
           @click="tambahMenu(g)"
         />
+        <span class="text-xs text-muted">Enter di baris terakhir menambah baris. Seret ⠿ untuk mengubah urutan.</span>
       </div>
     </div>
   </div>
