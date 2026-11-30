@@ -88,8 +88,8 @@ export interface InvestorDividen {
   /** Total management fee deposits + their history (no recipients), for every viewer. */
   managementFee?: number
   managementFeeRiwayat?: { tgl: string, nominal: number }[]
-  /** true = the fee above is this viewer's even share (fee ÷ every investor), not the whole fee. */
-  managementFeeRata?: boolean
+  /** A plain investor's even share of the fee (fee ÷ every investor), counted into their dividend; null for "see everyone". */
+  managementFeeBagian?: number | null
   gagal: boolean
 }
 
