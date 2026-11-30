@@ -14,7 +14,8 @@ const kontenAktif = useState('konten-api-pending', () => ({ baca: 0, tulis: 0 })
 
 const teks = computed(() => {
   const proses = daftar.value[daftar.value.length - 1]
-  if (proses) return `Memproses… ${proses.teks}${daftar.value.length > 1 ? ` (+${daftar.value.length - 1} lagi)` : ''}`
+  // A load names itself ("Memuat …"); a write reads "Memproses… <what>".
+  if (proses) return `${/^Memuat/.test(proses.teks) ? '' : 'Memproses… '}${proses.teks}${daftar.value.length > 1 ? ` (+${daftar.value.length - 1} lagi)` : ''}`
   if (kontenAktif.value.tulis) return 'Memproses perubahan…'
   if (pindahHalaman.value) return 'Membuka halaman…'
   return ''

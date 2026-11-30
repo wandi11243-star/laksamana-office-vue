@@ -65,9 +65,11 @@ const memuatDaftar = ref(false)
 const galatDaftar = ref('')
 const daftar = computed<ReviewGoogle[]>(() => hasil.value?.rows ?? [])
 let reqDaftar = 0
+const { mulai: mulaiProses } = useProses()
 async function muatDaftar() {
   const id = ++reqDaftar
   memuatDaftar.value = true
+  const selesai = mulaiProses(`Memuat review halaman ${hal.value}…`)
   galatDaftar.value = ''
   try {
     const r = await getHalamanGoogleReview({
@@ -80,6 +82,7 @@ async function muatDaftar() {
     if (id === reqDaftar) galatDaftar.value = apiErrorMessage(e)
   }
   finally {
+    selesai()
     if (id === reqDaftar) memuatDaftar.value = false
   }
 }
@@ -548,18 +551,6 @@ const segSegera = computed(() => ringkas.value?.segera ?? 0)
             >
               {{ cari ? `Tidak ada review yang cocok dengan "${cari}".` : 'Tidak ada review pada saringan ini.' }}
             </p>
-            <div
-              v-if="memuatDaftar && daftar.length"
-              role="status"
-              class="sticky top-2 z-10 mb-2 flex justify-center"
-            >
-              <span class="flex items-center gap-2 rounded-full bg-inverted px-3 py-1.5 text-xs text-inverted shadow-panel">
-                <UIcon
-                  name="i-lucide-loader-circle"
-                  class="size-4 animate-spin motion-reduce:animate-none"
-                />Memuat halaman {{ hal }}…
-              </span>
-            </div>
             <div
               v-for="r in daftar"
               :key="r.id"
