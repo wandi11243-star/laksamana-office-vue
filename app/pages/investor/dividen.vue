@@ -24,6 +24,8 @@ const { data: balasan, status, error } = useInvestorSummary()
 const fee = computed(() => dividen.value?.managementFee ?? null)
 const riwayatFee = computed(() => dividen.value?.managementFeeRiwayat ?? [])
 const lihatRiwayatFee = ref(false)
+/** A plain investor gets the fee split evenly over every investor (owner, 30 Nov 2026). */
+const feeRata = computed(() => !!dividen.value?.managementFeeRata)
 const dividen = computed(() => balasan.value?.data?.dividen ?? null)
 const riwayat = computed(() => dividen.value?.riwayat ?? [])
 const per = computed(() => dividen.value?.per ?? [])
@@ -32,6 +34,8 @@ const semua = computed(() => !(dividen.value && dividen.value.semua === false))
 const belumTerhubung = computed(() => !!dividen.value && !semua.value && !per.value.length)
 const total = computed(() => Number(dividen.value?.total || 0))
 const modal = computed(() => Number(dividen.value?.modal || 0))
+/** Total dividend (returns + management fee) as a share of the capital put in. */
+const persenDividen = computed(() => (modal.value > 0 ? ((total.value + (fee.value ?? 0)) / modal.value * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 }) : null))
 
 /** Per-investor rows with the computed cells the table needs (sisa, %, akun). */
 interface BarisPer extends InvestorDividenPer { sisa: number, persen: number | null, akun: boolean }
@@ -119,7 +123,7 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
     <template v-else>
       <!-- same cards as Finance › Brankas › Pengembalian Modal (owner, Nov 2026) -->
       <AppStatGrid
-        :count="fee !== null ? 5 : 3"
+        :count="fee !== null ? 4 : 2"
         satu-baris
       >
         <AppStat
@@ -130,16 +134,13 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
           v-if="fee !== null"
           label="Total dividen"
           :value="rupiah(total + fee)"
-        />
-        <AppStat
-          label="Sudah dikembalikan investor"
-          :value="rupiah(total)"
-          :sub="`${riwayat.length} kali pembagian`"
+          :sub="persenDividen !== null ? `${persenDividen}% dari modal` : undefined"
         />
         <AppStat
           v-if="fee !== null"
-          label="Management fee"
+          :label="feeRata ? 'Management fee (bagian saya)' : 'Management fee'"
           :value="rupiah(fee)"
+          :sub="feeRata ? 'Dibagi rata ke semua investor' : undefined"
         />
         <AppStat
           label="Sisa kewajiban"
@@ -261,7 +262,7 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
         v-if="fee !== null"
         title="Management fee"
         icon="i-lucide-briefcase"
-        :description="`Total ${rupiah(fee)} dari ${riwayatFee.length} setoran · sumber: Brankas Finance`"
+        :description="`${feeRata ? 'Bagian saya (dibagi rata ke semua investor)' : 'Total'} ${rupiah(fee)} dari ${riwayatFee.length} setoran · sumber: Brankas Finance`"
         flush
       >
         <template #actions>
