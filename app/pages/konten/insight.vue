@@ -111,7 +111,7 @@ const halTop = ref(1)
 const perTop = ref(10)
 const semuaTop = ref<BarisTop[] | null>(null)
 const sebelumnya = ref<BarisTop[] | null>(null)
-const modeGrafik = ref('batang')
+const modeGrafik = ref<'garis' | 'batang' | 'angka'>('batang')
 const intervalGrafik = ref('hari')
 const titikDipilih = ref('')
 const cocokFilter = (b: BarisTop) => (!platTop.value.length || platTop.value.includes(b.platform)) && (!cariTop.value.trim() || b.judul.toLocaleLowerCase().includes(cariTop.value.trim().toLocaleLowerCase()))
@@ -150,7 +150,6 @@ function kelompokTanggal(tanggal: string) {
   if (intervalGrafik.value === 'minggu') d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7)
   return d.toISOString().slice(0, 10)
 }
-const warnaPlatform: Record<string, string> = { TikTok: 'text-gold', Instagram: 'text-info', YouTube: 'text-success' }
 // Colour tags so lists scan at a glance.
 const tagPlatform: Record<string, string> = {
   TikTok: 'bg-neutral-900 text-white',
@@ -186,10 +185,9 @@ const tren = computed(() => {
   return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([key, group]) => ({ key, values: Object.fromEntries([...group].map(([platform, values]) => [platform, values.reduce((a, b) => a + b, 0) * (urutTop.value === 'er' ? 100 / values.length : 1)])) }))
 })
 const trenPlatform = computed(() => [...new Set(terfilter.value.map(row => row.platform))].sort())
-const maxTren = computed(() => Math.max(1, ...tren.value.flatMap(t => Object.values(t.values))))
+const WARNA_SERI: Record<string, string> = { TikTok: 'var(--color-gold)', Instagram: 'var(--ui-info)', YouTube: 'var(--ui-success)' }
+const seriTren = computed(() => trenPlatform.value.map(p => ({ nama: p, warna: WARNA_SERI[p] ?? 'var(--ui-text-muted)', nilai: tren.value.map(t => t.values[p] ?? null) })))
 const formatTren = (value: number) => urutTop.value === 'er' ? value.toFixed(1) + '%' : Math.round(value).toLocaleString('id-ID')
-const xTren = (i: number) => 40 + i * 80
-const yTren = (value: number) => 155 - value / maxTren.value * 135
 const platformShare = computed(() => {
   const groups = new Map<string, number>()
   for (const b of terfilter.value) groups.set(b.platform, (groups.get(b.platform) ?? 0) + b.views)
@@ -233,6 +231,12 @@ function rentangTopHitung(): { dari?: string, sampai?: string } {
   if (rentangTop.value === '30 hari') return { dari: hari(29), sampai: hari(0) }
   if (rentangTop.value === '90 hari') return { dari: hari(89), sampai: hari(0) }
   if (rentangTop.value === 'Bulan ini') return { dari: hari(0).slice(0, 7) + '-01' }
+  if (rentangTop.value === 'Bulan lalu') {
+    const d = new Date(hari(0).slice(0, 7) + '-01T00:00:00Z')
+    d.setUTCDate(0)
+    const akhir = d.toISOString().slice(0, 10)
+    return { dari: akhir.slice(0, 7) + '-01', sampai: akhir }
+  }
   if (rentangTop.value === 'Tahun ini') return { dari: hari(0).slice(0, 4) + '-01-01' }
   if (rentangTop.value === 'Rentang…' && dariTop.value) return { dari: dariTop.value, sampai: sampaiTop.value || undefined }
   return {}
@@ -462,7 +466,7 @@ async function arsipkan(i: InsightCampaign, arsip: boolean) {
             v-model="rentangTop"
             size="sm"
             aria-label="Periode"
-            :items="['Semua waktu', '7 hari', '30 hari', '90 hari', 'Bulan ini', 'Tahun ini', 'Rentang…']"
+            :items="['Semua waktu', '7 hari', '30 hari', '90 hari', 'Bulan ini', 'Bulan lalu', 'Tahun ini', 'Rentang…']"
           />
         </div>
         <div
@@ -521,89 +525,26 @@ async function arsipkan(i: InsightCampaign, arsip: boolean) {
         >
           Belum ada data bertanggal untuk ditampilkan.
         </p>
-        <div
-          v-else
-          class="overflow-x-auto"
-        >
-          <div class="mb-3 flex flex-wrap gap-4 text-sm font-medium">
-            <span
-              v-for="platform in trenPlatform"
-              :key="platform"
-            ><span :class="warnaPlatform[platform] || 'text-muted'">●</span> {{ platform }}</span>
-          </div>
-          <div :style="{ width: Math.max(320, tren.length * 80) + 'px' }">
-            <svg
-              v-if="modeGrafik === 'garis'"
-              :viewBox="`0 0 ${Math.max(320, tren.length * 80)} 170`"
-              class="h-44 w-full"
-              role="img"
-              aria-label="Tren per platform"
+        <template v-else>
+          <KontenGrafikTren
+            :kategori="tren.map(t => t.key)"
+            :seri="seriTren"
+            :mode="modeGrafik"
+            :format="formatTren"
+          />
+          <div class="mt-2 flex flex-wrap gap-1">
+            <button
+              v-for="t in tren"
+              :key="t.key"
+              type="button"
+              class="shrink-0 rounded border border-default px-2 py-1 text-sm hover:bg-muted aria-pressed:bg-primary/15 aria-pressed:font-semibold"
+              :aria-pressed="titikDipilih === t.key"
+              @click="titikDipilih = titikDipilih === t.key ? '' : t.key; halTop = 1"
             >
-              <template
-                v-for="platform in trenPlatform"
-                :key="platform"
-              >
-                <polyline
-                  :points="tren.map((t, i) => t.values[platform] == null ? null : `${xTren(i)},${yTren(t.values[platform]!)}`).filter(Boolean).join(' ')"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  :class="warnaPlatform[platform] || 'text-muted'"
-                />
-                <circle
-                  v-for="t in tren.filter(t => t.values[platform] != null)"
-                  :key="t.key"
-                  :cx="xTren(tren.indexOf(t))"
-                  :cy="yTren(t.values[platform]!)"
-                  r="4"
-                  fill="currentColor"
-                  :class="warnaPlatform[platform] || 'text-muted'"
-                />
-              </template>
-            </svg>
-            <div
-              v-else
-              class="flex items-end"
-              :class="modeGrafik === 'batang' ? 'h-44' : ''"
-            >
-              <div
-                v-for="t in tren"
-                :key="t.key"
-                class="flex w-20 shrink-0 items-end justify-center gap-1"
-              >
-                <template
-                  v-for="platform in trenPlatform"
-                  :key="platform"
-                >
-                  <span
-                    v-if="t.values[platform] != null && modeGrafik === 'batang'"
-                    class="w-4 rounded-t bg-current"
-                    :class="warnaPlatform[platform] || 'text-muted'"
-                    :style="{ height: Math.max(2, t.values[platform]! / maxTren * 150) + 'px' }"
-                    :title="`${platform}: ${formatTren(t.values[platform]!)}`"
-                  />
-                  <span
-                    v-else-if="t.values[platform] != null"
-                    class="text-sm font-semibold"
-                    :class="warnaPlatform[platform] || 'text-muted'"
-                  >{{ formatTren(t.values[platform]!) }}</span>
-                </template>
-              </div>
-            </div>
-            <div class="flex">
-              <button
-                v-for="t in tren"
-                :key="t.key"
-                type="button"
-                class="w-20 shrink-0 rounded p-1.5 text-sm hover:bg-muted aria-pressed:bg-primary/15 aria-pressed:font-semibold"
-                :aria-pressed="titikDipilih === t.key"
-                @click="titikDipilih = titikDipilih === t.key ? '' : t.key; halTop = 1"
-              >
-                {{ t.key }}
-              </button>
-            </div>
+              {{ t.key }}
+            </button>
           </div>
-        </div>
+        </template>
       </AppPanel>
       <div class="grid gap-4 lg:grid-cols-2">
         <AppPanel title="Porsi views per platform">

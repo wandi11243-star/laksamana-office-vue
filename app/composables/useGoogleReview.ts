@@ -25,6 +25,8 @@ export interface ReviewGoogle {
   balasan: string | null
   balasanAt: number
   balasanOleh: string
+  /** 1 = the reply started from the AI draft. */
+  balasanAi?: number
   ditangani: number
   tanganiCatatan: string | null
   tanganiOleh: string
@@ -115,8 +117,12 @@ export const sinkronGoogleReview = () =>
  * business name, so the caller confirms with the guest's name in the
  * question — a content-free OK trains people to press OK.
  */
-export const balasGoogleReview = (id: string, teks: string) =>
-  useApi()<Envelope<{ at: number }>>('/konten/analytics/google/reply', { method: 'POST', body: { id, teks } })
+export const balasGoogleReview = (id: string, teks: string, ai = false) =>
+  useApi()<Envelope<{ at: number }>>('/konten/analytics/google/reply', { method: 'POST', body: { id, teks, ai } })
+
+/** An AI reply draft for one review — never sent by itself. */
+export const drafAiGoogleReview = (id: string) =>
+  useApi()<Envelope<{ balasan: string }>>('/konten/analytics/google/draft', { method: 'POST', body: { id } })
 
 /** Mark a review handled (or reopen it), with an optional follow-up note. */
 export const tanganiGoogleReview = (id: string, ditangani: boolean, catatan: string) =>
@@ -140,7 +146,7 @@ export function useGoogleReviewState() {
       data.value = {
         ...r.data,
         review: (r.data.review || []).map((x) => {
-          const review = { ...x, tempatId: x.tempat_id ?? x.tempatId, waktuMs: Number(x.waktu_ms ?? x.waktuMs), balasanAt: Number(x.balasan_at ?? x.balasanAt ?? 0), balasanOleh: x.balasan_oleh ?? x.balasanOleh }
+          const review = { ...x, tempatId: x.tempat_id ?? x.tempatId, waktuMs: Number(x.waktu_ms ?? x.waktuMs), balasanAt: Number(x.balasan_at ?? x.balasanAt ?? 0), balasanOleh: x.balasan_oleh ?? x.balasanOleh, balasanAi: Number(x.balasan_ai ?? x.balasanAi ?? 0) }
           const skor = skorPrioritas(review, r.data.ai?.tangani.find(t => t.id === x.id)?.urgensi)
           return { ...review, skor, tingkat: tingkatPrioritas(skor) }
         }),
