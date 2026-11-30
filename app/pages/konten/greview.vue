@@ -5,9 +5,9 @@
 <script setup lang="ts">
 import type { Envelope } from '~/composables/useApi'
 import {
-  balasGoogleReview, drafAiGoogleReview, tanganiGoogleReview, nomorResmiGreview, NOMOR_RESERVASI_GREVIEW,
+  balasGoogleReview, drafAiGoogleReview, getHalamanGoogleReview, tanganiGoogleReview, nomorResmiGreview, NOMOR_RESERVASI_GREVIEW,
   useGoogleReviewState, LABEL_TINGKAT_GREVIEW,
-  type ReviewGoogle, type SaringGreview,
+  type ReviewGoogle, type SaringGreview, type HalamanGreview,
 } from '~/composables/useGoogleReview'
 
 definePageMeta({ access: ['konten', 'campaign'] })
@@ -57,24 +57,39 @@ function pengirimBalasan(r: ReviewGoogle) {
   return 'dibalas langsung di Google (di luar sistem)'
 }
 
-const daftar = computed<ReviewGoogle[]>(() => {
-  const semua = (data.value?.review ?? []).filter(r =>
-    (!tempatPilih.value || r.tempatId === tempatPilih.value),
-  )
-  const q = cari.value.trim().toLowerCase()
-  const out = semua.filter((r) => {
-    if (saring.value === 'tangani' && !r.tingkat) return false
-    if (saring.value === 'segera' && r.tingkat !== 'segera') return false
-    if (saring.value === 'belum' && r.balasan) return false
-    if (saring.value === 'rendah' && Number(r.rating) > 3) return false
-    if (saring.value === 'dibalas' && !r.balasan) return false
-    if (saring.value === 'selesai' && Number(r.ditangani) !== 1) return false
-    if (topikPilih.value && !topikReview(r).some(k => k.id === topikPilih.value)) return false
-    if (q && `${r.penulis} ${r.teks || ''} ${r.balasan || ''}`.toLowerCase().includes(q)) return true
-    return !q
-  })
-  if (saring.value === 'tangani') out.sort((a, b) => (b.skor || 0) - (a.skor || 0))
-  return out
+// The list loads per page from the server (owner request, Nov 2026).
+const hal = ref(1)
+const PER = 20
+const hasil = ref<HalamanGreview | null>(null)
+const memuatDaftar = ref(false)
+const galatDaftar = ref('')
+const daftar = computed<ReviewGoogle[]>(() => hasil.value?.rows ?? [])
+let reqDaftar = 0
+async function muatDaftar() {
+  const id = ++reqDaftar
+  memuatDaftar.value = true
+  galatDaftar.value = ''
+  try {
+    const r = await getHalamanGoogleReview({
+      tempat: tempatPilih.value || undefined, saring: saring.value, cari: cari.value.trim() || undefined,
+      topik: topikPilih.value || undefined, hal: hal.value, per: PER,
+    })
+    if (id === reqDaftar) hasil.value = r
+  }
+  catch (e) {
+    if (id === reqDaftar) galatDaftar.value = apiErrorMessage(e)
+  }
+  finally {
+    if (id === reqDaftar) memuatDaftar.value = false
+  }
+}
+let tundaCari: ReturnType<typeof setTimeout> | undefined
+watch(cari, () => {
+  clearTimeout(tundaCari)
+  tundaCari = setTimeout(() => {
+    if (hal.value !== 1) hal.value = 1
+    else muatDaftar()
+  }, 350)
 })
 
 const tempatPilih = ref('')
@@ -92,12 +107,16 @@ const TOPIK = [
   { id: 'reservasi', label: 'Reservasi & Acara', kelas: 'bg-indigo-500 text-white ring-indigo-700', kata: /reserv|booking|book |acara|event|ulang tahun|birthday|meeting|rombongan|wedding/ },
 ] as const
 type IdTopik = typeof TOPIK[number]['id']
-const topikReview = (r: ReviewGoogle) => {
-  const t = ` ${(r.teks || '').toLowerCase()} `
-  return TOPIK.filter(k => k.kata.test(t))
-}
+const topikReview = (r: ReviewGoogle) => TOPIK.filter(k => r.topik?.includes(k.id))
 const topikPilih = ref<IdTopik | ''>('')
-const hitungTopik = computed(() => TOPIK.map(k => ({ ...k, jumlah: ulasanTempat.value.filter(r => k.kata.test(` ${(r.teks || '').toLowerCase()} `)).length })).filter(k => k.jumlah))
+const hitungTopik = computed(() => TOPIK.map(k => ({ ...k, jumlah: ringkas.value?.topik[k.id] ?? 0 })).filter(k => k.jumlah))
+watch([saring, tempatPilih, topikPilih], () => {
+  if (hal.value !== 1) hal.value = 1
+  else muatDaftar()
+})
+watch(hal, muatDaftar)
+// Every reload of the screen (reply, handled, AI, sync) refreshes the page too.
+watch(data, muatDaftar)
 const kartuRating = (n: number) => Number(n) <= 2
   ? 'border-l-error'
   : Number(n) === 3
@@ -159,15 +178,13 @@ async function hubungkanGoogle() {
 const periodeAi = ref('90')
 const aiSibuk = ref(false)
 const aiGalat = ref('')
-const ulasanTempat = computed(() => (data.value?.review ?? []).filter(r => !tempatPilih.value || r.tempatId === tempatPilih.value))
-const ulasan30 = computed(() => ulasanTempat.value.filter(r => r.waktuMs >= Date.now() - 30 * 86400e3))
-const rata30 = computed(() => ulasan30.value.length
-  ? (ulasan30.value.reduce((total, r) => total + Number(r.rating), 0) / ulasan30.value.length).toFixed(1)
-  : '-')
-const belumBalas = computed(() => ulasanTempat.value.filter(r => !r.balasan && Number(r.rating) <= 3).length)
+const ringkas = computed(() => hasil.value?.ringkas)
+const jumlahUlasan = computed(() => ringkas.value?.total ?? 0)
+const rata30 = computed(() => ringkas.value?.rating30 != null ? ringkas.value.rating30.toFixed(1) : '-')
+const belumBalas = computed(() => ringkas.value?.belumBalas ?? 0)
 const distribusi = computed(() => [5, 4, 3, 2, 1].map(bintang => ({
   bintang,
-  jumlah: ulasanTempat.value.filter(r => Number(r.rating) === bintang).length,
+  jumlah: ringkas.value?.distribusi[bintang] ?? 0,
 })))
 async function analisa() {
   if (aiSibuk.value) return
@@ -181,7 +198,7 @@ async function analisa() {
   finally { aiSibuk.value = false }
 }
 
-const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 'segera').length)
+const segSegera = computed(() => ringkas.value?.segera ?? 0)
 </script>
 
 <template>
@@ -267,7 +284,7 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
               {{ data?.akun?.terhubung ? 'Google Business terhubung' : 'Google Business belum terhubung' }}
             </AppStatus>
             <p class="mt-2 text-sm text-muted">
-              {{ data?.review.length || 0 }} review tersimpan · sinkron terakhir
+              {{ data?.totalTersimpan || 0 }} review tersimpan · sinkron terakhir
               {{ data?.syncAt ? new Date(data.syncAt).toLocaleString('id-ID') : 'belum pernah' }}.
             </p>
             <div
@@ -326,7 +343,7 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
                 <span class="w-8 shrink-0">{{ bar.bintang }} ★</span>
                 <progress
                   :value="bar.jumlah"
-                  :max="ulasanTempat.length || 1"
+                  :max="jumlahUlasan || 1"
                   :aria-label="'Jumlah ulasan bintang ' + bar.bintang"
                   class="h-2 min-w-0 flex-1 accent-primary"
                 />
@@ -346,7 +363,7 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
                 label="Analisa"
                 icon="i-lucide-sparkles"
                 :loading="aiSibuk"
-                :disabled="!ulasanTempat.length"
+                :disabled="!jumlahUlasan"
                 @click="analisa()"
               />
             </template>
@@ -360,7 +377,9 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
               v-if="data?.ai"
               class="space-y-4 text-sm"
             >
-              <p>{{ data.ai.ringkasan }}</p>
+              <p class="leading-relaxed text-default">
+                {{ data.ai.ringkasan }}
+              </p>
               <div
                 v-if="data.ai.sentimen"
                 class="flex flex-wrap gap-2"
@@ -368,38 +387,62 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
                 <AppStatus
                   v-for="(jumlah, label) in data.ai.sentimen"
                   :key="label"
+                  size="sm"
+                  :color="label === 'positif' ? 'success' : label === 'negatif' ? 'error' : 'neutral'"
                 >
-                  {{ label }} {{ jumlah }}
+                  <span class="capitalize">{{ label }}</span>&nbsp;<b class="num">{{ jumlah }}</b>
                 </AppStatus>
               </div>
-              <h3 class="font-semibold">
-                Yang harus ditingkatkan
-              </h3>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left">
-                  <thead><tr><th>Prioritas</th><th>Area</th><th>Masalah</th><th>Saran</th></tr></thead>
-                  <tbody>
-                    <tr
-                      v-for="(baris, i) in data.ai.perbaikan"
-                      :key="i"
-                      class="border-t border-default align-top [&>td]:px-2 [&>td]:py-2"
-                    >
-                      <td>{{ baris.prioritas }}</td><td>{{ baris.area }}</td><td>{{ baris.masalah }}</td><td>{{ baris.saran }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <h3 class="font-semibold">
-                Yang disukai tamu
-              </h3>
-              <ul class="space-y-1">
-                <li
-                  v-for="(item, i) in data.ai.kekuatan"
-                  :key="i"
-                >
-                  <b>{{ item.tema }}</b> {{ item.penjelasan }}
-                </li>
-              </ul>
+              <section v-if="data.ai.perbaikan?.length">
+                <h3 class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+                  Yang harus ditingkatkan
+                </h3>
+                <ul class="divide-y divide-default overflow-hidden rounded-xl border border-default">
+                  <li
+                    v-for="(baris, i) in data.ai.perbaikan"
+                    :key="i"
+                    class="grid gap-2 p-3 md:grid-cols-[7rem_1fr_1fr] md:gap-4"
+                  >
+                    <div class="flex flex-wrap items-center gap-1.5 md:flex-col md:items-start">
+                      <AppStatus
+                        size="sm"
+                        :color="baris.prioritas === 'tinggi' ? 'error' : baris.prioritas === 'sedang' ? 'warning' : 'neutral'"
+                      >
+                        <span class="capitalize">{{ baris.prioritas }}</span>
+                      </AppStatus>
+                      <span class="text-xs text-muted">{{ baris.area }}</span>
+                    </div>
+                    <p class="font-medium text-highlighted">
+                      {{ baris.masalah }}
+                    </p>
+                    <p class="text-muted">
+                      <UIcon
+                        name="i-lucide-arrow-right"
+                        class="mr-1 inline size-3.5 align-[-2px]"
+                      />{{ baris.saran }}
+                    </p>
+                  </li>
+                </ul>
+              </section>
+              <section v-if="data.ai.kekuatan?.length">
+                <h3 class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+                  Yang disukai tamu
+                </h3>
+                <div class="grid gap-2 md:grid-cols-2">
+                  <div
+                    v-for="(item, i) in data.ai.kekuatan"
+                    :key="i"
+                    class="rounded-xl border border-default p-3"
+                  >
+                    <p class="font-semibold text-highlighted">
+                      {{ item.tema }}
+                    </p>
+                    <p class="mt-0.5 text-muted">
+                      {{ item.penjelasan }}
+                    </p>
+                  </div>
+                </div>
+              </section>
               <UAlert
                 v-if="data.ai.tangani.length"
                 color="warning"
@@ -482,12 +525,41 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
                 </div>
               </div>
             </template>
+            <UAlert
+              v-if="galatDaftar"
+              color="error"
+              variant="subtle"
+              :title="`Review tidak bisa dimuat: ${galatDaftar}`"
+              class="mb-3"
+            />
+            <div
+              v-if="memuatDaftar && !daftar.length"
+              class="space-y-3"
+            >
+              <USkeleton
+                v-for="i in 4"
+                :key="i"
+                class="h-28 w-full rounded-xl"
+              />
+            </div>
             <p
-              v-if="!daftar.length"
+              v-else-if="!daftar.length"
               class="py-6 text-center text-sm text-muted"
             >
               {{ cari ? `Tidak ada review yang cocok dengan "${cari}".` : 'Tidak ada review pada saringan ini.' }}
             </p>
+            <div
+              v-if="memuatDaftar && daftar.length"
+              role="status"
+              class="sticky top-2 z-10 mb-2 flex justify-center"
+            >
+              <span class="flex items-center gap-2 rounded-full bg-inverted px-3 py-1.5 text-xs text-inverted shadow-panel">
+                <UIcon
+                  name="i-lucide-loader-circle"
+                  class="size-4 animate-spin motion-reduce:animate-none"
+                />Memuat halaman {{ hal }}…
+              </span>
+            </div>
             <div
               v-for="r in daftar"
               :key="r.id"
@@ -636,6 +708,12 @@ const segSegera = computed(() => ulasanTempat.value.filter(r => r.tingkat === 's
                 </p>
               </div>
             </div>
+            <RadarPager
+              v-model="hal"
+              :total="hasil?.total ?? 0"
+              satuan="review"
+              class="-mx-4 mt-3"
+            />
           </AppPanel>
         </template>
       </div>

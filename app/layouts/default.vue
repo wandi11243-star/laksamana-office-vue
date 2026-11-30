@@ -18,9 +18,11 @@ const desktop = useMediaQuery('(min-width: 1024px)')
 const sembunyi = ref(false)
 const aktivitasKonten = useState('konten-api-pending', () => ({ baca: 0, tulis: 0 }))
 const { isLoading: pindahHalaman } = useLoadingIndicator()
+// Every module shows the page-change pill (owner request, Nov 2026);
+// Konten also shows its own read/write activity.
 const statusKonten = computed(() => {
-  if (key.value !== 'konten') return ''
   if (pindahHalaman.value) return 'Membuka halaman...'
+  if (key.value !== 'konten') return ''
   if (aktivitasKonten.value.tulis) return 'Memproses perubahan...'
   return aktivitasKonten.value.baca ? 'Memuat data...' : ''
 })

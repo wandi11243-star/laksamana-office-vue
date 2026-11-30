@@ -31,6 +31,8 @@ export interface ReviewGoogle {
   tanganiCatatan: string | null
   tanganiOleh: string
   tanganiAt: number
+  /** Topic ids read from the text (server, google/reviews). */
+  topik?: string[]
   /** Derived (never stored): `skorPrioritas` + `tingkatPrioritas`. */
   skor?: number
   tingkat?: '' | 'segera' | 'tinggi' | 'sedang'
@@ -104,9 +106,32 @@ export function nomorResmiGreview(teks: string): string {
   return teks.replace(POLA_HP_GREVIEW, NOMOR_RESERVASI_GREVIEW)
 }
 
-/** Read saved reviews and their latest analysis. */
+/** Numbers for the chosen place, from google/reviews. */
+export interface RingkasGreview {
+  total: number
+  jumlah30: number
+  rating30: number | null
+  belumBalas: number
+  segera: number
+  distribusi: Record<string, number>
+  topik: Record<string, number>
+}
+
+export interface HalamanGreview { rows: ReviewGoogle[], total: number, hal: number, per: number, ringkas: RingkasGreview }
+
+/** One page of reviews, filtered and scored on the server. */
+export async function getHalamanGoogleReview(q: { tempat?: string, saring?: string, cari?: string, topik?: string, hal: number, per: number }) {
+  const r = await useApi()<Envelope<HalamanGreview>>('/konten/analytics/google/reviews', { query: q })
+  const rows = (r.data.rows || []).map((x) => {
+    const y = x as ReviewGoogle & { tempat_id?: string, waktu_ms?: number, balasan_at?: number, balasan_oleh?: string, balasan_ai?: number }
+    return { ...y, tempatId: y.tempat_id ?? y.tempatId, waktuMs: Number(y.waktu_ms ?? y.waktuMs), balasanAt: Number(y.balasan_at ?? y.balasanAt ?? 0), balasanOleh: y.balasan_oleh ?? y.balasanOleh, balasanAi: Number(y.balasan_ai ?? y.balasanAi ?? 0) }
+  })
+  return { ...r.data, rows }
+}
+
+/** Read places, account and the latest analysis (the list comes per page). */
 export const getGoogleReview = () =>
-  useApi()<Envelope<Omit<GoogleReviewData, 'review'> & { review: (ReviewGoogle & { tempat_id?: string, waktu_ms?: number, balasan_at?: number, balasan_oleh?: string })[] }>>('/konten/analytics/google')
+  useApi()<Envelope<Omit<GoogleReviewData, 'review'> & { review: (ReviewGoogle & { tempat_id?: string, waktu_ms?: number, balasan_at?: number, balasan_oleh?: string })[] }>>('/konten/analytics/google', { query: { ringkas: 1 } })
 
 /** Synchronize configured review sources. */
 export const sinkronGoogleReview = () =>
