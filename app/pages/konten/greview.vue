@@ -1,6 +1,10 @@
 <!--
   Konten › Google Review (deploy/konten/analytics/index.html #greview; D.24).
   Guest reviews, follow-up, replies and AI analysis.
+  A red banner on top lists the 1-3 star reviews of the last 30 days nobody
+  has marked "sudah ditangani" yet (owner, Nov 2026); Detail opens that review.
+  n8n posts the same reviews to the Koordinasi WhatsApp group; 4-5 stars are
+  answered by the n8n AI on its own.
 -->
 <script setup lang="ts">
 import type { Envelope } from '~/composables/useApi'
@@ -202,6 +206,53 @@ async function analisa() {
 }
 
 const segSegera = computed(() => ringkas.value?.segera ?? 0)
+
+/**
+ * Bad reviews (1-3 stars, last 30 days) nobody marked handled yet, newest first.
+ * The list below is paged, so the banner asks the server for its own rows.
+ */
+const HARI_BANNER = 30
+const rowsJelek = ref<ReviewGoogle[]>([])
+async function muatJelek() {
+  try {
+    const r = await getHalamanGoogleReview({ tempat: tempatPilih.value || undefined, saring: 'rendah', hal: 1, per: 100 })
+    rowsJelek.value = r.rows
+  }
+  catch { /* the banner is a hint; the list below shows its own error */ }
+}
+watch([data, tempatPilih], muatJelek)
+const reviewJelek = computed(() => rowsJelek.value
+  .filter(r => Number(r.rating) <= 3 && Number(r.ditangani) !== 1 && r.waktuMs >= Date.now() - HARI_BANNER * 86400e3)
+  .sort((a, b) => b.waktuMs - a.waktuMs))
+const lalu = (ms: number) => {
+  const jam = Math.max(0, Math.floor((Date.now() - ms) / 3600e3))
+  return jam < 1 ? 'baru saja' : jam < 24 ? `${jam} jam lalu` : `${Math.floor(jam / 24)} hari lalu`
+}
+/** Open one review in the list below: filter on 1-3 stars (newest first), wait for the page, scroll to it. */
+async function lihatDetail(r?: ReviewGoogle) {
+  const berubah = saring.value !== 'rendah' || !!cari.value || !!topikPilih.value || hal.value !== 1
+  saring.value = 'rendah'
+  cari.value = ''
+  topikPilih.value = ''
+  hal.value = 1
+  if (berubah) {
+    await new Promise<void>((selesai) => {
+      let stop = () => {}
+      const akhiri = () => {
+        clearTimeout(batas)
+        stop()
+        selesai()
+      }
+      const batas = setTimeout(akhiri, 8000)
+      stop = watch(memuatDaftar, (v) => {
+        if (!v) akhiri()
+      })
+    })
+  }
+  if (r) buka.value = r.id
+  await nextTick()
+  document.getElementById(r ? `review-${r.id}` : 'daftar-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 </script>
 
 <template>
@@ -263,6 +314,56 @@ const segSegera = computed(() => ringkas.value?.segera ?? 0)
         </AppPanel>
 
         <template v-else>
+          <!-- Bad reviews nobody handled yet: process them first. -->
+          <div
+            v-if="reviewJelek.length"
+            class="mb-6 rounded-panel border border-error/40 bg-error/10 p-4 sm:p-5"
+            role="alert"
+          >
+            <p class="flex items-center gap-2 text-base font-bold text-error">
+              <UIcon
+                name="i-lucide-siren"
+                class="size-5 shrink-0"
+              />
+              {{ reviewJelek.length }} review jelek belum ditangani — segera diproses
+            </p>
+            <ul class="mt-3 divide-y divide-error/20">
+              <li
+                v-for="r in reviewJelek.slice(0, 5)"
+                :key="r.id"
+                class="flex items-center gap-3 py-2.5"
+              >
+                <span class="w-9 shrink-0 font-bold text-error">{{ r.rating }} ★</span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-semibold text-highlighted">
+                    {{ r.penulis || 'Pengguna Google' }}
+                    <span class="font-normal text-muted">· {{ lalu(r.waktuMs) }}{{ r.balasan ? ' · sudah dibalas' : '' }}</span>
+                  </p>
+                  <p class="truncate text-sm text-muted">
+                    {{ r.teks ? `"${r.teks}"` : '(hanya bintang, tanpa tulisan)' }}
+                  </p>
+                </div>
+                <UButton
+                  size="sm"
+                  color="error"
+                  variant="soft"
+                  trailing-icon="i-lucide-arrow-right"
+                  label="Detail"
+                  @click="lihatDetail(r)"
+                />
+              </li>
+            </ul>
+            <UButton
+              v-if="reviewJelek.length > 5"
+              class="mt-2"
+              size="sm"
+              color="error"
+              variant="link"
+              :label="`Lihat semua yang belum (${reviewJelek.length})`"
+              @click="lihatDetail()"
+            />
+          </div>
+
           <AppPanel title="Sumber review">
             <template #actions>
               <UButton
@@ -461,7 +562,11 @@ const segSegera = computed(() => ringkas.value?.segera ?? 0)
             </p>
           </AppPanel>
 
-          <AppPanel title="Review tamu">
+          <AppPanel
+            id="daftar-review"
+            title="Review tamu"
+            class="scroll-mt-4"
+          >
             <template #head>
               <div class="flex w-full flex-wrap items-center gap-2">
                 <div
@@ -553,8 +658,9 @@ const segSegera = computed(() => ringkas.value?.segera ?? 0)
             </p>
             <div
               v-for="r in daftar"
+              :id="`review-${r.id}`"
               :key="r.id"
-              class="mb-3 rounded-xl border border-accented border-l-4 bg-default p-4 last:mb-0"
+              class="mb-3 scroll-mt-4 rounded-xl border border-accented border-l-4 bg-default p-4 last:mb-0"
               :class="kartuRating(r.rating)"
             >
               <div class="flex flex-wrap items-center gap-2">
