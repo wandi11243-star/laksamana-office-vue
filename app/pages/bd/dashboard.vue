@@ -77,7 +77,7 @@ const odTampil = computed(() => odUrut.value.slice(0, 8))
 const namaProject = (id?: string | null) => projects.value.find(p => p.id === id)?.name
 const namaOrang = (id?: string | null) => people.value.find(p => p.id === id)?.name || '—'
 /** Am I invited to this agenda and still silent? Team agendas invite no one. */
-const belumJawab = (e: BdAgenda) => !!aku.value && !!e.owner && e.owner !== aku.value.id
+const belumJawab = (e: BdAgenda) => !!aku.value && !!e.owner && e.owner !== aku.value.id && e.type !== 'Reminder'
   && (e.peserta || []).includes(aku.value.id) && !(e.resp || {})[aku.value.id]
 
 // ---- sheets & quick actions ----

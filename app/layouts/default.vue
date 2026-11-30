@@ -57,7 +57,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="min-h-dvh transition-[grid-template-columns] duration-200 lg:grid print:block"
+    class="min-h-dvh transition-[grid-template-columns] duration-200 lg:grid print:block print:min-h-0"
     :class="beranda ? 'lg:grid-cols-[1fr]' : sembunyi ? 'lg:grid-cols-[76px_1fr]' : 'lg:grid-cols-[248px_1fr]'"
   >
     <aside
@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
       <main
         :aria-busy="!!statusKonten"
         :inert="key === 'konten' && (pindahHalaman || aktivitasKonten.tulis > 0)"
-        class="px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-8 lg:pb-12 lg:pt-4 2xl:px-10"
+        class="px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-8 lg:pb-12 lg:pt-4 2xl:px-10 print:p-0"
         :class="{ 'modul-cashier': route.path.startsWith('/cashier') || route.path.startsWith('/finance/omset') }"
       >
         <AppHrisBanner

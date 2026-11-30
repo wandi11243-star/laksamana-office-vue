@@ -22,7 +22,7 @@ import {
 import type { DrafEventMkt } from '~/utils/marketing-event'
 import {
   KUNCI_ATAS_EVENT_MKT, adaIsiOverviewMkt, bentrokJadwalMkt,
-  noKwitansiMkt, progresSeksiMkt, ringkasHapusMkt,
+  nilaiFieldMkt, noKwitansiMkt, progresSeksiMkt, ringkasHapusMkt,
   ringkasNilaiMkt, seqBerikutMkt, sinkronDpMkt, tabTerlihatMkt, terlihatSeksiMkt,
 } from '~/utils/marketing-event'
 import { dpLabel, eventFinance, rincianPenawaran } from '~/utils/marketing-uang'
@@ -318,9 +318,13 @@ const overview = computed(() => {
     isi += p.isi
     total += p.total
     const baris = s.fields
-      .filter(f => !['head', 'mirror', 'salinlayout', 'mejalock'].includes(f.t) && f.k !== 'highlight')
+      .filter(f => !['head', 'mirror', 'salinlayout', 'mejalock', 'client'].includes(f.t) && f.k !== 'highlight')
       .map((f) => {
-        const raw = (e.detail ?? {})[f.k] ?? (e as unknown as Record<string, unknown>)[f.k]
+        // Row keys (nama, jenis, tanggal, …) are saved on the event row; a stale
+        // copy in detail must not hide the saved value.
+        const raw = KUNCI_ATAS_EVENT_MKT.includes(f.k)
+          ? nilaiFieldMkt(e, f.k)
+          : (e.detail ?? {})[f.k] ?? (e as unknown as Record<string, unknown>)[f.k]
         // The tagihan table is computed, like the finance tab (rincianPenawaran).
         const t = f.k === 'rincianItem' ? 'rincitbl' : f.t
         const isi = t === 'rincitbl' ? rincianPenawaran(e, settings) : raw
@@ -719,8 +723,11 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
             </header>
 
             <div class="mb-3 grid gap-x-6 gap-y-1 rounded-lg bg-muted px-4 py-3 text-sm sm:grid-cols-2">
-              <p><b>Client</b> · {{ client?.nama ?? '—' }}{{ client?.perusahaan ? ` — ${client.perusahaan}` : '' }}</p>
+              <p>
+                <b>Client</b> · {{ client?.nama ?? '—' }}{{ client?.perusahaan ? ` — ${client.perusahaan}` : '' }}
+              </p>
               <p><b>Marketing PIC</b> · {{ namaUser(ev.mktPIC) }}</p>
+              <p><b>Status</b> · {{ ev.status || '—' }}</p>
               <p><b>Jenis</b> · {{ ev.jenis || '—' }}</p>
               <p><b>Estimasi</b> · {{ ev.pax || '—' }} pax</p>
             </div>
@@ -784,6 +791,7 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
               :fb-formats="formatFbMkt(st)"
               :staff-names="st.users.map(u => u.name)"
               :events="st.events"
+              :clients="st.clients"
             >
               <template #finance>
                 <MarketingFinanceEvent

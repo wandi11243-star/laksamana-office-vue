@@ -23,6 +23,8 @@ const props = defineProps<{
   fbFormats: string[]
   staffNames: string[]
   events: EventMkt[]
+  /** Client choices for the `client` field. */
+  clients?: { id: string, nama?: string, perusahaan?: string }[]
 }>()
 
 const draft = defineModel<DrafEventMkt>('draft', { required: true })
@@ -234,8 +236,19 @@ function rentangSet(f: FieldEventMkt, i: number, v: string) {
               :required="!!f.req"
               class="w-full"
             >
+              <USelectMenu
+                v-if="f.t === 'client'"
+                size="lg"
+                :model-value="String(baca(f.k) ?? '')"
+                :items="[...(props.clients ?? [])].sort((a, b) => String(a.nama ?? '').localeCompare(String(b.nama ?? ''), 'id')).map(c => ({ value: c.id, label: c.perusahaan ? `${c.nama} — ${c.perusahaan}` : String(c.nama ?? c.id) }))"
+                value-key="value"
+                placeholder="Pilih client"
+                :disabled="!bisaUbah"
+                class="w-full"
+                @update:model-value="tulis(f.k, String($event ?? ''))"
+              />
               <UInput
-                v-if="f.t === 'text'"
+                v-else-if="f.t === 'text'"
                 size="lg"
                 :model-value="String(baca(f.k) ?? '')"
                 :list="f.src === 'staff' ? `dl-staf-${f.k}` : undefined"
