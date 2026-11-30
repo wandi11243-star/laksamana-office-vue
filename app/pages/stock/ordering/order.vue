@@ -126,6 +126,20 @@ const batchPilih = ref('')
  */
 const batchGabung = computed(() => (batchQ.data.value?.rows ?? []).filter(b => !gudangDariBatch(b.batchName)))
 const batchTerpilih = computed(() => batchGabung.value.find(b => b.batchId === batchPilih.value))
+/**
+ * Owner, 30 Nov 2026: an order joins the shopping batch already started today
+ * (by order time), preselected in the sheet; the user may still pick "Batch baru".
+ */
+const batchHariIni = computed(() => [...batchGabung.value].reverse().find(b => !b.terarsip && (b.waktu ?? '').startsWith(hariIni())))
+function pilihBatchHariIni() {
+  if (batchPilih.value || namaBatch.value.trim()) return
+  const b = batchHariIni.value
+  if (b) {
+    mode.value = 'gabung'
+    batchPilih.value = b.batchId
+  }
+}
+watch(batchHariIni, pilihBatchHariIni, { immediate: true })
 
 // --- draft --------------------------------------------------------------------
 const KUNCI_DRAF = 'stock-order-draf'
@@ -228,6 +242,7 @@ async function kirim() {
     batchPilih.value = ''
     mode.value = 'baru'
     await batchQ.refresh()
+    pilihBatchHariIni()
   }
   catch (e) {
     toast.add({ title: 'Pengiriman gagal', description: `${apiErrorMessage(e)} Pastikan internet stabil & coba lagi.`, color: 'error' })

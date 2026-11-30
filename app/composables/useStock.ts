@@ -345,7 +345,7 @@ export interface OrderStock {
   terarsip?: boolean
 }
 
-export interface BatchGabung { batchId: string, batchName?: string, tglDatang?: string, jumlah?: number, terarsip?: boolean }
+export interface BatchGabung { batchId: string, batchName?: string, tglDatang?: string, waktu?: string, jumlah?: number, terarsip?: boolean }
 
 /** `GET /stock/orders` — exact filters, ordered by rowIndex. Without
  *  `page`/`per_page` the server returns every row (legacy compat); with them
