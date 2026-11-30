@@ -31,6 +31,9 @@ const toast = useToast()
 /** Read like the old detailVal: row first, then detail. */
 const baca = (k: string): unknown => {
   const a = draft.value.atas[k]
+  // A row field (nama, pax…) that was just emptied must stay empty: falling
+  // back to the detail copy put the old value straight back while typing.
+  if (KUNCI_ATAS_EVENT_MKT.includes(k) && a !== undefined && a !== null) return a
   if (a !== undefined && a !== null && a !== '') return a
   return draft.value.detail[k]
 }

@@ -7,6 +7,11 @@
 <script setup lang="ts">
 import { selesaiRundownMkt } from '~/utils/marketing-event'
 import { rupiah } from '~/utils/format'
+import { getHppBundle } from '~/composables/useStock'
+import { cacheSegar } from '~/utils/cache'
+import { hppMesin } from '~/utils/hpp-mesin'
+import { menuKalkMkt, urutKatKalkMkt } from '~/utils/marketing-kalk'
+import type { BahanHppHitung, ResepHitung } from '~/utils/stock-hpp'
 
 const props = defineProps<{
   kind: 'rundown' | 'item' | 'barang' | 'menu'
@@ -84,6 +89,33 @@ function salinDari(nama: string, dari: string) {
   const g = grup.value[nama] ?? {}
   setGrup(nama, { ...g, rows: [...(g.rows ?? []), ...src.rows.map(r => ({ ...r }))] })
 }
+
+// ---- Jenis & Menu suggestions (old paintMenuDatalist): the active Prasmanan
+// recipes of HPP & Resep, the same data as Menu Kalkulator. Only suggestions —
+// the fields stay free text, and no HPP access simply means no list.
+const { data: hppSaran } = useAsyncData('mkt-kalk-hpp', () => getHppBundle({ produk: true }).catch(() => null), {
+  getCachedData: cacheSegar(),
+  immediate: props.kind === 'menu',
+})
+const saranMenu = computed<Record<string, string[]>>(() => {
+  const d = hppSaran.value
+  if (!d) return {}
+  const items = menuKalkMkt(hppMesin({
+    bahan: d.bahan as unknown as BahanHppHitung[],
+    resep: d.resep as unknown as ResepHitung[],
+    setting: d.setting,
+    produk: d.produk.map(x => ({ nama: String(x.nama ?? ''), satuanDasar: String(x.satuanDasar ?? ''), isi: (x.isi ?? {}) as Record<string, number> })),
+  }))
+  return Object.fromEntries(Object.keys(items).sort(urutKatKalkMkt).map(k => [k, (items[k] ?? []).map(m => m.n).filter(Boolean)]))
+})
+const saranJenis = computed(() => Object.keys(saranMenu.value))
+/** Names for a row: its Jenis first when it matches one, else every menu. */
+const saranNama = (kat?: string) => {
+  const semua = [...new Set(Object.values(saranMenu.value).flat())].sort((a, b) => a.localeCompare(b, 'id'))
+  const k = Object.keys(saranMenu.value).find(x => x.toLowerCase() === String(kat ?? '').trim().toLowerCase())
+  return k ? [...(saranMenu.value[k] ?? []), ...semua.filter(n => !saranMenu.value[k]!.includes(n))] : semua
+}
+const uidDl = useId()
 
 // ---- menu table helpers (old menuPasangBaris) ----
 const kolomMenu = computed(() => props.bar
@@ -251,6 +283,13 @@ const nominal = (v: unknown) => {
     v-else
     class="grid grid-cols-1 gap-3"
   >
+    <datalist :id="`${uidDl}-kat`">
+      <option
+        v-for="j in saranJenis"
+        :key="j"
+        :value="j"
+      />
+    </datalist>
     <p
       v-if="!grupAktif.length"
       class="py-1.5 text-sm text-muted"
@@ -336,6 +375,7 @@ const nominal = (v: unknown) => {
           size="lg"
           :model-value="String(r.kat ?? '')"
           placeholder="Jenis: pilih / ketik"
+          :list="`${uidDl}-kat`"
           aria-label="Jenis"
           data-kolom="kat"
           class="md:col-auto"
@@ -346,6 +386,7 @@ const nominal = (v: unknown) => {
           :model-value="String(r.menu ?? '')"
           placeholder="nama menu"
           aria-label="Menu"
+          :list="`${uidDl}-${grupAktif.indexOf(g)}-${i}`"
           data-kolom="menu"
           :class="bar ? '' : 'col-start-2 md:col-start-auto'"
           @update:model-value="ubahMenu(g, i, 'menu', String($event))"
@@ -369,6 +410,13 @@ const nominal = (v: unknown) => {
           class="col-start-2 md:col-start-auto"
           @update:model-value="ubahMenu(g, i, 'jam', String($event))"
         />
+        <datalist :id="`${uidDl}-${grupAktif.indexOf(g)}-${i}`">
+          <option
+            v-for="n in saranNama(r.kat)"
+            :key="n"
+            :value="n"
+          />
+        </datalist>
         <UButton
           icon="i-lucide-trash-2"
           color="neutral"
