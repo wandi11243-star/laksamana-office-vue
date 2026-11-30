@@ -454,3 +454,32 @@ export function refLinkMkt(v: string): string {
   if (!s) return ''
   return /^https?:\/\//i.test(s) || /^mailto:/i.test(s) ? s : 'https://' + s.replace(/^\/+/, '')
 }
+
+/** Minutes since midnight of 'HH:MM' / 'HH.MM', or null. */
+function menitJamMkt(j: unknown): number | null {
+  const m = String(j ?? '').trim().match(/^(\d{1,2})[:.](\d{2})/)
+  return m ? +m[1]! * 60 + +m[2]! : null
+}
+
+/**
+ * The [start, end) minutes a VIP booking holds the venue. A missing end
+ * counts as three hours; an end before the start runs past midnight.
+ */
+export function rentangVipMkt(mulai: unknown, selesai: unknown): [number, number] | null {
+  const a = menitJamMkt(mulai)
+  if (a === null) return null
+  let b = menitJamMkt(selesai) ?? a + 180
+  if (b <= a) b += 1440
+  return [a, b]
+}
+
+/** Another live VIP booking on the same date whose hours overlap `v`'s. */
+export function bentrokJamVipMkt(semua: VipMkt[], v: VipMkt): VipMkt | undefined {
+  const r = rentangVipMkt(v.jamMulai, v.jamSelesai)
+  if (!r || !v.tanggal) return undefined
+  return semua.find((x) => {
+    if (x.id === v.id || x.batalAt || x.tanggal !== v.tanggal) return false
+    const s = rentangVipMkt(x.jamMulai, x.jamSelesai)
+    return !!s && s[0] < r[1] && r[0] < s[1]
+  })
+}

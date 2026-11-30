@@ -14,7 +14,7 @@
 <script setup lang="ts">
 defineOptions({ inheritAttrs: false })
 
-const props = defineProps<{ disabled?: boolean }>()
+defineProps<{ disabled?: boolean }>()
 const model = defineModel<string>({ default: '' })
 
 const attrs = useAttrs()
@@ -27,10 +27,6 @@ const sisa = computed(() => {
 const wrap = ref<HTMLElement | null>(null)
 const ta = () => wrap.value?.querySelector('textarea') ?? null
 
-const POLA_BULLET = /^(\s*)[•\-*]\s+/
-const POLA_NOMOR = /^(\s*)\d+[.)]\s+/
-const tanpaAwalan = (baris: string) => baris.replace(POLA_BULLET, '$1').replace(POLA_NOMOR, '$1')
-
 /** Write the new text, then put the cursor back once the textarea has it. */
 function tulis(teks: string, mulai: number, akhir = mulai) {
   model.value = teks
@@ -41,30 +37,6 @@ function tulis(teks: string, mulai: number, akhir = mulai) {
     el.focus()
     el.setSelectionRange(mulai, akhir)
   })
-}
-
-function jadikan(jenis: 'bullet' | 'nomor') {
-  const el = ta()
-  if (!el || props.disabled) return
-  const teks = model.value ?? ''
-  const a = teks.lastIndexOf('\n', el.selectionStart - 1) + 1
-  const bEnd = teks.indexOf('\n', el.selectionEnd)
-  const b = bEnd < 0 ? teks.length : bEnd
-  const baris = teks.slice(a, b).split('\n')
-  const pola = jenis === 'bullet' ? POLA_BULLET : POLA_NOMOR
-  const isi = baris.filter(x => x.trim())
-  const sudah = isi.length > 0 && isi.every(x => pola.test(x))
-  let n = 0
-  const baru = baris.map((x) => {
-    if (!x.trim()) return x
-    const polos = tanpaAwalan(x)
-    if (sudah) return polos
-    const indent = polos.match(/^\s*/)?.[0] ?? ''
-    return `${indent}${jenis === 'bullet' ? '•' : `${++n}.`} ${polos.trimStart()}`
-  }).join('\n')
-  // An empty line becomes one empty item, ready to type into.
-  const hasil = baris.length === 1 && !baris[0]!.trim() && !sudah ? (jenis === 'bullet' ? '• ' : '1. ') : baru
-  tulis(teks.slice(0, a) + hasil + teks.slice(b), a + hasil.length)
 }
 
 function tekan(e: KeyboardEvent) {
@@ -96,32 +68,6 @@ function tekan(e: KeyboardEvent) {
     ref="wrap"
     :class="kelas"
   >
-    <div
-      v-if="!disabled"
-      class="mb-1 flex flex-wrap items-center gap-1"
-    >
-      <UButton
-        icon="i-lucide-list"
-        color="neutral"
-        variant="ghost"
-        size="xs"
-        aria-label="Bullet point"
-        title="Bullet point (pilih beberapa baris untuk sekaligus)"
-        @mousedown.prevent
-        @click="jadikan('bullet')"
-      />
-      <UButton
-        icon="i-lucide-list-ordered"
-        color="neutral"
-        variant="ghost"
-        size="xs"
-        aria-label="Penomoran"
-        title="Penomoran 1. 2. 3."
-        @mousedown.prevent
-        @click="jadikan('nomor')"
-      />
-      <span class="text-xs text-dimmed">Enter lanjut ke poin berikutnya · baris kosong = paragraf baru</span>
-    </div>
     <UTextarea
       v-bind="sisa"
       v-model="model"
