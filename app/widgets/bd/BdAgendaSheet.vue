@@ -13,12 +13,13 @@
   nobody in the roster is drawn disabled with its reason, never hidden.
 -->
 <script setup lang="ts">
-import type { BdAgenda, BdPerson } from '~/composables/useBd'
+import type { BdAgenda, BdPerson, WaGrupBd } from '~/composables/useBd'
+import { getWaGrupBd, nomorWa } from '~/composables/useBd'
 import { bdSimpan, buatBd, hapusBd, tambalBd, ubahBd, versiBaris } from '~/composables/useBd'
 import { isAdminOf } from '~/composables/useMe'
 import { useRoster } from '~/composables/useRoster'
 import {
-  AGENDA_TIPE, RSVP_OPSI, TIM_UNDANG, agBisaUbah, alasanTakBisaJawab, bisaJawab, calonUndang, divisiBawaan,
+  AGENDA_TIPE, RSVP_OPSI, TIM_UNDANG, timUndangDariKet, agBisaUbah, alasanTakBisaJawab, bisaJawab, calonUndang, divisiBawaan,
   idOrangLuar, inisial, jamAgendaBerubah, namaPeserta, normResp, officeIdDari, opsiDivisi, rentangJamSah, ringkasRsvp, todayISO,
   type RsvpNilai,
 } from '~/utils/bd-rumus'
@@ -59,8 +60,49 @@ const f = reactive({
   peserta: [] as string[],
   pesertaNama: {} as Record<string, string>,
   resp: {} as Record<string, RsvpNilai>,
+  waGrup: [] as string[],
+  waPersonal: 'sisa' as 'semua' | 'sisa' | 'tidak',
 })
-const cariLuar = ref('')
+
+// ---- WhatsApp: groups ticked by hand; members read from WhatsApp, so a
+// peserta is only tagged in a group they are really in (owner request).
+const waDaftar = ref<WaGrupBd[]>([])
+const waGalat = ref('')
+const waMuat = ref(false)
+async function muatWa(segar = false) {
+  waMuat.value = true
+  waGalat.value = ''
+  try {
+    waDaftar.value = (await getWaGrupBd(segar)).data ?? []
+  }
+  catch (e) {
+    waGalat.value = apiErrorMessage(e)
+  }
+  finally {
+    waMuat.value = false
+  }
+}
+/** Phone of a stored peserta id, from their Office user. */
+function hpPeserta(id: string): string {
+  const uid = idOrangLuar(id) ? officeIdDari(id) : props.people.find(p => p.id === id)?.officeUserId
+  const kru = props.people.find(p => p.id === id)
+  const u = (roster.value ?? []).find(r => (uid && String(r.id) === String(uid)) || (kru && namaRendah(r.name) === namaRendah(kru.name)))
+  return nomorWa(u?.noHp)
+}
+const waPilihan = computed(() => waDaftar.value.filter(g => g.tampil || f.waGrup.includes(g.jid)))
+/** Per ticked group: which peserta get tagged there. */
+const waRencana = computed(() => waDaftar.value.filter(g => f.waGrup.includes(g.jid)).map(g => ({
+  ...g,
+  tag: f.peserta.filter(id => hpPeserta(id) && g.anggota.includes(hpPeserta(id))),
+})))
+const waTanpaHp = computed(() => f.peserta.filter(id => !hpPeserta(id)))
+/** Peserta with a phone who are in none of the ticked groups. */
+const waLuarGrup = computed(() => f.peserta.filter(id => hpPeserta(id) && !waRencana.value.some(g => g.tag.includes(id))))
+/** Groups (shown or hidden) a peserta is in — the hint for whom to add. */
+const grupDari = (id: string) => waDaftar.value.filter(g => g.anggota.includes(hpPeserta(id))).map(g => g.nama)
+function waToggle(jid: string) {
+  f.waGrup = f.waGrup.includes(jid) ? f.waGrup.filter(x => x !== jid) : [...f.waGrup, jid]
+}
 const hapusMau = ref(false)
 
 /** Invite buttons: every Office team plus Office staff, each with its candidates. */
@@ -89,31 +131,47 @@ function undangToggle(label: string) {
   }
 }
 
-/** Crew not yet invited — revoked crew stays pickable, marked "tanpa akses". */
-const kruBelum = computed(() => props.people.filter(p => !f.peserta.includes(p.id)))
 const namaRendah = (s: unknown) => String(s || '').trim().toLowerCase()
-/** Whole-Tim outsiders by name search: already-invited people never reappear. */
-const luarHasil = computed(() => {
-  const q = cariLuar.value.trim().toLowerCase()
-  if (q.length < 2) return []
-  return (roster.value ?? []).filter((r) => {
-    if (!namaRendah(r.name).includes(q)) return false
-    const kru = props.people.find(p =>
-      (p.officeUserId && String(p.officeUserId) === String(r.id)) || namaRendah(p.name) === namaRendah(r.name))
-    return kru ? !f.peserta.includes(kru.id) : !f.peserta.includes(`o:${r.id}`)
-  }).slice(0, 8)
+// ---- People come from the Office users (owner request, Nov 2026): the BD
+// crew list was kept by hand and fell behind. A user who is BD crew is stored
+// by crew id (so they can answer); anyone else as a guest `o:<officeUserId>`.
+const kruDariUser = (uid: string, nama: string) => props.people.find(p =>
+  (p.officeUserId && String(p.officeUserId) === String(uid)) || namaRendah(p.name) === namaRendah(nama))
+const idPesertaUser = (r: { id: string, name: string }) => kruDariUser(r.id, r.name)?.id ?? `o:${r.id}`
+/** The Tim(s) of a stored peserta id, from their Office user's keterangan. */
+function timPeserta(id: string): string[] {
+  const uid = idOrangLuar(id)
+    ? officeIdDari(id)
+    : props.people.find(p => p.id === id)?.officeUserId
+  const kru = props.people.find(p => p.id === id)
+  const u = (roster.value ?? []).find(r => (uid && String(r.id) === String(uid)) || (kru && namaRendah(r.name) === namaRendah(kru.name)))
+  return timUndangDariKet(u?.keterangan)
+}
+const cariOrang = ref('')
+/** Every active Office user not invited yet, with their Tim, filtered by name or Tim. */
+const orangBelum = computed(() => {
+  const q = namaRendah(cariOrang.value)
+  return (roster.value ?? [])
+    .filter(r => r.active !== false)
+    .map(r => ({ id: idPesertaUser(r), uid: r.id, nama: r.name, tim: timUndangDariKet(r.keterangan) }))
+    .filter(o => !f.peserta.includes(o.id))
+    .filter(o => !q || namaRendah(o.nama).includes(q) || o.tim.some(t => namaRendah(t).includes(q)))
+    .sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
 })
-function tambahKru(id: string) {
-  if (!f.peserta.includes(id)) f.peserta.push(id)
+function tambahOrang(o: { id: string, nama: string }) {
+  if (!f.peserta.includes(o.id)) f.peserta.push(o.id)
+  if (o.id.startsWith('o:')) f.pesertaNama[o.id] = o.nama
 }
-function tambahLuar(r: { id: string, name: string }) {
-  const id = `o:${r.id}`
-  if (!f.peserta.includes(id)) {
-    f.peserta.push(id)
-    f.pesertaNama[id] = r.name
+/** "Marketing 3 · Kitchen 2": which groups the invited people belong to. */
+const ringkasGrup = computed(() => {
+  const n: Record<string, number> = {}
+  for (const id of f.peserta) {
+    const t = timPeserta(id)
+    for (const g of (t.length ? t : ['Tanpa Tim'])) n[g] = (n[g] ?? 0) + 1
   }
-  cariLuar.value = ''
-}
+  return Object.entries(n).sort((a, b) => b[1] - a[1])
+})
+
 function buangPeserta(id: string) {
   f.peserta = f.peserta.filter(x => x !== id)
   buangSisa([id])
@@ -159,6 +217,8 @@ watch(open, (o) => {
     f.peserta = Array.isArray(e.peserta) ? [...e.peserta] : []
     f.pesertaNama = e.pesertaNama && typeof e.pesertaNama === 'object' ? { ...e.pesertaNama } : {}
     f.resp = normResp(e.resp)
+    f.waGrup = Array.isArray(e.wa?.grup) ? [...e.wa.grup] : []
+    f.waPersonal = e.wa?.personal ?? 'tidak'
   }
   else {
     const aku = props.aku
@@ -173,8 +233,10 @@ watch(open, (o) => {
     f.peserta = []
     f.pesertaNama = {}
     f.resp = {}
+    f.waGrup = []
+    f.waPersonal = 'sisa'
   }
-  cariLuar.value = ''
+  if (!waDaftar.value.length) muatWa()
 })
 
 async function simpan() {
@@ -214,6 +276,7 @@ async function simpan() {
     peserta,
     pesertaNama: { ...f.pesertaNama },
     resp: { ...f.resp },
+    wa: { grup: [...f.waGrup], personal: f.waPersonal },
   }
   const lama = props.agenda
   const ok = lama
@@ -419,6 +482,16 @@ async function hapus() {
           Peserta{{ f.peserta.length ? ` · ${f.peserta.length} orang` : '' }}{{ ringkas ? ` · ${ringkas}` : '' }}
         </p>
         <div
+          v-if="ringkasGrup.length"
+          class="mb-2 flex flex-wrap gap-1.5 text-[11px]"
+        >
+          <span
+            v-for="[g, n] in ringkasGrup"
+            :key="g"
+            class="rounded-full bg-muted px-2 py-0.5 font-semibold text-muted"
+          >{{ g }} {{ n }}</span>
+        </div>
+        <div
           v-if="f.peserta.length"
           class="flex flex-wrap gap-1.5"
         >
@@ -433,9 +506,9 @@ async function hapus() {
             </span>
             {{ namaPeserta(props.people, f.pesertaNama, id) }}
             <span
-              v-if="idOrangLuar(id)"
-              class="text-[10px] font-bold uppercase text-muted"
-            >tamu</span>
+              v-if="timPeserta(id).length"
+              class="text-[10px] font-normal text-muted"
+            >· {{ timPeserta(id).join(', ') }}</span>
             <span
               v-else-if="props.people.find(p => p.id === id)?.tanpaAkses"
               class="text-[10px] font-bold uppercase text-error"
@@ -458,65 +531,134 @@ async function hapus() {
           Belum ada peserta — undang per divisi di atas, atau tambah satu per satu di bawah.
         </p>
       </div>
-      <div v-if="bolehUbah && kruBelum.length">
-        <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">
-          Tambah kru BD
-        </p>
-        <div class="flex flex-wrap gap-1.5">
-          <button
-            v-for="p in kruBelum"
-            :key="p.id"
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-full border border-default bg-default px-2.5 py-1 text-xs font-semibold text-muted transition-colors hover:border-accented"
-            :title="p.tanpaAkses ? `${p.name} — aksesnya dicabut, diundang tapi tidak bisa menjawab` : `Undang ${p.name}`"
-            @click="tambahKru(p.id)"
-          >
-            {{ p.name }}
-            <span
-              v-if="p.tanpaAkses"
-              class="text-[10px] font-bold uppercase text-error"
-            >tanpa akses</span>
-          </button>
-        </div>
-      </div>
       <div v-if="bolehUbah">
         <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">
-          Tambah dari seluruh Tim
+          Tambah orang satu per satu
         </p>
         <UInput
-          v-model="cariLuar"
-          placeholder="Ketik nama — mis. kasir atau office…"
+          v-model="cariOrang"
+          icon="i-lucide-search"
+          placeholder="Cari nama atau Tim — mis. Wandi, Kitchen…"
           size="sm"
           class="w-full"
         />
-        <p
-          v-if="cariLuar.trim().length >= 2"
-          class="mt-1 text-[11px] text-dimmed"
-        >
-          {{ luarHasil.length ? `${luarHasil.length} cocok — klik untuk mengundang sebagai tamu.` : 'Tidak ada nama yang cocok di Tim.' }}
-        </p>
-        <div
-          v-if="luarHasil.length"
-          class="mt-1.5 grid gap-1"
-        >
+        <div class="mt-1.5 grid max-h-60 gap-1 overflow-y-auto">
           <button
-            v-for="r in luarHasil"
-            :key="r.id"
+            v-for="o in orangBelum"
+            :key="o.id"
             type="button"
             class="flex items-center gap-2 rounded-lg border border-default px-2 py-1.5 text-left text-xs hover:border-accented"
-            :title="`${r.name} — ${r.keterangan || 'tanpa keterangan Tim'}. Diundang sebagai tamu (o:${r.id}), tidak bisa menjawab.`"
-            @click="tambahLuar(r)"
+            @click="tambahOrang(o)"
           >
             <span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-yellow-light text-[10px] font-bold text-yellow-dark">
-              {{ inisial(r.name) }}
+              {{ inisial(o.nama) }}
             </span>
-            <span class="min-w-0 flex-1 truncate font-semibold text-highlighted">{{ r.name }}</span>
-            <span class="shrink-0 text-[10px] text-dimmed">{{ r.keterangan || 'tanpa Tim' }}</span>
-            <span class="shrink-0 text-[10px] font-bold uppercase text-muted">tamu</span>
+            <span class="min-w-0 flex-1 truncate font-semibold text-highlighted">{{ o.nama }}</span>
+            <span class="shrink-0 text-[10px] text-muted">{{ o.tim.length ? o.tim.join(', ') : 'Tanpa Tim' }}</span>
           </button>
+          <p
+            v-if="!orangBelum.length"
+            class="text-[11px] text-dimmed"
+          >
+            {{ cariOrang.trim() ? 'Tidak ada nama atau Tim yang cocok.' : 'Semua orang sudah diundang.' }}
+          </p>
         </div>
+        <p class="mt-1 text-[11px] text-dimmed">
+          Daftar ini dari user Office yang aktif. Tim tiap orang mengikuti kolom Tim di data user — atur di Office › Kelola Akses.
+        </p>
       </div>
-      <div>
+      <div v-if="bolehUbah">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-muted">
+            Kirim lewat WhatsApp
+          </p>
+          <UButton
+            label="Perbarui anggota grup"
+            icon="i-lucide-refresh-cw"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            :loading="waMuat"
+            @click="muatWa(true)"
+          />
+        </div>
+        <p
+          v-if="waGalat"
+          class="text-xs text-error"
+        >
+          {{ waGalat }}
+        </p>
+        <template v-else>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="g in waPilihan"
+              :key="g.jid"
+              type="button"
+              class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors"
+              :class="f.waGrup.includes(g.jid) ? 'border-yellow-deep bg-yellow-light text-highlighted' : 'border-default bg-default text-muted hover:border-accented'"
+              @click="waToggle(g.jid)"
+            >
+              <UIcon
+                :name="f.waGrup.includes(g.jid) ? 'i-lucide-check' : 'i-lucide-plus'"
+                class="size-3.5"
+              />
+              {{ g.nama }} · {{ g.anggota.length }}
+            </button>
+          </div>
+          <div
+            v-if="waRencana.length"
+            class="mt-2 grid gap-1 text-xs"
+          >
+            <p
+              v-for="g in waRencana"
+              :key="g.jid"
+              class="rounded-lg border border-default px-2 py-1.5"
+            >
+              <b class="text-highlighted">{{ g.nama }}</b>
+              <span class="text-muted"> → {{ g.tag.length ? 'tag ' + g.tag.map(id => namaPeserta(props.people, f.pesertaNama, id)).join(', ') : 'tidak ada peserta di grup ini (pesan tanpa tag)' }}</span>
+            </p>
+          </div>
+          <p
+            v-for="id in (f.waGrup.length ? waLuarGrup : [])"
+            :key="id"
+            class="mt-1 text-xs text-warning"
+          >
+            ⚠ {{ namaPeserta(props.people, f.pesertaNama, id) }} tidak ada di grup yang dipilih{{ grupDari(id).length ? ` — ada di: ${grupDari(id).join(', ')}` : '' }}.
+          </p>
+          <p
+            v-for="id in waTanpaHp"
+            :key="id"
+            class="mt-1 text-xs text-error"
+          >
+            {{ namaPeserta(props.people, f.pesertaNama, id) }}: No. HP kosong — tidak bisa dikirim WhatsApp.
+          </p>
+          <UFormField
+            label="Pesan pribadi"
+            class="mt-2"
+          >
+            <USelect
+              v-model="f.waPersonal"
+              :items="[
+                { value: 'sisa', label: 'Hanya ke peserta yang tidak ada di grup terpilih' },
+                { value: 'semua', label: 'Ke semua peserta' },
+                { value: 'tidak', label: 'Tidak' },
+              ]"
+              class="w-full"
+            />
+          </UFormField>
+          <p class="mt-1 text-[11px] text-dimmed">
+            Dikirim saat agenda disimpan{{ f.type === 'Reminder' ? ', lalu H-1 09.00, hari H 07.00, dan 30 menit sebelum mulai' : '' }}. Di grup hanya peserta yang benar-benar anggota grup itu yang di-tag.
+          </p>
+        </template>
+      </div>
+      <p
+        v-if="f.type === 'Reminder'"
+        class="rounded-xl border border-default bg-muted p-3 text-xs text-muted"
+      >
+        <b>Reminder</b> tidak butuh jawaban hadir/tidak. Peserta mendapat notifikasi di HP
+        <b>H-1 jam 09.00</b>, <b>hari H jam 07.00</b>, dan <b>30 menit sebelum mulai</b> (bila jam mulai diisi).
+      </p>
+      <div v-else>
         <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">
           RSVP{{ ringkas ? ` · ${ringkas}` : '' }}
         </p>

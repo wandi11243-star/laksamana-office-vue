@@ -57,7 +57,7 @@ const picAcara = computed(() => String(tas.value.picAcara ?? ''))
 const pics = computed(() => ['picAcara', 'kPIC', 'fPIC', 'refundPIC', 'picKoordinator', 'picMOD'].map(k => tas.value[k]).filter(Boolean).map(String))
 
 /** Field types that never print (same skip list as the old paper). */
-const LEWAT_TIPE = ['head', 'mirror', 'salinlayout', 'mejalock']
+const LEWAT_TIPE = ['client', 'head', 'mirror', 'salinlayout', 'mejalock']
 
 interface BarisDok { k: string, l: string, t: string, raw: unknown, ringkas: string | null }
 interface SeksiDok { id: string, n: string, title: string, isi: number, total: number, baris: BarisDok[] }

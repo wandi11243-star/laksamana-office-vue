@@ -127,7 +127,9 @@ export const TASK_TIPE = ['Ad-hoc', 'Rutin', 'Project']
 /** `FREQ`. */
 export const FREQ = ['Daily', 'Weekly', 'Monthly', 'Custom']
 /** `AGENDA_TIPE`. */
-export const AGENDA_TIPE = ['Meeting', 'Vendor', 'Internal', 'Deadline']
+export const AGENDA_TIPE = ['Meeting', 'Reminder', 'Vendor', 'Internal', 'Deadline']
+/** A Reminder asks no RSVP: its peserta only get phone notifications (H-1, the day, 30 min before). */
+export const tanpaRsvp = (e?: { type?: string } | null) => e?.type === 'Reminder'
 /** `PENYETUJU_BIBIT` — used ONCE, only while no signer set exists yet. */
 export const PENYETUJU_BIBIT = ['Dina Mariana', 'Howandi Chandra', 'Wandi Pranata']
 
@@ -798,7 +800,7 @@ export function undanganTertunda(daftar: BdAgenda[], akuId?: string | null, hari
   if (!akuId) return []
   const t0 = hari || todayISO()
   return daftar
-    .filter(e => e.owner && e.owner !== akuId
+    .filter(e => e.owner && e.owner !== akuId && !tanpaRsvp(e)
       && Array.isArray(e.peserta) && e.peserta.includes(akuId)
       && e.date >= t0 && !(e.resp || {})[akuId])
     .sort((a, b) => (`${a.date}${a.start || ''}` < `${b.date}${b.start || ''}` ? -1 : 1))

@@ -28,7 +28,7 @@ import { eventFinance, rincianPenawaran } from '~/utils/marketing-uang'
 export interface FieldEventMkt {
   k: string
   l: string
-  t: 'text' | 'ta' | 'num' | 'cur' | 'date' | 'time' | 'timerange' | 'sel' | 'multi' | 'yn' | 'ynnote' | 'tog' | 'mirror' | 'head' | 'files' | 'rundown' | 'menutbl' | 'barangtbl' | 'itemtbl' | 'mejalock' | 'salinlayout'
+  t: 'text' | 'ta' | 'num' | 'cur' | 'date' | 'time' | 'timerange' | 'sel' | 'multi' | 'yn' | 'ynnote' | 'tog' | 'mirror' | 'head' | 'files' | 'rundown' | 'menutbl' | 'barangtbl' | 'itemtbl' | 'mejalock' | 'salinlayout' | 'client'
   req?: boolean
   /** Select options (static) or a marker for a dynamic list. */
   o?: string[] | 'fb'
@@ -57,6 +57,7 @@ export interface SeksiEventMkt {
  * tanggalSelesai, pax) live on the event row, the rest in detail. */
 const D1: FieldEventMkt[] = [
   { k: 'nama', l: 'Nama Event', t: 'text', req: true },
+  { k: 'clientId', l: 'Client', t: 'client', help: 'Ganti bila event ini sebenarnya milik client lain.' },
   { k: 'jenis', l: 'Jenis Event', t: 'sel', o: JENIS_EVENT_MKT, req: true },
   { k: 'jenisLain', l: 'Jenis Event — tulis sendiri', t: 'text', cond: { k: 'jenis', v: 'Lainnya' } },
   { k: 'fbFormat', l: 'Format F&B', t: 'sel', o: 'fb', req: true },
@@ -283,7 +284,7 @@ export const TAB_EVENT_MKT: TabEventMkt[] = [
 ]
 
 /** Event-row keys: read from the row first, the rest from detail. */
-export const KUNCI_ATAS_EVENT_MKT = ['nama', 'jenis', 'tanggal', 'tanggalSelesai', 'pax']
+export const KUNCI_ATAS_EVENT_MKT = ['nama', 'clientId', 'jenis', 'tanggal', 'tanggalSelesai', 'pax']
 
 export const JENIS_BAYAR_MKT = ['DP', 'Pelunasan', 'Tambahan Hari-H']
 export const METODE_BAYAR_MKT = ['Transfer', 'Cash', 'QRIS', 'Card']

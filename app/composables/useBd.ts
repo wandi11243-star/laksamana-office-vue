@@ -26,7 +26,7 @@ import type { RencanaPindah } from '~/utils/bd-pindah'
 /** API resource names (`docs/api/bd.md:40`). */
 export type BdResource = 'people' | 'projects' | 'tasks' | 'routines' | 'coord-requests' | 'purchase-orders' | 'purchase-requests' | 'agenda'
 /** Setting documents (`docs/api/bd.md:60-68`). */
-export type BdSetting = 'focus' | 'approverSets' | 'promos' | 'tagWarna' | 'aksesHalaman'
+export type BdSetting = 'focus' | 'approverSets' | 'promos' | 'tagWarna' | 'aksesHalaman' | 'waGrup'
 
 /** One BD crew row. `ket/name/active/tanpaAkses` belong to the Office roster; `role/div/boss` are BD OS's. */
 export interface BdPerson {
@@ -263,6 +263,12 @@ export interface BdAgenda {
    * `{}` on read (see `normState`).
    */
   resp?: Record<string, 'hadir' | 'mungkin' | 'tidak'>
+  /**
+   * WhatsApp sending (owner request, Nov 2026): the groups the organiser
+   * ticked, and private messages — 'semua' each peserta, 'sisa' only those in
+   * none of the ticked groups, 'tidak' never. Sent by the API scheduler.
+   */
+  wa?: { grup: string[], personal: 'semua' | 'sisa' | 'tidak' }
   createdAt?: number
   updatedAt?: number
 }
@@ -456,6 +462,12 @@ export const tambahPurchaseOrders = (items: Partial<BdPo>[]) =>
 /** PUT /bd/purchase-orders/{id}/realisasi — sets the amount, or clears it with "" / null. */
 export const setRealisasi = (id: string, realisasi: number | '' | null) =>
   useApi()<Envelope<{ result: string, record: BdPo }>>(`/bd/purchase-orders/${id}/realisasi`, { method: 'PUT', body: { realisasi } })
+
+/** One WhatsApp group of the company number, with members' phone numbers (62…). */
+export interface WaGrupBd { jid: string, nama: string, anggota: string[], tampil: boolean }
+/** GET /bd/wa/grup — `segar` reads WhatsApp again instead of the 10-minute cache. */
+export const getWaGrupBd = (segar = false) =>
+  useApi()<Envelope<WaGrupBd[]>>('/bd/wa/grup', { query: segar ? { segar: 1 } : {} })
 
 /** PUT /bd/settings/{key} — replaces the whole document. Needs a version. */
 export const putSetelan = <T>(key: BdSetting, value: T, versi?: Versi) =>
