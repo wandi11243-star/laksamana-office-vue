@@ -259,7 +259,7 @@ export const MKT_LABEL: Record<string, string> = {
   hashtag: 'Hashtag Wajib',
   mktPIC: 'PIC Marketing dari Client',
   boothAda: 'Ada Booth?',
-  boothUkuran: 'Ukuran & Jumlah Booth',
+  boothUkuran: 'Catatan Booth',
   boothPosisi: 'Posisi Booth',
   boothAktivitas: 'Jenis Aktivitas Booth',
   boothListrik: 'Kebutuhan Listrik (Watt)',

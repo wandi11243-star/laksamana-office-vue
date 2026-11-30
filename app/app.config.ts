@@ -80,7 +80,11 @@ export default defineAppConfig({
       } },
     },
     textarea: {
-      slots: { base: 'rounded-field transition-colors enabled:hover:ring-gold' },
+      // Drag the corner to make any text box taller, like the old Office
+      // (textarea.inp{resize:vertical}).
+      slots: { base: 'rounded-field transition-colors enabled:hover:ring-gold resize-y' },
+      // autoresize boxes get resize-none from Nuxt UI; keep the handle there too.
+      variants: { autoresize: { true: { base: 'resize-y' } } },
     },
     checkbox: {
       slots: { base: 'transition-colors enabled:hover:ring-gold' },

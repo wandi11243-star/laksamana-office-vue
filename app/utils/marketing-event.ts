@@ -200,7 +200,7 @@ const D7: FieldEventMkt[] = [
   { k: 'mktPIC', l: 'PIC Marketing dari Client', t: 'text' },
   { k: '_hBooth', l: 'Booth (jika client membuka booth)', t: 'head', desc: 'Isi hanya bila ada booth. Aktifkan "Ada Booth?" agar detailnya muncul.', full: true },
   { k: 'boothAda', l: 'Ada Booth?', t: 'tog' },
-  { k: 'boothUkuran', l: 'Ukuran & Jumlah Booth', t: 'text', cond: { k: 'boothAda', v: true } },
+  { k: 'boothUkuran', l: 'Catatan Booth', t: 'ta', help: 'Ukuran, jumlah booth, dan catatan lain.', full: true, cond: { k: 'boothAda', v: true } },
   { k: 'boothPosisi', l: 'Posisi Booth', t: 'sel', o: ['Indoor dekat panggung', 'Indoor dekat entrance', 'Outdoor'], cond: { k: 'boothAda', v: true } },
   { k: 'boothAktivitas', l: 'Jenis Aktivitas Booth', t: 'multi', o: ['Jualan Produk', 'Display Brand', 'Food Tasting', 'Games', 'Sampling', 'Registrasi'], cond: { k: 'boothAda', v: true } },
   { k: 'boothListrik', l: 'Kebutuhan Listrik (Watt)', t: 'text', cond: { k: 'boothAda', v: true } },
