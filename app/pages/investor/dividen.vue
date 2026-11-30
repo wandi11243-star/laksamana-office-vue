@@ -125,7 +125,7 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
     <template v-else>
       <!-- same cards as Finance › Brankas › Pengembalian Modal (owner, Nov 2026) -->
       <AppStatGrid
-        :count="fee !== null ? 4 : 2"
+        :count="fee !== null ? 5 : 3"
         satu-baris
       >
         <AppStat
@@ -137,6 +137,10 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
           label="Total dividen"
           :value="rupiah(totalDividen)"
           :sub="persenDividen !== null ? `${persenDividen}% dari modal` : undefined"
+        />
+        <AppStat
+          label="Sudah dikembalikan investor"
+          :value="rupiah(total)"
         />
         <AppStat
           v-if="fee !== null"
