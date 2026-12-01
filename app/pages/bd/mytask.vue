@@ -81,6 +81,8 @@ const sebut = computed(() => {
 })
 const semua = computed(() => {
   if (lihatSah.value === TIM) return tugasTim.value
+  // not in the crew list yet: "me" is nobody, never everyone (owner, Dec 2026)
+  if (lihatSah.value === SAYA && !aku.value) return []
   return tugasSaya(tampak.value, orang.value?.id)
 })
 const buka = computed(() => semua.value.filter(t => !selesai(t)).slice().sort(urutTask(f.value.urut ?? 'manual')))

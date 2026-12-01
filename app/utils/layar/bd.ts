@@ -49,8 +49,8 @@ export function useLencanaBd() {
     void route.fullPath
     const s = state.value
     const aku = cariAku(s.people, me.value)
-    const telat = tugasSaya(s.tasks, aku?.id).filter(t => !selesai(t) && lewat(t)).length
-    if (!aku) return { mytask: telat }
+    if (!aku) return {}
+    const telat = tugasSaya(s.tasks, aku.id).filter(t => !selesai(t) && lewat(t)).length
     const notif = notifBd(s.agenda, s.tasks, s.people, aku.id)
     const baca = bacaStateNotif(kunciBacaNotif(catIniAku(s.people, me.value?.id)))
     return {

@@ -15,11 +15,11 @@
 <script setup lang="ts">
 import type { BdAgenda, BdTask } from '~/composables/useBd'
 import {
-  hapusTaskDenganUrutan, pesanHapusTask, toggleTask, useBdState,
+  buatBd, hapusTaskDenganUrutan, pesanHapusTask, tambalBd, toggleTask, useBdState, versiBaris,
 } from '~/composables/useBd'
 import {
   agendaHari, cariAku, lewat, menungguReviewSaya, milestoneHari, pics, selesai,
-  sisaHari, tugasSaya, todayISO, undanganTertunda, urutDeadline,
+  sisaHari, tugasSaya, todayISO, uidBd, undanganTertunda, urutDeadline,
 } from '~/utils/bd-rumus'
 import BdAgendaSheet from '~/widgets/bd/BdAgendaSheet.vue'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
@@ -27,17 +27,38 @@ import BdProjMini from '~/widgets/bd/BdProjMini.vue'
 import BdTaskRow from '~/widgets/bd/BdTaskRow.vue'
 import BdTaskSheet from '~/widgets/bd/BdTaskSheet.vue'
 import { fTgl, tambahHari, tglPanjang, tglPendek } from '~/utils/format'
+import type { BdPerson } from '~/composables/useBd'
 import { IKON_TASK, WARNA_TASK } from '~/utils/status-bd'
 
 definePageMeta({ access: ['bd'] })
 
 const me = useMe()
-const { data: state, error } = useBdState()
+const { data: state, error, refresh: muatUlang } = useBdState()
 
 const people = computed(() => state.value.people)
 const tasks = computed(() => state.value.tasks)
 const projects = computed(() => state.value.projects)
 const aku = computed(() => cariAku(people.value, me.value))
+
+// Not in the crew list yet: join it myself (owner, Dec 2026) — only admins can
+// open Kelola Akses › Refresh dari Office, so a new crew member waited on
+// them. A same-name row without an Office link is claimed, else a new one is
+// made. Once per session; role / atasan stay for the admin to fill.
+const daftarDiri = useState('bd-daftar-diri', () => false)
+watch([aku, people, me], async () => {
+  const m = me.value
+  if (aku.value || !m?.id || !people.value.length || daftarDiri.value) return
+  daftarDiri.value = true
+  try {
+    const sama = people.value.find(x => !x.officeUserId && String(x.name || '').toLowerCase() === String(m.name || '').toLowerCase())
+    if (sama) await tambalBd<BdPerson>('people', sama.id, { officeUserId: String(m.id) }, versiBaris(sama))
+    else await buatBd<BdPerson>('people', { id: uidBd('u'), officeUserId: String(m.id), name: m.name || '(tanpa nama)', ket: '', role: '', div: '', boss: '', active: true })
+    await muatUlang()
+  }
+  catch {
+    // the banner below stays; an admin can still use Refresh dari Office
+  }
+}, { immediate: true })
 
 const hari = todayISO()
 // Greeting name: first word of the session user, fallback when not loaded yet.
@@ -45,15 +66,15 @@ const namaDepan = computed(() => (me.value?.name ?? 'Kru').split(' ')[0])
 
 /** Mine: my PICs, my sub-task assignments, and tasks waiting on my review.
  *  Everyone sees every task (`tasksTerlihat`); scope only narrows what is
- *  shown, and the dashboard narrows to me. The unmatched see everything,
- *  said out loud above. */
-const saya = computed(() => tugasSaya(tasks.value, aku.value?.id))
+ *  shown, and the dashboard narrows to me. Someone not in the crew list sees nothing
+ *  of others here (owner, Dec 2026), said out loud above. */
+const saya = computed(() => (aku.value ? tugasSaya(tasks.value, aku.value.id) : []))
 const aktif = computed(() => saya.value.filter(t => !selesai(t)))
 const od = computed(() => aktif.value.filter(lewat))
 const undangan = computed(() => undanganTertunda(state.value.agenda, aku.value?.id, hari))
 const review = computed(() => menungguReviewSaya(tasks.value, aku.value?.id))
 const jalan = computed(() => projects.value.filter(p =>
-  p.stage !== 'Done' && p.stage !== 'To Do' && (!aku.value || pics(p).includes(aku.value.id))))
+  !!aku.value && p.stage !== 'Done' && p.stage !== 'To Do' && pics(p).includes(aku.value.id)))
 
 // ---- three-day columns: today / tomorrow / day after ----
 // Invalid dates never equal a computed ISO, so broken rows are ignored.
@@ -155,11 +176,11 @@ async function hapus() {
       class="mb-4 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm"
     >
       Kamu punya akses modul ini, tapi belum muncul di daftar kru — biasanya karena akses baru diberikan dan
-      daftarnya masih lama. Tekan Refresh dari Office di <NuxtLink
+      daftarnya masih lama. Sistem sedang mendaftarkanmu; kalau pesan ini tidak hilang, minta admin menekan Refresh dari Office di <NuxtLink
         to="/bd/tim"
         class="font-semibold text-ink-900 underline"
       >Kru BD</NuxtLink>.
-      Sementara itu papan menampilkan pekerjaan semua orang.
+      Sampai namamu terhubung, dashboard ini belum menampilkan tugas apa pun.
     </p>
     <p
       v-else-if="aku && !aku.div"
