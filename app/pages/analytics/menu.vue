@@ -260,7 +260,7 @@ const modalJual = computed(() => {
   const gab = NMsemua.value?.gab
   if (!c || !gab) return null
   try {
-    const t = { food: 0, bev: 0, tanpa: 0, nTanpa: 0, omset: { food: 0, bev: 0 } as Record<SisiCogs, number> }
+    const t = { food: 0, bev: 0, tanpa: 0, nTanpa: 0, daftarTanpa: [] as { n: string, qty: number, nilai: number }[], omset: { food: 0, bev: 0 } as Record<SisiCogs, number> }
     for (const [n, g] of Object.entries(gab)) {
       if (g.qty <= 0) continue
       const r = resepHpp(c, n)
@@ -270,10 +270,12 @@ const modalJual = computed(() => {
       if (!r) {
         t.tanpa += g.nilai
         t.nTanpa++
+        t.daftarTanpa.push({ n, qty: g.qty, nilai: g.nilai })
         continue
       }
       t[sisi] += (Number(modalPorsi(c, r, bufferHpp.value)) || 0) * g.qty
     }
+    t.daftarTanpa.sort((a, b) => b.nilai - a.nilai)
     return t
   }
   catch (e) {
@@ -297,6 +299,7 @@ const cogsEsb = computed(() => {
   if (!total) return null
   return { food, bev, total, pisah: food > 0 || bev > 0 }
 })
+const bukaTanpa = ref(false)
 const pctOf = (a: number, b: number) => (b > 0 ? `${(Math.round(a / b * 1000) / 10).toLocaleString('id-ID')}%` : '—')
 const barisCogs = computed(() => {
   const m = modalJual.value
@@ -516,6 +519,140 @@ async function pasang(kode: string, menu: string) {
           icon="i-lucide-info"
           :description="`Kartu, Penjualan Menu, perkiraan bahan baku, dan daftar menu tanpa resep sedang disaring ke ${kanalPilih}. Tekan Semua untuk melepasnya.`"
         />
+
+        <AppPanel
+          v-if="barisCogs.length"
+          class="mb-4"
+          title="Nilai Modal Menu Terjual vs COGS ESB"
+          :description="`Porsi terjual ${harian.hari.value ? 'hari itu' : fmtBln(bulan)} × modal per porsi di HPP (termasuk buffer), dibanding akun COGS di Laba Rugi ESB bulan yang sama. Selalu seluruh bulan — tidak ikut saringan kanal atau kelompok.`"
+        >
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[680px] text-sm">
+              <thead>
+                <tr class="border-b border-default text-left text-xs text-muted">
+                  <th class="py-2 pr-3 font-semibold" />
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    Penjualan menu
+                  </th>
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    Modal (HPP × porsi)
+                  </th>
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    % teoretis
+                  </th>
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    COGS ESB
+                  </th>
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    % ESB
+                  </th>
+                  <th class="py-2 text-right font-semibold">
+                    Selisih (ESB − HPP)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="r in barisCogs"
+                  :key="r.k"
+                  class="border-b border-default last:border-0"
+                  :class="r.tebal ? 'font-bold text-highlighted' : ''"
+                >
+                  <td class="py-2 pr-3">
+                    {{ r.k }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ rupiah(r.omset) }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ rupiah(r.modal) }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ pctOf(r.modal, r.omset) }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ r.esb == null ? '—' : rupiah(r.esb) }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ r.esb == null ? '—' : pctOf(r.esb, r.omset) }}
+                  </td>
+                  <td
+                    class="py-2 text-right tabular-nums"
+                    :class="r.esb == null ? '' : r.esb - r.modal > 0 ? 'text-error' : 'text-success'"
+                  >
+                    {{ r.esb == null ? '—' : `${r.esb - r.modal > 0 ? '+' : '−'}${rupiah(Math.abs(r.esb - r.modal))} (${pctOf(Math.abs(r.esb - r.modal), r.modal)})` }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-3 grid gap-1 text-xs text-muted">
+            <p v-if="harian.hari.value">
+              Laba Rugi ESB hanya per bulan, jadi mode per hari tidak dibandingkan.
+            </p>
+            <p v-else-if="plStatus === 'pending'">
+              Membaca Laba Rugi ESB…
+            </p>
+            <p v-else-if="!cogsEsb">
+              Laba Rugi ESB {{ fmtBln(bulan) }} belum tersimpan. Tekan Refresh di Analytics › Laba Rugi.
+            </p>
+            <p v-else-if="!cogsEsb.pisah">
+              Bulan ini ESB belum memisah COGS Food dan Beverage (baru sejak Okt 2026), jadi hanya totalnya yang dibandingkan.
+            </p>
+            <template v-if="modalJual && modalJual.nTanpa">
+              <button
+                type="button"
+                class="inline-flex items-start gap-1 text-left font-semibold text-highlighted underline decoration-dotted underline-offset-2 hover:text-primary"
+                @click="bukaTanpa = !bukaTanpa"
+              >
+                <UIcon
+                  :name="bukaTanpa ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
+                  class="mt-0.5 size-3.5 shrink-0"
+                />
+                {{ modalJual.nTanpa }} menu senilai {{ rupiah(modalJual.tanpa) }} belum punya resep di HPP — modalnya tidak terhitung, jadi kolom Modal lebih kecil dari yang sebenarnya. Klik untuk melihat daftarnya.
+              </button>
+              <div
+                v-if="bukaTanpa"
+                class="max-h-80 overflow-auto rounded-lg border border-default"
+              >
+                <table class="w-full text-xs">
+                  <thead class="sticky top-0 bg-elevated">
+                    <tr class="text-left text-muted">
+                      <th class="px-3 py-1.5 font-semibold">
+                        Menu
+                      </th>
+                      <th class="px-3 py-1.5 text-right font-semibold">
+                        Porsi
+                      </th>
+                      <th class="px-3 py-1.5 text-right font-semibold">
+                        Nilai
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-default">
+                    <tr
+                      v-for="x in modalJual.daftarTanpa"
+                      :key="x.n"
+                    >
+                      <td class="px-3 py-1.5 text-default">
+                        {{ x.n }}
+                      </td>
+                      <td class="px-3 py-1.5 text-right tabular-nums">
+                        {{ angka(x.qty) }}
+                      </td>
+                      <td class="px-3 py-1.5 text-right tabular-nums">
+                        {{ rupiah(x.nilai) }}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </template>
+            <p>
+              Total COGS ESB juga memuat COGS Other dan RND. Selisih positif (merah) = yang keluar di ESB lebih besar dari yang dijelaskan resep: waste, porsi berlebih, selisih stok, atau harga beli naik.
+            </p>
+          </div>
+        </AppPanel>
 
         <AppStatGrid
           :loading="statMemuat"
@@ -1210,93 +1347,6 @@ async function pasang(kode: string, menu: string) {
             </template>
             Satuannya mengikuti satuan yang ditulis di baris resep HPP — bukan satuan beli. Bahan yang dibeli per Kg tapi ditakar per Gram akan muncul dalam Gram.
           </p>
-        </AppPanel>
-        <AppPanel
-          v-if="barisCogs.length"
-          class="mt-4"
-          title="Nilai Modal Menu Terjual vs COGS ESB"
-          :description="`Porsi terjual ${harian.hari.value ? 'hari itu' : fmtBln(bulan)} × modal per porsi di HPP (termasuk buffer), dibanding akun COGS di Laba Rugi ESB bulan yang sama. Selalu seluruh bulan — tidak ikut saringan kanal atau kelompok.`"
-        >
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[680px] text-sm">
-              <thead>
-                <tr class="border-b border-default text-left text-xs text-muted">
-                  <th class="py-2 pr-3 font-semibold" />
-                  <th class="py-2 pr-3 text-right font-semibold">
-                    Penjualan menu
-                  </th>
-                  <th class="py-2 pr-3 text-right font-semibold">
-                    Modal (HPP × porsi)
-                  </th>
-                  <th class="py-2 pr-3 text-right font-semibold">
-                    % teoretis
-                  </th>
-                  <th class="py-2 pr-3 text-right font-semibold">
-                    COGS ESB
-                  </th>
-                  <th class="py-2 pr-3 text-right font-semibold">
-                    % ESB
-                  </th>
-                  <th class="py-2 text-right font-semibold">
-                    Selisih (ESB − HPP)
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  v-for="r in barisCogs"
-                  :key="r.k"
-                  class="border-b border-default last:border-0"
-                  :class="r.tebal ? 'font-bold text-highlighted' : ''"
-                >
-                  <td class="py-2 pr-3">
-                    {{ r.k }}
-                  </td>
-                  <td class="py-2 pr-3 text-right tabular-nums">
-                    {{ rupiah(r.omset) }}
-                  </td>
-                  <td class="py-2 pr-3 text-right tabular-nums">
-                    {{ rupiah(r.modal) }}
-                  </td>
-                  <td class="py-2 pr-3 text-right tabular-nums">
-                    {{ pctOf(r.modal, r.omset) }}
-                  </td>
-                  <td class="py-2 pr-3 text-right tabular-nums">
-                    {{ r.esb == null ? '—' : rupiah(r.esb) }}
-                  </td>
-                  <td class="py-2 pr-3 text-right tabular-nums">
-                    {{ r.esb == null ? '—' : pctOf(r.esb, r.omset) }}
-                  </td>
-                  <td
-                    class="py-2 text-right tabular-nums"
-                    :class="r.esb == null ? '' : r.esb - r.modal > 0 ? 'text-error' : 'text-success'"
-                  >
-                    {{ r.esb == null ? '—' : `${r.esb - r.modal > 0 ? '+' : '−'}${rupiah(Math.abs(r.esb - r.modal))} (${pctOf(Math.abs(r.esb - r.modal), r.modal)})` }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="mt-3 grid gap-1 text-xs text-muted">
-            <p v-if="harian.hari.value">
-              Laba Rugi ESB hanya per bulan, jadi mode per hari tidak dibandingkan.
-            </p>
-            <p v-else-if="plStatus === 'pending'">
-              Membaca Laba Rugi ESB…
-            </p>
-            <p v-else-if="!cogsEsb">
-              Laba Rugi ESB {{ fmtBln(bulan) }} belum tersimpan. Tekan Refresh di Analytics › Laba Rugi.
-            </p>
-            <p v-else-if="!cogsEsb.pisah">
-              Bulan ini ESB belum memisah COGS Food dan Beverage (baru sejak Okt 2026), jadi hanya totalnya yang dibandingkan.
-            </p>
-            <p v-if="modalJual && modalJual.nTanpa">
-              {{ modalJual.nTanpa }} menu senilai {{ rupiah(modalJual.tanpa) }} belum punya resep di HPP — modalnya tidak terhitung, jadi kolom Modal lebih kecil dari yang sebenarnya.
-            </p>
-            <p>
-              Total COGS ESB juga memuat COGS Other dan RND. Selisih positif (merah) = yang keluar di ESB lebih besar dari yang dijelaskan resep: waste, porsi berlebih, selisih stok, atau harga beli naik.
-            </p>
-          </div>
         </AppPanel>
 
         <!-- mnTakDikenalHtml -->
