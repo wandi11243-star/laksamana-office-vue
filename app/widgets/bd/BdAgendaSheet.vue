@@ -14,7 +14,7 @@
 -->
 <script setup lang="ts">
 import type { BdAgenda, BdPerson, WaGrupBd } from '~/composables/useBd'
-import { getWaGrupBd, nomorWa } from '~/composables/useBd'
+import { getWaGrupBd, listBd, nomorWa } from '~/composables/useBd'
 import { bdSimpan, buatBd, hapusBd, tambalBd, ubahBd, versiBaris } from '~/composables/useBd'
 import { isAdminOf } from '~/composables/useMe'
 import { useRoster } from '~/composables/useRoster'
@@ -62,6 +62,44 @@ const f = reactive({
   resp: {} as Record<string, RsvpNilai>,
   waGrup: [] as string[],
   waPersonal: 'sisa' as 'semua' | 'sisa' | 'tidak',
+  ulang: 'tidak' as 'tidak' | 'harian' | 'mingguan' | '2mingguan' | 'bulanan',
+  ulangSampai: '',
+})
+
+// ---- recurring: one row per date (owner request, Nov 2026), so the calendar,
+// RSVP, reminders and WhatsApp treat every date like a normal agenda.
+const ULANG_OPSI = [
+  { value: 'tidak', label: 'Tidak berulang' },
+  { value: 'harian', label: 'Setiap hari' },
+  { value: 'mingguan', label: 'Setiap minggu' },
+  { value: '2mingguan', label: 'Setiap 2 minggu' },
+  { value: 'bulanan', label: 'Setiap bulan (tanggal sama)' },
+]
+const MAKS_ULANG = 60
+function tambahTgl(iso: string, pola: string, n: number): string {
+  const d = new Date(`${iso}T00:00:00Z`)
+  if (pola === 'harian') d.setUTCDate(d.getUTCDate() + n)
+  else if (pola === 'mingguan') d.setUTCDate(d.getUTCDate() + 7 * n)
+  else if (pola === '2mingguan') d.setUTCDate(d.getUTCDate() + 14 * n)
+  else {
+    const hari = d.getUTCDate()
+    d.setUTCDate(1)
+    d.setUTCMonth(d.getUTCMonth() + n)
+    const akhir = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()
+    d.setUTCDate(Math.min(hari, akhir))
+  }
+  return d.toISOString().slice(0, 10)
+}
+/** Every date of the series, the first included, capped at MAKS_ULANG. */
+const tanggalSeri = computed(() => {
+  if (f.ulang === 'tidak' || !f.date || !f.ulangSampai || f.ulangSampai < f.date) return [f.date]
+  const out: string[] = []
+  for (let i = 0; i < MAKS_ULANG; i++) {
+    const t = tambahTgl(f.date, f.ulang, i)
+    if (t > f.ulangSampai) break
+    out.push(t)
+  }
+  return out
 })
 
 // ---- WhatsApp: groups ticked by hand; members read from WhatsApp, so a
@@ -236,6 +274,8 @@ watch(open, (o) => {
     f.waGrup = []
     f.waPersonal = 'sisa'
   }
+  f.ulang = 'tidak'
+  f.ulangSampai = ''
   if (!waDaftar.value.length) muatWa()
 })
 
@@ -300,8 +340,18 @@ async function simpan() {
         const now = Date.now()
         const undang: Record<string, { at: number }> = {}
         for (const p of peserta) undang[p] = { at: now }
-        return buatBd<BdAgenda>('agenda', { ...body, owner: milik || '', undang, resp: {} })
-      }, peserta.length ? `Agenda ditambahkan · ${peserta.length} peserta diundang` : 'Agenda ditambahkan')
+        const tgl = tanggalSeri.value
+        if (tgl.length <= 1) return buatBd<BdAgenda>('agenda', { ...body, owner: milik || '', undang, resp: {} })
+        const seriId = `s${now.toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`
+        const seriPola = `${ULANG_OPSI.find(o => o.value === f.ulang)?.label} s/d ${f.ulangSampai}`
+        return (async () => {
+          let akhir
+          for (const [i, t] of tgl.entries()) {
+            akhir = await buatBd<BdAgenda>('agenda', { ...body, date: t, owner: milik || '', undang, resp: {}, seriId, seriKe: i, seriPola })
+          }
+          return akhir!
+        })()
+      }, (tanggalSeri.value.length > 1 ? `${tanggalSeri.value.length} agenda berulang ditambahkan` : 'Agenda ditambahkan') + (peserta.length ? ` · ${peserta.length} peserta diundang` : ''))
   if (ok) open.value = false
 }
 
@@ -351,6 +401,21 @@ async function hapus() {
   if (!lama) return
   hapusMau.value = false
   const ok = await bdSimpan(() => hapusBd('agenda', lama.id, versiBaris(lama)), 'Agenda dihapus')
+  if (ok) open.value = false
+}
+/** Delete this date and every later date of the same series. */
+const hapusSeriMau = ref(false)
+async function hapusSeri() {
+  const lama = props.agenda
+  if (!lama?.seriId) return
+  hapusSeriMau.value = false
+  const ok = await bdSimpan(async () => {
+    const semua = (await listBd<BdAgenda>('agenda')).data ?? []
+    const kena = semua.filter(e => e.seriId === lama.seriId && e.date >= lama.date)
+    let akhir
+    for (const e of kena) akhir = await hapusBd('agenda', e.id, versiBaris(e))
+    return akhir!
+  }, 'Agenda berulang dihapus (tanggal ini dan sesudahnya)')
   if (ok) open.value = false
 }
 </script>
@@ -432,6 +497,34 @@ async function hapus() {
           />
         </UFormField>
       </div>
+      <div
+        v-if="bolehUbah && !agenda"
+        class="grid gap-3 sm:grid-cols-2"
+      >
+        <UFormField label="Ulangi">
+          <USelect
+            v-model="f.ulang"
+            :items="ULANG_OPSI"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField
+          v-if="f.ulang !== 'tidak'"
+          label="Sampai tanggal"
+          :hint="tanggalSeri.length > 1 ? `${tanggalSeri.length} agenda${tanggalSeri.length >= MAKS_ULANG ? ' (maks)' : ''}` : ''"
+        >
+          <AppTanggal
+            v-model="f.ulangSampai"
+            :min="f.date"
+          />
+        </UFormField>
+      </div>
+      <p
+        v-if="agenda?.seriId"
+        class="rounded-lg bg-muted px-3 py-2 text-xs text-muted"
+      >
+        Bagian dari agenda berulang ({{ agenda.seriPola || 'berulang' }}). Mengubah di sini hanya mengubah tanggal ini.
+      </p>
       <UFormField
         v-if="bolehUbah || f.ket"
         label="Catatan"
@@ -744,6 +837,14 @@ async function hapus() {
         @click="open = false"
       />
       <UButton
+        v-if="agenda?.seriId && bolehUbah"
+        label="Hapus seri"
+        icon="i-lucide-repeat"
+        color="error"
+        variant="ghost"
+        @click="hapusSeriMau = true"
+      />
+      <UButton
         v-if="agenda && bolehUbah"
         label="Hapus"
         icon="i-lucide-trash-2"
@@ -758,5 +859,10 @@ async function hapus() {
     v-model:open="hapusMau"
     title="Hapus agenda ini?"
     @konfirmasi="hapus"
+  />
+  <BdKonfirmasi
+    v-model:open="hapusSeriMau"
+    title="Hapus agenda berulang ini mulai tanggal ini dan seterusnya?"
+    @konfirmasi="hapusSeri"
   />
 </template>
