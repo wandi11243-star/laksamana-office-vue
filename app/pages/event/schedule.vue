@@ -27,7 +27,8 @@
 -->
 <script setup lang="ts">
 import type { Acara, Talent } from '~/composables/useEvent'
-import { batchJadwal, getJamTalent, useDaftarEvent } from '~/composables/useEvent'
+import { batchJadwal, getJamTalent, useDaftarEvent, useJadwalOff } from '~/composables/useEvent'
+import EventOffSheet from '~/widgets/event/EventOffSheet.vue'
 import { useJadwalRentang } from '~/composables/useJadwalRentang'
 import type { BarisEf, Draf, HasilIsi, NilaiJadwal, SusunanBatch } from '~/utils/event-jadwal'
 import {
@@ -429,6 +430,25 @@ async function pindah({ id, dari, ke }: { id: string, dari: string, ke: string }
   }
 }
 
+// ---------------------------------------------------------------- days off (owner request, Dec 2026)
+const { data: offData } = useJadwalOff()
+/** "DJ seharian, Band · Utama" for one date ('' = nothing off). */
+function offRingkas(tgl: string): string {
+  return (offData.value.doc[tgl] ?? []).map((o) => {
+    if (!o.slot) return `${o.kategori} seharian`
+    const slot = (doc.value.kategori[o.kategori] ?? []).find(x => x.id === o.slot)
+    return `${o.kategori} · ${slot?.nama ?? o.slot}`
+  }).join(', ')
+}
+const offTgl = ref('')
+const offBuka = ref(false)
+function bukaOff() {
+  if (!hariBuka.value) return
+  offTgl.value = hariBuka.value
+  hariBuka.value = null
+  offBuka.value = true
+}
+
 // ---------------------------------------------------------------- ?tgl=YYYY-MM-DD
 function bukaTanggal(v: unknown) {
   const t = Array.isArray(v) ? v[0] : v
@@ -458,7 +478,7 @@ const hitung = computed(() => hitungDraf(draf.value))
   <EventGerbang lihat="schedule">
     <AppPage
       title="Talent schedule"
-      description="Kalender dan lembar roster · anti double-booking"
+      description="Kalender dan lembar roster · anti double-booking · klik satu hari untuk mengatur jadwal off"
     >
       <template #actions>
         <AppSeg
@@ -571,6 +591,16 @@ const hitung = computed(() => hitungDraf(draf.value))
           {{ jumlah }} jadwal bulan ini
         </template>
         <template #sel="{ tgl }">
+          <p
+            v-if="offRingkas(tgl)"
+            class="flex items-center gap-1 px-1 text-[11px] font-semibold text-muted"
+            :title="`Off: ${offRingkas(tgl)}`"
+          >
+            <UIcon
+              name="i-lucide-moon"
+              class="size-3 shrink-0"
+            /><span class="truncate">{{ offRingkas(tgl) }}</span>
+          </p>
           <KalenderKartu
             v-for="r in kartuHari(tgl).slice(0, MAKS_KARTU)"
             :key="r.kunci"
@@ -671,12 +701,21 @@ const hitung = computed(() => hitungDraf(draf.value))
         :ringkas="ringkas"
         :menyimpan="menyimpan"
         :nama="namaTalent"
+        :off-ringkas="hariBuka ? offRingkas(hariBuka) : ''"
+        :boleh-off="bolehUbah"
+        @off="bukaOff"
         @tambah="tambahDiHari"
         @jam="ubahJamHari"
         @detail="bukaBaris"
         @hapus="hapusBarisHari"
         @pulih="pulihBaris"
         @simpan="simpan()"
+      />
+
+      <EventOffSheet
+        v-if="offTgl"
+        v-model:open="offBuka"
+        :tgl="offTgl"
       />
 
       <EventTalentOtomatis

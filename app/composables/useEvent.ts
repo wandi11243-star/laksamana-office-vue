@@ -17,9 +17,10 @@
 // `resetData` (K-01/G-13 — whole-document reset), `ujiEmail` (ticketing dev).
 
 import type { Versi } from '~/utils/versi'
-import { ifMatch } from '~/utils/versi'
+import { ifMatch, versiDari } from '~/utils/versi'
 import { statusPengajuan } from '~/utils/event-hitung'
-import type { JamTalentDoc, SusunanBatch } from '~/utils/event-jadwal'
+import type { JadwalOffDoc, JamTalentDoc, SusunanBatch } from '~/utils/event-jadwal'
+import { dokumenKosong, rapikanDokumen, rapikanOff } from '~/utils/event-jadwal'
 
 /** The twelve record collections of `GET /state`. */
 export type ResourceEvent
@@ -469,6 +470,41 @@ export const getJamTalent = () =>
  *  422 `validation_failed` lists the problems in `details.errors` (strings). */
 export const putJamTalent = (value: JamTalentDoc, versi?: Versi) =>
   useApi()<Envelope<JamTalentDoc>>('/event/settings/jamTalent', { method: 'PUT', body: { value }, headers: kepala(versi) })
+
+/** GET /event/settings/jadwalOff — talent days off per date (category or one slot). */
+export const getJadwalOff = () =>
+  useApi()<Envelope<JadwalOffDoc>>('/event/settings/jadwalOff')
+
+/** PUT /event/settings/jadwalOff — body `{"value": …}`, version required (409 / 428). */
+export const putJadwalOff = (value: JadwalOffDoc, versi?: Versi) =>
+  useApi()<Envelope<JadwalOffDoc>>('/event/settings/jadwalOff', { method: 'PUT', body: { value }, headers: kepala(versi) })
+
+/** 404 = an API without that setting yet: read as empty, never as an error. */
+const kosongBila404 = <T>(e: unknown, kosong: T): T => {
+  if ((e as { statusCode?: number })?.statusCode === 404) return kosong
+  throw e
+}
+
+/** Shared read of the days off (dashboard, Talent Schedule), with its version. */
+export const useJadwalOff = () => useAsyncData('event-jadwal-off', async () => {
+  try {
+    const r = await getJadwalOff()
+    return { doc: rapikanOff(r.data), versi: versiDari(r) }
+  }
+  catch (e) {
+    return kosongBila404(e, { doc: {} as JadwalOffDoc, versi: undefined as Versi | undefined })
+  }
+}, { dedupe: 'defer', default: () => ({ doc: {} as JadwalOffDoc, versi: undefined as Versi | undefined }) })
+
+/** Shared read of the saved Jam talent document (dashboard warning). */
+export const useJamTalentDoc = () => useAsyncData('event-jam-talent', async () => {
+  try {
+    return rapikanDokumen((await getJamTalent()).data)
+  }
+  catch (e) {
+    return kosongBila404(e, dokumenKosong())
+  }
+}, { dedupe: 'defer', default: dokumenKosong })
 
 /** Answer of the schedule batch: the rows written, and the new version of each. */
 export interface HasilBatchJadwal {

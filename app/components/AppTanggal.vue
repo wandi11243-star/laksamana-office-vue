@@ -16,6 +16,11 @@ import { parseDate, type DateValue } from '@internationalized/date'
 
 defineOptions({ inheritAttrs: false })
 
+// A width given by the page (class="w-40") must beat the default full width;
+// both classes together let w-full win, so the default is dropped then.
+const attrs = useAttrs()
+const lebarSendiri = computed(() => /(^|\s)(sm:|md:|lg:)?w-/.test(String(attrs.class ?? '')))
+
 const props = withDefaults(defineProps<{
   /** Earliest pickable day, YYYY-MM-DD. */
   min?: string
@@ -83,8 +88,8 @@ function kosongkan() {
     <button
       type="button"
       v-bind="$attrs"
-      class="flex w-full items-center rounded-field bg-default text-left ring-1 ring-inset ring-accented transition-colors hover:ring-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
-      :class="[ukuran, buka && 'ring-2 ring-gold']"
+      class="flex items-center rounded-field bg-default text-left ring-1 ring-inset ring-accented transition-colors hover:ring-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-60"
+      :class="[ukuran, !lebarSendiri && 'w-full', buka && 'ring-2 ring-gold']"
       :disabled="disabled"
       :aria-label="($attrs['aria-label'] as string | undefined) ?? (label ? `Tanggal: ${label}` : placeholder)"
     >

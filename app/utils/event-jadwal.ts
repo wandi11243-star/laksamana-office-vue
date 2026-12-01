@@ -702,3 +702,67 @@ export function perTanggal(rows: BarisEf[]): Map<string, BarisEf[]> {
   for (const l of m.values()) l.sort((a, b) => a.start_time.localeCompare(b.start_time) || a.talent_id.localeCompare(b.talent_id))
   return m
 }
+
+// ------------------------------------------------------------------ days off & empty slots
+// Owner request, Dec 2026: a category (or one of its Jam talent slots) can be
+// marked off on a date, and the dashboard warns about today … H+3 when a
+// category that has a slot that day has no talent scheduled and is not off.
+
+/** One entry of the `jadwalOff` setting; `slot` '' = the whole day. */
+export interface OffJadwal { kategori: string, slot: string, alasan: string }
+/** `jadwalOff`: date (YYYY-MM-DD) → entries. */
+export type JadwalOffDoc = Record<string, OffJadwal[]>
+
+/** Tolerant reader of the stored value (an empty PHP array may arrive as `[]`). */
+export function rapikanOff(mentah: unknown): JadwalOffDoc {
+  const out: JadwalOffDoc = {}
+  if (!adalahObjek(mentah)) return out
+  for (const [tgl, daftar] of Object.entries(mentah)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl) || !Array.isArray(daftar)) continue
+    const isi = daftar.filter(adalahObjek).map(o => ({ kategori: String(o.kategori ?? ''), slot: String(o.slot ?? ''), alasan: String(o.alasan ?? '') }))
+      .filter(o => o.kategori)
+    if (isi.length) out[tgl] = isi
+  }
+  return out
+}
+
+/** The slot a category needs on `tgl`: weekday slot, else all-days slot (same pick as jamBawaan). */
+export function slotWajib(doc: JamTalentDoc, kategori: string, tgl: string): SlotJam | null {
+  const slots = (doc.kategori[kategori] ?? []).filter(s => !pesanJam(s.mulai, s.selesai))
+  return pilihSlot(slots.filter(s => s.hari.includes(idxHariEms(tgl))))
+    ?? pilihSlot(slots.filter(s => s.hari.length === 0))
+    ?? null
+}
+
+/** The off entry covering a category (and slot) on `tgl`: the whole day wins over one slot. */
+export function offUntuk(off: JadwalOffDoc, tgl: string, kategori: string, slotId?: string): OffJadwal | null {
+  const l = (off[tgl] ?? []).filter(o => o.kategori === kategori)
+  return l.find(o => o.slot === '') ?? (slotId ? l.find(o => o.slot === slotId) : undefined) ?? null
+}
+
+export interface SlotKosong { tgl: string, kategori: string, slot: SlotJam }
+
+/**
+ * Categories with a slot on a date but no talent scheduled (any non-Cancelled
+ * row of that performance type counts) and not marked off — from `dari` for
+ * `n` days (today … H+3 = n 4).
+ */
+export function jadwalKosong(
+  doc: JamTalentDoc,
+  off: JadwalOffDoc,
+  jadwal: Pick<JadwalTalent, 'date' | 'performance_type' | 'status'>[],
+  dari: string,
+  n = 4,
+): SlotKosong[] {
+  const ada = new Set(jadwal.filter(j => j.status !== 'Cancelled').map(j => `${j.date}|${j.performance_type}`))
+  const out: SlotKosong[] = []
+  for (let i = 0; i < n; i++) {
+    const tgl = geserTgl(dari, i)
+    for (const kat of Object.keys(doc.kategori)) {
+      const slot = slotWajib(doc, kat, tgl)
+      if (!slot || ada.has(`${tgl}|${kat}`) || offUntuk(off, tgl, kat, slot.id)) continue
+      out.push({ tgl, kategori: kat, slot })
+    }
+  }
+  return out
+}

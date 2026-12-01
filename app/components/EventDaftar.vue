@@ -127,28 +127,31 @@ async function hapus() {
         ]"
         size="sm"
       />
-      <UButton
-        color="neutral"
-        variant="outline"
-        size="sm"
-        icon="i-lucide-chevron-left"
-        title="Bulan sebelumnya"
-        @click="geserBulan(-1)"
-      />
-      <AppBulan
-        :model-value="bulanAktif(modePeriode)"
-        title="Pilih bulan"
-        class="w-44"
-        @update:model-value="(v) => { if (v) aturPeriode(String(v)) }"
-      />
-      <UButton
-        color="neutral"
-        variant="outline"
-        size="sm"
-        icon="i-lucide-chevron-right"
-        title="Bulan berikutnya"
-        @click="geserBulan(1)"
-      />
+      <div class="flex shrink-0 items-center gap-1">
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          icon="i-lucide-chevron-left"
+          title="Bulan sebelumnya"
+          @click="geserBulan(-1)"
+        />
+        <AppBulan
+          :model-value="bulanAktif(modePeriode)"
+          title="Pilih bulan"
+          size="sm"
+          class="w-40"
+          @update:model-value="(v) => { if (v) aturPeriode(String(v)) }"
+        />
+        <UButton
+          color="neutral"
+          variant="outline"
+          size="sm"
+          icon="i-lucide-chevron-right"
+          title="Bulan berikutnya"
+          @click="geserBulan(1)"
+        />
+      </div>
     </div>
     <div class="mt-2 flex items-center gap-2">
       <UInput

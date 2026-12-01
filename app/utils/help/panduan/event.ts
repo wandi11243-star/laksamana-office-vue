@@ -26,21 +26,22 @@ export default {
         { t: 'tabel',
           kepala: ['Kelompok', 'Menu', 'Untuk apa'],
           baris: [
-            ['Utama', 'Dashboard, Kalender', 'Melihat apa yang sedang berjalan dan kapan.'],
-            ['Talent', 'Talent Management, Talent Schedule, Fee & Pembayaran', 'Data penampil, jadwal tampilnya, dan bayarannya.'],
-            ['Event', 'Event Management, Ticketing, Check-In, Approval Flow', 'Dari wacana sampai tamu masuk pintu.'],
-            ['Analitik', 'Event Performance, Performa Omset & Bonus, Report & Analytics', 'Hasil acaranya, dan omset yang diakui.'],
-            ['Pengaturan', 'Hak Akses, Jam talent', 'Siapa boleh apa, dan jam bawaan talent untuk mengisi jadwal.'],
+            ['Ruang Komando', 'Dashboard, Kalender', 'Apa yang perlu perhatian hari ini, jadwal talent yang belum diisi, dan kapan acaranya.'],
+            ['Event & Talent', 'Event Management, Talent Management, Talent Schedule', 'Acaranya, data penampil, dan jadwal tampil (termasuk jadwal off).'],
+            ['Finance & Kontrol', 'Approval Flow, Fee & Pembayaran', 'Putusan manajemen dan bayaran talent.'],
+            ['Operasional', 'Ticketing, Check-in', 'Penjualan tiket sampai tamu masuk pintu.'],
+            ['Analitik', 'Report & Analytics, Performa Omset & Bonus', 'Ringkasan, laporan, performa acara, dan omset yang diakui.'],
+            ['Sistem', 'Jam Talent, Kelola Akses', 'Jam bawaan talent, dan siapa boleh apa.'],
           ] },
         { t: 'gambar', berkas: 'event/dashboard.png',
           teks: 'Dashboard modul Event: acara terdekat, jadwal talent, dan ringkasan tiket.',
           tandai: [
-            'Sidebar menu, dikelompokkan Utama, Talent, Event, dan Analitik.',
+            'Sidebar menu, dikelompokkan Ruang Komando, Event & Talent, Finance & Kontrol, Operasional, Analitik, dan Sistem.',
             'Kartu ringkasan acara yang akan datang.',
             'Menu yang tidak boleh kamu buka tidak digambar sama sekali.',
           ] },
         { t: 'catatan', nada: 'info', judul: 'Dua menu bernama mirip, isinya berbeda',
-          isi: '*Event Performance* menilai jalannya acara: talent, tiket, dan kehadiran. '
+          isi: 'Tab *Performa* di *Report & Analytics* menilai jalannya acara: talent, tiket, dan kehadiran. '
             + '*Performa Omset & Bonus* menilai uangnya: omset yang diakui dan bonus yang dihitung '
             + 'dari situ. Keduanya sengaja dipertahankan karena menjawab pertanyaan yang berbeda.' },
       ],
@@ -167,7 +168,7 @@ export default {
           baris: [
             ['Menu tertentu tidak ada di sidebar',
               'Peran akunmu tidak diberi hak melihat halaman itu.',
-              'Minta admin modul Event membukanya lewat menu Hak Akses.'],
+              'Minta admin modul Event membukanya lewat menu Kelola Akses.'],
             ['Acara tidak muncul di analisa Analytics',
               'Statusnya belum *Event Done*.',
               'Tutup acaranya di Event Management.'],
