@@ -363,6 +363,20 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
         variant="outline"
         @click="fuBuka = true"
       />
+      <!-- Any stage from the detail page, Lead → Lost included (owner request, Dec 2026); same confirm as "Pindah ke". -->
+      <UDropdownMenu
+        v-if="bisaUbah && ev"
+        :items="PIPE_COLS_MKT.filter(c => c !== ev?.status).map(c => ({ label: c, icon: ikonStatusMkt(c), onSelect: () => mintaTahap(c) }))"
+        :content="{ align: 'end' }"
+      >
+        <UButton
+          label="Pindah Status"
+          icon="i-lucide-arrow-right-left"
+          trailing-icon="i-lucide-chevron-down"
+          color="neutral"
+          variant="outline"
+        />
+      </UDropdownMenu>
       <AppStatus
         v-if="sisaApprovalLama"
         color="warning"

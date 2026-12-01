@@ -116,6 +116,37 @@ function bukaBaru() {
   sheet.value = true
 }
 
+/** Edit Lengkap (owner request, Dec 2026): the same form, filled from the talent. */
+function bukaEdit(t: Talent) {
+  suntingId.value = t.id
+  form.value = {
+    name: String(t.name ?? ''),
+    category: String(t.category || TAL_CATS[0]),
+    phone: String(t.phone ?? ''),
+    whatsapp: String(t.whatsapp ?? ''),
+    instagram: String(t.instagram ?? ''),
+    email: String(t.email ?? ''),
+    manager_name: String(t.manager_name ?? ''),
+    default_fee: Number(t.default_fee) || 0,
+    bank_name: String(t.bank_name ?? ''),
+    bank_account: String(t.bank_account ?? ''),
+    contract_status: String(t.contract_status || 'None'),
+    status: String(t.status || 'Active'),
+    notes: String(t.notes ?? ''),
+  }
+  sheet.value = true
+}
+// /event/talents?edit=<id> (the detail page's "Edit Lengkap") opens the form on arrival.
+const route = useRoute()
+watch([() => route.query.edit, () => daftar.value.rows.length], ([id]) => {
+  if (typeof id !== 'string' || !id || !bolehUbah.value) return
+  const t = daftar.value.rows.find(x => x.id === id)
+  if (!t) return
+  bukaEdit(t)
+  const { edit: _e, ...query } = route.query
+  void navigateTo({ query }, { replace: true })
+}, { immediate: true })
+
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 async function simpan() {
   const f = form.value
@@ -295,6 +326,15 @@ async function hapus() {
             <span class="flex gap-1">
               <UButton
                 v-if="bolehUbah"
+                color="neutral"
+                variant="ghost"
+                icon="i-lucide-pencil"
+                title="Edit talent"
+                aria-label="Edit talent"
+                @click="bukaEdit(row.original)"
+              />
+              <UButton
+                v-if="bolehUbah"
                 color="error"
                 variant="ghost"
                 icon="i-lucide-trash-2"
@@ -327,6 +367,15 @@ async function hapus() {
               >
                 {{ STATUS_LABEL[String(t.status)] ?? t.status }}
               </AppStatus>
+              <UButton
+                v-if="bolehUbah"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                icon="i-lucide-pencil"
+                aria-label="Edit talent"
+                @click.prevent.stop="bukaEdit(t)"
+              />
             </ULink>
           </li>
         </ul>
