@@ -127,6 +127,8 @@ watch([() => route.query.buka, () => st.value.prodTasks.length], () => {
   tugasBuka.value = true
   router.replace({ query: { ...route.query, buka: undefined } })
 }, { immediate: true })
+/** "dari Event" or "dari Marketing" for a request row. */
+const labelAsal = (id: string) => (reqs.value.find(x => x.id === id)?.asal === 'event' ? 'dari Event' : 'dari Marketing')
 function buka(r: BarisAntrian) {
   if (r.src === 'content') return router.push(`/konten/detail/${r.id}`)
   if (r.src === 'mkt') {
@@ -183,6 +185,16 @@ async function selesaiMkt(id: string) {
 
 // ---- request references, read when the sheet opens ----
 const refs = ref<{ t: string, v: string, n?: string }[] | null>(null)
+/** A design-request attachment ({t:'file', v:key}) lives in /konten/files, which needs the token. */
+async function bukaLampiran(key: string) {
+  try {
+    const b = await useApi()<Blob>(`/konten/files/${encodeURIComponent(key)}`, { responseType: 'blob' })
+    window.open(URL.createObjectURL(b), '_blank', 'noopener')
+  }
+  catch (e) {
+    useToast().add({ title: `Lampiran tidak bisa dibuka: ${apiErrorMessage(e)}`, color: 'error' })
+  }
+}
 const refGagal = ref(false)
 watch(reqBuka, async (r) => {
   refs.value = null
@@ -304,7 +316,7 @@ watch(reqBuka, async (r) => {
                 />
                 <UBadge
                   v-else-if="row.original.src === 'mkt'"
-                  label="dari Marketing"
+                  :label="labelAsal(row.original.id)"
                   variant="outline"
                   size="sm"
                 />
@@ -388,7 +400,7 @@ watch(reqBuka, async (r) => {
                 />
                 <UBadge
                   v-if="r.src === 'mkt'"
-                  label="dari Marketing"
+                  :label="labelAsal(r.id)"
                   variant="outline"
                   size="sm"
                 />
@@ -446,7 +458,7 @@ watch(reqBuka, async (r) => {
             variant="soft"
           />
           <UBadge
-            label="dari Marketing"
+            :label="reqBuka.asal === 'event' ? 'dari Event' : 'dari Marketing'"
             variant="soft"
           />
           <UBadge
@@ -530,6 +542,16 @@ watch(reqBuka, async (r) => {
                     class="size-24 rounded-field border border-default object-cover"
                   >
                 </a>
+                <UButton
+                  v-else-if="x.t === 'file'"
+                  :label="x.n || 'Lampiran'"
+                  icon="i-lucide-paperclip"
+                  color="neutral"
+                  variant="outline"
+                  size="xs"
+                  class="normal-case"
+                  @click="bukaLampiran(x.v)"
+                />
                 <UButton
                   v-else
                   :label="x.n || x.v"

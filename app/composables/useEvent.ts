@@ -482,6 +482,28 @@ export const getJadwalOff = () =>
 export const putJadwalOff = (value: JadwalOffDoc, versi?: Versi) =>
   useApi()<Envelope<JadwalOffDoc>>('/event/settings/jadwalOff', { method: 'PUT', body: { value }, headers: kepala(versi) })
 
+/** One partner of Event › Database Mitra (settings/mitra). */
+export interface MitraEvent { id: string, nama: string, pic: string, wa: string, email: string, bidang: string, alamat: string, catatan: string }
+
+/** GET /event/settings/mitra — the partner list + version. */
+export const getMitra = () =>
+  useApi()<Envelope<MitraEvent[]>>('/event/settings/mitra')
+
+/** PUT /event/settings/mitra — the whole list, version required (409 / 428). */
+export const putMitra = (value: MitraEvent[], versi?: Versi) =>
+  useApi()<Envelope<MitraEvent[]>>('/event/settings/mitra', { method: 'PUT', body: { value }, headers: kepala(versi) })
+
+/** Shared read of the partner database (page + briefing picker). */
+export const useMitra = () => useAsyncData('event-mitra', async () => {
+  try {
+    const r = await getMitra()
+    return { rows: Array.isArray(r.data) ? r.data : [], versi: versiDari(r) }
+  }
+  catch (e) {
+    return kosongBila404(e, { rows: [] as MitraEvent[], versi: undefined as Versi | undefined })
+  }
+}, { dedupe: 'defer', default: () => ({ rows: [] as MitraEvent[], versi: undefined as Versi | undefined }) })
+
 // ---- Request Design & Content (owner request, Dec 2026) ----
 // Event's requests live in Marketing's design-request store with asal=event,
 // so Konten's Design / Editing Queue shows them; the API only hands Event its own.
@@ -593,5 +615,53 @@ export async function bukaBerkasEvent(key: string): Promise<void> {
   }
   catch (e) {
     useToast().add({ title: `Berkas tidak bisa dibuka: ${apiErrorMessage(e)}`, color: 'error' })
+  }
+}
+
+/**
+ * Upload one attachment of a design request to Konten's file store
+ * (POST /konten/files, open to Event since Dec 2026) with real progress:
+ * `onPersen` gets 0–100 from the browser's upload events. Images or PDF, 8 MB.
+ */
+export function unggahFileKonten(file: File, onPersen: (p: number) => void): Promise<{ key: string, name: string }> {
+  const token = useToken()
+  const { apiBase } = useRuntimeConfig().public as { apiBase: string }
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest()
+    x.open('POST', `${apiBase}/konten/files`)
+    x.setRequestHeader('Accept', 'application/json')
+    if (token.value) x.setRequestHeader('Authorization', `Bearer ${token.value}`)
+    x.upload.onprogress = (e) => {
+      if (e.lengthComputable) onPersen(Math.min(99, Math.round(e.loaded / e.total * 100)))
+    }
+    x.onload = () => {
+      let j: { data?: { key: string, name: string }, error?: { message?: string } } = {}
+      try {
+        j = JSON.parse(x.responseText || '{}')
+      }
+      catch { /* empty body */ }
+      if (x.status >= 200 && x.status < 300 && j.data?.key) {
+        onPersen(100)
+        resolve(j.data)
+      }
+      else reject(new Error(j.error?.message || `Unggah gagal (HTTP ${x.status})`))
+    }
+    x.onerror = () => reject(new Error('Koneksi ke server terputus saat mengunggah. Coba lagi.'))
+    x.ontimeout = () => reject(new Error('Unggah terlalu lama. Coba lagi dengan koneksi yang lebih stabil.'))
+    x.timeout = 5 * 60 * 1000
+    const fd = new FormData()
+    fd.append('file', file)
+    x.send(fd)
+  })
+}
+
+/** Open a /konten/files/{key} attachment in a new tab (fetched with the token). */
+export async function bukaFileKonten(key: string): Promise<void> {
+  try {
+    const b = await useApi()<Blob>(`/konten/files/${encodeURIComponent(key)}`, { responseType: 'blob' })
+    window.open(URL.createObjectURL(b), '_blank', 'noopener')
+  }
+  catch (e) {
+    useToast().add({ title: `Lampiran tidak bisa dibuka: ${apiErrorMessage(e)}`, color: 'error' })
   }
 }

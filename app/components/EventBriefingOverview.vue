@@ -37,6 +37,7 @@ const bentuk = computed(() => {
 })
 
 type Baris = { l: string, v: string }
+const yt = (v: string) => (v === 'ya' ? 'Ya' : v === 'tidak' ? 'Tidak' : '')
 const r = (l: string, v: unknown): Baris[] => (String(v ?? '').trim() ? [{ l, v: String(v) }] : [])
 
 /** Plain label–value rows per section; tables and pictures are drawn below them. */
@@ -53,6 +54,7 @@ const secs = computed(() => {
           ...r('Tanggal acara', fmtTglEms(a.start_datetime as string)),
           ...r('Jam', jam.value),
           ...r('Lokasi', a.venue),
+          ...r('Jenis kegiatan', b.jenisKegiatan === 'Lainnya' ? (b.jenisLain || 'Lainnya') : b.jenisKegiatan),
           ...r('Jumlah pax', b.pax ? `${b.pax} orang` : ''),
           ...r('PIC', a.pic),
           ...r('Penyelenggara', b.penyelenggara === 'kerjasama' ? 'Kerjasama' : b.penyelenggara === 'internal' ? 'Internal Laksamana Muda' : ''),
@@ -78,6 +80,29 @@ const secs = computed(() => {
       case 'rundown':
         ada = rundown.value.length > 0 || b.rundownImgs.length > 0
         break
+      case 'desain': {
+        const x = b.desain
+        rows = [
+          ...r('Materi desain', [...x.materi.filter(m => m !== 'Lainnya'), x.materi.includes('Lainnya') ? x.materiLain || 'Lainnya' : ''].filter(Boolean).join(', ')),
+        ]
+        break
+      }
+      case 'security': {
+        const x = b.sec
+        rows = [
+          ...r('Tambahan security', x.tambahan),
+          ...r('Emergency exit briefing', yt(x.emergency)),
+          ...r('Medical staff stand-by', yt(x.medical)),
+          ...r('Body checking', yt(x.bodyCheck)),
+          ...r('Loading vendor', x.loadVendor),
+          ...r('Barang yang masuk', x.loadBarang),
+          ...r('Area parkir', x.parkArea),
+          ...r('Valet / reservasi parkir', yt(x.valet)),
+          ...r('VIP parking', x.vipPark),
+          ...r('Security note', x.catatan),
+        ]
+        break
+      }
       case 'kontak':
         rows = kontak.value.map(k => ({ l: k.peran || '—', v: [k.nama, k.wa].filter(Boolean).join(' · ') }))
         break

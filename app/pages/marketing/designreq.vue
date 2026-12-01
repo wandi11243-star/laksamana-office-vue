@@ -58,14 +58,16 @@ watch([() => st.value.designreqs.length], () => {
   void muatOpsi()
 }, { immediate: true })
 
-const hitung = computed(() => drHitungKatMkt(st.value.designreqs, prog.value))
+/** Event's requests (asal=event) share this store but belong to Event › Request Design & Content. */
+const milik = computed(() => st.value.designreqs.filter(r => (r as { asal?: string }).asal !== 'event'))
+const hitung = computed(() => drHitungKatMkt(milik.value, prog.value))
 // First-load skeleton for the stat cards: while the request list is empty
 // the grid shows placeholders; later refetches keep the old cards on screen.
-const statMemuat = computed(() => !st.value.designreqs.length && (status.value === 'pending' || status.value === 'idle'))
+const statMemuat = computed(() => !milik.value.length && (status.value === 'pending' || status.value === 'idle'))
 const fJenis = useState('mkt-req-jenis', () => '__semua')
 const fKat = useState<KatDesainMkt>('mkt-req-kat', () => 'open')
 const fQ = useState('mkt-req-q', () => '')
-const daftar = computed(() => drDataMkt(st.value.designreqs, prog.value, fJenis.value === '__semua' ? '' : fJenis.value, fKat.value, fQ.value))
+const daftar = computed(() => drDataMkt(milik.value, prog.value, fJenis.value === '__semua' ? '' : fJenis.value, fKat.value, fQ.value))
 const labelJenis = (j?: string) => DR_JENIS_MKT[(j ?? 'design') as keyof typeof DR_JENIS_MKT]?.t ?? j ?? ''
 const labelPrio = (p?: string) => DR_PRIO_MKT.find(x => x[0] === p)?.[1] ?? 'Sedang'
 
@@ -186,7 +188,7 @@ const KOL: KolomMkt<RequestDesainMkt>[] = [
   { k: 'pic', t: 'PIC Diminta', v: r => r.picNama ?? '' },
   { k: 'status', t: 'Status', v: r => drStatusMkt(r, prog.value) },
 ]
-const tbl = useTabelMkt<RequestDesainMkt>('designreq', KOL, () => `${fJenis.value}${fKat.value}${fQ.value}${st.value.designreqs.length}`)
+const tbl = useTabelMkt<RequestDesainMkt>('designreq', KOL, () => `${fJenis.value}${fKat.value}${fQ.value}${milik.value.length}`)
 /** Priority tag colours: Urgent red with a flame, Tinggi amber, Sedang/Rendah quiet. */
 const WARNA_PRIO: Record<string, { c: 'error' | 'warning' | 'neutral', i?: string }> = {
   urgent: { c: 'error', i: 'i-lucide-flame' },
@@ -250,14 +252,14 @@ const warnaStatus = (r: RequestDesainMkt) => {
         />
         <AppStat
           label="Permintaan desain"
-          :value="String(st.designreqs.filter(r => r.jenis === 'design' && !r.batalAt).length)"
+          :value="String(milik.filter(r => r.jenis === 'design' && !r.batalAt).length)"
           sub="Masuk Design Queue"
           tone="info"
           icon="i-lucide-palette"
         />
         <AppStat
           label="Permintaan video"
-          :value="String(st.designreqs.filter(r => r.jenis === 'edit' && !r.batalAt).length)"
+          :value="String(milik.filter(r => r.jenis === 'edit' && !r.batalAt).length)"
           sub="Masuk Editing Queue"
           tone="info"
           icon="i-lucide-clapperboard"

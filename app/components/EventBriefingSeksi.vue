@@ -1,14 +1,15 @@
 <!--
-  One briefing section of the event detail (E.1–E.10 minus E.8 Rundown, which
-  keeps its own live table on the page). Edits the page's draft through
+  One briefing section of the event detail (E.1–E.9 minus E.7 Rundown, which
+  sits on the page). Edits the page's draft through
   v-model; the page saves the whole briefing with one button.
 -->
 <script setup lang="ts">
-import type { BriefingEvent } from '~/utils/event-briefing'
+import type { BriefingEvent, YaTidak } from '~/utils/event-briefing'
 import {
-  ATURAN_BAWAAN, BENTUK_KERJASAMA, bayarEvent,
+  ATURAN_BAWAAN, BENTUK_KERJASAMA, JENIS_KEGIATAN, bayarEvent,
   kategoriKosong, kontakKosong,
 } from '~/utils/event-briefing'
+import { useMitra } from '~/composables/useEvent'
 import { fmtTglEms, jamWIB } from '~/utils/event-hitung'
 import { rupiah } from '~/utils/format'
 
@@ -26,6 +27,25 @@ const waktu = computed(() => {
   const a = jamWIB(props.acara.start_datetime as string)
   const z = jamWIB(props.acara.end_datetime as string)
   return `${a && a !== '—' ? a : '—'}${z && z !== '—' ? ` – ${z}` : ''} WIB`
+})
+
+const YA_TIDAK: { value: YaTidak, label: string }[] = [{ value: 'ya', label: 'Ya' }, { value: 'tidak', label: 'Tidak' }]
+const TANYA_SEC = [['emergency', 'Emergency exit briefing'], ['medical', 'Medical staff stand-by'], ['bodyCheck', 'Perlu body checking?']] as const
+
+// ---- E.2 partner picker: pick from Database Mitra, or type a new name ----
+const { data: mitraDb } = useMitra()
+const namaMitra = computed(() => mitraDb.value.rows.map(m => m.nama).sort((a, c) => a.localeCompare(c)))
+function pilihMitra(nama: string) {
+  b.value.mitra.nama = nama
+  const m = mitraDb.value.rows.find(x => x.nama.toLowerCase() === nama.toLowerCase())
+  if (!m) return
+  // A picked partner fills the contact boxes that are still empty.
+  if (!b.value.mitra.pic) b.value.mitra.pic = m.pic
+  if (!b.value.mitra.wa) b.value.mitra.wa = m.wa
+}
+const mitraBaru = computed(() => {
+  const n = b.value.mitra.nama.trim().toLowerCase()
+  return !!n && !mitraDb.value.rows.some(m => m.nama.toLowerCase() === n)
 })
 
 function hapus<T>(l: T[], i: number) {
@@ -78,6 +98,25 @@ function hapus<T>(l: T[], i: number) {
     </dl>
     <div class="grid gap-3 sm:grid-cols-2">
       <UFormField
+        label="Jenis kegiatan"
+        required
+      >
+        <USelect
+          v-model="b.jenisKegiatan"
+          :items="JENIS_KEGIATAN"
+          :disabled="mati"
+          placeholder="Pilih jenis kegiatan"
+          class="w-full"
+        />
+        <UInput
+          v-if="b.jenisKegiatan === 'Lainnya'"
+          v-model="b.jenisLain"
+          :disabled="mati"
+          placeholder="Tulis jenis kegiatannya"
+          class="mt-2 w-full"
+        />
+      </UFormField>
+      <UFormField
         label="Jumlah pax"
         help="Boleh rentang, mis. 350 - 500."
       >
@@ -116,6 +155,20 @@ function hapus<T>(l: T[], i: number) {
           class="w-full"
         />
       </UFormField>
+      <div class="flex items-start gap-3 rounded-field border border-default p-3 sm:col-span-2">
+        <USwitch
+          v-model="b.butuhDesain"
+          :disabled="mati"
+        />
+        <div class="text-sm">
+          <p class="font-semibold text-highlighted">
+            Butuh design & marketing content
+          </p>
+          <p class="text-xs text-muted">
+            Aktifkan untuk membuka seksi E.4: kebutuhan desain dan request langsung ke modul Konten. Bawaannya mati.
+          </p>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -124,12 +177,19 @@ function hapus<T>(l: T[], i: number) {
     v-else-if="seksi === 'mitra'"
     class="grid gap-3 sm:grid-cols-2"
   >
-    <UFormField label="Nama mitra / penyelenggara">
-      <UInput
-        v-model="b.mitra.nama"
+    <UFormField
+      label="Nama mitra / penyelenggara"
+      :help="mitraBaru ? 'Mitra baru — otomatis masuk Database Mitra saat briefing disimpan.' : 'Pilih dari Database Mitra, atau ketik nama baru.'"
+    >
+      <UInputMenu
+        :model-value="b.mitra.nama"
+        :items="namaMitra"
         :disabled="mati"
+        create-item
         placeholder="Riau Barber"
         class="w-full"
+        @update:model-value="(v: unknown) => pilihMitra(String(v ?? ''))"
+        @create="(v: string) => pilihMitra(v)"
       />
     </UFormField>
     <UFormField label="PIC mitra">
@@ -344,7 +404,113 @@ function hapus<T>(l: T[], i: number) {
     </div>
   </div>
 
-  <!-- E.4 Layout & Seating Plan -->
+  <!-- E.4 Design & Marketing Content (only when the toggle is on) -->
+  <div
+    v-else-if="seksi === 'desain'"
+    class="space-y-4"
+  >
+    <EventDesainPermintaan :acara="acara" />
+  </div>
+
+  <!-- E.6 Security, Safety & Akses Parkir (Marketing D.5) -->
+  <div
+    v-else-if="seksi === 'security'"
+    class="space-y-4"
+  >
+    <UFormField
+      label="Tambahan security (jumlah & keperluan)"
+      required
+    >
+      <UTextarea
+        v-model="b.sec.tambahan"
+        :disabled="mati"
+        :rows="2"
+        class="w-full"
+      />
+    </UFormField>
+    <div class="grid gap-3 sm:grid-cols-3">
+      <UFormField
+        v-for="q in TANYA_SEC"
+        :key="q[0]"
+        :label="q[1]"
+      >
+        <AppSeg
+          v-model="b.sec[q[0]]"
+          :options="YA_TIDAK"
+          size="sm"
+          :class="mati && 'pointer-events-none opacity-70'"
+        />
+      </UFormField>
+    </div>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <UFormField label="Loading vendor (jadwal masuk-keluar)">
+        <UTextarea
+          v-model="b.sec.loadVendor"
+          :disabled="mati"
+          :rows="2"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField
+        label="Barang yang masuk"
+        help="Sebut barangnya beserta tanggal & jam masuk."
+      >
+        <UTextarea
+          v-model="b.sec.loadBarang"
+          :disabled="mati"
+          :rows="2"
+          class="w-full"
+        />
+      </UFormField>
+    </div>
+    <p class="border-t border-default pt-4 text-sm font-bold text-highlighted">
+      Akses parkir
+    </p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <UFormField
+        label="Area parkir yang digunakan"
+        required
+      >
+        <UInput
+          v-model="b.sec.parkArea"
+          :disabled="mati"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField label="Valet / reservasi parkir tamu penting">
+        <AppSeg
+          v-model="b.sec.valet"
+          :options="YA_TIDAK"
+          size="sm"
+          :class="mati && 'pointer-events-none opacity-70'"
+        />
+      </UFormField>
+      <UFormField
+        label="VIP parking — plat & nama"
+        class="sm:col-span-2"
+      >
+        <UTextarea
+          v-model="b.sec.vipPark"
+          :disabled="mati"
+          :rows="2"
+          class="w-full"
+        />
+      </UFormField>
+      <UFormField
+        label="Security note"
+        class="sm:col-span-2"
+      >
+        <UTextarea
+          v-model="b.sec.catatan"
+          :disabled="mati"
+          :rows="2"
+          class="w-full"
+        />
+      </UFormField>
+    </div>
+  </div>
+
+  <!-- E.5 Layout & Seating Plan -->
   <div
     v-else-if="seksi === 'layout'"
     class="space-y-3"
@@ -372,7 +538,7 @@ function hapus<T>(l: T[], i: number) {
     </UFormField>
   </div>
 
-  <!-- E.6 Kontak Penting -->
+  <!-- E.8 Kontak Penting -->
   <div
     v-else-if="seksi === 'kontak'"
     class="space-y-2"
@@ -421,7 +587,7 @@ function hapus<T>(l: T[], i: number) {
     </UButton>
   </div>
 
-  <!-- E.7 Gelang & Aturan Masuk -->
+  <!-- E.9 Gelang & Aturan Masuk -->
   <div
     v-else-if="seksi === 'aturan'"
     class="space-y-3"

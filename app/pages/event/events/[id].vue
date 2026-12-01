@@ -12,7 +12,7 @@
 -->
 <script setup lang="ts">
 import type { DetailAcara, OrderTiket, Refund } from '~/composables/useEvent'
-import { getDetail, getEvent, patchEvent, putDetail, removeEvent, useDaftarEvent } from '~/composables/useEvent'
+import { getDetail, getEvent, patchEvent, putDetail, removeEvent, useDaftarEvent, putMitra, useMitra } from '~/composables/useEvent'
 import { refundGantung } from '~/utils/event-refund'
 import { EVT_STATUS, jamWIB } from '~/utils/event-hitung'
 import { apiErrorMessage } from '~/composables/useApi'
@@ -183,20 +183,66 @@ watch(() => envDetail.value?.data, (d) => {
   draf.value = bacaBriefing((d as Record<string, unknown> | undefined)?.briefing)
   drafAwal.value = JSON.stringify(draf.value)
 }, { immediate: true })
+const { data: mitraDb, refresh: refreshMitra } = useMitra()
+/** A partner name typed in E.2 that is not in Database Mitra yet is added there (owner request, Dec 2026). */
+async function catatMitraBaru(b: BriefingEvent) {
+  const nama = b.mitra.nama.trim()
+  if (b.penyelenggara !== 'kerjasama' || !nama) return
+  if (mitraDb.value.rows.some(m => m.nama.toLowerCase() === nama.toLowerCase())) return
+  try {
+    await putMitra([...mitraDb.value.rows, { id: `mtr${Date.now().toString(36)}`, nama, pic: b.mitra.pic, wa: b.mitra.wa, email: '', bidang: '', alamat: '', catatan: '' }], mitraDb.value.versi)
+    toast.add({ title: `${nama} masuk Database Mitra`, color: 'success' })
+  }
+  catch (e) {
+    toast.add({ title: `Mitra belum masuk database: ${apiErrorMessage(e)}`, color: 'warning' })
+  }
+  await refreshMitra()
+}
 async function simpanBriefing() {
   const isi = salin(draf.value)
   const ok = await simpanDetail((d) => {
     d.briefing = isi
   }, 'Briefing disimpan')
-  if (ok) drafAwal.value = JSON.stringify(isi)
+  if (ok) {
+    drafAwal.value = JSON.stringify(isi)
+    await catatMitraBaru(isi)
+  }
 }
 function batalBriefing() {
   draf.value = bacaBriefing(detail.value.briefing)
   drafAwal.value = JSON.stringify(draf.value)
 }
-onBeforeRouteLeave(() => {
-  if (berubah.value && !confirm('Briefing belum disimpan. Tinggalkan halaman ini?')) return false
+// Leaving with unsaved briefing changes asks in a modal (owner request, Dec 2026):
+// save & go, discard & go, or stay.
+const routerKeluar = useRouter()
+const tujuanKeluar = ref<string | null>(null)
+const modalKeluar = computed({ get: () => tujuanKeluar.value !== null, set: (v: boolean) => {
+  if (!v) tujuanKeluar.value = null
+} })
+let bolehKeluar = false
+onBeforeRouteLeave((to) => {
+  if (bolehKeluar || !berubah.value) return
+  tujuanKeluar.value = to.fullPath
+  return false
 })
+async function keluar(simpan: boolean) {
+  const tujuan = tujuanKeluar.value
+  if (tujuan === null) return
+  if (simpan) {
+    await simpanBriefing()
+    if (berubah.value) return // save failed: stay, the toast says why
+  }
+  tujuanKeluar.value = null
+  bolehKeluar = true
+  await routerKeluar.push(tujuan)
+  bolehKeluar = false
+}
+// Closing / reloading the tab can only use the browser's own prompt.
+const tahanTab = (e: BeforeUnloadEvent) => {
+  if (berubah.value) e.preventDefault()
+}
+onMounted(() => window.addEventListener('beforeunload', tahanTab))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', tahanTab))
 
 // --- tabs + Ringkasan Pengisian ---
 type TabRinci = 'briefing' | 'harih' | 'finance' | 'overview'
@@ -855,6 +901,39 @@ const cetak = () => window.print()
           </UButton>
         </template>
       </ResponsiveSheet>
+
+      <UModal
+        v-model:open="modalKeluar"
+        title="Briefing belum disimpan"
+        description="Ada perubahan briefing yang belum disimpan. Simpan dulu sebelum pindah halaman?"
+      >
+        <template #footer>
+          <div class="flex w-full flex-wrap justify-end gap-2">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              @click="modalKeluar = false"
+            >
+              Tetap di sini
+            </UButton>
+            <UButton
+              color="error"
+              variant="outline"
+              @click="keluar(false)"
+            >
+              Buang perubahan
+            </UButton>
+            <UButton
+              color="primary"
+              icon="i-lucide-save"
+              :loading="menyimpan"
+              @click="keluar(true)"
+            >
+              Simpan & lanjut
+            </UButton>
+          </div>
+        </template>
+      </UModal>
     </AppPage>
   </EventGerbang>
 </template>

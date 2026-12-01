@@ -29,11 +29,51 @@ export const BENTUK_KERJASAMA = [
 
 export interface KategoriBrief { nama: string, area: string, paket: string, harga: number, free: boolean, kuota: string }
 export interface BoothBrief { area: string, booth: string, pic: string, manPower: string, posisi: string, kebutuhan: string }
+/** Kind of activity (E.1). "Lainnya" opens a free-text box. */
+export const JENIS_KEGIATAN = ['Live Music', 'DJ Party', 'Competition', 'Workshop', 'Seminar / Talkshow', 'Festival', 'Community Gathering', 'Launching', 'Corporate Event', 'Private Party', 'Wedding', 'Birthday', 'Nobar', 'Lainnya']
+
+/** Design materials (Marketing D.7's list). */
+export const MATERI_DESAIN = ['Poster', 'TV Slide', 'LED Content', 'Table Number', 'Name Tag', 'Standing Banner', 'Tiket', 'Gelang', 'Voucher', 'Menu', 'Video', 'Lainnya']
+
+/** Ya / Tidak answers stored as '' (unanswered) | 'ya' | 'tidak'. */
+export type YaTidak = '' | 'ya' | 'tidak'
+
+/** Security, Safety & Akses Parkir — Marketing D.5's questions. */
+export interface SecurityBrief {
+  tambahan: string
+  emergency: YaTidak
+  medical: YaTidak
+  bodyCheck: YaTidak
+  loadVendor: string
+  loadBarang: string
+  valet: YaTidak
+  vipPark: string
+  parkArea: string
+  catatan: string
+}
+
+/** Design & Marketing Content — Marketing D.7's questions, used when the toggle is on. */
+export interface DesainBrief {
+  materi: string[]
+  materiLain: string
+  namaResmi: string
+  materiAda: YaTidak
+  izinIG: YaTidak
+  izinTT: YaTidak
+  izinTeaser: YaTidak
+  izinTag: YaTidak
+  akunTag: string
+  dokumentasi: YaTidak
+  hashtag: string
+}
+
 export interface BerkasBrief { key: string, name: string, ket: string }
 export interface KontakBrief { peran: string, nama: string, wa: string }
 
 export interface BriefingEvent {
   penyelenggara: '' | 'internal' | 'kerjasama'
+  jenisKegiatan: string
+  jenisLain: string
   pax: string
   mitra: { nama: string, pic: string, wa: string, pegang: string, bentuk: string, persen: number, nominal: number, catatan: string }
   kategori: KategoriBrief[]
@@ -57,9 +97,13 @@ export interface BriefingEvent {
   /** Wristband pictures, each captioned with its category. */
   gelangImgs: BerkasBrief[]
   aturan: string
+  sec: SecurityBrief
+  /** Design & content requests for this event — off by default (owner request, Dec 2026). */
+  butuhDesain: boolean
+  desain: DesainBrief
 }
 
-/** The entry rules from the DJ IBOT paper — the starting text of E.10, editable. */
+/** The entry rules from the DJ IBOT paper — the starting text of E.9, editable. */
 export const ATURAN_BAWAAN = [
   'Wajib punya tiket atau gelang resmi. Tanpa tiket tidak boleh masuk; tiket hilang wajib membeli kembali.',
   'Satu tiket hanya berlaku untuk satu orang.',
@@ -89,13 +133,20 @@ const daftar = <T>(v: unknown, f: (x: Record<string, unknown>) => T): T[] =>
 const berkas = (v: unknown): BerkasBrief[] =>
   daftar(v, x => ({ key: s(x.key), name: s(x.name), ket: s(x.ket) })).filter(x => x.key)
 
+const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Record<string, unknown>
+const yt = (v: unknown): YaTidak => (v === 'ya' || v === 'tidak' ? v : '')
+
 /** Read a stored briefing defensively: missing keys get their empty value. */
 export function bacaBriefing(raw: unknown): BriefingEvent {
   const b = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const m = (b.mitra && typeof b.mitra === 'object' ? b.mitra : {}) as Record<string, unknown>
   const p = s(b.penyelenggara)
+  const sec = obj(b.sec)
+  const ds = obj(b.desain)
   return {
     penyelenggara: p === 'internal' || p === 'kerjasama' ? p : '',
+    jenisKegiatan: s(b.jenisKegiatan),
+    jenisLain: s(b.jenisLain),
     pax: s(b.pax),
     mitra: { nama: s(m.nama), pic: s(m.pic), wa: s(m.wa), pegang: s(m.pegang), bentuk: s(m.bentuk), persen: n(m.persen), nominal: n(m.nominal), catatan: s(m.catatan) },
     kategori: daftar(b.kategori, x => ({ nama: s(x.nama), area: s(x.area), paket: s(x.paket), harga: n(x.harga), free: !!x.free, kuota: s(x.kuota) })),
@@ -113,6 +164,18 @@ export function bacaBriefing(raw: unknown): BriefingEvent {
     rundownImgs: berkas(b.rundownImgs),
     gelangImgs: berkas(b.gelangImgs),
     aturan: b.aturan == null ? ATURAN_BAWAAN : s(b.aturan),
+    sec: {
+      tambahan: s(sec.tambahan), emergency: yt(sec.emergency), medical: yt(sec.medical), bodyCheck: yt(sec.bodyCheck),
+      loadVendor: s(sec.loadVendor), loadBarang: s(sec.loadBarang), valet: yt(sec.valet), vipPark: s(sec.vipPark),
+      parkArea: s(sec.parkArea), catatan: s(sec.catatan),
+    },
+    butuhDesain: !!b.butuhDesain,
+    desain: {
+      materi: Array.isArray(ds.materi) ? ds.materi.map(s).filter(Boolean) : [],
+      materiLain: s(ds.materiLain), namaResmi: s(ds.namaResmi), materiAda: yt(ds.materiAda),
+      izinIG: yt(ds.izinIG), izinTT: yt(ds.izinTT), izinTeaser: yt(ds.izinTeaser), izinTag: yt(ds.izinTag),
+      akunTag: s(ds.akunTag), dokumentasi: yt(ds.dokumentasi), hashtag: s(ds.hashtag),
+    },
   }
 }
 
@@ -131,10 +194,12 @@ export function seksiBriefing(b: BriefingEvent): SeksiBrief[] {
     { id: 'dasar', n: 'E.1', title: 'Informasi Dasar & Poin Penting', tab: 'briefing', ikon: 'i-lucide-info' },
     ...(b.penyelenggara === 'kerjasama' ? [{ id: 'mitra', n: 'E.2', title: 'Mitra Kerjasama', tab: 'briefing' as const, ikon: 'i-lucide-handshake' }] : []),
     { id: 'tiket', n: 'E.3', title: 'Kategori, Paket F&B & Flow Masuk', tab: 'briefing', ikon: 'i-lucide-tags' },
-    { id: 'layout', n: 'E.4', title: 'Layout & Seating Plan', tab: 'harih', ikon: 'i-lucide-layout-grid' },
-    { id: 'rundown', n: 'E.5', title: 'Rundown', tab: 'harih', ikon: 'i-lucide-list-ordered' },
-    { id: 'kontak', n: 'E.6', title: 'Kontak Penting', tab: 'harih', ikon: 'i-lucide-phone' },
-    { id: 'aturan', n: 'E.7', title: 'Gelang & Aturan Masuk', tab: 'harih', ikon: 'i-lucide-shield-check' },
+    ...(b.butuhDesain ? [{ id: 'desain', n: 'E.4', title: 'Design & Marketing Content', tab: 'briefing' as const, ikon: 'i-lucide-palette' }] : []),
+    { id: 'layout', n: 'E.5', title: 'Layout & Seating Plan', tab: 'harih', ikon: 'i-lucide-layout-grid' },
+    { id: 'security', n: 'E.6', title: 'Security, Safety & Akses Parkir', tab: 'harih', ikon: 'i-lucide-shield' },
+    { id: 'rundown', n: 'E.7', title: 'Rundown', tab: 'harih', ikon: 'i-lucide-list-ordered' },
+    { id: 'kontak', n: 'E.8', title: 'Kontak Penting', tab: 'harih', ikon: 'i-lucide-phone' },
+    { id: 'aturan', n: 'E.9', title: 'Gelang & Aturan Masuk', tab: 'harih', ikon: 'i-lucide-shield-check' },
   ]
 }
 
@@ -155,7 +220,7 @@ function hitungBaris<T>(rows: T[], cek: ((r: T) => boolean)[]): { isi: number, t
 export function progresBriefing(id: string, b: BriefingEvent, acara: Record<string, unknown>, rundown: { time?: string, activity?: string }[]): { isi: number, total: number } {
   switch (id) {
     case 'dasar': {
-      const cek = [acara.start_datetime, acara.end_datetime, acara.venue, acara.pic, b.pax, b.penyelenggara, b.poinPenting]
+      const cek = [acara.start_datetime, acara.end_datetime, acara.venue, acara.pic, b.pax, b.penyelenggara, b.jenisKegiatan, b.poinPenting]
       return { isi: cek.filter(ada).length, total: cek.length }
     }
     case 'mitra': {
@@ -173,6 +238,16 @@ export function progresBriefing(id: string, b: BriefingEvent, acara: Record<stri
     }
     case 'booth':
       return hitungBaris(b.booth, [r => ada(r.area), r => ada(r.booth), r => ada(r.pic), r => ada(r.manPower), r => ada(r.posisi), r => ada(r.kebutuhan)])
+    case 'security': {
+      // Required in Marketing D.5: extra security and the parking area; the Ya/Tidak answers count too.
+      const x = b.sec
+      const cek = [x.tambahan, x.emergency, x.medical, x.bodyCheck, x.valet, x.parkArea]
+      return { isi: cek.filter(ada).length, total: cek.length }
+    }
+    case 'desain': {
+      // Materials + brief travel per request to Konten; nothing to fill here.
+      return { isi: b.butuhDesain ? 1 : 0, total: 1 }
+    }
     case 'layout': {
       const cek = [b.layoutImgs.length, b.catatanLayout]
       return { isi: cek.filter(ada).length, total: cek.length }
