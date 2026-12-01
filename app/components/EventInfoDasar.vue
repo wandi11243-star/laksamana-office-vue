@@ -8,6 +8,7 @@
 <script setup lang="ts">
 import { fmtTglEms, fmtTglJamEms, jamWIB } from '~/utils/event-hitung'
 import { angka } from '~/utils/format'
+import { bayarEvent } from '~/utils/event-briefing'
 import { STATUS_IKON_EVENT, STATUS_WARNA_EVENT } from '~/utils/status-event'
 
 const props = defineProps<{ acara: Record<string, unknown>, terjual?: number }>()
@@ -99,10 +100,10 @@ const baris = computed(() => [
       </div>
       <div>
         <dt class="text-xs text-muted">
-          Ticketed
+          Free / Berbayar
         </dt>
         <dd class="font-semibold text-highlighted">
-          {{ acara.is_ticketed ? `Ya${terjual != null ? ` · ${angka(terjual)} terjual` : ''}` : 'Tidak' }}
+          {{ bayarEvent(acara) === 'berbayar' ? `Berbayar${terjual != null ? ` · ${angka(terjual)} tiket terjual` : ''}` : 'Free' }}
         </dd>
       </div>
       <div

@@ -204,10 +204,13 @@ async function hapus() {
           v-if="row.original.is_ticketed"
           class="num"
         >{{ tiket(row.original.id).sold }}{{ tiket(row.original.id).kuota ? ` / ${tiket(row.original.id).kuota}` : '' }}</span>
-        <span
+        <UBadge
           v-else
-          class="text-xs text-muted"
-        >—</span>
+          label="Free"
+          color="neutral"
+          variant="soft"
+          size="sm"
+        />
       </template>
       <template #omzet-cell="{ row }">
         <span
