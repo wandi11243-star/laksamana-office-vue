@@ -1,11 +1,13 @@
 <!--
-  Event detail › Overview: the briefing as one read-only document laid out like
-  the hand-made "DETAIL EVENT - BRIEFING DOCUMENT" papers, ready to print or
-  save as PDF. Empty sections are left out so the paper stays short.
+  Event detail › Overview: the briefing as one read-only summary laid out like
+  Marketing's "Rangkuman Event" (owner request, Dec 2026) — brand header, a
+  grey facts box, the fill bar, the Poin Penting box, then one block per
+  section with its E.n pill and label–value rows. Empty sections are left out.
+  Ready to print / save as PDF.
 -->
 <script setup lang="ts">
 import type { BriefingEvent } from '~/utils/event-briefing'
-import { BENTUK_KERJASAMA, baris } from '~/utils/event-briefing'
+import { BENTUK_KERJASAMA, baris, bayarEvent, seksiBriefing } from '~/utils/event-briefing'
 import { fmtTglEms, jamWIB } from '~/utils/event-hitung'
 import { rupiah } from '~/utils/format'
 
@@ -13,57 +15,83 @@ const props = defineProps<{
   acara: Record<string, unknown>
   b: BriefingEvent
   rundown: { time?: string, endtime?: string, activity?: string, pic?: string, notes?: string }[]
+  /** Fill summary from the page (same numbers as the Ringkasan Pengisian card). */
+  isi: number
+  total: number
 }>()
 
+const pct = computed(() => (props.total ? Math.round(props.isi / props.total * 100) : 0))
 const jam = computed(() => {
   const a = jamWIB(props.acara.start_datetime as string)
   const z = jamWIB(props.acara.end_datetime as string)
   return `${a && a !== '—' ? a : '—'}${z && z !== '—' ? ` – ${z}` : ''} WIB`
 })
-const kepala = computed(() => [
-  ['Tanggal acara', fmtTglEms(props.acara.start_datetime as string)],
-  ['Jumlah pax', props.b.pax ? `${props.b.pax} orang` : '—'],
-  ['Jam', jam.value],
-  ['Lokasi', String(props.acara.venue || '—')],
-  ['PIC', String(props.acara.pic || '—')],
-  ['Penyelenggara', props.b.penyelenggara === 'kerjasama' ? `Kerjasama${props.b.mitra.nama ? ` dengan ${props.b.mitra.nama}` : ''}` : 'Internal Laksamana Muda'],
-])
+const rundown = computed(() => props.rundown.filter(r => r.time || r.activity))
+const kontak = computed(() => props.b.kontak.filter(k => k.peran || k.nama))
 const bentuk = computed(() => {
   const m = props.b.mitra
   const t = BENTUK_KERJASAMA.find(x => x.v === m.bentuk)?.t ?? ''
-  if (m.bentuk === 'bagihasil') return `${t}: ${m.persen}% untuk Laksamana`
-  if (m.bentuk === 'sewa' || m.bentuk === 'minspend') return `${t}: ${rupiah(m.nominal)}`
+  if (m.bentuk === 'bagihasil') return `${t} — ${m.persen}% untuk Laksamana`
+  if (m.bentuk === 'sewa' || m.bentuk === 'minspend') return `${t} — ${rupiah(m.nominal)}`
   return t
 })
-/** Booths grouped by area, in the order they were typed. */
-const perArea = computed(() => {
-  const m = new Map<string, BriefingEvent['booth']>()
-  for (const r of props.b.booth) {
-    const k = r.area.trim() || 'Area lain'
-    m.set(k, [...(m.get(k) ?? []), r])
-  }
-  return [...m.entries()]
-})
-const kontak = computed(() => props.b.kontak.filter(k => k.peran || k.nama))
-const rundown = computed(() => props.rundown.filter(r => r.time || r.activity))
 
-// Section numbers count only what is printed, like the papers (1, 2, 3 …).
-const urut = computed(() => {
+type Baris = { l: string, v: string }
+const r = (l: string, v: unknown): Baris[] => (String(v ?? '').trim() ? [{ l, v: String(v) }] : [])
+
+/** Plain label–value rows per section; tables and pictures are drawn below them. */
+const secs = computed(() => {
   const b = props.b
-  const ada = {
-    mitra: b.penyelenggara === 'kerjasama' && !!(b.mitra.nama || b.mitra.pic || b.mitra.bentuk || b.mitra.pegang),
-    poin: baris(b.poinPenting).length > 0,
-    kategori: b.kategori.length > 0 || !!b.catatanKategori || b.paket.length > 0 || b.posterMenu.length > 0 || b.flow.length > 0 || !!b.flowRingkas,
-    booth: b.booth.length > 0 || !!b.ruangArtis,
-    layout: b.layoutImgs.length > 0 || !!b.catatanLayout,
-    rundown: rundown.value.length > 0,
-    kontak: kontak.value.length > 0,
-    aturan: !!b.warnaGelang || b.gelangImgs.length > 0 || baris(b.aturan).length > 0,
-  }
-  const no: Record<string, number> = {}
-  let i = 0
-  for (const [k, v] of Object.entries(ada)) if (v) no[k] = ++i
-  return no
+  const a = props.acara
+  return seksiBriefing(b).map((s) => {
+    let rows: Baris[] = []
+    let ada = false
+    switch (s.id) {
+      case 'dasar':
+        rows = [
+          ...r('Nama event', a.title),
+          ...r('Tanggal acara', fmtTglEms(a.start_datetime as string)),
+          ...r('Jam', jam.value),
+          ...r('Lokasi', a.venue),
+          ...r('Jumlah pax', b.pax ? `${b.pax} orang` : ''),
+          ...r('PIC', a.pic),
+          ...r('Penyelenggara', b.penyelenggara === 'kerjasama' ? 'Kerjasama' : b.penyelenggara === 'internal' ? 'Internal Laksamana Muda' : ''),
+        ]
+        break
+      case 'mitra':
+        rows = [
+          ...r('Mitra', b.mitra.nama),
+          ...r('PIC mitra', [b.mitra.pic, b.mitra.wa].filter(Boolean).join(' · ')),
+          ...r('Bentuk kerjasama', bentuk.value),
+          ...r('Dipegang mitra', b.mitra.pegang),
+          ...r('Catatan kesepakatan', b.mitra.catatan),
+        ]
+        break
+      case 'tiket':
+        rows = [...r('Catatan', b.catatanKategori), ...r('Flow ringkas', b.flowRingkas)]
+        ada = b.kategori.length > 0 || b.posterMenu.length > 0 || b.flowImgs.length > 0
+        break
+      case 'booth':
+        rows = r('Ruang artis / VIP', b.ruangArtis)
+        ada = b.booth.length > 0
+        break
+      case 'layout':
+        rows = r('Catatan layout & seating plan', b.catatanLayout)
+        ada = b.layoutImgs.length > 0
+        break
+      case 'rundown':
+        ada = rundown.value.length > 0
+        break
+      case 'kontak':
+        rows = kontak.value.map(k => ({ l: k.peran || '—', v: [k.nama, k.wa].filter(Boolean).join(' · ') }))
+        break
+      case 'aturan':
+        rows = r('Warna gelang', b.warnaGelang)
+        ada = b.gelangImgs.length > 0 || baris(b.aturan).length > 0
+        break
+    }
+    return { ...s, rows, tampil: rows.length > 0 || ada }
+  }).filter(s => s.tampil)
 })
 </script>
 
@@ -76,302 +104,210 @@ const urut = computed(() => {
         class="size-11 shrink-0 object-contain"
       >
       <div class="min-w-[160px] flex-1">
-        <p class="text-xs font-bold uppercase tracking-wider text-muted">
-          Detail event · Briefing document
-        </p>
         <p class="font-display text-xl font-bold text-highlighted">
-          {{ acara.title || '(tanpa judul)' }}
+          Laksamana Muda
+        </p>
+        <p class="text-[10px] tracking-[0.2em] text-yellow-dark">
+          COFFEE &amp; LIVE SPACE
+        </p>
+      </div>
+      <div class="min-w-[180px] text-right">
+        <p class="text-[10px] font-bold tracking-[0.15em] text-yellow-dark">
+          BRIEFING EVENT
+        </p>
+        <p class="mt-1 font-display text-lg font-bold text-highlighted">
+          {{ acara.title || '—' }}
+        </p>
+        <p class="text-xs text-muted">
+          {{ fmtTglEms(acara.start_datetime as string) }}
         </p>
       </div>
     </header>
 
-    <dl class="mb-5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-      <div
-        v-for="[l, v] in kepala"
-        :key="l"
-        class="flex gap-2"
-      >
-        <dt class="w-32 shrink-0 text-muted">
-          {{ l }}
-        </dt>
-        <dd class="font-semibold text-highlighted">
-          : {{ v }}
-        </dd>
+    <div class="mb-3 grid gap-x-6 gap-y-1 rounded-lg bg-muted px-4 py-3 text-sm sm:grid-cols-2">
+      <p><b>PIC</b> · {{ acara.pic || '—' }}</p>
+      <p><b>Status</b> · {{ acara.status || '—' }}</p>
+      <p><b>Kategori</b> · {{ acara.category || '—' }}</p>
+      <p><b>Tiket</b> · {{ bayarEvent(acara) === 'berbayar' ? 'Berbayar' : 'Free' }}</p>
+      <p><b>Estimasi</b> · {{ b.pax || '—' }} pax</p>
+      <p><b>Penyelenggara</b> · {{ b.penyelenggara === 'kerjasama' ? `Kerjasama${b.mitra.nama ? ` — ${b.mitra.nama}` : ''}` : 'Internal' }}</p>
+    </div>
+    <div class="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted">
+      <div class="h-1.5 w-64 max-w-full overflow-hidden rounded-full bg-ink-200">
+        <div
+          class="h-full bg-brand-yellow"
+          :style="{ width: `${pct}%` }"
+        />
       </div>
-    </dl>
+      <span class="num"><b class="text-highlighted">{{ isi }}</b> dari {{ total }} isian terisi ({{ pct }}%)</span>
+    </div>
+    <div
+      v-if="b.poinPenting.trim()"
+      class="mb-4 rounded-r-lg border-l-4 border-yellow-deep bg-yellow-light px-4 py-3 text-sm"
+    >
+      <p class="mb-1 text-[10px] font-bold tracking-[0.14em] text-yellow-dark">
+        POIN PENTING
+      </p>
+      <p
+        v-for="(x, i) in baris(b.poinPenting)"
+        :key="i"
+        class="leading-relaxed"
+      >
+        • {{ x }}
+      </p>
+    </div>
 
     <section
-      v-if="urut.poin"
-      class="mb-5 break-inside-avoid rounded-field border-l-4 border-brand-yellow bg-elevated/60 p-3"
+      v-for="s in secs"
+      :key="s.id"
+      class="mb-5 break-inside-avoid last:mb-0"
     >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.poin }}. Poin penting
+      <h3 class="mb-2 flex items-center gap-2 border-b border-default pb-2 text-sm font-semibold text-highlighted">
+        <span class="flex h-6 min-w-10 items-center justify-center rounded-md bg-yellow-light px-2 text-xs font-bold text-yellow-dark num">
+          {{ s.n }}
+        </span>
+        {{ s.title }}
       </h3>
-      <ul class="list-disc pl-5">
-        <li
-          v-for="(x, i) in baris(b.poinPenting)"
+
+      <dl
+        v-if="s.rows.length"
+        class="divide-y divide-default"
+      >
+        <div
+          v-for="(x, i) in s.rows"
           :key="i"
+          class="grid gap-1 py-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4"
         >
-          {{ x }}
-        </li>
-      </ul>
-    </section>
+          <dt class="text-muted">
+            {{ x.l }}
+          </dt>
+          <dd class="whitespace-pre-line font-semibold text-highlighted">
+            {{ x.v }}
+          </dd>
+        </div>
+      </dl>
 
-    <section
-      v-if="urut.mitra"
-      class="mb-5 break-inside-avoid"
-    >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.mitra }}. Mitra kerjasama
-      </h3>
-      <ul class="space-y-1 pl-4">
-        <li v-if="b.mitra.nama">
-          Mitra: <b>{{ b.mitra.nama }}</b>
-        </li>
-        <li v-if="b.mitra.pic">
-          PIC mitra: {{ b.mitra.pic }}{{ b.mitra.wa ? ` (${b.mitra.wa})` : '' }}
-        </li>
-        <li v-if="bentuk">
-          {{ bentuk }}
-        </li>
-        <li
-          v-if="b.mitra.pegang"
-          class="whitespace-pre-line"
+      <!-- E.3: category table, menu posters, entry-flow pictures -->
+      <template v-if="s.id === 'tiket'">
+        <div
+          v-if="b.kategori.length"
+          class="mt-2 overflow-x-auto"
         >
-          Dipegang mitra: {{ b.mitra.pegang }}
-        </li>
-        <li
-          v-if="b.mitra.catatan"
-          class="whitespace-pre-line"
-        >
-          Catatan: {{ b.mitra.catatan }}
-        </li>
-      </ul>
-    </section>
+          <table class="w-full border-collapse text-left">
+            <thead>
+              <tr class="bg-muted">
+                <th class="border border-default px-2 py-1.5">
+                  Kategori
+                </th>
+                <th class="border border-default px-2 py-1.5">
+                  Area
+                </th>
+                <th class="border border-default px-2 py-1.5">
+                  Paket / voucher
+                </th>
+                <th class="border border-default px-2 py-1.5">
+                  Harga
+                </th>
+                <th class="border border-default px-2 py-1.5">
+                  Pax
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(k, i) in b.kategori"
+                :key="i"
+              >
+                <td class="border border-default px-2 py-1.5 font-semibold">
+                  {{ k.nama || '—' }}
+                </td>
+                <td class="border border-default px-2 py-1.5">
+                  {{ k.area || '—' }}
+                </td>
+                <td class="border border-default px-2 py-1.5">
+                  {{ k.paket || '—' }}
+                </td>
+                <td class="border border-default px-2 py-1.5 num">
+                  {{ k.free ? 'Free entry' : k.harga ? rupiah(k.harga) : '—' }}
+                </td>
+                <td class="border border-default px-2 py-1.5">
+                  {{ k.kuota || '—' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <template v-if="b.posterMenu.length">
+          <p class="mb-2 mt-4 font-semibold text-muted">
+            Paket F&B
+          </p>
+          <EventBriefingGambar :daftar="b.posterMenu" />
+        </template>
+        <template v-if="b.flowImgs.length">
+          <p class="mb-2 mt-4 font-semibold text-muted">
+            Flow masuk
+          </p>
+          <EventBriefingGambar :daftar="b.flowImgs" />
+        </template>
+      </template>
 
-    <section
-      v-if="urut.kategori"
-      class="mb-5 break-inside-avoid"
-    >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.kategori }}. Kategori, paket F&B & flow masuk
-      </h3>
+      <!-- E.4: booths -->
       <div
-        v-if="b.kategori.length"
-        class="overflow-x-auto"
+        v-else-if="s.id === 'booth' && b.booth.length"
+        class="mt-2 overflow-x-auto"
       >
         <table class="w-full border-collapse text-left">
           <thead>
-            <tr class="bg-elevated">
+            <tr class="bg-muted">
               <th class="border border-default px-2 py-1.5">
-                Kategori
+                Area / booth
               </th>
               <th class="border border-default px-2 py-1.5">
-                Area
+                PIC & man power
               </th>
               <th class="border border-default px-2 py-1.5">
-                Paket / voucher
+                Posisi
               </th>
               <th class="border border-default px-2 py-1.5">
-                Harga
-              </th>
-              <th class="border border-default px-2 py-1.5">
-                Jumlah pax
+                Kebutuhan
               </th>
             </tr>
           </thead>
           <tbody>
             <tr
-              v-for="(k, i) in b.kategori"
+              v-for="(x, i) in b.booth"
               :key="i"
+              class="align-top"
             >
-              <td class="border border-default px-2 py-1.5 font-semibold">
-                {{ k.nama || '—' }}
+              <td class="border border-default px-2 py-1.5">
+                <b>{{ x.area || '—' }}</b><span class="block">{{ x.booth }}</span>
+              </td>
+              <td class="whitespace-pre-line border border-default px-2 py-1.5">
+                {{ [x.pic && `PIC: ${x.pic}`, x.manPower].filter(Boolean).join('\n') || '—' }}
               </td>
               <td class="border border-default px-2 py-1.5">
-                {{ k.area || '—' }}
+                {{ x.posisi || '—' }}
               </td>
-              <td class="border border-default px-2 py-1.5">
-                {{ k.paket || '—' }}
-              </td>
-              <td class="border border-default px-2 py-1.5 num">
-                {{ k.free ? 'Free entry' : k.harga ? rupiah(k.harga) : '—' }}
-              </td>
-              <td class="border border-default px-2 py-1.5">
-                {{ k.kuota || '—' }}
+              <td class="whitespace-pre-line border border-default px-2 py-1.5">
+                {{ x.kebutuhan || '—' }}
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p
-        v-if="b.catatanKategori"
-        class="mt-2 whitespace-pre-line text-muted"
-      >
-        Catatan: {{ b.catatanKategori }}
-      </p>
-      <p
-        v-if="b.paket.length || b.posterMenu.length"
-        class="mb-2 mt-4 font-semibold"
-      >
-        Paket F&B
-      </p>
-      <EventBriefingGambar :daftar="b.posterMenu" />
-      <div
-        v-for="(p, i) in b.paket"
-        :key="i"
-        class="mb-3 break-inside-avoid rounded-field border border-default p-3"
-      >
-        <p class="font-bold text-highlighted">
-          {{ p.nama || `Paket ${i + 1}` }}
-        </p>
-        <p class="text-muted">
-          {{ [p.pax && `${p.pax} pax`, p.jam && `disajikan ${p.jam} WIB`, p.lokasi].filter(Boolean).join(' · ') }}
-        </p>
-        <div class="mt-2 grid gap-3 sm:grid-cols-2">
-          <div v-if="p.makanan.some(m => m.menu)">
-            <p class="font-semibold">
-              Makanan
-            </p>
-            <ul class="list-disc pl-5">
-              <li
-                v-for="(m, j) in p.makanan.filter(x => x.menu)"
-                :key="j"
-              >
-                <span
-                  v-if="m.kategori"
-                  class="text-muted"
-                >{{ m.kategori }}: </span>{{ m.menu }}
-              </li>
-            </ul>
-          </div>
-          <div v-if="baris(p.minuman).length">
-            <p class="font-semibold">
-              Minuman
-            </p>
-            <ul class="list-disc pl-5">
-              <li
-                v-for="(m, j) in baris(p.minuman)"
-                :key="j"
-              >
-                {{ m }}
-              </li>
-            </ul>
-          </div>
-        </div>
-        <p
-          v-if="p.catatan"
-          class="mt-2 whitespace-pre-line"
-        >
-          <b>Catatan operasional:</b> {{ p.catatan }}
-        </p>
-      </div>
-      <p
-        v-if="b.flow.length || b.flowRingkas"
-        class="mb-2 mt-4 font-semibold"
-      >
-        Flow masuk pengunjung
-      </p>
-      <div
-        v-for="(f, i) in b.flow"
-        :key="i"
-        class="mb-2 break-inside-avoid"
-      >
-        <p class="font-semibold">
-          {{ i + 1 }}. {{ f.jalur || 'Jalur' }}
-        </p>
-        <ul class="list-disc pl-10">
-          <li
-            v-for="(l, j) in baris(f.langkah)"
-            :key="j"
-          >
-            {{ l }}
-          </li>
-        </ul>
-      </div>
-      <p v-if="b.flowRingkas">
-        <b>Flow ringkas:</b> {{ b.flowRingkas }}
-      </p>
-    </section>
 
-    <section
-      v-if="urut.booth"
-      class="mb-5"
-    >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.booth }}. Persiapan area & kebutuhan event
-      </h3>
-      <div
-        v-for="([area, rows], i) in perArea"
-        :key="area"
-        class="mb-3 break-inside-avoid"
-      >
-        <p class="font-semibold">
-          {{ i + 1 }}. {{ area }}
-        </p>
-        <ul class="space-y-2 pl-5">
-          <li
-            v-for="(r, j) in rows"
-            :key="j"
-          >
-            <b>{{ r.booth || 'Booth' }}</b>
-            <ul class="list-[lower-alpha] pl-5 text-muted">
-              <li v-if="r.pic">
-                PIC: {{ r.pic }}
-              </li>
-              <li
-                v-if="r.manPower"
-                class="whitespace-pre-line"
-              >
-                Man power: {{ r.manPower }}
-              </li>
-              <li v-if="r.posisi">
-                Posisi: {{ r.posisi }}
-              </li>
-              <li
-                v-if="r.kebutuhan"
-                class="whitespace-pre-line"
-              >
-                Kebutuhan: {{ r.kebutuhan }}
-              </li>
-            </ul>
-          </li>
-        </ul>
-      </div>
-      <p
-        v-if="b.ruangArtis"
-        class="whitespace-pre-line"
-      >
-        <b>Ruang artis / VIP:</b> {{ b.ruangArtis }}
-      </p>
-    </section>
+      <EventBriefingGambar
+        v-else-if="s.id === 'layout'"
+        :daftar="b.layoutImgs"
+        class="mt-2"
+      />
 
-    <section
-      v-if="urut.layout"
-      class="mb-5"
-    >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.layout }}. Layout & seating plan
-      </h3>
-      <EventBriefingGambar :daftar="b.layoutImgs" />
-      <p
-        v-if="b.catatanLayout"
-        class="mt-1 whitespace-pre-line"
+      <table
+        v-else-if="s.id === 'rundown'"
+        class="w-full border-collapse text-left"
       >
-        {{ b.catatanLayout }}
-      </p>
-    </section>
-
-    <section
-      v-if="urut.rundown"
-      class="mb-5 break-inside-avoid"
-    >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.rundown }}. Rundown
-      </h3>
-      <table class="w-full border-collapse text-left">
         <thead>
-          <tr class="bg-elevated">
+          <tr class="bg-muted">
             <th class="border border-default px-2 py-1.5">
               Waktu
             </th>
@@ -385,74 +321,44 @@ const urut = computed(() => {
         </thead>
         <tbody>
           <tr
-            v-for="(r, i) in rundown"
+            v-for="(x, i) in rundown"
             :key="i"
           >
             <td class="whitespace-nowrap border border-default px-2 py-1.5 num">
-              {{ r.time }}{{ r.endtime ? ` – ${r.endtime}` : '' }}
+              {{ x.time }}{{ x.endtime ? ` – ${x.endtime}` : '' }}
             </td>
             <td class="border border-default px-2 py-1.5">
-              {{ r.activity }}<span
-                v-if="r.notes"
+              {{ x.activity }}<span
+                v-if="x.notes"
                 class="block text-xs text-muted"
-              >{{ r.notes }}</span>
+              >{{ x.notes }}</span>
             </td>
             <td class="border border-default px-2 py-1.5">
-              {{ r.pic }}
+              {{ x.pic }}
             </td>
           </tr>
         </tbody>
       </table>
-    </section>
 
-    <section
-      v-if="urut.kontak"
-      class="mb-5 break-inside-avoid"
-    >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.kontak }}. Kontak penting
-      </h3>
-      <ul class="list-[lower-alpha] pl-5">
-        <li
-          v-for="(k, i) in kontak"
-          :key="i"
-        >
-          {{ k.peran || '—' }}: <b>{{ k.nama }}</b>{{ k.wa ? ` (${k.wa})` : '' }}
-        </li>
-      </ul>
-    </section>
-
-    <section
-      v-if="urut.aturan"
-      class="break-inside-avoid"
-    >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.aturan }}. Gelang & aturan masuk
-      </h3>
-      <p
-        v-if="b.warnaGelang"
-        class="mb-2"
-      >
-        <b>Warna gelang tiket:</b> {{ b.warnaGelang }}
-      </p>
-      <EventBriefingGambar
-        :daftar="b.gelangImgs"
-        class="mb-3"
-      />
-      <ul
-        v-if="baris(b.aturan).length"
-        class="list-disc pl-5"
-      >
-        <li
-          v-for="(a, i) in baris(b.aturan)"
-          :key="i"
-        >
-          {{ a }}
-        </li>
-      </ul>
-      <p class="mt-4 text-center text-muted">
-        Terima kasih, salam hangat Crew Laksamana Muda.
-      </p>
+      <template v-else-if="s.id === 'aturan'">
+        <EventBriefingGambar
+          :daftar="b.gelangImgs"
+          class="mt-2"
+        />
+        <template v-if="baris(b.aturan).length">
+          <p class="mb-1 mt-3 font-semibold text-muted">
+            Syarat masuk & aturan acara
+          </p>
+          <ul class="list-disc space-y-0.5 pl-5">
+            <li
+              v-for="(x, i) in baris(b.aturan)"
+              :key="i"
+            >
+              {{ x }}
+            </li>
+          </ul>
+        </template>
+      </template>
     </section>
   </article>
 </template>
