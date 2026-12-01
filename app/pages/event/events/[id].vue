@@ -424,6 +424,16 @@ const cetak = () => window.print()
                   Baris
                 </UButton>
               </template>
+              <div class="space-y-2 border-b border-default px-4 py-3">
+                <p class="text-xs text-muted">
+                  Upload rundown (gambar/PDF), atau isi tabel di bawah.
+                </p>
+                <EventUnggahGambar
+                  v-model="draf.rundownImgs"
+                  :disabled="!bisaUbah"
+                  keterangan="Keterangan (Sesi 1 · Workshop)"
+                />
+              </div>
               <UTable
                 :columns="[{ id: 'jam', header: 'Jam' }, { id: 'acara', header: 'Kegiatan' }, { id: 'pic', header: 'PIC' }, { id: 'cat', header: 'Catatan' }, ...(bolehUbah && !terkunci ? [{ id: 'aksi', header: '' }] : [])]"
                 :data="detail.rundown ?? []"

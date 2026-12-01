@@ -80,13 +80,12 @@ const secs = computed(() => {
         ada = b.layoutImgs.length > 0
         break
       case 'rundown':
-        ada = rundown.value.length > 0
+        ada = rundown.value.length > 0 || b.rundownImgs.length > 0
         break
       case 'kontak':
         rows = kontak.value.map(k => ({ l: k.peran || '—', v: [k.nama, k.wa].filter(Boolean).join(' · ') }))
         break
       case 'aturan':
-        rows = r('Warna gelang', b.warnaGelang)
         ada = b.gelangImgs.length > 0 || baris(b.aturan).length > 0
         break
     }
@@ -302,43 +301,49 @@ const secs = computed(() => {
         class="mt-2"
       />
 
-      <table
-        v-else-if="s.id === 'rundown'"
-        class="w-full border-collapse text-left"
-      >
-        <thead>
-          <tr class="bg-muted">
-            <th class="border border-default px-2 py-1.5">
-              Waktu
-            </th>
-            <th class="border border-default px-2 py-1.5">
-              Kegiatan
-            </th>
-            <th class="border border-default px-2 py-1.5">
-              PIC
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="(x, i) in rundown"
-            :key="i"
-          >
-            <td class="whitespace-nowrap border border-default px-2 py-1.5 num">
-              {{ x.time }}{{ x.endtime ? ` – ${x.endtime}` : '' }}
-            </td>
-            <td class="border border-default px-2 py-1.5">
-              {{ x.activity }}<span
-                v-if="x.notes"
-                class="block text-xs text-muted"
-              >{{ x.notes }}</span>
-            </td>
-            <td class="border border-default px-2 py-1.5">
-              {{ x.pic }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <template v-else-if="s.id === 'rundown'">
+        <EventBriefingGambar
+          :daftar="b.rundownImgs"
+          class="mt-2"
+        />
+        <table
+          v-if="rundown.length"
+          class="w-full border-collapse text-left"
+        >
+          <thead>
+            <tr class="bg-muted">
+              <th class="border border-default px-2 py-1.5">
+                Waktu
+              </th>
+              <th class="border border-default px-2 py-1.5">
+                Kegiatan
+              </th>
+              <th class="border border-default px-2 py-1.5">
+                PIC
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="(x, i) in rundown"
+              :key="i"
+            >
+              <td class="whitespace-nowrap border border-default px-2 py-1.5 num">
+                {{ x.time }}{{ x.endtime ? ` – ${x.endtime}` : '' }}
+              </td>
+              <td class="border border-default px-2 py-1.5">
+                {{ x.activity }}<span
+                  v-if="x.notes"
+                  class="block text-xs text-muted"
+                >{{ x.notes }}</span>
+              </td>
+              <td class="border border-default px-2 py-1.5">
+                {{ x.pic }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </template>
 
       <template v-else-if="s.id === 'aturan'">
         <EventBriefingGambar
