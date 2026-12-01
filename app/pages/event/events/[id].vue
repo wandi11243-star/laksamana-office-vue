@@ -859,6 +859,8 @@ const cetak = () => window.print()
             :acara="acara"
             :b="draf"
             :rundown="detail.rundown ?? []"
+            :isi="ringkas?.isi ?? 0"
+            :total="ringkas?.total ?? 0"
           />
         </template>
       </template>

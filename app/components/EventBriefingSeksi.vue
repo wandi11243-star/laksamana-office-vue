@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import type { BriefingEvent } from '~/utils/event-briefing'
 import {
-  ATURAN_BAWAAN, BENTUK_KERJASAMA, bayarEvent, boothKosong, flowKosong,
-  kategoriKosong, kontakKosong, paketKosong,
+  ATURAN_BAWAAN, BENTUK_KERJASAMA, bayarEvent, boothKosong,
+  kategoriKosong, kontakKosong,
 } from '~/utils/event-briefing'
 import { fmtTglEms, jamWIB } from '~/utils/event-hitung'
 import { rupiah } from '~/utils/format'
@@ -304,168 +304,24 @@ function hapus<T>(l: T[], i: number) {
       <p class="text-sm font-bold text-highlighted">
         Paket F&B
       </p>
-      <UFormField
-        label="Poster menu"
-        help="Upload poster/daftar menu paket, tidak perlu diketik ulang."
-      >
-        <EventUnggahGambar
-          v-model="b.posterMenu"
-          :disabled="mati"
-        />
-      </UFormField>
-      <div
-        v-for="(p, i) in b.paket"
-        :key="i"
-        class="space-y-2 rounded-field border border-default p-3"
-      >
-        <div class="grid gap-2 sm:grid-cols-4">
-          <UInput
-            v-model="p.nama"
-            :disabled="mati"
-            placeholder="Nama paket (Prasmanan panitia)"
-            class="sm:col-span-2"
-          />
-          <UInput
-            v-model="p.pax"
-            :disabled="mati"
-            placeholder="Jumlah pax"
-          />
-          <AppJam
-            v-model="p.jam"
-            :disabled="mati"
-          />
-          <UInput
-            v-model="p.lokasi"
-            :disabled="mati"
-            placeholder="Lokasi saji (Ruangan VIP)"
-            class="sm:col-span-4"
-          />
-        </div>
-        <p class="pt-1 text-xs font-semibold text-muted">
-          Makanan
-        </p>
-        <div
-          v-for="(m, j) in p.makanan"
-          :key="j"
-          class="flex gap-2"
-        >
-          <UInput
-            v-model="m.kategori"
-            :disabled="mati"
-            placeholder="Kategori (Protein ayam)"
-            class="w-2/5"
-          />
-          <UInput
-            v-model="m.menu"
-            :disabled="mati"
-            placeholder="Menu (Ayam serundeng)"
-            class="flex-1"
-          />
-          <UButton
-            v-if="!mati"
-            color="neutral"
-            variant="ghost"
-            size="sm"
-            icon="i-lucide-x"
-            aria-label="Hapus menu"
-            @click="hapus(p.makanan, j)"
-          />
-        </div>
-        <UButton
-          v-if="!mati"
-          color="neutral"
-          variant="ghost"
-          size="xs"
-          icon="i-lucide-plus"
-          @click="p.makanan.push({ kategori: '', menu: '' })"
-        >
-          Menu
-        </UButton>
-        <div class="grid gap-2 sm:grid-cols-2">
-          <UFormField label="Minuman (satu per baris)">
-            <UTextarea
-              v-model="p.minuman"
-              :disabled="mati"
-              :rows="3"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField label="Catatan operasional">
-            <UTextarea
-              v-model="p.catatan"
-              :disabled="mati"
-              :rows="3"
-              placeholder="Semua makanan & minuman ready 12.30."
-              class="w-full"
-            />
-          </UFormField>
-        </div>
-        <UButton
-          v-if="!mati"
-          color="error"
-          variant="ghost"
-          size="sm"
-          icon="i-lucide-trash-2"
-          @click="hapus(b.paket, i)"
-        >
-          Hapus paket
-        </UButton>
-      </div>
-      <UButton
-        v-if="!mati"
-        color="neutral"
-        variant="outline"
-        size="sm"
-        icon="i-lucide-plus"
-        @click="b.paket.push(paketKosong())"
-      >
-        Paket F&B
-      </UButton>
+      <EventUnggahGambar
+        v-model="b.posterMenu"
+        :disabled="mati"
+        keterangan="Nama paket (Prasmanan panitia)"
+      />
+      <p class="text-xs text-muted">
+        Upload poster/daftar menu paket. Tidak perlu diketik ulang.
+      </p>
     </div>
     <div class="space-y-3 border-t border-default pt-5">
       <p class="text-sm font-bold text-highlighted">
         Flow masuk
       </p>
-      <div
-        v-for="(f, i) in b.flow"
-        :key="i"
-        class="space-y-2 rounded-field border border-default p-3"
-      >
-        <div class="flex gap-2">
-          <UInput
-            v-model="f.jalur"
-            :disabled="mati"
-            placeholder="Jalur (Peserta kompetisi / Tiket VIP / Walk-in)"
-            class="flex-1"
-          />
-          <UButton
-            v-if="!mati"
-            color="error"
-            variant="ghost"
-            size="sm"
-            icon="i-lucide-trash-2"
-            aria-label="Hapus jalur"
-            @click="hapus(b.flow, i)"
-          />
-        </div>
-        <UTextarea
-          v-model="f.langkah"
-          :disabled="mati"
-          :rows="4"
-          placeholder="Satu langkah per baris"
-          class="w-full"
-        />
-      </div>
-      <UButton
-        v-if="!mati"
-        color="neutral"
-        variant="outline"
-        size="sm"
-        icon="i-lucide-plus"
-        @click="b.flow.push(flowKosong())"
-      >
-        Jalur
-      </UButton>
+      <EventUnggahGambar
+        v-model="b.flowImgs"
+        :disabled="mati"
+        keterangan="Jalur (Peserta / VIP / Walk-in)"
+      />
       <UFormField
         label="Flow ringkas"
         help="Mis. Tiket → Registrasi → Input paket & kursi → Kitchen/Bar → Waitress antar → Acara dimulai."

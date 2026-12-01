@@ -28,11 +28,8 @@ export const BENTUK_KERJASAMA = [
 ] as const
 
 export interface KategoriBrief { nama: string, area: string, paket: string, harga: number, free: boolean, kuota: string }
-export interface MakananBrief { kategori: string, menu: string }
-export interface PaketBrief { nama: string, pax: string, jam: string, lokasi: string, makanan: MakananBrief[], minuman: string, catatan: string }
 export interface BoothBrief { area: string, booth: string, pic: string, manPower: string, posisi: string, kebutuhan: string }
 export interface BerkasBrief { key: string, name: string, ket: string }
-export interface FlowBrief { jalur: string, langkah: string }
 export interface KontakBrief { peran: string, nama: string, wa: string }
 
 export interface BriefingEvent {
@@ -43,14 +40,14 @@ export interface BriefingEvent {
   catatanKategori: string
   /** Poin penting (Marketing's highlight): the few things everyone must know. */
   poinPenting: string
-  paket: PaketBrief[]
   posterMenu: BerkasBrief[]
   booth: BoothBrief[]
   ruangArtis: string
   /** Layout pictures, uploaded instead of typed (owner request, Dec 2026). */
   layoutImgs: BerkasBrief[]
   catatanLayout: string
-  flow: FlowBrief[]
+  /** Entry-flow pictures (owner request, Dec 2026: uploaded, not typed). */
+  flowImgs: BerkasBrief[]
   flowRingkas: string
   kontak: KontakBrief[]
   warnaGelang: string
@@ -78,9 +75,7 @@ export const ATURAN_BAWAAN = [
 ].join('\n')
 
 export const kategoriKosong = (): KategoriBrief => ({ nama: '', area: '', paket: '', harga: 0, free: false, kuota: '' })
-export const paketKosong = (): PaketBrief => ({ nama: '', pax: '', jam: '', lokasi: '', makanan: [{ kategori: '', menu: '' }], minuman: '', catatan: '' })
 export const boothKosong = (): BoothBrief => ({ area: '', booth: '', pic: '', manPower: '', posisi: '', kebutuhan: '' })
-export const flowKosong = (): FlowBrief => ({ jalur: '', langkah: '' })
 export const kontakKosong = (): KontakBrief => ({ peran: '', nama: '', wa: '' })
 
 const s = (v: unknown) => (typeof v === 'string' ? v : v == null ? '' : String(v))
@@ -103,17 +98,12 @@ export function bacaBriefing(raw: unknown): BriefingEvent {
     kategori: daftar(b.kategori, x => ({ nama: s(x.nama), area: s(x.area), paket: s(x.paket), harga: n(x.harga), free: !!x.free, kuota: s(x.kuota) })),
     catatanKategori: s(b.catatanKategori),
     poinPenting: s(b.poinPenting),
-    paket: daftar(b.paket, x => ({
-      nama: s(x.nama), pax: s(x.pax), jam: s(x.jam), lokasi: s(x.lokasi),
-      makanan: daftar(x.makanan, y => ({ kategori: s(y.kategori), menu: s(y.menu) })),
-      minuman: s(x.minuman), catatan: s(x.catatan),
-    })),
     posterMenu: berkas(b.posterMenu),
     booth: daftar(b.booth, x => ({ area: s(x.area), booth: s(x.booth), pic: s(x.pic), manPower: s(x.manPower), posisi: s(x.posisi), kebutuhan: s(x.kebutuhan) })),
     ruangArtis: s(b.ruangArtis),
     layoutImgs: berkas(b.layoutImgs),
     catatanLayout: s(b.catatanLayout),
-    flow: daftar(b.flow, x => ({ jalur: s(x.jalur), langkah: s(x.langkah) })),
+    flowImgs: berkas(b.flowImgs),
     flowRingkas: s(b.flowRingkas),
     kontak: daftar(b.kontak, x => ({ peran: s(x.peran), nama: s(x.nama), wa: s(x.wa) })),
     warnaGelang: s(b.warnaGelang),
@@ -174,12 +164,9 @@ export function progresBriefing(id: string, b: BriefingEvent, acara: Record<stri
     }
     case 'tiket': {
       const k = hitungBaris(b.kategori, [r => ada(r.nama), r => ada(r.area), r => ada(r.paket), r => r.free || r.harga > 0, r => ada(r.kuota)])
-      // Packages are optional (a free event may serve none); counted only when added.
-      const p = b.paket.length
-        ? hitungBaris(b.paket, [r => ada(r.nama), r => ada(r.pax), r => ada(r.jam), r => ada(r.lokasi), r => r.makanan.some(x => ada(x.menu)) || ada(r.minuman)])
-        : { isi: 0, total: 0 }
-      const f = hitungBaris(b.flow, [r => ada(r.jalur), r => ada(r.langkah)])
-      return { isi: k.isi + p.isi + f.isi, total: k.total + p.total + f.total }
+      // The menu poster and the entry flow are one upload each (owner request, Dec 2026).
+      const ekstra = [b.posterMenu.length, b.flowImgs.length || b.flowRingkas]
+      return { isi: k.isi + ekstra.filter(ada).length, total: k.total + ekstra.length }
     }
     case 'booth':
       return hitungBaris(b.booth, [r => ada(r.area), r => ada(r.booth), r => ada(r.pic), r => ada(r.manPower), r => ada(r.posisi), r => ada(r.kebutuhan)])
