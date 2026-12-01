@@ -52,14 +52,13 @@ const urut = computed(() => {
   const b = props.b
   const ada = {
     mitra: b.penyelenggara === 'kerjasama' && !!(b.mitra.nama || b.mitra.pic || b.mitra.bentuk || b.mitra.pegang),
-    kategori: b.kategori.length > 0 || !!b.catatanKategori,
-    paket: b.paket.length > 0,
+    poin: baris(b.poinPenting).length > 0,
+    kategori: b.kategori.length > 0 || !!b.catatanKategori || b.paket.length > 0 || b.posterMenu.length > 0 || b.flow.length > 0 || !!b.flowRingkas,
     booth: b.booth.length > 0 || !!b.ruangArtis,
-    layout: b.layout.length > 0 || !!b.mejaKhusus || !!b.catatanLayout,
-    flow: b.flow.length > 0 || !!b.flowRingkas,
+    layout: b.layoutImgs.length > 0 || !!b.catatanLayout,
     rundown: rundown.value.length > 0,
     kontak: kontak.value.length > 0,
-    aturan: !!b.warnaGelang || baris(b.aturan).length > 0,
+    aturan: !!b.warnaGelang || b.gelangImgs.length > 0 || baris(b.aturan).length > 0,
   }
   const no: Record<string, number> = {}
   let i = 0
@@ -102,6 +101,23 @@ const urut = computed(() => {
     </dl>
 
     <section
+      v-if="urut.poin"
+      class="mb-5 break-inside-avoid rounded-field border-l-4 border-brand-yellow bg-elevated/60 p-3"
+    >
+      <h3 class="mb-2 font-bold text-highlighted">
+        {{ urut.poin }}. Poin penting
+      </h3>
+      <ul class="list-disc pl-5">
+        <li
+          v-for="(x, i) in baris(b.poinPenting)"
+          :key="i"
+        >
+          {{ x }}
+        </li>
+      </ul>
+    </section>
+
+    <section
       v-if="urut.mitra"
       class="mb-5 break-inside-avoid"
     >
@@ -138,7 +154,7 @@ const urut = computed(() => {
       class="mb-5 break-inside-avoid"
     >
       <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.kategori }}. Kategori, voucher & paket
+        {{ urut.kategori }}. Kategori, paket F&B & flow masuk
       </h3>
       <div
         v-if="b.kategori.length"
@@ -194,15 +210,13 @@ const urut = computed(() => {
       >
         Catatan: {{ b.catatanKategori }}
       </p>
-    </section>
-
-    <section
-      v-if="urut.paket"
-      class="mb-5"
-    >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.paket }}. Detail paket F&B
-      </h3>
+      <p
+        v-if="b.paket.length || b.posterMenu.length"
+        class="mb-2 mt-4 font-semibold"
+      >
+        Paket F&B
+      </p>
+      <EventBriefingGambar :daftar="b.posterMenu" />
       <div
         v-for="(p, i) in b.paket"
         :key="i"
@@ -252,6 +266,32 @@ const urut = computed(() => {
           <b>Catatan operasional:</b> {{ p.catatan }}
         </p>
       </div>
+      <p
+        v-if="b.flow.length || b.flowRingkas"
+        class="mb-2 mt-4 font-semibold"
+      >
+        Flow masuk pengunjung
+      </p>
+      <div
+        v-for="(f, i) in b.flow"
+        :key="i"
+        class="mb-2 break-inside-avoid"
+      >
+        <p class="font-semibold">
+          {{ i + 1 }}. {{ f.jalur || 'Jalur' }}
+        </p>
+        <ul class="list-disc pl-10">
+          <li
+            v-for="(l, j) in baris(f.langkah)"
+            :key="j"
+          >
+            {{ l }}
+          </li>
+        </ul>
+      </div>
+      <p v-if="b.flowRingkas">
+        <b>Flow ringkas:</b> {{ b.flowRingkas }}
+      </p>
     </section>
 
     <section
@@ -311,60 +351,14 @@ const urut = computed(() => {
       class="mb-5"
     >
       <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.layout }}. Layout meja & kursi
+        {{ urut.layout }}. Layout & seating plan
       </h3>
-      <div
-        v-for="(l, i) in b.layout"
-        :key="i"
-        class="mb-2 break-inside-avoid"
-      >
-        <p class="font-semibold">
-          {{ i + 1 }}. {{ l.nama || 'Layout' }}{{ l.kapasitas ? ` — ${l.kapasitas}` : '' }}
-        </p>
-        <p class="whitespace-pre-line pl-5 text-muted">
-          {{ l.catatan }}
-        </p>
-      </div>
-      <p
-        v-if="b.mejaKhusus"
-        class="whitespace-pre-line"
-      >
-        <b>Meja khusus:</b> {{ b.mejaKhusus }}
-      </p>
+      <EventBriefingGambar :daftar="b.layoutImgs" />
       <p
         v-if="b.catatanLayout"
         class="mt-1 whitespace-pre-line"
       >
-        <b>Catatan tim operasional:</b> {{ b.catatanLayout }}
-      </p>
-    </section>
-
-    <section
-      v-if="urut.flow"
-      class="mb-5"
-    >
-      <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.flow }}. Flow masuk pengunjung
-      </h3>
-      <div
-        v-for="(f, i) in b.flow"
-        :key="i"
-        class="mb-2 break-inside-avoid"
-      >
-        <p class="font-semibold">
-          {{ i + 1 }}. {{ f.jalur || 'Jalur' }}
-        </p>
-        <ul class="list-disc pl-10">
-          <li
-            v-for="(l, j) in baris(f.langkah)"
-            :key="j"
-          >
-            {{ l }}
-          </li>
-        </ul>
-      </div>
-      <p v-if="b.flowRingkas">
-        <b>Flow ringkas:</b> {{ b.flowRingkas }}
+        {{ b.catatanLayout }}
       </p>
     </section>
 
@@ -433,7 +427,7 @@ const urut = computed(() => {
       class="break-inside-avoid"
     >
       <h3 class="mb-2 font-bold text-highlighted">
-        {{ urut.aturan }}. Info tambahan & aturan masuk
+        {{ urut.aturan }}. Gelang & aturan masuk
       </h3>
       <p
         v-if="b.warnaGelang"
@@ -441,6 +435,10 @@ const urut = computed(() => {
       >
         <b>Warna gelang tiket:</b> {{ b.warnaGelang }}
       </p>
+      <EventBriefingGambar
+        :daftar="b.gelangImgs"
+        class="mb-3"
+      />
       <ul
         v-if="baris(b.aturan).length"
         class="list-disc pl-5"
