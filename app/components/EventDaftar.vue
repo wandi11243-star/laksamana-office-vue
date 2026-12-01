@@ -177,6 +177,8 @@ async function hapus() {
       :loading="status === 'pending'"
       sticky
       class="hidden max-h-[min(68dvh,640px)] overscroll-contain lg:block"
+      :meta="{ class: { tr: 'cursor-pointer hover:bg-elevated/60' } }"
+      @select="(_e: Event, row: { original: Acara }) => navigateTo(`/event/events/${row.original.id}`)"
     >
       <template #acara-cell="{ row }">
         <ULink
@@ -238,7 +240,7 @@ async function hapus() {
             color="error"
             variant="ghost"
             icon="i-lucide-trash-2"
-            @click="hapusId = row.original.id"
+            @click.stop="hapusId = row.original.id"
           />
         </span>
       </template>

@@ -409,24 +409,11 @@ const cetak = () => window.print()
               id="seksi-rundown"
               :title="`${s.n} ${s.title}`"
               :icon="s.ikon"
-              flush
               class="mb-4 scroll-mt-32 transition-shadow"
             >
-              <template #actions>
-                <UButton
-                  v-if="bolehUbah && !terkunci"
-                  color="neutral"
-                  variant="outline"
-                  size="sm"
-                  icon="i-lucide-plus"
-                  @click="tambahBaris('rundown')"
-                >
-                  Baris
-                </UButton>
-              </template>
-              <div class="space-y-2 border-b border-default px-4 py-3">
+              <div class="space-y-2">
                 <p class="text-xs text-muted">
-                  Upload rundown (gambar/PDF), atau isi tabel di bawah.
+                  Upload rundown acara (gambar/PDF).
                 </p>
                 <EventUnggahGambar
                   v-model="draf.rundownImgs"
@@ -434,76 +421,6 @@ const cetak = () => window.print()
                   keterangan="Keterangan (Sesi 1 · Workshop)"
                 />
               </div>
-              <UTable
-                :columns="[{ id: 'jam', header: 'Jam' }, { id: 'acara', header: 'Kegiatan' }, { id: 'pic', header: 'PIC' }, { id: 'cat', header: 'Catatan' }, ...(bolehUbah && !terkunci ? [{ id: 'aksi', header: '' }] : [])]"
-                :data="detail.rundown ?? []"
-                class="hidden lg:block"
-              >
-                <template #jam-cell="{ row }">
-                  <span class="flex items-center gap-1">
-                    <AppJam
-                      v-model="row.original.time"
-                      size="sm"
-                      :disabled="!bolehUbah || terkunci"
-                      class="w-24"
-                      @update:model-value="simpanDetail(() => {}, 'Rundown disimpan')"
-                    />
-                    <span class="text-muted">–</span>
-                    <AppJam
-                      v-model="row.original.endtime"
-                      size="sm"
-                      :disabled="!bolehUbah || terkunci"
-                      class="w-24"
-                      @update:model-value="simpanDetail(() => {}, 'Rundown disimpan')"
-                    />
-                  </span>
-                </template>
-                <template #acara-cell="{ row }">
-                  <UInput
-                    v-model="row.original.activity"
-                    size="sm"
-                    :disabled="!bolehUbah || terkunci"
-                    class="w-full"
-                    @change="simpanDetail(() => {}, 'Rundown disimpan')"
-                  />
-                </template>
-                <template #pic-cell="{ row }">
-                  <UInput
-                    v-model="row.original.pic"
-                    size="sm"
-                    :disabled="!bolehUbah || terkunci"
-                    @change="simpanDetail(() => {}, 'Rundown disimpan')"
-                  />
-                </template>
-                <template #cat-cell="{ row }">
-                  <UInput
-                    v-model="row.original.notes"
-                    size="sm"
-                    :disabled="!bolehUbah || terkunci"
-                    class="w-full"
-                    @change="simpanDetail(() => {}, 'Rundown disimpan')"
-                  />
-                </template>
-                <template #aksi-cell="{ row }">
-                  <UButton
-                    color="error"
-                    variant="ghost"
-                    size="sm"
-                    icon="i-lucide-trash-2"
-                    @click="hapusBaris('rundown', row.index)"
-                  />
-                </template>
-              </UTable>
-              <ul class="divide-y divide-default lg:hidden">
-                <li
-                  v-for="(r, i) in (detail.rundown ?? [])"
-                  :key="i"
-                  class="px-4 py-2.5 text-sm"
-                >
-                  <b class="text-highlighted">{{ r.time }}{{ r.endtime ? `–${r.endtime}` : '' }}</b> {{ r.activity }}
-                  <span class="block text-xs text-muted">{{ r.pic }}{{ r.notes ? ` · ${r.notes}` : '' }}</span>
-                </li>
-              </ul>
             </AppPanel>
           </template>
         </template>

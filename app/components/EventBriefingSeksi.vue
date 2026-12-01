@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import type { BriefingEvent } from '~/utils/event-briefing'
 import {
-  ATURAN_BAWAAN, BENTUK_KERJASAMA, bayarEvent, boothKosong,
+  ATURAN_BAWAAN, BENTUK_KERJASAMA, bayarEvent,
   kategoriKosong, kontakKosong,
 } from '~/utils/event-briefing'
 import { fmtTglEms, jamWIB } from '~/utils/event-hitung'
@@ -312,6 +312,15 @@ function hapus<T>(l: T[], i: number) {
       <p class="text-xs text-muted">
         Upload poster/daftar menu paket. Tidak perlu diketik ulang.
       </p>
+      <UFormField label="Catatan paket F&B">
+        <UTextarea
+          v-model="b.catatanPaket"
+          :disabled="mati"
+          :rows="3"
+          placeholder="Jam saji, lokasi saji, jumlah pax, catatan dapur/bar."
+          class="w-full"
+        />
+      </UFormField>
     </div>
     <div class="space-y-3 border-t border-default pt-5">
       <p class="text-sm font-bold text-highlighted">
@@ -335,89 +344,7 @@ function hapus<T>(l: T[], i: number) {
     </div>
   </div>
 
-  <!-- E.4 Persiapan Area & Booth -->
-  <div
-    v-else-if="seksi === 'booth'"
-    class="space-y-3"
-  >
-    <div
-      v-for="(r, i) in b.booth"
-      :key="i"
-      class="grid gap-2 rounded-field border border-default p-3 sm:grid-cols-3"
-    >
-      <UInput
-        v-model="r.area"
-        :disabled="mati"
-        placeholder="Area (Lobby)"
-      />
-      <UInput
-        v-model="r.booth"
-        :disabled="mati"
-        placeholder="Booth / keperluan (Registrasi peserta)"
-        class="sm:col-span-2"
-      />
-      <UInput
-        v-model="r.pic"
-        :disabled="mati"
-        placeholder="PIC"
-      />
-      <UInput
-        v-model="r.posisi"
-        :disabled="mati"
-        placeholder="Posisi (Depan meja lobby)"
-        class="sm:col-span-2"
-      />
-      <UTextarea
-        v-model="r.manPower"
-        :disabled="mati"
-        :rows="2"
-        placeholder="Man power (Registrasi ulang: PDJI)"
-        class="sm:col-span-3"
-      />
-      <div class="flex items-start gap-2 sm:col-span-3">
-        <UTextarea
-          v-model="r.kebutuhan"
-          :disabled="mati"
-          :rows="2"
-          placeholder="Kebutuhan (1 meja, 2 kursi, 2 queue line)"
-          class="flex-1"
-        />
-        <UButton
-          v-if="!mati"
-          color="error"
-          variant="ghost"
-          size="sm"
-          icon="i-lucide-trash-2"
-          aria-label="Hapus booth"
-          @click="hapus(b.booth, i)"
-        />
-      </div>
-    </div>
-    <UButton
-      v-if="!mati"
-      color="neutral"
-      variant="outline"
-      size="sm"
-      icon="i-lucide-plus"
-      @click="b.booth.push(boothKosong())"
-    >
-      Booth
-    </UButton>
-    <UFormField
-      label="Ruang artis / ruang VIP"
-      help="Fungsi ruangan, makanan & minuman artis, jam standby."
-    >
-      <UTextarea
-        v-model="b.ruangArtis"
-        :disabled="mati"
-        :rows="3"
-        placeholder="Open bill (compliment), fruit platter & mineral 6 btl standby jam 21.00."
-        class="w-full"
-      />
-    </UFormField>
-  </div>
-
-  <!-- E.5 Layout & Seating Plan -->
+  <!-- E.4 Layout & Seating Plan -->
   <div
     v-else-if="seksi === 'layout'"
     class="space-y-3"
@@ -445,7 +372,7 @@ function hapus<T>(l: T[], i: number) {
     </UFormField>
   </div>
 
-  <!-- E.7 Kontak Penting -->
+  <!-- E.6 Kontak Penting -->
   <div
     v-else-if="seksi === 'kontak'"
     class="space-y-2"
@@ -494,7 +421,7 @@ function hapus<T>(l: T[], i: number) {
     </UButton>
   </div>
 
-  <!-- E.8 Gelang & Aturan Masuk -->
+  <!-- E.7 Gelang & Aturan Masuk -->
   <div
     v-else-if="seksi === 'aturan'"
     class="space-y-3"
