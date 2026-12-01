@@ -47,12 +47,26 @@ const aku = computed(() => cariAku(people.value, me.value))
 const daftarDiri = useState('bd-daftar-diri', () => false)
 watch([aku, people, me], async () => {
   const m = me.value
-  if (aku.value || !m?.id || !people.value.length || daftarDiri.value) return
+  if (!m?.id || !people.value.length || daftarDiri.value) return
+  // division = the first Office Tim (Office › Kelola User), filled when still empty
+  const timKu = m.tim?.[0]?.label || ''
+  if (aku.value) {
+    if (aku.value.div || !timKu) return
+    daftarDiri.value = true
+    try {
+      await tambalBd<BdPerson>('people', aku.value.id, { div: timKu }, versiBaris(aku.value))
+      await muatUlang()
+    }
+    catch {
+      // banner stays; an admin can set it in Kelola Akses
+    }
+    return
+  }
   daftarDiri.value = true
   try {
     const sama = people.value.find(x => !x.officeUserId && String(x.name || '').toLowerCase() === String(m.name || '').toLowerCase())
-    if (sama) await tambalBd<BdPerson>('people', sama.id, { officeUserId: String(m.id) }, versiBaris(sama))
-    else await buatBd<BdPerson>('people', { id: uidBd('u'), officeUserId: String(m.id), name: m.name || '(tanpa nama)', ket: '', role: '', div: '', boss: '', active: true })
+    if (sama) await tambalBd<BdPerson>('people', sama.id, { officeUserId: String(m.id), ...(sama.div || !timKu ? {} : { div: timKu }) }, versiBaris(sama))
+    else await buatBd<BdPerson>('people', { id: uidBd('u'), officeUserId: String(m.id), name: m.name || '(tanpa nama)', ket: '', role: '', div: timKu, boss: '', active: true })
     await muatUlang()
   }
   catch {
@@ -186,12 +200,12 @@ async function hapus() {
       v-else-if="aku && !aku.div"
       class="mb-4 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm"
     >
-      Divisi kamu belum diatur, jadi task barumu jatuh ke divisi bawaan. Divisi mengikuti kolom Tim di
-      Office › Kelola User — setelah cocok, tekan Refresh dari Office di
+      Divisi kamu belum diatur, jadi task barumu jatuh ke divisi bawaan. Divisi diisi otomatis dari kolom Tim
+      di Office › Kelola User — minta admin mengisi Tim-mu di sana, atau mengatur divisimu di
       <NuxtLink
         to="/bd/tim"
         class="font-semibold text-ink-900 underline"
-      >Kru BD</NuxtLink>
+      >Kelola Akses</NuxtLink>
       — sekalian isi atasanmu, karena itu yang menentukan siapa melihat task siapa.
     </p>
 
