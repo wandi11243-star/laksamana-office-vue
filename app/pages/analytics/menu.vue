@@ -10,10 +10,9 @@
 <script setup lang="ts">
 import { useAnalyticsHarian } from '~/composables/useAnalyticsEsb'
 import type { ResepHpp } from '~/utils/pohon-resep'
-import { saveAnalytics, useAnalyticsState } from '~/composables/useAnalytics'
+import { saveAnalytics, useAnalyticsState, getEsbProfitLossSaved } from '~/composables/useAnalytics'
 import { getHppBundle } from '~/composables/useStock'
-import { getEsbProfitLossSaved } from '~/composables/useAnalytics'
-import { buatKonteks, cariResep, modalPorsi, SET_DEFAULT } from '~/utils/stock-hpp'
+import { buatKonteks, cariResep as resepHpp, modalPorsi, SET_DEFAULT } from '~/utils/stock-hpp'
 import { ROLE_LABEL_ANALYTICS, useAnalyticsIzin } from '~/utils/layar/analytics'
 import {
   bahanSatuMenu, hppNamaMenu, kodeCatatan, laporanKanal, menuNormal, mnBulat, petaKode, resepPeta,
@@ -260,21 +259,27 @@ const modalJual = computed(() => {
   const c = ctxHpp.value
   const gab = NMsemua.value?.gab
   if (!c || !gab) return null
-  const t = { food: 0, bev: 0, tanpa: 0, nTanpa: 0, omset: { food: 0, bev: 0 } as Record<SisiCogs, number> }
-  for (const [n, g] of Object.entries(gab)) {
-    if (g.qty <= 0) continue
-    const r = cariResep(c, n)
-    const kel = String(g.kel ?? '').toLowerCase()
-    const sisi: SisiCogs = kel ? (/bev|drink|minum/.test(kel) ? 'bev' : 'food') : (r?.jenis === 'drink' ? 'bev' : 'food')
-    t.omset[sisi] += g.nilai
-    if (!r) {
-      t.tanpa += g.nilai
-      t.nTanpa++
-      continue
+  try {
+    const t = { food: 0, bev: 0, tanpa: 0, nTanpa: 0, omset: { food: 0, bev: 0 } as Record<SisiCogs, number> }
+    for (const [n, g] of Object.entries(gab)) {
+      if (g.qty <= 0) continue
+      const r = resepHpp(c, n)
+      const kel = String(g.kel ?? '').toLowerCase()
+      const sisi: SisiCogs = kel ? (/bev|drink|minum/.test(kel) ? 'bev' : 'food') : (r?.jenis === 'drink' ? 'bev' : 'food')
+      t.omset[sisi] += g.nilai
+      if (!r) {
+        t.tanpa += g.nilai
+        t.nTanpa++
+        continue
+      }
+      t[sisi] += (Number(modalPorsi(c, r, bufferHpp.value)) || 0) * g.qty
     }
-    t[sisi] += modalPorsi(c, r, bufferHpp.value) * g.qty
+    return t
   }
-  return t
+  catch (e) {
+    console.error('modal menu terjual', e)
+    return null
+  }
 })
 const BLN_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const tahunPl = computed(() => (bulan.value ? Number(bulan.value.slice(0, 4)) : 0))
@@ -283,8 +288,8 @@ const cogsEsb = computed(() => {
   const L = plSimpan.value?.laporan
   if (!L || !bulan.value || harian.hari.value) return null
   const kunci = `${BLN_EN[Number(bulan.value.slice(5)) - 1]} ${bulan.value.slice(0, 4)}`
-  const ak = L.sections.cogs?.accounts ?? []
-  const nilai = (a: { periods: Record<string, number> }) => Number(a.periods[kunci]) || 0
+  const ak = Array.isArray(L.sections?.cogs?.accounts) ? L.sections.cogs.accounts : []
+  const nilai = (a: { periods?: Record<string, number> | null }) => Number(a?.periods?.[kunci]) || 0
   const bul = (n: number) => (Math.abs(n) < 1 ? 0 : n)
   const food = bul(ak.filter(a => /cogs\s*-\s*food/i.test(a.description)).reduce((x, a) => x + nilai(a), 0))
   const bev = bul(ak.filter(a => /cogs\s*-\s*bev/i.test(a.description)).reduce((x, a) => x + nilai(a), 0))
