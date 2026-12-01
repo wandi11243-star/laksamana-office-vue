@@ -11,7 +11,9 @@
 import { useAnalyticsHarian } from '~/composables/useAnalyticsEsb'
 import type { ResepHpp } from '~/utils/pohon-resep'
 import { saveAnalytics, useAnalyticsState } from '~/composables/useAnalytics'
-import { getHppRecipes } from '~/composables/useStock'
+import { getHppBundle } from '~/composables/useStock'
+import { getEsbProfitLossSaved } from '~/composables/useAnalytics'
+import { buatKonteks, cariResep, modalPorsi, SET_DEFAULT } from '~/utils/stock-hpp'
 import { ROLE_LABEL_ANALYTICS, useAnalyticsIzin } from '~/utils/layar/analytics'
 import {
   bahanSatuMenu, hppNamaMenu, kodeCatatan, laporanKanal, menuNormal, mnBulat, petaKode, resepPeta,
@@ -56,8 +58,8 @@ const ketLaporan = computed(() => d.value
   : '')
 
 // ---- HPP recipes (Stock › HPP & Resep). Read once; a failure says WHY. ----
-const { data: hpp, status: hppStatus, error: hppError } = useAsyncData('analytics-hpp-resep', () => getHppRecipes().then(r => r.rows))
-const resep = computed<ResepHpp[] | null>(() => (hppStatus.value === 'success' ? hpp.value ?? [] : null))
+const { data: hpp, status: hppStatus, error: hppError } = useAsyncData('analytics-hpp-bundle', () => getHppBundle())
+const resep = computed<ResepHpp[] | null>(() => (hppStatus.value === 'success' ? hpp.value?.resep ?? [] : null))
 const hppErr = computed(() => (hppError.value ? apiErrorMessage(hppError.value) : ''))
 const peta = computed(() => (resep.value ? resepPeta(resep.value) : null))
 
@@ -234,6 +236,72 @@ const daftarBahan = computed(() => {
   const semuaB = urutObj(o)
   const q = cariBahan.value.trim().toLowerCase()
   return { semua: semuaB, tampil: semuaB.filter(k => !q || k.toLowerCase().includes(q)), isi: o }
+})
+
+// ---- modal value of what was sold vs ESB's COGS (owner request, Dec 2026) ----
+// Theoretical: portions sold × portion cost from HPP (buffer included, as the
+// HPP dashboard). Actual: COGS accounts of the saved ESB Laba Rugi, same month.
+// Always the whole month, never the channel / group filter (ESB has neither).
+const ctxHpp = computed(() => {
+  const b = hpp.value
+  if (!b) return null
+  return buatKonteks(
+    b.bahan.map(x => ({ nama: String(x.nama ?? ''), satuan: String(x.satuan ?? ''), qty_beli: Number(x.qty_beli ?? 0), harga_beli: Number(x.harga_beli ?? 0), produk: String(x.produk ?? ''), sisi_harga: String(x.sisi_harga ?? '') })),
+    b.resep.map(r => ({
+      id: String(r.id ?? ''), nama: String(r.nama ?? ''), jenis: String(r.jenis ?? ''), tipe: String(r.tipe ?? ''), seksi: String(r.seksi ?? ''),
+      yield_qty: Number(r.yield_qty ?? 1), yield_unit: String(r.yield_unit ?? ''), harga_baru: Number(r.harga_baru ?? 0), modal_manual: Number(r.modal_manual ?? 0),
+      bahan: (r.bahan ?? []).map(x => ({ nama: x.nama, qty: Number(x.qty ?? 0), satuan: x.satuan, ref: x.ref, catatan: x.catatan })),
+    })),
+  )
+})
+const bufferHpp = computed(() => ({ ...SET_DEFAULT, ...(hpp.value?.setting ?? {}) }).buffer)
+type SisiCogs = 'food' | 'bev'
+const modalJual = computed(() => {
+  const c = ctxHpp.value
+  const gab = NMsemua.value?.gab
+  if (!c || !gab) return null
+  const t = { food: 0, bev: 0, tanpa: 0, nTanpa: 0, omset: { food: 0, bev: 0 } as Record<SisiCogs, number> }
+  for (const [n, g] of Object.entries(gab)) {
+    if (g.qty <= 0) continue
+    const r = cariResep(c, n)
+    const kel = String(g.kel ?? '').toLowerCase()
+    const sisi: SisiCogs = kel ? (/bev|drink|minum/.test(kel) ? 'bev' : 'food') : (r?.jenis === 'drink' ? 'bev' : 'food')
+    t.omset[sisi] += g.nilai
+    if (!r) {
+      t.tanpa += g.nilai
+      t.nTanpa++
+      continue
+    }
+    t[sisi] += modalPorsi(c, r, bufferHpp.value) * g.qty
+  }
+  return t
+})
+const BLN_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const tahunPl = computed(() => (bulan.value ? Number(bulan.value.slice(0, 4)) : 0))
+const { data: plSimpan, status: plStatus } = useAsyncData('analytics-menu-pl', () => (tahunPl.value ? getEsbProfitLossSaved(tahunPl.value).catch(() => null) : Promise.resolve(null)), { watch: [tahunPl] })
+const cogsEsb = computed(() => {
+  const L = plSimpan.value?.laporan
+  if (!L || !bulan.value || harian.hari.value) return null
+  const kunci = `${BLN_EN[Number(bulan.value.slice(5)) - 1]} ${bulan.value.slice(0, 4)}`
+  const ak = L.sections.cogs?.accounts ?? []
+  const nilai = (a: { periods: Record<string, number> }) => Number(a.periods[kunci]) || 0
+  const bul = (n: number) => (Math.abs(n) < 1 ? 0 : n)
+  const food = bul(ak.filter(a => /cogs\s*-\s*food/i.test(a.description)).reduce((x, a) => x + nilai(a), 0))
+  const bev = bul(ak.filter(a => /cogs\s*-\s*bev/i.test(a.description)).reduce((x, a) => x + nilai(a), 0))
+  const total = bul(ak.reduce((x, a) => x + nilai(a), 0))
+  if (!total) return null
+  return { food, bev, total, pisah: food > 0 || bev > 0 }
+})
+const pctOf = (a: number, b: number) => (b > 0 ? `${(Math.round(a / b * 1000) / 10).toLocaleString('id-ID')}%` : '—')
+const barisCogs = computed(() => {
+  const m = modalJual.value
+  if (!m) return []
+  const e = cogsEsb.value
+  return [
+    { k: 'COGS Food', modal: m.food, omset: m.omset.food, esb: e?.pisah ? e.food : null, tebal: false },
+    { k: 'COGS Beverage', modal: m.bev, omset: m.omset.bev, esb: e?.pisah ? e.bev : null, tebal: false },
+    { k: 'Total', modal: m.food + m.bev, omset: m.omset.food + m.omset.bev, esb: e ? e.total : null, tebal: true },
+  ]
 })
 
 // ---- menus without a recipe ----
@@ -1137,6 +1205,93 @@ async function pasang(kode: string, menu: string) {
             </template>
             Satuannya mengikuti satuan yang ditulis di baris resep HPP — bukan satuan beli. Bahan yang dibeli per Kg tapi ditakar per Gram akan muncul dalam Gram.
           </p>
+        </AppPanel>
+        <AppPanel
+          v-if="barisCogs.length"
+          class="mt-4"
+          title="Nilai Modal Menu Terjual vs COGS ESB"
+          :description="`Porsi terjual ${harian.hari.value ? 'hari itu' : fmtBln(bulan)} × modal per porsi di HPP (termasuk buffer), dibanding akun COGS di Laba Rugi ESB bulan yang sama. Selalu seluruh bulan — tidak ikut saringan kanal atau kelompok.`"
+        >
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[680px] text-sm">
+              <thead>
+                <tr class="border-b border-default text-left text-xs text-muted">
+                  <th class="py-2 pr-3 font-semibold" />
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    Penjualan menu
+                  </th>
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    Modal (HPP × porsi)
+                  </th>
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    % teoretis
+                  </th>
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    COGS ESB
+                  </th>
+                  <th class="py-2 pr-3 text-right font-semibold">
+                    % ESB
+                  </th>
+                  <th class="py-2 text-right font-semibold">
+                    Selisih (ESB − HPP)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="r in barisCogs"
+                  :key="r.k"
+                  class="border-b border-default last:border-0"
+                  :class="r.tebal ? 'font-bold text-highlighted' : ''"
+                >
+                  <td class="py-2 pr-3">
+                    {{ r.k }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ rupiah(r.omset) }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ rupiah(r.modal) }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ pctOf(r.modal, r.omset) }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ r.esb == null ? '—' : rupiah(r.esb) }}
+                  </td>
+                  <td class="py-2 pr-3 text-right tabular-nums">
+                    {{ r.esb == null ? '—' : pctOf(r.esb, r.omset) }}
+                  </td>
+                  <td
+                    class="py-2 text-right tabular-nums"
+                    :class="r.esb == null ? '' : r.esb - r.modal > 0 ? 'text-error' : 'text-success'"
+                  >
+                    {{ r.esb == null ? '—' : `${r.esb - r.modal > 0 ? '+' : '−'}${rupiah(Math.abs(r.esb - r.modal))} (${pctOf(Math.abs(r.esb - r.modal), r.modal)})` }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-3 grid gap-1 text-xs text-muted">
+            <p v-if="harian.hari.value">
+              Laba Rugi ESB hanya per bulan, jadi mode per hari tidak dibandingkan.
+            </p>
+            <p v-else-if="plStatus === 'pending'">
+              Membaca Laba Rugi ESB…
+            </p>
+            <p v-else-if="!cogsEsb">
+              Laba Rugi ESB {{ fmtBln(bulan) }} belum tersimpan. Tekan Refresh di Analytics › Laba Rugi.
+            </p>
+            <p v-else-if="!cogsEsb.pisah">
+              Bulan ini ESB belum memisah COGS Food dan Beverage (baru sejak Okt 2026), jadi hanya totalnya yang dibandingkan.
+            </p>
+            <p v-if="modalJual && modalJual.nTanpa">
+              {{ modalJual.nTanpa }} menu senilai {{ rupiah(modalJual.tanpa) }} belum punya resep di HPP — modalnya tidak terhitung, jadi kolom Modal lebih kecil dari yang sebenarnya.
+            </p>
+            <p>
+              Total COGS ESB juga memuat COGS Other dan RND. Selisih positif (merah) = yang keluar di ESB lebih besar dari yang dijelaskan resep: waste, porsi berlebih, selisih stok, atau harga beli naik.
+            </p>
+          </div>
         </AppPanel>
 
         <!-- mnTakDikenalHtml -->
