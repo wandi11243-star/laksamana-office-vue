@@ -269,6 +269,11 @@ export interface BdAgenda {
    * none of the ticked groups, 'tidak' never. Sent by the API scheduler.
    */
   wa?: { grup: string[], personal: 'semua' | 'sisa' | 'tidak' }
+  /** Recurring series (owner request, Nov 2026): every copy shares `seriId`; `seriKe` 0 is the first. */
+  seriId?: string
+  seriKe?: number
+  /** Label of the repeat rule, e.g. "Setiap minggu s/d 2027-03-01". */
+  seriPola?: string
   createdAt?: number
   updatedAt?: number
 }
