@@ -14,7 +14,7 @@ import {
 } from '~/utils/marketing-vip'
 import { bacaOpsiDesainMkt, useTabelMkt, type OpsiDesainMkt } from '~/composables/useMarketing'
 import type { Acara } from '~/composables/useEvent'
-import { ambilDesainEvent, buatDesainEvent, hapusDesainEvent, listDesainEvent, tambalDesainEvent, useDaftarEvent } from '~/composables/useEvent'
+import { ambilDesainEvent, bukaFileKonten, buatDesainEvent, hapusDesainEvent, listDesainEvent, tambalDesainEvent, useDaftarEvent } from '~/composables/useEvent'
 import { tglWIB } from '~/utils/event-hitung'
 import { bolehUbahEvent, peranEvent } from '~/utils/layar/event'
 import { hariIni } from '~/utils/format'
@@ -562,6 +562,16 @@ const warnaStatus = (r: RequestDesainMkt) => {
                 class="size-20 cursor-zoom-in rounded object-cover"
                 @click="bukaRef(r.v)"
               >
+              <UButton
+                v-else-if="r.t === 'file'"
+                :label="r.n || 'Lampiran'"
+                icon="i-lucide-paperclip"
+                color="neutral"
+                variant="outline"
+                size="xs"
+                class="normal-case"
+                @click="bukaFileKonten(r.v)"
+              />
               <a
                 v-else
                 :href="r.v"

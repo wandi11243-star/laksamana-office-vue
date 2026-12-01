@@ -44,6 +44,7 @@ export const EMS_HALAMAN_LABEL: Record<string, string> = {
   perfomset: 'Performa Omset & Bonus',
   jamtalent: 'Jam Talent',
   designreq: 'Request Design & Content',
+  mitra: 'Database Mitra',
 }
 
 export type MatriksEvent = Record<string, Record<PeranEvent, 0 | 1 | 2>>
@@ -63,6 +64,8 @@ export function permBawaanEvent(): MatriksEvent {
   p.jamtalent = { manajemen: 2, event: 2, kasir: 0, lihat: 0 }
   // only the event team asks Konten for designs; cashiers do not see it
   p.designreq = { manajemen: 2, event: 2, kasir: 0, lihat: 1 }
+  // partner contacts: the event team keeps them, cashiers do not see them
+  p.mitra = { manajemen: 2, event: 2, kasir: 0, lihat: 1 }
   p.ticketing!.kasir = 2
   p.checkin!.kasir = 2
   return p
@@ -114,6 +117,7 @@ export const LAYAR_EVENT: Layar[] = [
   { key: 'calendar', label: 'Kalender', desc: 'Kalender terpadu multi-sumber.', icon: 'i-lucide-calendar', to: '/event/calendar', grup: 'Ruang Komando', boleh: bolehLayarEvent('calendar') },
   { key: 'events', label: 'Event Management', desc: 'Perencanaan, tabel, papan Kanban, dan riwayat event.', icon: 'i-lucide-party-popper', to: '/event/events', grup: 'Event & Talent', boleh: me => bolehLayarEvent('events')(me) || bolehLayarEvent('planning')(me) },
   { key: 'designreq', label: 'Request Design & Content', desc: 'Ajukan desain atau video untuk event — masuk ke antrian modul Konten.', icon: 'i-lucide-palette', to: '/event/designreq', grup: 'Event & Talent', boleh: bolehLayarEvent('designreq') },
+  { key: 'mitra', label: 'Database Mitra', desc: 'Mitra kerjasama event: kontak PIC, bidang, dan catatan.', icon: 'i-lucide-handshake', to: '/event/mitra', grup: 'Event & Talent', boleh: bolehLayarEvent('mitra') },
   { key: 'talents', label: 'Talent Management', desc: 'Kelola profil, jadwal & fee talent.', icon: 'i-lucide-users', to: '/event/talents', grup: 'Event & Talent', boleh: bolehLayarEvent('talents') },
   { key: 'schedule', label: 'Talent Schedule', desc: 'Kalender jadwal, anti double-booking, dan jadwal off.', icon: 'i-lucide-clock', to: '/event/schedule', grup: 'Event & Talent', boleh: bolehLayarEvent('schedule') },
   { key: 'approval', label: 'Approval Flow', desc: 'Meja putusan manajemen.', icon: 'i-lucide-circle-check', to: '/event/approval', grup: 'Finance & Kontrol', boleh: bolehLayarEvent('approval') },
