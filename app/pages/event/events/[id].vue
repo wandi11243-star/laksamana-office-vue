@@ -14,7 +14,7 @@
 import type { DetailAcara, OrderTiket, Refund } from '~/composables/useEvent'
 import { getDetail, getEvent, patchEvent, putDetail, removeEvent, useDaftarEvent } from '~/composables/useEvent'
 import { refundGantung } from '~/utils/event-refund'
-import { EVT_STATUS, TIMELINE_PHASES, jamWIB } from '~/utils/event-hitung'
+import { EVT_STATUS, jamWIB } from '~/utils/event-hitung'
 import { apiErrorMessage } from '~/composables/useApi'
 import { bolehUbahEvent, peranEvent } from '~/utils/layar/event'
 import { angka, rupiah } from '~/utils/format'
@@ -124,14 +124,6 @@ async function simpanDetail(mut: (d: DetailAcara) => void, pesan: string): Promi
   finally {
     menyimpan.value = false
   }
-}
-
-// --- timeline checklist ---
-function toggleFase(fase: string) {
-  if (!bolehUbah.value || terkunci.value) return
-  simpanDetail((d) => {
-    d.timeline = { ...(d.timeline ?? {}), [fase]: !(d.timeline ?? {})[fase] }
-  }, 'Timeline diperbarui')
 }
 
 // --- generic section rows ---
@@ -290,6 +282,7 @@ const cetak = () => window.print()
           <EventInfoDasar
             :acara="acara"
             :terjual="terjual"
+            tanpa-info
           />
 
           <AppPanel
@@ -305,28 +298,6 @@ const cetak = () => window.print()
             >
               Kelola ticketing
             </UButton>
-          </AppPanel>
-
-          <AppPanel
-            title="Timeline event"
-            icon="i-lucide-timer"
-            class="mb-4"
-          >
-            <ul class="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
-              <li
-                v-for="fase in TIMELINE_PHASES"
-                :key="fase"
-              >
-                <label class="flex cursor-pointer items-center gap-2 rounded-field border border-default px-2.5 py-1.5 text-sm">
-                  <UCheckbox
-                    :model-value="!!(detail.timeline ?? {})[fase]"
-                    :disabled="!bolehUbah || terkunci"
-                    @update:model-value="toggleFase(fase)"
-                  />
-                  <span :class="(detail.timeline ?? {})[fase] ? 'text-highlighted' : 'text-muted'">{{ fase }}</span>
-                </label>
-              </li>
-            </ul>
           </AppPanel>
         </div>
 

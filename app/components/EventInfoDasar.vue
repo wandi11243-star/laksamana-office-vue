@@ -11,7 +11,12 @@ import { angka } from '~/utils/format'
 import { bayarEvent } from '~/utils/event-briefing'
 import { STATUS_IKON_EVENT, STATUS_WARNA_EVENT } from '~/utils/status-event'
 
-const props = defineProps<{ acara: Record<string, unknown>, terjual?: number }>()
+const props = defineProps<{
+  acara: Record<string, unknown>
+  terjual?: number
+  /** Banner only: the event detail page dropped the Informasi dasar card (owner request, Dec 2026). */
+  tanpaInfo?: boolean
+}>()
 
 const st = computed(() => String(props.acara.status ?? ''))
 const akhir = computed(() => {
@@ -68,6 +73,7 @@ const baris = computed(() => [
   </AppPanel>
 
   <AppPanel
+    v-if="!tanpaInfo"
     title="Informasi dasar"
     icon="i-lucide-info"
     class="mb-4"
