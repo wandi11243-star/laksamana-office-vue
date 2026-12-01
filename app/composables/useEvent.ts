@@ -20,6 +20,8 @@ import type { Versi } from '~/utils/versi'
 import { ifMatch, versiDari } from '~/utils/versi'
 import { statusPengajuan } from '~/utils/event-hitung'
 import type { JadwalOffDoc, JamTalentDoc, SusunanBatch } from '~/utils/event-jadwal'
+import type { RequestDesainMkt } from '~/utils/marketing'
+import type { ProgDesainMkt } from '~/utils/marketing-vip'
 import { dokumenKosong, rapikanDokumen, rapikanOff } from '~/utils/event-jadwal'
 
 /** The twelve record collections of `GET /state`. */
@@ -478,6 +480,30 @@ export const getJadwalOff = () =>
 /** PUT /event/settings/jadwalOff — body `{"value": …}`, version required (409 / 428). */
 export const putJadwalOff = (value: JadwalOffDoc, versi?: Versi) =>
   useApi()<Envelope<JadwalOffDoc>>('/event/settings/jadwalOff', { method: 'PUT', body: { value }, headers: kepala(versi) })
+
+// ---- Request Design & Content (owner request, Dec 2026) ----
+// Event's requests live in Marketing's design-request store with asal=event,
+// so Konten's Design / Editing Queue shows them; the API only hands Event its own.
+
+/** GET /event/design-requests — rows (photos as stubs) + `meta.prog` {id: {status, picNama, at}} from Konten. */
+export const listDesainEvent = () =>
+  useApi()<{ data: RequestDesainMkt[], meta?: { prog?: ProgDesainMkt } }>('/event/design-requests')
+
+/** GET /event/design-requests/{id} — one request WITH its photos. */
+export const ambilDesainEvent = (id: string) =>
+  useApi()<Envelope<RequestDesainMkt>>(`/event/design-requests/${encodeURIComponent(id)}`)
+
+/** POST /event/design-requests — requester and `asal` are set by the server. */
+export const buatDesainEvent = (body: Partial<RequestDesainMkt>) =>
+  useApi()<Envelope<RequestDesainMkt>>('/event/design-requests', { method: 'POST', body })
+
+/** PATCH /event/design-requests/{id} — version required (the row's updatedAt). */
+export const tambalDesainEvent = (id: string, body: Partial<RequestDesainMkt>, versi?: Versi) =>
+  useApi()<Envelope<RequestDesainMkt>>(`/event/design-requests/${encodeURIComponent(id)}`, { method: 'PATCH', body, headers: kepala(versi) })
+
+/** DELETE /event/design-requests/{id} — gone from Konten's queue too. */
+export const hapusDesainEvent = (id: string, versi?: Versi) =>
+  useApi()(`/event/design-requests/${encodeURIComponent(id)}`, { method: 'DELETE', headers: kepala(versi) })
 
 /** 404 = an API without that setting yet: read as empty, never as an error. */
 const kosongBila404 = <T>(e: unknown, kosong: T): T => {

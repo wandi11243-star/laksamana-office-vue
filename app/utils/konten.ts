@@ -590,6 +590,8 @@ export interface ReqDesainMkt {
   deadline?: string
   prioritas?: string
   pemohon?: string
+  /** 'event' = asked from the Event module (Request Design & Content, Dec 2026); otherwise Marketing. */
+  asal?: string
   brand?: string
   brandNama?: string
   platforms?: string[]
@@ -628,7 +630,7 @@ export function reqMktUntuk(kind: ProdKind, reqs: ReqDesainMkt[], brands: BrandK
   return reqs.filter(r => r?.jenis === kind).map((r) => {
     const adaBrand = brands.some(b => b.id === r.brand)
     const adaPic = users.some(u => u.id === r.picId)
-    const ket = ['Request Marketing']
+    const ket = [r.asal === 'event' ? 'Request Event' : 'Request Marketing']
     if (r.acara) ket.push(r.acara)
     if (r.brandNama && !adaBrand) ket.push(r.brandNama)
     if (r.picMinta) ket.push(`diminta: ${r.picMinta}`)

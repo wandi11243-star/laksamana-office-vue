@@ -240,6 +240,16 @@ const perBulan = computed(() => {
               >
                 Edit
               </UButton>
+              <UButton
+                v-if="bolehUbah && !modeEdit"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                icon="i-lucide-square-pen"
+                :to="`/event/talents?edit=${encodeURIComponent(String(route.params.id))}`"
+              >
+                Edit lengkap
+              </UButton>
             </template>
             <dl
               v-if="!modeEdit"

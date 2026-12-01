@@ -126,7 +126,7 @@ const grafik = computed(() => {
         <UButton
           label="Event Baru"
           icon="i-lucide-plus"
-          to="/event/events?tab=rencana&baru=1"
+          to="/event/events?baru=1"
         />
       </template>
 

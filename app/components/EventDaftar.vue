@@ -67,7 +67,12 @@ const list = computed(() => {
     if (tabStatus.value !== 'Semua' && String(e.status) !== tabStatus.value) return false
     if (cariL && ![e.title, e.venue, e.pic, e.category].filter(Boolean).join(' ').toLowerCase().includes(cariL)) return false
     return true
-  }).sort((a, b) => String(b.start_datetime ?? '').localeCompare(String(a.start_datetime ?? '')))
+  }).sort((a, b) => {
+    // Upcoming runs nearest first (owner request, Dec 2026); other tabs newest first.
+    const x = String(a.start_datetime ?? '')
+    const y = String(b.start_datetime ?? '')
+    return tabStatus.value === 'Upcoming' ? x.localeCompare(y) : y.localeCompare(x)
+  })
 })
 
 const kolom: TableColumn<Acara>[] = [

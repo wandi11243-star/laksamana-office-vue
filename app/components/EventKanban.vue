@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Acara } from '~/composables/useEvent'
 import { patchEvent, useDaftarEvent } from '~/composables/useEvent'
-import { EVT_STATUS, fmtTglJamEms } from '~/utils/event-hitung'
+import { fmtTglJamEms } from '~/utils/event-hitung'
 import { apiErrorMessage } from '~/composables/useApi'
 import { bolehSetujui, bolehUbahEvent, peranEvent } from '~/utils/layar/event'
 import { STATUS_IKON_EVENT, STATUS_WARNA_EVENT } from '~/utils/status-event'
@@ -16,21 +16,28 @@ const manajemen = computed(() => bolehSetujui(peran.value))
 
 const { data: daftar, error, status, refresh } = useDaftarEvent<Acara>('events', {}, 'event-pipeline')
 
+/**
+ * Board columns (owner request, Dec 2026): Planning, Prospect, Upcoming, Event
+ * Done, Cancelled. An approved plan (status Approval) waits in the Prospect
+ * column with a "Disetujui" mark until it is moved to Upcoming.
+ */
+const KOLOM = ['Planning', 'Prospect', 'Upcoming', 'Event Done', 'Cancelled'] as const
+const kolomDari = (st: string) => (st === 'Approval' ? 'Prospect' : st)
 const perTahap = computed(() => {
   const m = new Map<string, Acara[]>()
-  for (const s of EVT_STATUS) m.set(s, [])
+  for (const s of KOLOM) m.set(s, [])
   for (const e of daftar.value.rows) {
-    const l = m.get(String(e.status)) ?? []
+    const k = kolomDari(String(e.status))
+    const l = m.get(k) ?? []
     l.push(e)
-    m.set(String(e.status), l)
+    m.set(k, l)
   }
   // each column runs by date, earliest first (renderPipelineEms :4805)
   for (const l of m.values()) l.sort((a, b) => String(a.start_datetime ?? '').localeCompare(String(b.start_datetime ?? '')))
   return m
 })
 
-/** Board columns for AppKanban (same order as the old manual grid). */
-const kolomKanban = computed(() => EVT_STATUS.map(s => ({ id: s, title: s, items: perTahap.value.get(s) ?? [] })))
+const kolomKanban = computed(() => KOLOM.map(s => ({ id: s, title: s, items: perTahap.value.get(s) ?? [] })))
 
 /** Move rules (`pindahTahapEms :4847`, F.2). Returns the refusal text, if any. */
 function larangan(e: Acara, tahap: string): string | null {
@@ -77,7 +84,7 @@ function alihKartu(id: string, telan: () => boolean) {
  *  then open the confirm sheet — saving happens in jalankanPindah(). */
 function pindahMinta(p: { id: string, to: string }) {
   const e = daftar.value.rows.find(x => x.id === p.id)
-  if (!bolehUbah.value || !e || String(e.status) === p.to) return
+  if (!bolehUbah.value || !e || kolomDari(String(e.status)) === p.to) return
   const tolak = larangan(e, p.to)
   if (tolak) {
     toast.add({ title: tolak, color: 'error' })
@@ -137,6 +144,15 @@ function pindahMinta(p: { id: string, to: string }) {
           <p class="mt-0.5 truncate text-xs text-muted">
             {{ fmtTglJamEms(item.start_datetime) }}{{ item.venue ? ` · ${item.venue}` : '' }}
           </p>
+          <UBadge
+            v-if="item.status === 'Approval'"
+            label="Disetujui"
+            icon="i-lucide-check"
+            color="success"
+            variant="soft"
+            size="sm"
+            class="mt-1"
+          />
         </template>
       </AppKanbanCard>
     </template>
