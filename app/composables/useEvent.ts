@@ -19,6 +19,7 @@
 import type { Versi } from '~/utils/versi'
 import { ifMatch, versiDari } from '~/utils/versi'
 import { statusPengajuan } from '~/utils/event-hitung'
+import { apiErrorMessage } from '~/composables/useApi'
 import type { JadwalOffDoc, JamTalentDoc, SusunanBatch } from '~/utils/event-jadwal'
 import type { RequestDesainMkt } from '~/utils/marketing'
 import type { ProgDesainMkt } from '~/utils/marketing-vip'
@@ -569,3 +570,28 @@ export function useLencanaEvent() {
 // Browser-side arithmetic lives in app/utils/event-hitung.ts (pure, no API,
 // no Vue — importable from plain node for tools/uji-event.mjs). Pages import
 // it from there directly; only statusPengajuan is imported above for internal use.
+
+const urlGambarEvent = new Map<string, Promise<string>>()
+/**
+ * A `/event/files/{key}` file as an object URL. The endpoint needs the Bearer
+ * token, so a plain <img src> gets 401; cached per key for the session.
+ */
+export function gambarBerkasEvent(key: string): Promise<string> {
+  let p = urlGambarEvent.get(key)
+  if (!p) {
+    p = useApi()<Blob>(`/event/files/${encodeURIComponent(key)}`, { responseType: 'blob' }).then(b => URL.createObjectURL(b))
+    p.catch(() => urlGambarEvent.delete(key))
+    urlGambarEvent.set(key, p)
+  }
+  return p
+}
+
+/** Open a `/event/files/{key}` file full size in a new tab (fetched with the token). */
+export async function bukaBerkasEvent(key: string): Promise<void> {
+  try {
+    window.open(await gambarBerkasEvent(key), '_blank', 'noopener')
+  }
+  catch (e) {
+    useToast().add({ title: `Berkas tidak bisa dibuka: ${apiErrorMessage(e)}`, color: 'error' })
+  }
+}
