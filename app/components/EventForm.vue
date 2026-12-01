@@ -10,6 +10,8 @@ import type { Acara } from '~/composables/useEvent'
 import { uploadFileEvent } from '~/composables/useEvent'
 import { EVT_CATS, dtLokalInput, instanDariLokal } from '~/utils/event-hitung'
 import { apiErrorMessage } from '~/composables/useApi'
+import { BAYAR_EVENT, BAYAR_KOSONG, bayarEvent } from '~/utils/event-briefing'
+import type { BayarEvent } from '~/utils/event-briefing'
 
 const props = defineProps<{
   awal?: Partial<Acara>
@@ -35,7 +37,9 @@ const form = ref({
   start_datetime: dtLokalInput(props.awal?.start_datetime) || (props.tanggalAwal ? `${props.tanggalAwal}T19:00` : ''),
   end_datetime: dtLokalInput(props.awal?.end_datetime),
   description: String(props.awal?.description ?? ''),
-  is_ticketed: Boolean(props.awal?.is_ticketed ?? false),
+  // Free / Berbayar (owner request, Dec 2026): required and EMPTY for a new
+  // event; an existing row reads its old is_ticketed so editing never blanks it.
+  bayar: (props.awal?.id ? bayarEvent(props.awal as Record<string, unknown>) : '') as BayarEvent,
 })
 // The stored poster is kept AS IS when no new file is picked: new rows hold
 // {key,name,size,type}, old rows may hold a bare key string. Stringifying the
@@ -53,6 +57,10 @@ const toast = useToast()
 async function simpan() {
   if (!form.value.title.trim()) {
     toast.add({ title: 'Judul wajib.', color: 'error' })
+    return
+  }
+  if (!form.value.bayar) {
+    toast.add({ title: 'Pilih Free atau Berbayar.', description: BAYAR_KOSONG, color: 'error' })
     return
   }
   if (!form.value.start_datetime) {
@@ -95,6 +103,8 @@ async function simpan() {
     }
     emit('simpan', {
       ...form.value,
+      // Berbayar switches the Ticketing module on, Free switches it off.
+      is_ticketed: form.value.bayar === 'berbayar',
       title: form.value.title.trim(),
       start_datetime: mulai,
       end_datetime: selesai,
@@ -189,8 +199,52 @@ async function simpan() {
         class="w-full"
       />
     </UFormField>
-    <UFormField label="Ticketed event (aktifkan modul ticketing)">
-      <USwitch v-model="form.is_ticketed" />
+    <UFormField
+      label="Free / Berbayar"
+      required
+      class="lg:col-span-2"
+    >
+      <!-- Two choice cards like Marketing's Pengakuan Omset; ringed in warning until one is picked. -->
+      <div
+        class="rounded-xl p-2 transition-colors"
+        :class="form.bayar ? '' : 'bg-warning/5 ring-2 ring-warning/50'"
+      >
+        <p
+          v-if="!form.bayar"
+          class="mb-2 flex items-center gap-1.5 px-1 text-xs font-semibold text-warning"
+        >
+          <UIcon
+            name="i-lucide-alert-triangle"
+            class="size-4"
+          />
+          Wajib dipilih — {{ BAYAR_KOSONG }}
+        </p>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <button
+            v-for="x in BAYAR_EVENT"
+            :key="x.v"
+            type="button"
+            class="flex items-start gap-2.5 rounded-xl border-2 bg-default p-3 text-left transition-colors"
+            :class="form.bayar === x.v ? 'border-gold bg-gold-soft/40' : 'border-default hover:border-accented'"
+            :aria-pressed="form.bayar === x.v"
+            @click="form.bayar = x.v"
+          >
+            <span
+              class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2"
+              :class="form.bayar === x.v ? 'border-gold-deep bg-gold-deep' : 'border-accented'"
+            >
+              <span
+                v-if="form.bayar === x.v"
+                class="size-2 rounded-full bg-white"
+              />
+            </span>
+            <span>
+              <b class="block text-sm text-highlighted">{{ x.t }}</b>
+              <span class="text-xs text-muted">{{ x.d }}</span>
+            </span>
+          </button>
+        </div>
+      </div>
     </UFormField>
     <UFormField
       label="Deskripsi"
