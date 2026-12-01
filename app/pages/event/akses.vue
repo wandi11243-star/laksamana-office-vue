@@ -49,7 +49,7 @@ function setIzin(halaman: string, p: PeranEvent, tingkat: 0 | 1 | 2) {
 <template>
   <EventGerbang lihat="akses">
     <AppPage
-      title="Hak akses"
+      title="Kelola akses"
       description="Siapa berperan apa, dan peran itu boleh membuka apa"
     >
       <AppPanel

@@ -37,12 +37,12 @@ export const EMS_HALAMAN_LABEL: Record<string, string> = {
   checkin: 'Check-In',
   ideas: 'Event Idea Bank',
   history: 'Event History',
-  akses: 'Hak Akses',
+  akses: 'Kelola Akses',
   approval: 'Approval Flow',
-  performa: 'Event Performance',
+  performa: 'Report & Analytics › Performa',
   report: 'Report & Analytics',
   perfomset: 'Performa Omset & Bonus',
-  jamtalent: 'Jam talent',
+  jamtalent: 'Jam Talent',
 }
 
 export type MatriksEvent = Record<string, Record<PeranEvent, 0 | 1 | 2>>
@@ -102,22 +102,22 @@ export const bolehSetujui = (peran: PeranEvent) => peran === 'manajemen'
 /** The `boleh` of a screen, for `Layar`. */
 export const bolehLayarEvent = (key: string) => (me: Me) => bolehBukaEvent(key, peranEvent(me))
 
-/** The screens of the panel, in the order of the old sidebar (`NAV :2006-2046`).
- *  `ideas` and `history` keep their routes but are NOT in the menu — they live
- *  as tabs of Perencanaan (`:2036,5852`). */
+/** The screens of the panel. Order and groups by the owner (Dec 2026), the
+ *  groups named like Marketing's sidebar. Event Performance is a tab of
+ *  Report & Analytics now (its matrix key `performa` stays for that tab);
+ *  `ideas` and `history` keep their routes as tabs of Event Management. */
 export const LAYAR_EVENT: Layar[] = [
-  { key: 'dashboard', label: 'Dashboard', desc: 'Ringkasan operasional event.', icon: 'i-lucide-layout-dashboard', to: '/event/dashboard', grup: 'Utama', boleh: bolehLayarEvent('dashboard') },
-  { key: 'calendar', label: 'Kalender', desc: 'Kalender terpadu multi-sumber.', icon: 'i-lucide-calendar-days', to: '/event/calendar', grup: 'Utama', boleh: bolehLayarEvent('calendar') },
-  { key: 'talents', label: 'Talent management', desc: 'Kelola profil, jadwal & fee talent.', icon: 'i-lucide-users', to: '/event/talents', grup: 'Talent', boleh: bolehLayarEvent('talents') },
-  { key: 'schedule', label: 'Talent schedule', desc: 'Kalender jadwal, anti double-booking.', icon: 'i-lucide-clock', to: '/event/schedule', grup: 'Talent', boleh: bolehLayarEvent('schedule') },
-  { key: 'fee', label: 'Fee & pembayaran', desc: 'Rekap otomatis show done × fee.', icon: 'i-lucide-banknote', to: '/event/fee', grup: 'Talent', boleh: bolehLayarEvent('fee') },
-  { key: 'events', label: 'Event management', desc: 'Perencanaan, tabel, papan Kanban, dan riwayat event.', icon: 'i-lucide-party-popper', to: '/event/events', grup: 'Event', boleh: me => bolehLayarEvent('events')(me) || bolehLayarEvent('planning')(me) },
-  { key: 'ticketing', label: 'Ticketing', desc: 'Event ber-tiket yang sudah disetujui.', icon: 'i-lucide-ticket', to: '/event/ticketing', grup: 'Event', boleh: bolehLayarEvent('ticketing') },
-  { key: 'checkin', label: 'Check-in', desc: 'Scan QR, kursi terisi langsung.', icon: 'i-lucide-scan-line', to: '/event/checkin', grup: 'Event', boleh: bolehLayarEvent('checkin') },
-  { key: 'approval', label: 'Approval flow', desc: 'Meja putusan manajemen.', icon: 'i-lucide-check-check', to: '/event/approval', grup: 'Event', boleh: bolehLayarEvent('approval') },
-  { key: 'performa', label: 'Event performance', desc: 'Ukur hasil event & talent secara objektif.', icon: 'i-lucide-chart-column', to: '/event/performa', grup: 'Analitik', boleh: bolehLayarEvent('performa') },
-  { key: 'perfomset', label: 'Performa omset & bonus', desc: 'Omset yang diakui tiap PIC event berikut skema bonusnya.', icon: 'i-lucide-award', to: '/event/perfomset', grup: 'Analitik', boleh: bolehLayarEvent('perfomset') },
-  { key: 'report', label: 'Report & analytics', desc: 'Laporan omzet, tiket & kehadiran.', icon: 'i-lucide-file-chart-column', to: '/event/report', grup: 'Analitik', boleh: bolehLayarEvent('report') },
-  { key: 'jamtalent', label: 'Jam talent', desc: 'Jam bawaan talent per kategori, untuk mengisi Talent Schedule otomatis.', icon: 'i-lucide-timer', to: '/event/jam-talent', grup: 'Pengaturan', boleh: bolehLayarEvent('jamtalent') },
-  { key: 'akses', label: 'Hak akses', desc: 'Siapa berperan apa, dan peran itu boleh membuka apa.', icon: 'i-lucide-shield', to: '/event/akses', grup: 'Pengaturan', boleh: bolehLayarEvent('akses') },
+  { key: 'dashboard', label: 'Dashboard', desc: 'Event hari ini, jadwal talent yang belum diisi, dan event 7 hari ke depan.', icon: 'i-lucide-layout-grid', to: '/event/dashboard', grup: 'Ruang Komando', boleh: bolehLayarEvent('dashboard') },
+  { key: 'calendar', label: 'Kalender', desc: 'Kalender terpadu multi-sumber.', icon: 'i-lucide-calendar', to: '/event/calendar', grup: 'Ruang Komando', boleh: bolehLayarEvent('calendar') },
+  { key: 'events', label: 'Event Management', desc: 'Perencanaan, tabel, papan Kanban, dan riwayat event.', icon: 'i-lucide-party-popper', to: '/event/events', grup: 'Event & Talent', boleh: me => bolehLayarEvent('events')(me) || bolehLayarEvent('planning')(me) },
+  { key: 'talents', label: 'Talent Management', desc: 'Kelola profil, jadwal & fee talent.', icon: 'i-lucide-users', to: '/event/talents', grup: 'Event & Talent', boleh: bolehLayarEvent('talents') },
+  { key: 'schedule', label: 'Talent Schedule', desc: 'Kalender jadwal, anti double-booking, dan jadwal off.', icon: 'i-lucide-clock', to: '/event/schedule', grup: 'Event & Talent', boleh: bolehLayarEvent('schedule') },
+  { key: 'approval', label: 'Approval Flow', desc: 'Meja putusan manajemen.', icon: 'i-lucide-circle-check', to: '/event/approval', grup: 'Finance & Kontrol', boleh: bolehLayarEvent('approval') },
+  { key: 'fee', label: 'Fee & Pembayaran', desc: 'Rekap otomatis show done × fee.', icon: 'i-lucide-banknote', to: '/event/fee', grup: 'Finance & Kontrol', boleh: bolehLayarEvent('fee') },
+  { key: 'ticketing', label: 'Ticketing', desc: 'Event ber-tiket yang sudah disetujui.', icon: 'i-lucide-ticket', to: '/event/ticketing', grup: 'Operasional', boleh: bolehLayarEvent('ticketing') },
+  { key: 'checkin', label: 'Check-in', desc: 'Scan QR, kursi terisi langsung.', icon: 'i-lucide-scan-line', to: '/event/checkin', grup: 'Operasional', boleh: bolehLayarEvent('checkin') },
+  { key: 'report', label: 'Report & Analytics', desc: 'Ringkasan, laporan omzet, tiket & kehadiran, dan performa event & talent.', icon: 'i-lucide-chart-column', to: '/event/report', grup: 'Analitik', boleh: me => bolehLayarEvent('report')(me) || bolehLayarEvent('performa')(me) },
+  { key: 'perfomset', label: 'Performa Omset & Bonus', desc: 'Omset yang diakui tiap PIC event berikut skema bonusnya.', icon: 'i-lucide-trophy', to: '/event/perfomset', grup: 'Analitik', boleh: bolehLayarEvent('perfomset') },
+  { key: 'jamtalent', label: 'Jam Talent', desc: 'Jam bawaan talent per kategori, untuk mengisi Talent Schedule otomatis.', icon: 'i-lucide-timer', to: '/event/jam-talent', grup: 'Sistem', boleh: bolehLayarEvent('jamtalent') },
+  { key: 'akses', label: 'Kelola Akses', desc: 'Siapa berperan apa, dan peran itu boleh membuka apa.', icon: 'i-lucide-key-round', to: '/event/akses', grup: 'Sistem', boleh: bolehLayarEvent('akses') },
 ]

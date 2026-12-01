@@ -23,6 +23,10 @@ const props = defineProps<{
   ringkas: string
   menyimpan: boolean
   nama: (talentId: string) => string
+  /** Days off of this date, written out ("DJ seharian, Band · Utama"); '' = none. */
+  offRingkas?: string
+  /** May this person mark days off (Talent Schedule edit right). */
+  bolehOff?: boolean
 }>()
 const emit = defineEmits<{
   tambah: [talentId: string, tgl: string]
@@ -31,6 +35,7 @@ const emit = defineEmits<{
   hapus: [kunci: string]
   pulih: [kunci: string]
   simpan: []
+  off: []
 }>()
 const open = defineModel<boolean>('open', { default: false })
 
@@ -49,6 +54,32 @@ const urut = computed(() => [...props.rows].sort((a, b) => a.start_time.localeCo
       v-if="tgl"
       class="space-y-4 text-sm"
     >
+      <div
+        v-if="offRingkas || bolehOff"
+        class="flex flex-wrap items-center gap-2 rounded-lg border border-default px-3 py-2"
+      >
+        <UIcon
+          name="i-lucide-moon"
+          class="size-4 text-muted"
+        />
+        <p class="min-w-0 flex-1 text-xs">
+          <template v-if="offRingkas">
+            <b class="text-highlighted">Off:</b> {{ offRingkas }}
+          </template>
+          <span
+            v-else
+            class="text-muted"
+          >Tidak ada jadwal off.</span>
+        </p>
+        <UButton
+          v-if="bolehOff"
+          label="Atur off"
+          size="xs"
+          color="neutral"
+          variant="outline"
+          @click="emit('off')"
+        />
+      </div>
       <div v-if="bolehUbah">
         <p class="mb-1.5 text-xs font-semibold text-muted">
           Tekan talent untuk menambahkannya dengan jam bawaan
