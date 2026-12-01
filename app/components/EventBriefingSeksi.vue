@@ -499,14 +499,6 @@ function hapus<T>(l: T[], i: number) {
     v-else-if="seksi === 'aturan'"
     class="space-y-3"
   >
-    <UFormField label="Warna gelang tiket">
-      <UInput
-        v-model="b.warnaGelang"
-        :disabled="mati"
-        placeholder="VIP emas, Reguler+ biru, Reguler putih"
-        class="w-full"
-      />
-    </UFormField>
     <UFormField
       label="Gambar gelang"
       help="Upload foto tiap gelang dan tulis kategorinya."

@@ -50,7 +50,8 @@ export interface BriefingEvent {
   flowImgs: BerkasBrief[]
   flowRingkas: string
   kontak: KontakBrief[]
-  warnaGelang: string
+  /** Rundown pictures/PDF, uploaded next to the live rundown table. */
+  rundownImgs: BerkasBrief[]
   /** Wristband pictures, each captioned with its category. */
   gelangImgs: BerkasBrief[]
   aturan: string
@@ -106,7 +107,7 @@ export function bacaBriefing(raw: unknown): BriefingEvent {
     flowImgs: berkas(b.flowImgs),
     flowRingkas: s(b.flowRingkas),
     kontak: daftar(b.kontak, x => ({ peran: s(x.peran), nama: s(x.nama), wa: s(x.wa) })),
-    warnaGelang: s(b.warnaGelang),
+    rundownImgs: berkas(b.rundownImgs),
     gelangImgs: berkas(b.gelangImgs),
     aturan: b.aturan == null ? ATURAN_BAWAAN : s(b.aturan),
   }
@@ -175,11 +176,13 @@ export function progresBriefing(id: string, b: BriefingEvent, acara: Record<stri
       return { isi: cek.filter(ada).length, total: cek.length }
     }
     case 'rundown':
+      // An uploaded rundown counts as filled on its own.
+      if (b.rundownImgs.length) return { isi: 1, total: 1 }
       return hitungBaris(rundown, [r => ada(r.time), r => ada(r.activity)])
     case 'kontak':
       return hitungBaris(b.kontak, [r => ada(r.peran), r => ada(r.nama)])
     case 'aturan': {
-      const cek = [b.warnaGelang || b.gelangImgs.length, b.aturan]
+      const cek = [b.gelangImgs.length, b.aturan]
       return { isi: cek.filter(ada).length, total: cek.length }
     }
     default:
