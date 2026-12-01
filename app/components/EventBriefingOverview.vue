@@ -69,11 +69,7 @@ const secs = computed(() => {
         break
       case 'tiket':
         rows = [...r('Catatan', b.catatanKategori), ...r('Flow ringkas', b.flowRingkas)]
-        ada = b.kategori.length > 0 || b.posterMenu.length > 0 || b.flowImgs.length > 0
-        break
-      case 'booth':
-        rows = r('Ruang artis / VIP', b.ruangArtis)
-        ada = b.booth.length > 0
+        ada = b.kategori.length > 0 || b.posterMenu.length > 0 || !!b.catatanPaket || b.flowImgs.length > 0
         break
       case 'layout':
         rows = r('Catatan layout & seating plan', b.catatanLayout)
@@ -236,11 +232,17 @@ const secs = computed(() => {
             </tbody>
           </table>
         </div>
-        <template v-if="b.posterMenu.length">
+        <template v-if="b.posterMenu.length || b.catatanPaket">
           <p class="mb-2 mt-4 font-semibold text-muted">
             Paket F&B
           </p>
           <EventBriefingGambar :daftar="b.posterMenu" />
+          <p
+            v-if="b.catatanPaket"
+            class="mt-1 whitespace-pre-line"
+          >
+            {{ b.catatanPaket }}
+          </p>
         </template>
         <template v-if="b.flowImgs.length">
           <p class="mb-2 mt-4 font-semibold text-muted">
@@ -249,51 +251,6 @@ const secs = computed(() => {
           <EventBriefingGambar :daftar="b.flowImgs" />
         </template>
       </template>
-
-      <!-- E.4: booths -->
-      <div
-        v-else-if="s.id === 'booth' && b.booth.length"
-        class="mt-2 overflow-x-auto"
-      >
-        <table class="w-full border-collapse text-left">
-          <thead>
-            <tr class="bg-muted">
-              <th class="border border-default px-2 py-1.5">
-                Area / booth
-              </th>
-              <th class="border border-default px-2 py-1.5">
-                PIC & man power
-              </th>
-              <th class="border border-default px-2 py-1.5">
-                Posisi
-              </th>
-              <th class="border border-default px-2 py-1.5">
-                Kebutuhan
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="(x, i) in b.booth"
-              :key="i"
-              class="align-top"
-            >
-              <td class="border border-default px-2 py-1.5">
-                <b>{{ x.area || '—' }}</b><span class="block">{{ x.booth }}</span>
-              </td>
-              <td class="whitespace-pre-line border border-default px-2 py-1.5">
-                {{ [x.pic && `PIC: ${x.pic}`, x.manPower].filter(Boolean).join('\n') || '—' }}
-              </td>
-              <td class="border border-default px-2 py-1.5">
-                {{ x.posisi || '—' }}
-              </td>
-              <td class="whitespace-pre-line border border-default px-2 py-1.5">
-                {{ x.kebutuhan || '—' }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
 
       <EventBriefingGambar
         v-else-if="s.id === 'layout'"

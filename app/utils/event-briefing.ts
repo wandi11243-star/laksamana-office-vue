@@ -41,6 +41,8 @@ export interface BriefingEvent {
   /** Poin penting (Marketing's highlight): the few things everyone must know. */
   poinPenting: string
   posterMenu: BerkasBrief[]
+  /** Notes under the menu posters (serving time, location, operational). */
+  catatanPaket: string
   booth: BoothBrief[]
   ruangArtis: string
   /** Layout pictures, uploaded instead of typed (owner request, Dec 2026). */
@@ -100,6 +102,7 @@ export function bacaBriefing(raw: unknown): BriefingEvent {
     catatanKategori: s(b.catatanKategori),
     poinPenting: s(b.poinPenting),
     posterMenu: berkas(b.posterMenu),
+    catatanPaket: s(b.catatanPaket),
     booth: daftar(b.booth, x => ({ area: s(x.area), booth: s(x.booth), pic: s(x.pic), manPower: s(x.manPower), posisi: s(x.posisi), kebutuhan: s(x.kebutuhan) })),
     ruangArtis: s(b.ruangArtis),
     layoutImgs: berkas(b.layoutImgs),
@@ -128,11 +131,10 @@ export function seksiBriefing(b: BriefingEvent): SeksiBrief[] {
     { id: 'dasar', n: 'E.1', title: 'Informasi Dasar & Poin Penting', tab: 'briefing', ikon: 'i-lucide-info' },
     ...(b.penyelenggara === 'kerjasama' ? [{ id: 'mitra', n: 'E.2', title: 'Mitra Kerjasama', tab: 'briefing' as const, ikon: 'i-lucide-handshake' }] : []),
     { id: 'tiket', n: 'E.3', title: 'Kategori, Paket F&B & Flow Masuk', tab: 'briefing', ikon: 'i-lucide-tags' },
-    { id: 'booth', n: 'E.4', title: 'Persiapan Area & Booth', tab: 'harih', ikon: 'i-lucide-store' },
-    { id: 'layout', n: 'E.5', title: 'Layout & Seating Plan', tab: 'harih', ikon: 'i-lucide-layout-grid' },
-    { id: 'rundown', n: 'E.6', title: 'Rundown', tab: 'harih', ikon: 'i-lucide-list-ordered' },
-    { id: 'kontak', n: 'E.7', title: 'Kontak Penting', tab: 'harih', ikon: 'i-lucide-phone' },
-    { id: 'aturan', n: 'E.8', title: 'Gelang & Aturan Masuk', tab: 'harih', ikon: 'i-lucide-shield-check' },
+    { id: 'layout', n: 'E.4', title: 'Layout & Seating Plan', tab: 'harih', ikon: 'i-lucide-layout-grid' },
+    { id: 'rundown', n: 'E.5', title: 'Rundown', tab: 'harih', ikon: 'i-lucide-list-ordered' },
+    { id: 'kontak', n: 'E.6', title: 'Kontak Penting', tab: 'harih', ikon: 'i-lucide-phone' },
+    { id: 'aturan', n: 'E.7', title: 'Gelang & Aturan Masuk', tab: 'harih', ikon: 'i-lucide-shield-check' },
   ]
 }
 
@@ -176,9 +178,8 @@ export function progresBriefing(id: string, b: BriefingEvent, acara: Record<stri
       return { isi: cek.filter(ada).length, total: cek.length }
     }
     case 'rundown':
-      // An uploaded rundown counts as filled on its own.
-      if (b.rundownImgs.length) return { isi: 1, total: 1 }
-      return hitungBaris(rundown, [r => ada(r.time), r => ada(r.activity)])
+      // Rundown is uploaded only (owner request, Dec 2026); old table rows still count.
+      return { isi: b.rundownImgs.length || rundown.some(r => ada(r.activity)) ? 1 : 0, total: 1 }
     case 'kontak':
       return hitungBaris(b.kontak, [r => ada(r.peran), r => ada(r.nama)])
     case 'aturan': {
