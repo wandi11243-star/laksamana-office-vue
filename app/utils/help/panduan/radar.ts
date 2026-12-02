@@ -31,6 +31,7 @@ export default {
             ['Radar', 'Papan ringkas: apa yang sedang dan akan berjalan.', 'Semua sumber.'],
             ['Kalender Terpadu', 'Tiga modul, satu jadwal.', 'Marketing, Event, Reservasi.'],
             ['Event', 'Daftar acara.', 'Marketing dan Event.'],
+            ['Entertainment', 'Jadwal MC, DJ, dan Band per hari, dibuka per minggu seperti Reservasi. Hanya membaca; jadwalnya diubah di Event › Talent Schedule.', 'Event › Talent Schedule.'],
             ['Reservasi', 'Daftar booking meja.', 'Reservasi.'],
             ['Promo', 'Promo berjalan dan akan datang.', 'BD OS → Promotion.'],
           ] },

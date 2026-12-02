@@ -1,4 +1,4 @@
-// The Help Center's shared state: which chapters this user may read, which have
+// The Panduan Sistem's shared state: which chapters this user may read, which have
 // been loaded, and the search over them.
 //
 // TWO GUARDS FOR ONE LEAK (old CLAUDE.md 11009-11011). A forbidden chapter must

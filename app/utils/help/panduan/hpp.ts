@@ -89,6 +89,19 @@ export default {
     },
 
     {
+      id: 'angka', judul: 'Mengisi Angka di Halaman HPP',
+      isi: [
+        { t: 'daftar', isi: [
+          'Di *Daftar Resep*, *Bahan & Harga*, *Barang Floor*, dan *Pemakaian & Selisih*, kotak angka memakai titik ribuan (*15.000*, *1.250,5*) dan kolom uang diawali *Rp*. Cukup ketik angkanya.',
+          'Form detail (resep, bahan, floor, pemakaian) dibuat lebih lebar; di layar lebar tiap bahan dalam resep menjadi satu baris.',
+          'Di *Pemakaian & Selisih*, angka desimal ditampilkan apa adanya (tidak dibulatkan) dan selisih boleh minus.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Harga berkoma jadi rupiah bulat bila diketik ulang',
+          isi: 'Harga yang tidak kamu sentuh tidak berubah. Tetapi bila harga berkoma diketik ulang, hasilnya dibulatkan ke rupiah. Rumus HPP-nya sendiri tidak berubah.' },
+      ],
+    },
+
+    {
       id: 'kode', judul: 'Kode Menu di POS',
       isi: [
         { t: 'teks', isi: 'Tiap resep Menu Jadi punya kotak *Kode menu di POS*. Mengisinya membuat '

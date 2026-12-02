@@ -119,6 +119,9 @@ export default {
           isi: 'Pengembalian yang kamu catat di sini muncul sebagai riwayat dividen di Investor '
             + 'Compass. Halaman investor membacanya lewat pintu berpagar, bukan dengan membuka '
             + 'data keuangan ini langsung.' },
+        { t: 'catatan', nada: 'info', judul: 'Management Fee dicatat terpisah',
+          isi: 'Setoran *management fee* dicatat sebagai jenisnya sendiri (bukan pengembalian modal biasa). Investor Compass membaginya per bulan menurut komposisi di Kelola Akses Investor, jadi catat jenisnya dengan benar.' },
+        { t: 'teks', isi: 'Tiap investor bisa ditautkan ke akun Office-nya. Akun kembar dilaporkan sebagai peringatan, dan akun yang tidak tertaut tidak akan melihat dividennya di Investor Compass.' },
       ],
     },
 

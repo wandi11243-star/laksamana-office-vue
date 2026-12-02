@@ -3,6 +3,7 @@
   ---------------------------------------------------------------------------
   Kuncinya 'usage'. Panel ini punya empat tampilan (opname, pemakaian, waste,
   serah) — disalin dari `data-tampilan` di deploy/stock/usage/.
+  help-ok: 2026-12-02 (tinjau ulang: empat tampilan Pemakaian tidak berubah)
 */
 import type { Panduan } from '../tipe'
 

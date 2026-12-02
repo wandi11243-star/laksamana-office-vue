@@ -5,6 +5,7 @@
   SERVER — head meminta, HRD memenuhi — jadi tiap langkah di sini menyebut
   siapa yang boleh mengerjakannya. Nama menu disalin dari NAV_DEF di
   deploy/dw/index.html.
+  help-ok: 2026-12-02 (tinjau ulang: perubahan sesudah 1 Okt hanya tampilan)
 */
 import type { Panduan } from '../tipe'
 

@@ -18,14 +18,16 @@ export default {
     {
       id: 'tentang', judul: 'Tentang Panel Ini',
       isi: [
-        { t: 'teks', isi: 'Panel ini salah satu dari tiga panel di modul Finance. Ia dibuka lewat '
-          + 'kartu Finance di Office, lalu dipilih di halaman pemilih panelnya.' },
+        { t: 'teks', isi: 'Ini *Panel Omset*, salah satu dari tiga panel di sidebar modul Finance '
+          + '(bersama Kas Kecil dan Perusahaan). Ia dibuka lewat kartu Finance di Office.' },
         { t: 'daftar', isi: [
           '*Input Omset Harian*, pendapatan, diskon, tax & service, dan trafik per hari.',
           '*Report Daily Kasir*, setoran per metode pembayaran: POS vs Actual.',
           '*Piutang / Bon* dan *Compliment*, sama isinya dengan yang di modul Cashier.',
           '*Breakdown Sumber Omset*, memecah omset satu hari ke sumbernya.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'Data bisa diisi dari ESB',
+          isi: 'Beberapa isian (termasuk Compliment) bisa diambil dari Server ESB. PIC yang tercatat di ESB dipetakan otomatis ke PIC Compliment di sini, jadi periksa pemetaannya bila PIC-nya kosong atau keliru.' },
         { t: 'catatan', nada: 'info', judul: 'Halaman yang sama juga ada di modul Cashier',
           isi: 'Report Daily, Piutang, dan Compliment memang muncul di dua modul, dan isinya '
             + 'SATU — bukan dua salinan. Apa pun yang diketik di salah satunya langsung terbaca '

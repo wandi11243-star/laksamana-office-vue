@@ -16,6 +16,7 @@ export type PemuatanBab = () => Promise<{ default: Panduan }>
 export const PEMUAT: Record<string, PemuatanBab> = {
   portal: () => import('./panduan/portal'),
   reservasi: () => import('./panduan/reservasi'),
+  pos: () => import('./panduan/pos'),
   cashier: () => import('./panduan/cashier'),
   service_excellent: () => import('./panduan/service_excellent'),
   radar: () => import('./panduan/radar'),

@@ -51,6 +51,8 @@ export const HELP_BAB: HelpBab[] = [
 
   { izin: 'reservasi', key: 'reservasi', grup: 'operasional', label: 'Reservasi',
     ringkas: 'Booking meja, data tamu, DP, dan denah meja.' },
+  { izin: 'pos', key: 'pos', grup: 'operasional', label: 'POS',
+    ringkas: 'Kasir: order, meja, pembayaran, struk, dan laporan omset serta PB1 harian.' },
   { izin: 'cashier', key: 'cashier', grup: 'operasional', label: 'Cashier',
     ringkas: 'Setoran, dana masuk, report daily, dan performa kasir.' },
   { izin: 'service_excellent', key: 'service_excellent', grup: 'operasional', label: 'Service Excellent',

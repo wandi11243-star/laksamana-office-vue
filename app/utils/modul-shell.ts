@@ -107,7 +107,7 @@ export const MODUL_SHELL: Record<string, ModulShell> = {
     },
   },
   help: {
-    subjudul: 'Help Center',
+    subjudul: 'Panduan Sistem',
     layar: LAYAR_HELP,
     // The old page searched in the sidebar as you typed; 180 ms debounce, live.
     cari: { placeholder: 'Cari panduan…', to: '/help', realtime: true },

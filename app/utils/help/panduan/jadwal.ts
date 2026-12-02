@@ -18,6 +18,8 @@ export default {
     {
       id: 'tentang', judul: 'Tentang Modul Jadwal Shift',
       isi: [
+        { t: 'catatan', nada: 'awas', judul: 'Jadwal di Office kini HANYA BISA DIBACA',
+          isi: 'Sejak 24 Oktober 2026, roster, master shift, blok SPLIT, pengajuan, dan data kru diubah di *HRIS* (hris.laksamanamuda.id), bukan di Office. Layar Jadwal di Office tetap bisa dibuka untuk melihat. Langkah menyusun jadwal dan mengajukan di bab-bab di bawah ini dikerjakan di HRIS; di Office, tombol ubahnya tidak berfungsi. Banner di halaman menyediakan tombol *Buka roster HRIS*.' },
         { t: 'teks', isi: 'Modul ini sumber resmi jadwal kru. Modul Absensi membacanya untuk '
           + 'menghitung telat dan lembur, jadi shift yang salah di sini akan muncul sebagai '
           + 'angka keterlambatan yang salah di sana.' },

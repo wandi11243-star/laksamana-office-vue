@@ -7,6 +7,7 @@
 
   Panduan ini sengaja PENDEK. Isinya milik satu orang yang menyusunnya sendiri;
   yang perlu ditulis cuma peta menunya dan hal-hal yang menyentuh modul lain.
+  help-ok: 2026-12-02 (tinjau ulang: perubahan sesudah 1 Okt hanya tampilan)
 */
 import type { Panduan } from '../tipe'
 

@@ -19,6 +19,8 @@ export default {
     {
       id: 'tentang', judul: 'Tentang Aplikasi Absensi',
       isi: [
+        { t: 'catatan', nada: 'info', judul: 'Kartu Absensi di Office sedang dimatikan',
+          isi: 'Kartu Absensi sengaja dinonaktifkan di halaman modul Office sampai modulnya selesai (Oktober 2026), sehingga tidak tampil sebagai pilihan. Isi bab ini menjelaskan aplikasinya sendiri.' },
         { t: 'teks', isi: 'Absensi punya alamatnya sendiri, terpisah dari Office. Kartunya di '
           + 'Office ada supaya kamu bisa menemukan alamatnya, tapi begitu terbuka ia berdiri '
           + 'sendiri — bisa disimpan di layar depan HP dan dibuka langsung tiap pagi.' },

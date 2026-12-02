@@ -26,6 +26,10 @@ Hard rules:
   never point it at production (`api.laksamanamuda.id`). Read-only mocks are optional.
 - UI copy in Indonesian, sentence case in the source. Buttons and headings (h1–h4, `AppSectionTitle`) are shown in Title Case by CSS
   (`capitalize` in `app.config.ts` button + `main.css` base) — owner request, Nov 2026; opt out with `normal-case`. Code comments in English.
+- **Help stays in step with the code.** A change a user can see (new/renamed menu, field, button, rule, flow) updates its chapter in
+  `app/utils/help/panduan/<key>.ts` in the SAME commit. Run `npm run help:basi` before finishing: it lists chapters whose module has newer
+  commits than the chapter (map code → chapter in `tools/help-basi.mjs`; add a line there for a new page folder or component prefix). Fix the
+  chapter(s) for your module; a chapter that is merely old for other reasons is not yours to rewrite.
 - No new dependencies without asking. Before finishing: `npm run lint && npm run typecheck`.
 - `../laksamana-office` is the old app: read-only reference (menus, flows). Never edit it.
 - No AI attribution: Never add `Co-Authored-By: Claude …` (or any AI co-author trailer) to a commit, and never write "Generated with Claude Code", 🤖, or any other mention of Claude/AI in PR, issue or review text. Commits and PRs appear as the developer's own work.

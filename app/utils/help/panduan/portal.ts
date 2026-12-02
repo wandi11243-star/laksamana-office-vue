@@ -103,7 +103,7 @@ export default {
     },
 
     {
-      id: 'help', judul: 'Tentang Help Center Ini',
+      id: 'help', judul: 'Tentang Panduan Sistem Ini',
       isi: [
         { t: 'teks', isi: 'Halaman yang sedang kamu baca hanya berisi panduan. Ia tidak menyimpan '
           + 'dan tidak mengubah apa pun: gambar di dalamnya adalah tangkapan layar, bukan '
