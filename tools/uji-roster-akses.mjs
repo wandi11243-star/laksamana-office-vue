@@ -29,6 +29,7 @@ const kasus = [
   ['anggota event', me(['event']), false, false],
   ['admin modul lain', me(['event'], ['event']), false, false],
   ['anggota marketing', me(['marketing']), false, true],
+  ['anggota bd', me(['bd']), false, true],
   ['anggota hr', me(['hr']), true, true],
   ['admin hr', me([], ['hr']), true, true],
   ['admin jadwal (HRD)', me(['jadwal'], ['jadwal']), true, true],

@@ -6,7 +6,7 @@
 //
 //   data HR (Employee ID, jabatan, cabang, ...): superadmin, admin of `jadwal`
 //     (Tim HRD included) or `hr`, or a member of `hr`.
-//   nomor HP: the above plus members of `marketing`.
+//   nomor HP: the above plus members of `marketing` and `bd`.
 //
 // A viewer's OWN row is always complete on the server; this helper is about
 // other people's rows.
@@ -26,5 +26,5 @@ export function bolehDataHr(me: AksesMe | null | undefined): boolean {
 
 /** Phone numbers of other crew members. */
 export function bolehNoHp(me: AksesMe | null | undefined): boolean {
-  return bolehDataHr(me) || (me?.modules ?? []).includes('marketing')
+  return bolehDataHr(me) || (me?.modules ?? []).includes('marketing') || (me?.modules ?? []).includes('bd')
 }
