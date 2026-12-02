@@ -96,6 +96,7 @@ async function simpanV() {
   }
 }
 async function hapusV(v: VendorStock) {
+  if (!await konfirm({ judul: 'Hapus vendor?', isi: `Vendor "${v.nama}" dihapus dari database. Tidak bisa dibatalkan.` })) return
   try {
     await deleteVendor(v.nama, versiVendor.value[v.nama])
     await vendorQ.refresh()
@@ -283,6 +284,7 @@ async function simpanP() {
   }
 }
 async function hapusP(p: ProdukStock) {
+  if (!await konfirm({ judul: 'Hapus bahan?', isi: `Bahan "${p.nama}" dihapus dari database. Tidak bisa dibatalkan.` })) return
   try {
     await deleteProduk(p.nama, versiProduk.value[p.nama])
     await produkQ.refresh()

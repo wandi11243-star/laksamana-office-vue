@@ -153,6 +153,7 @@ async function hapus(b: BahanHpp) {
     toast.add({ title: `${n} resep memakai bahan ini`, description: 'Baris resep yang menyebutnya dibiarkan apa adanya — periksa dulu sebelum menghapus.', color: 'warning' })
     return
   }
+  if (!await konfirm({ judul: 'Hapus bahan?', isi: `Bahan "${String(b.nama)}" dihapus dari daftar HPP. Tidak bisa dibatalkan.` })) return
   try {
     await deleteIngredient(String(b.nama), versi.value[String(b.nama ?? '')])
     await muatUlang()

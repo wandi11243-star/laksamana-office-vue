@@ -138,6 +138,7 @@ async function hapus(k: KruStock) {
     toast.add({ title: 'Tidak bisa menghapus akun sendiri', color: 'error' })
     return
   }
+  if (!await konfirm({ judul: 'Hapus kru?', isi: `${k.name} tidak bisa lagi memakai Purchasing.` })) return
   try {
     await deleteKruStock('users', k.id, versi.value[k.id])
     await daftarQ.refresh()

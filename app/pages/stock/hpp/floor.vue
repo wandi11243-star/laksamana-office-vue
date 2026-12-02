@@ -99,6 +99,7 @@ async function simpan() {
   }
 }
 async function hapus(b: BahanHpp) {
+  if (!await konfirm({ judul: 'Hapus barang?', isi: `Harga lantai "${String(b.nama)}" dihapus. Tidak bisa dibatalkan.` })) return
   try {
     await deleteIngredient(String(b.nama), versi.value[String(b.nama ?? '')])
     await muatUlang()

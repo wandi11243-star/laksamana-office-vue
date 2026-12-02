@@ -15,10 +15,10 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import type { CkMutasi, CkSaldo, Gudang } from '~/composables/useStock'
-import { GUDANG_INFO, bolehUbahOrdering, catatLog, ckBalance, ckMovements, createBatch, deliverToCk, patchDelivery, saringMutasiGudang, saringSaldoGudang, useProdukStock } from '~/composables/useStock'
+import { GUDANG_INFO, bolehUbahOrdering, catatLog, ckBalance, ckMovements, createBatch, deleteDelivery, deliverToCk, patchDelivery, saringMutasiGudang, saringSaldoGudang, useProdukStock } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
-import { SATUAN_TERSEDIA, ckKeDasar, fmtQty, opsiSatuanKirimCk, tampilStokCk, unduhCsvStock } from '~/utils/stock-catat'
+import { SATUAN_TERSEDIA, satuanTerbesar, ckKeDasar, fmtQty, opsiSatuanKirimCk, tampilStokCk, unduhCsvStock } from '~/utils/stock-catat'
 import type { TampilStok } from '~/utils/stock-catat'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
 
@@ -166,6 +166,43 @@ const tglButuh = ref(bar.value ? hariIni() : tambahHari(hariIni(), 1))
 const tglKirim = ref(hariIni())
 const mengirim = ref(false)
 
+// --- draft (per gudang, per perangkat) ------------------------------------------
+const kunciDraf = (ke: 'minta' | 'kirim') => `stock-gudang-draf-${props.gudang}-${ke}`
+function simpanDraf(ke: 'minta' | 'kirim') {
+  try {
+    const isi = ke === 'minta' ? { tgl: tglButuh.value, baris: barisMinta.value } : { tgl: tglKirim.value, baris: barisKirim.value }
+    localStorage.setItem(kunciDraf(ke), JSON.stringify(isi))
+    toast.add({ title: 'Draf tersimpan', description: 'Draf tersimpan di perangkat ini; terbuka lagi saat kamu kembali ke halaman ini.', color: 'success' })
+  }
+  catch {
+    toast.add({ title: 'Draf gagal tersimpan', color: 'error' })
+  }
+}
+function hapusDraf(ke: 'minta' | 'kirim') {
+  try {
+    localStorage.removeItem(kunciDraf(ke))
+  }
+  catch { /* storage blocked */ }
+}
+onMounted(() => {
+  for (const ke of ['minta', 'kirim'] as const) {
+    try {
+      const d = JSON.parse(localStorage.getItem(kunciDraf(ke)) || 'null')
+      if (!d || !Array.isArray(d.baris) || !d.baris.length) continue
+      const baris = d.baris.map((b: BarisGudang) => ({ k: ++nomor, item: b.item || '', qty: Number(b.qty) || 1, unit: b.unit || 'Pack' }))
+      if (ke === 'minta') {
+        barisMinta.value = baris
+        tglButuh.value = d.tgl || tglButuh.value
+      }
+      else {
+        barisKirim.value = baris
+        tglKirim.value = d.tgl || tglKirim.value
+      }
+    }
+    catch { /* no draft */ }
+  }
+})
+
 function tambahBaris(ke: 'minta' | 'kirim') {
   const daftar = ke === 'minta' ? barisMinta : barisKirim
   daftar.value.push(barisBaru())
@@ -199,7 +236,10 @@ const opsiKirimBarang = computed(() => opsiGrup('kirim'))
 
 function isiBarang(b: BarisGudang, nama: string) {
   b.item = nama
-  rapikanSatuan(b)
+  // Biggest unit first (a bottle, not ml): the crew rarely orders syrup by the ml.
+  const opsi = opsiSatuan(nama)
+  const p = produkRow(nama)
+  b.unit = satuanTerbesar(opsi.map(o => o.value), p ? { satuanDasar: p.satuanDasar, isi: p.isi, packIsi: p.packIsi } : undefined) || opsi[0]?.value || 'Pack'
 }
 
 const pemilih = ref<{ open: boolean, ke: 'minta' | 'kirim', k: number | null }>({ open: false, ke: 'minta', k: null })
@@ -241,6 +281,20 @@ async function kirimMinta() {
     return
   }
   for (const b of isi) rapikanSatuan(b)
+  const ok = await konfirm({
+    judul: bar.value ? 'Konfirmasi pengambilan' : 'Konfirmasi pesanan',
+    isi: bar.value
+      ? 'Periksa sekali lagi. Stok Gudang Bar langsung berkurang, tanpa Check-in.'
+      : 'Periksa sekali lagi sebelum dikirim ke Central Kitchen.',
+    ringkasan: [
+      { label: bar.value ? 'PIC (pengambil)' : 'PIC (pemesan)', nilai: me.value?.name ?? '—', sub: (me.value?.tim ?? []).map(t => t.label).join(', ') || me.value?.keterangan || undefined },
+      { label: bar.value ? 'Tgl ambil' : 'Tgl dibutuhkan', nilai: tglPendek(tglButuh.value) },
+    ],
+    barang: isi.map(b => ({ nama: b.item.trim(), jumlah: `${fmtQty(Number(b.qty) || 0)} ${b.unit}` })),
+    tombol: bar.value ? 'Catat pengambilan' : 'Kirim pesanan',
+    nada: 'biasa',
+  })
+  if (!ok) return
   mengirim.value = true
   try {
     const r = await createBatch({
@@ -249,6 +303,7 @@ async function kirimMinta() {
     })
     await catatLog([{ modul: 'ordering', aksi: bar.value ? 'gb_minta' : 'ck_minta', ringkas: `${r.created} baris diminta dari ${info.value.singkat} (${r.batchName})` }])
     barisMinta.value = [barisBaru()]
+    hapusDraf('minta')
     if (bar.value) {
       // Taken at once by the server: the stock already dropped (or the sync
       // failed and the batch still stands — fixed through a Penyesuaian).
@@ -280,6 +335,19 @@ async function catatKirim() {
   }
   // Snap rows whose unit fell out so the server never sees a unit it would refuse (422).
   for (const b of isi) rapikanSatuan(b)
+  const ok = await konfirm({
+    judul: 'Konfirmasi kiriman',
+    isi: `Periksa sekali lagi. Stok ${info.value.singkat} langsung bertambah begitu dicatat.`,
+    ringkasan: [
+      { label: 'PIC (pengirim)', nilai: me.value?.name ?? '—', sub: (me.value?.tim ?? []).map(t => t.label).join(', ') || me.value?.keterangan || undefined },
+      { label: 'Tgl kirim', nilai: tglPendek(tglKirim.value) },
+    ],
+    barang: isi.map(b => ({ nama: b.item.trim(), jumlah: `${fmtQty(Number(b.qty) || 0)} ${b.unit}` })),
+    tombol: 'Catat kiriman',
+    ikon: 'i-lucide-check',
+    nada: 'biasa',
+  })
+  if (!ok) return
   mengirim.value = true
   // One "Catat kiriman" = one delivery batch, so the history groups it (old 4 Nov 2026).
   const batchId = `KRM-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
@@ -289,6 +357,7 @@ async function catatKirim() {
     }
     await catatLog([{ modul: 'ordering', aksi: bar.value ? 'gb_kirim' : 'ck_kirim', ringkas: `${isi.length} baris dikirim ke ${info.value.singkat}` }])
     barisKirim.value = [barisBaru()]
+    hapusDraf('kirim')
     await Promise.all([saldoQ.refresh(), gerakQ.refresh()])
     toast.add({ title: 'Kiriman tercatat', description: `Stok ${info.value.singkat} langsung bertambah begitu dicatat di sini.`, color: 'success' })
   }
@@ -300,6 +369,67 @@ async function catatKirim() {
   finally {
     mengirim.value = false
   }
+}
+
+// --- Hapus riwayat (per baris, per batch, atau semua kiriman) ----------------------
+const menghapus = ref(false)
+/** Deletes rows one by one (each carries its own version); stops at the first failure. */
+async function hapusBaris2(rows: CkMutasi[], ringkas: string) {
+  menghapus.value = true
+  let n = 0
+  try {
+    for (const m of rows) {
+      await deleteDelivery(m.id, versiKirim.value[m.id])
+      n++
+    }
+    await catatLog([{ modul: 'ordering', aksi: bar.value ? 'gb_hapus' : 'ck_hapus', ringkas }])
+    toast.add({ title: n > 1 ? `${n} baris dihapus` : 'Baris dihapus', description: `Stok ${info.value.singkat} dihitung ulang.`, color: 'success' })
+  }
+  catch (e) {
+    if (!(await tanganiKonflik(e, () => gerakQ.refresh()))) toast.add({ title: n ? `Berhenti setelah ${n} baris` : 'Gagal menghapus', description: apiErrorMessage(e), color: 'error' })
+  }
+  finally {
+    menghapus.value = false
+    await Promise.all([saldoQ.refresh(), gerakQ.refresh()])
+  }
+}
+async function hapusSatu(m: CkMutasi) {
+  if (!bisaUbah.value) return
+  const ambil = m.sebab === 'pengajuan'
+  if (!await konfirm({
+    judul: ambil ? 'Hapus pengambilan ini?' : 'Hapus kiriman ini?',
+    isi: `${m.item} — ${fmtQty(Number(m.qtyInput ?? m.qty) || 0)} ${m.unitInput ?? ''} (${tglPendek(m.tanggal)}) dihapus dari riwayat dan stok ${info.value.singkat} ${ambil ? 'kembali bertambah' : 'berkurang'}. Tidak bisa dibatalkan.`,
+  })) return
+  await hapusBaris2([m], `Hapus ${ambil ? 'pengambilan' : 'kiriman'} ${m.item} dari ${info.value.singkat}`)
+}
+async function hapusKelompok(g: BatchRiwayat) {
+  if (!bisaUbah.value) return
+  const ambil = g.jenis === 'ambil'
+  if (!await konfirm({
+    judul: `Hapus seluruh ${ambil ? 'pengambilan' : 'kiriman'} ini?`,
+    isi: `${g.baris.length} barang tanggal ${tglPendek(g.tanggal)} dihapus dari riwayat dan stok ${info.value.singkat} dihitung ulang. Tidak bisa dibatalkan.`,
+    daftar: g.baris.map(m => `${m.item} — ${fmtQty(Number(m.qtyInput ?? m.qty) || 0)} ${m.unitInput ?? ''}`),
+  })) return
+  await hapusBaris2(g.baris, `Hapus seluruh ${ambil ? 'pengambilan' : 'kiriman'} (${g.baris.length} barang) ${tglPendek(g.tanggal)} dari ${info.value.singkat}`)
+}
+async function hapusSemuaKiriman() {
+  if (!bisaUbah.value) return
+  const dapatDihapus = kiriman.value.filter(m => !m.ref)
+  if (!dapatDihapus.length) return
+  if (!await konfirm({
+    judul: 'Hapus semua riwayat kiriman?',
+    isi: `${dapatDihapus.length} baris kiriman ke ${info.value.singkat} dihapus dan stok ${info.value.singkat} dihitung ulang. Tidak bisa dibatalkan.`,
+    daftar: dapatDihapus.slice(0, 50).map(m => `${tglPendek(m.tanggal)} · ${m.item} — ${fmtQty(Number(m.qtyInput ?? m.qty) || 0)} ${m.unitInput ?? ''}`),
+  })) return
+  await hapusBaris2(dapatDihapus, `Hapus semua riwayat kiriman (${dapatDihapus.length} baris) dari ${info.value.singkat}`)
+}
+
+/** "diubah Nama · 12 Nov 14:30" — who last edited a movement, and when. */
+function ketUbah(m: CkMutasi) {
+  const at = String(m.diubahAt || '')
+  const kapan = at.length >= 10 ? ` · ${tglPendek(at.slice(0, 10))}${at.length >= 16 ? ` ${at.slice(11, 16)}` : ''}` : ''
+  const kali = (m.nUbah ?? 0) > 1 ? ` (${m.nUbah}×)` : ''
+  return `diubah ${m.diubahOleh || '—'}${kapan}${kali}`
 }
 
 const kolomKirim: TableColumn<CkMutasi>[] = [
@@ -318,7 +448,8 @@ function bukaUbah(m: CkMutasi) {
     toast.add({ title: 'Hanya bisa dilihat', description: 'Peran Ordering kamu tidak boleh mengubah kiriman gudang ini.', color: 'warning' })
     return
   }
-  if (m.sebab !== 'kiriman' || m.ref) {
+  const ambilBar = bar.value && m.sebab === 'pengajuan' && m.arah === 'keluar' && !!m.ref
+  if (!ambilBar && (m.sebab !== 'kiriman' || m.ref)) {
     toast.add({ title: 'Baris ini tidak bisa diubah di sini', description: 'Mutasi dari pengajuan hanya berubah lewat check-in; salah barang dicatat lewat penyesuaian.', color: 'warning' })
     return
   }
@@ -340,7 +471,7 @@ const opsiUbah = computed(() => opsiSatuan(ubah.value.item))
  * numbers included (the server keeps them under the stale-master rule).
  */
 const basiUbah = computed(() => {
-  const m = kiriman.value.find(x => x.id === ubah.value.id)
+  const m = gerakGudang.value.find(x => x.id === ubah.value.id)
   if (!m) return null
   const p = produkRow(m.item)
   const hitung = ckKeDasar(Number(ubah.value.qty) || 0, ubah.value.unit, p
@@ -458,21 +589,7 @@ const opsiSub = computed(() => [
             icon="i-lucide-search"
             placeholder="Cari barang atau kategori…"
             class="w-full sm:max-w-xs"
-          >
-            <template
-              v-if="cariStok"
-              #trailing
-            >
-              <UButton
-                icon="i-lucide-x"
-                color="neutral"
-                variant="link"
-                size="xs"
-                aria-label="Hapus pencarian"
-                @click="cariStok = ''"
-              />
-            </template>
-          </UInput>
+          />
           <p class="text-sm text-muted">
             Angka besar = pack (atau satuan beli terkecil), angka kecil = satuan dasarnya.
             <template v-if="jumlahMinus || jumlahHabis">
@@ -703,6 +820,13 @@ const opsiSub = computed(() => [
         </div>
         <div class="mt-4 flex flex-wrap justify-end gap-2">
           <UButton
+            label="Simpan draft"
+            icon="i-lucide-save"
+            color="neutral"
+            variant="outline"
+            @click="simpanDraf('minta')"
+          />
+          <UButton
             :label="bar ? 'Catat pengambilan' : 'Kirim pengajuan'"
             icon="i-lucide-send"
             :loading="mengirim"
@@ -774,7 +898,11 @@ const opsiSub = computed(() => [
                 :items="opsiSatuan(b.item)"
               />
             </UFormField>
-            <div class="flex items-end">
+            <div class="flex items-end gap-2">
+              <span
+                v-if="b.item"
+                class="pb-2 text-sm text-muted"
+              >Sisa {{ sisaOf(b.item) ?? '0' }}</span>
               <UButton
                 icon="i-lucide-trash-2"
                 variant="ghost"
@@ -813,6 +941,13 @@ const opsiSub = computed(() => [
         </div>
         <div class="mt-4 flex flex-wrap justify-end gap-2">
           <UButton
+            label="Simpan draft"
+            icon="i-lucide-save"
+            color="neutral"
+            variant="outline"
+            @click="simpanDraf('kirim')"
+          />
+          <UButton
             label="Catat kiriman"
             icon="i-lucide-check"
             :loading="mengirim"
@@ -842,7 +977,19 @@ const opsiSub = computed(() => [
               </AppStatus>
               <b class="text-highlighted">{{ tglPendek(g.tanggal) }}</b>
             </div>
-            <span class="text-sm text-muted">{{ g.baris.length }} barang · {{ g.pic || '—' }}{{ g.tim ? ` · ${g.tim}` : '' }}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-sm text-muted">{{ g.baris.length }} barang · {{ g.pic || '—' }}{{ g.tim ? ` · ${g.tim}` : '' }}</span>
+              <UButton
+                v-if="bisaUbah"
+                label="Hapus semua"
+                icon="i-lucide-trash-2"
+                color="error"
+                variant="ghost"
+                size="sm"
+                :loading="menghapus"
+                @click="hapusKelompok(g)"
+              />
+            </div>
           </div>
           <ul class="mt-2 flex flex-col divide-y divide-default">
             <li
@@ -856,18 +1003,27 @@ const opsiSub = computed(() => [
                   v-if="(m.nUbah ?? 0) > 0"
                   class="text-xs text-dimmed"
                 >
-                  diubah {{ m.diubahOleh || '—' }}
+                  {{ ketUbah(m) }}
                 </p>
               </div>
               <div class="flex items-center gap-1">
                 <span class="num text-sm">{{ fmtQty(Number(m.qtyInput ?? m.qty) || 0) }} {{ m.unitInput }}</span>
                 <UButton
-                  v-if="g.jenis === 'kirim' && bisaUbah"
+                  v-if="bisaUbah"
                   icon="i-lucide-pencil"
                   variant="ghost"
                   size="sm"
-                  :aria-label="`Ubah kiriman ${m.item}`"
+                  :aria-label="`Ubah ${g.jenis === 'ambil' ? 'pengambilan' : 'kiriman'} ${m.item}`"
                   @click="bukaUbah(m)"
+                />
+                <UButton
+                  v-if="bisaUbah"
+                  icon="i-lucide-trash-2"
+                  variant="ghost"
+                  color="error"
+                  size="sm"
+                  :aria-label="`Hapus ${g.jenis === 'ambil' ? 'pengambilan' : 'kiriman'} ${m.item}`"
+                  @click="hapusSatu(m)"
                 />
               </div>
             </li>
@@ -882,6 +1038,20 @@ const opsiSub = computed(() => [
       </div>
 
       <div v-if="sub === 'riwayat' && !bar">
+        <div
+          v-if="bisaUbah && kiriman.length"
+          class="mb-3 flex justify-end"
+        >
+          <UButton
+            label="Hapus semua riwayat"
+            icon="i-lucide-trash-2"
+            color="error"
+            variant="outline"
+            size="sm"
+            :loading="menghapus"
+            @click="hapusSemuaKiriman"
+          />
+        </div>
         <div class="hidden lg:block">
           <UTable
             :columns="kolomKirim"
@@ -894,7 +1064,7 @@ const opsiSub = computed(() => [
                   v-if="(row.original.nUbah ?? 0) > 0"
                   class="text-xs text-dimmed"
                 >
-                  diubah {{ row.original.diubahOleh || '—' }}
+                  {{ ketUbah(row.original) }}
                 </p>
               </div>
             </template>
@@ -906,6 +1076,15 @@ const opsiSub = computed(() => [
                   size="sm"
                   :aria-label="`Ubah kiriman ${row.original.item}`"
                   @click="bukaUbah(row.original)"
+                />
+                <UButton
+                  v-if="bisaUbah"
+                  icon="i-lucide-trash-2"
+                  variant="ghost"
+                  color="error"
+                  size="sm"
+                  :aria-label="`Hapus kiriman ${row.original.item}`"
+                  @click="hapusSatu(row.original)"
                 />
               </div>
             </template>
@@ -927,7 +1106,7 @@ const opsiSub = computed(() => [
                   v-if="(m.nUbah ?? 0) > 0"
                   class="text-xs text-dimmed"
                 >
-                  diubah {{ m.diubahOleh || '—' }}
+                  {{ ketUbah(m) }}
                 </p>
               </div>
               <UButton
@@ -935,6 +1114,14 @@ const opsiSub = computed(() => [
                 variant="ghost"
                 :aria-label="`Ubah kiriman ${m.item}`"
                 @click="bukaUbah(m)"
+              />
+              <UButton
+                v-if="bisaUbah"
+                icon="i-lucide-trash-2"
+                variant="ghost"
+                color="error"
+                :aria-label="`Hapus kiriman ${m.item}`"
+                @click="hapusSatu(m)"
               />
             </div>
           </div>

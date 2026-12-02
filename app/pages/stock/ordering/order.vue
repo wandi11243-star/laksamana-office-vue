@@ -13,7 +13,7 @@ import { NAMA_DIVISI_ACC, bolehUbahOrdering, catatLog, createBatch, gudangDariBa
 import { judulBatch, namaOtomatis, pilihanBatch } from '~/utils/batch-stock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
-import { SATUAN_TERSEDIA } from '~/utils/stock-catat'
+import { SATUAN_TERSEDIA, satuanTerbesar } from '~/utils/stock-catat'
 
 definePageMeta({ access: ['ordering'] })
 
@@ -31,6 +31,12 @@ const daftarNama = computed(() => produk.value.map(p => p.nama))
 const satuanOf = (nama: string) => {
   const p = produk.value.find(x => x.nama === nama)
   return (p?.satuan as string[] | undefined)?.length ? (p!.satuan as string[]) : SATUAN_TERSEDIA
+}
+/** Pre-selected unit: the biggest one of the item (a bottle, not ml). */
+function satuanBawaan(nama: string) {
+  const p = produk.value.find(x => x.nama === nama) as unknown as Record<string, unknown> | undefined
+  const daftar = satuanOf(nama)
+  return satuanTerbesar(daftar, p ? { satuan: p.satuan, satuanDasar: p.satuanDasar, isi: p.isi, packIsi: p.packIsi } : undefined) || daftar[0] || ''
 }
 // Row search: one list grouped under category labels (empty category → Lainnya).
 const opsiBahan = computed(() => {
@@ -56,7 +62,7 @@ interface BarisOrder { k: number, item: string, qty: number, unit: string, note:
 let nomor = 0
 const baris = ref<BarisOrder[]>([])
 function barisBaru(item = ''): BarisOrder {
-  return { k: ++nomor, item, qty: 5, unit: item ? satuanOf(item)[0] ?? SATUAN_TERSEDIA[0]! : SATUAN_TERSEDIA[0]!, note: '' }
+  return { k: ++nomor, item, qty: 5, unit: item ? satuanBawaan(item) : SATUAN_TERSEDIA[0]!, note: '' }
 }
 function tambahBaris() {
   baris.value.push(barisBaru())
@@ -77,8 +83,7 @@ function turunkan(b: BarisOrder) {
 }
 function pilihBahan(b: BarisOrder, nama: string) {
   b.item = nama
-  const daftar = satuanOf(nama)
-  if (!daftar.includes(b.unit)) b.unit = daftar[0] ?? ''
+  b.unit = satuanBawaan(nama)
 }
 // Like the old form: three empty rows ready, qty default 5.
 tambahBaris()

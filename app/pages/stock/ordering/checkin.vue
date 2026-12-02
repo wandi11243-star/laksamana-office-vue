@@ -261,6 +261,36 @@ async function hapusBaris(o: OrderStock) {
   }
 }
 
+/** Delete every line of a batch (the whole PO), after a confirmation listing them. */
+const menghapusSemua = ref(false)
+async function hapusSemuaBaris(po: Po) {
+  if (!po.baris.length) return
+  const ok = await konfirm({
+    judul: 'Hapus seluruh batch ini?',
+    isi: `${po.baris.length} baris pesanan di "${po.nama}" dihapus dan batchnya hilang dari Check-in dan Purchasing. Tidak bisa dibatalkan.`,
+    daftar: po.baris.map(o => `${o.item} — ${o.qty} ${o.unit || ''}`.trim()),
+  })
+  if (!ok) return
+  menghapusSemua.value = true
+  let n = 0
+  try {
+    for (const o of po.baris) {
+      await deleteOrder(o.nomorOrder, versi.value[o.nomorOrder])
+      n++
+    }
+    await catatLog([{ modul: 'ordering', aksi: 'order_hapus', ringkas: `Hapus seluruh batch "${po.nama}" (${n} baris)` }])
+    bukaKunci.value = null
+    toast.add({ title: 'Batch dihapus', description: `${n} baris pesanan dihapus.`, color: 'success' })
+  }
+  catch (e) {
+    if (!(await tanganiKonflik(e, () => daftarQ.refresh()))) toast.add({ title: n ? `Berhenti setelah ${n} baris` : 'Gagal menghapus', description: apiErrorMessage(e), color: 'error' })
+  }
+  finally {
+    menghapusSemua.value = false
+    await daftarQ.refresh()
+  }
+}
+
 const menyimpan = ref(false)
 async function simpan(po?: Po | null) {
   const semua = po ? po.baris : daftarQ.data.value?.rows ?? []
@@ -559,6 +589,17 @@ async function simpan(po?: Po | null) {
             color="neutral"
             variant="soft"
             @click="tandaiSemua(poBuka, false)"
+          />
+          <UButton
+            v-if="bisaUbah"
+            label="Hapus semua baris"
+            icon="i-lucide-trash-2"
+            size="sm"
+            color="error"
+            variant="soft"
+            class="ml-auto"
+            :loading="menghapusSemua"
+            @click="hapusSemuaBaris(poBuka)"
           />
         </div>
         <ul class="flex flex-col gap-2 rounded-xl border border-default bg-muted p-2">

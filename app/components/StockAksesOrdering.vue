@@ -153,6 +153,7 @@ async function hapus(k: KruStock) {
     toast.add({ title: 'Minimal 1 Admin', description: 'Angkat admin lain dulu sebelum menghapus ini.', color: 'error' })
     return
   }
+  if (!await konfirm({ judul: 'Hapus kru?', isi: `${k.name} tidak bisa lagi memakai Ordering.` })) return
   try {
     await deleteKruStock('ordering-users', k.id, versi.value[k.id])
     await daftarQ.refresh()
