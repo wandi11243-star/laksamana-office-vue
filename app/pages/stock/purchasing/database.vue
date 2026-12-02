@@ -247,7 +247,8 @@ const dasarUkuran = computed(() => String(fp.value.satuanDasar || '').trim())
 const barisUkuran = computed(() => {
   const dasar = dasarUkuran.value
   if (!dasar || fp.value.sumber === 'ck') return []
-  const daftar = [...new Set([...fp.value.satuan, ...Object.keys(fp.value.isi ?? {})])]
+  // Only checked units: unchecking a unit drops its row (and its size on save).
+  const daftar = [...new Set(fp.value.satuan)]
   return daftar
     .filter(u => u.toLowerCase() !== dasar.toLowerCase() && u.toLowerCase() !== 'pack')
     .map((u) => {
@@ -278,7 +279,7 @@ async function simpanP() {
       nama: fp.value.nama.trim(),
       sumber: fp.value.sumber === 'vendor' ? '' : fp.value.sumber,
       satuanDasar: fp.value.satuanDasar,
-      isi: fp.value.isi,
+      isi: Object.fromEntries(Object.entries(fp.value.isi ?? {}).filter(([k]) => fp.value.satuan.some(s => s.toLowerCase() === k.toLowerCase()))),
       // Without these two the server keeps the old values, so the form's
       // pack size was silently dropped (fixed Dec 2026).
       ...kirimPack(fp.value),
@@ -854,7 +855,6 @@ async function simpanTemplate() {
             <UFormField label="Nama vendor">
               <UInput
                 v-model="fv.nama"
-                :disabled="!!vendorEdit"
                 class="w-full"
               />
             </UFormField>
@@ -952,7 +952,6 @@ async function simpanTemplate() {
             <UFormField label="Nama bahan baku">
               <UInput
                 v-model="fp.nama"
-                :disabled="!!produkEdit"
                 class="w-full"
               />
             </UFormField>
