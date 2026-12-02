@@ -34,11 +34,11 @@ export default {
             ['Sistem', 'Jam Talent, Kelola Akses', 'Jam bawaan talent, dan siapa boleh apa.'],
           ] },
         { t: 'gambar', berkas: 'event/dashboard.png',
-          teks: 'Dashboard modul Event: acara terdekat, jadwal talent, dan ringkasan tiket.',
+          teks: 'Dashboard modul Event: ringkasan hari ini, status event, dan jadwal talent yang belum diisi.',
           tandai: [
             'Sidebar menu, dikelompokkan Ruang Komando, Event & Talent, Finance & Kontrol, Operasional, Analitik, dan Sistem.',
-            'Kartu ringkasan acara yang akan datang.',
-            'Menu yang tidak boleh kamu buka tidak digambar sama sekali.',
+            'Kartu ringkasan: event hari ini, talent tampil, pendapatan bulan ini, dan slot jadwal talent yang kosong.',
+            'Status Event: jumlah event per status, dan daftar Jadwal Talent Belum Diisi dengan tombol Isi Jadwal dan Set Off.',
           ] },
         { t: 'catatan', nada: 'info', judul: 'Dua menu bernama mirip, isinya berbeda',
           isi: 'Tab *Performa* di *Report & Analytics* menilai jalannya acara: talent, tiket, dan kehadiran. '
