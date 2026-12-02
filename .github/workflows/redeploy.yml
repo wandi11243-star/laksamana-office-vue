@@ -1,0 +1,19 @@
+# Re-trigger the Dokploy redeploy of the production image without rebuilding it
+# (Actions -> redeploy -> Run workflow). Use it when the last step of "image" failed:
+# the image was already pushed, only the redeploy call did not get through.
+# See tools/redeploy-vps.sh for how and why.
+name: redeploy
+
+on:
+  workflow_dispatch:
+
+jobs:
+  redeploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Redeploy on Dokploy
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+        run: bash tools/redeploy-vps.sh

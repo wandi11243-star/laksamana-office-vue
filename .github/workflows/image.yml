@@ -84,16 +84,7 @@ jobs:
             echo "Dev has no Dokploy redeploy: image pushed, press Deploy in Dokploy." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_SSH_KNOWN_HOSTS" ]; then
-            echo "No deploy SSH key: image pushed, press Deploy in Dokploy." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          install -m 700 -d ~/.ssh
-          echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
-          echo "$DEPLOY_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
-            -o StrictHostKeyChecking=yes root@202.10.45.74 redeploy-office-production
-          echo "Dokploy redeploy triggered for $TARGET." | tee -a "$GITHUB_STEP_SUMMARY"
+          bash tools/redeploy-vps.sh
 
       - name: Summary
         run: |
