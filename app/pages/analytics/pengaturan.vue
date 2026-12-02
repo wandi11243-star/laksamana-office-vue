@@ -103,6 +103,7 @@ async function petaTambah() {
   pmHpp.value = ''
 }
 async function petaHapus(k: string) {
+  if (!await konfirm({ judul: 'Hapus pemetaan ini?', isi: `Pemetaan "${k}" dihapus. Tidak bisa dibatalkan.` })) return
   const sisa: Record<string, string> = {}
   for (const key of Object.keys(petaMenu.value)) {
     if (key !== k) sisa[key] = petaMenu.value[key]!
@@ -136,6 +137,7 @@ async function kodeTambah() {
   pkMenu.value = ''
 }
 async function kodeHapus(k: string) {
+  if (!await konfirm({ judul: 'Hapus kode ini?', isi: `Kode "${k}" dihapus dari peta. Tidak bisa dibatalkan.` })) return
   const sisa: Record<string, string> = {}
   for (const key of Object.keys(petaKode.value)) {
     if (key !== k) sisa[key] = petaKode.value[key]!

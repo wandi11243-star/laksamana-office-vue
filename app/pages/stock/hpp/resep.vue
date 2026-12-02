@@ -230,6 +230,7 @@ async function simpan() {
   }
 }
 async function hapus(r: ResepHppTulis) {
+  if (!await konfirm({ judul: 'Hapus resep?', isi: `Resep "${String((r as { nama?: string }).nama ?? r.id)}" dihapus. Tidak bisa dibatalkan.` })) return
   try {
     await deleteRecipe(String(r.id), versiResep.value[String(r.id)])
     await resepQ.refresh()

@@ -139,6 +139,7 @@ async function unggahDok(ev: Event) {
 async function hapusDok(k: KunciDok) {
   const t = talent.value
   if (!t) return
+  if (!await konfirm({ judul: 'Hapus dokumen?', isi: k === 'portfolio' ? 'Semua berkas portofolio talent ini dihapus.' : 'Dokumen talent ini dihapus.' })) return
   const docs = { ...(t.docs ?? { portfolio: [] }) }
   if (k === 'portfolio') docs.portfolio = []
   else (docs as Record<string, unknown>)[k] = null

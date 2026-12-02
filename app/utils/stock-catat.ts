@@ -952,3 +952,23 @@ export function fotoKeThumb(file: File): Promise<string> {
     reader.readAsDataURL(file)
   })
 }
+
+/**
+ * The unit to pre-select when ordering a good: the BIGGEST one the master
+ * offers (Botol/Pack over ml), by how much base unit one of it holds. Syrups
+ * are bought by the bottle but counted in ml, so the first unit listed was
+ * always ml (owner, Dec 2026). A good without conversion data keeps its first
+ * unit, and ties keep list order.
+ */
+export function satuanTerbesar(daftar: string[], info?: InfoSatuanKirim | null): string {
+  let terbaik = daftar[0] ?? ''
+  let nilai = -1
+  for (const u of daftar) {
+    const n = ckKeDasar(1, u, info)
+    if (n !== null && n > nilai + 1e-9) {
+      nilai = n
+      terbaik = u
+    }
+  }
+  return terbaik
+}

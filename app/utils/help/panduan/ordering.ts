@@ -63,6 +63,8 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Catatan per baris ikut terbaca di Purchasing',
           isi: 'Justru catatan yang paling sering menentukan (merek tertentu, ukuran tertentu), '
             + 'jadi tulislah di barisnya — bukan di catatan umum yang bisa terlewat.' },
+        { t: 'catatan', nada: 'info', judul: 'Simpan draft, dan satuan terbesar otomatis',
+          isi: 'Form belanja, Minta, dan Kirim punya tombol Simpan draft: isinya tersimpan di perangkat ini dan terbuka lagi saat kamu kembali. Begitu barang dipilih, satuannya otomatis yang terbesar (misalnya Botol untuk sirup, bukan ml); ganti kalau perlu.' },
       ],
     },
 
@@ -81,6 +83,10 @@ export default {
           isi: 'Dan kata kerjanya sengaja dibedakan — kalimat rekapnya menyebut arah yang dimaksud. '
             + 'Kalau yang kamu baca tidak sesuai dengan yang kamu maksud, batalkan: kamu salah '
             + 'membuka form.' },
+        { t: 'catatan', nada: 'info', judul: 'Sisa stok & riwayat perubahan',
+          isi: 'Tiap baris Minta dan Kirim menampilkan sisa stok gudang itu. Di Riwayat Gudang Bar, pengambilan dan kiriman bisa diubah lewat ikon pensil; baris yang pernah diubah memuat siapa yang mengubah dan kapan. Riwayat kiriman (CK dan Gudang Bar) juga bisa dihapus per baris dengan ikon tong sampah, atau sekaligus lewat Hapus semua; stok gudang dihitung ulang dan penghapusan selalu meminta konfirmasi.' },
+        { t: 'catatan', nada: 'awas', judul: 'Hapus seluruh batch di Check-in',
+          isi: 'Di lembar sebuah batch ada tombol Hapus semua baris untuk membuang seluruh pesanannya sekaligus. Per baris tetap bisa lewat ikon tong sampah. Keduanya tidak bisa dibatalkan.' },
         { t: 'catatan', nada: 'info', judul: 'Jalur kirim tidak menanyakan tanggal',
           isi: 'Tanggalnya hari ini, dan tidak diketik siapa pun. Kotak tanggal yang kosong di '
             + 'sana memang tidak ada.' },

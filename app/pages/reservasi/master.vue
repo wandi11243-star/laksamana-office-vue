@@ -70,6 +70,7 @@ async function tambahItem(key: string) {
 async function hapusItem(key: string, i: number) {
   const sec = sections[key as keyof typeof sections]
   const v = (draf[key] ?? [])[i]
+  if (!await konfirm({ judul: 'Hapus dari master?', isi: `"${String(v ?? '')}" dihapus dari daftar master. Tidak bisa dibatalkan.` })) return
   try {
     await putSection(key, (draf[key] ?? []).filter((_, j) => j !== i), versiDari(sec.data.value))
     await sec.refresh()

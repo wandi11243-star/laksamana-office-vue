@@ -708,6 +708,11 @@ export async function patchMovement(id: string, body: Record<string, unknown>, v
   return r.data
 }
 
+/** `DELETE /stock/ck/deliveries/{id}` — Ordering's history row (delivery or Gudang Bar pick-up); the balance moves back. */
+export async function deleteDelivery(id: string, versi?: Versi) {
+  await useApi()(`/stock/ck/deliveries/${encodeURIComponent(id)}`, { method: 'DELETE', headers: versiHeaders(versi) })
+}
+
 /** `DELETE /stock/ck/movements/{id}` — check-in rows are refused (422). */
 export async function deleteMovement(id: string, versi?: Versi) {
   await useApi()(`/stock/ck/movements/${encodeURIComponent(id)}`, { method: 'DELETE', headers: versiHeaders(versi) })

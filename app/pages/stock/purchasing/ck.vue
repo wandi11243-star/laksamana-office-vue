@@ -182,6 +182,7 @@ async function simpan() {
   }
 }
 async function hapus(m: CkMutasi) {
+  if (!await konfirm({ judul: 'Hapus mutasi?', isi: `Mutasi ${m.item} (${m.tanggal}) dihapus dan saldo gudang ikut berubah. Tidak bisa dibatalkan.` })) return
   try {
     await deleteMovement(m.id, versi.value[m.id])
     await Promise.all([saldoQ.refresh(), gerakQ.refresh()])
@@ -281,21 +282,7 @@ const kolomGerak: TableColumn<CkMutasi>[] = [
             icon="i-lucide-search"
             placeholder="Cari barang atau kategori…"
             class="w-full sm:max-w-xs"
-          >
-            <template
-              v-if="cariStok"
-              #trailing
-            >
-              <UButton
-                icon="i-lucide-x"
-                color="neutral"
-                variant="link"
-                size="xs"
-                aria-label="Hapus pencarian"
-                @click="cariStok = ''"
-              />
-            </template>
-          </UInput>
+          />
           <p class="text-sm text-muted">
             Angka besar = pack (atau satuan beli terkecil), angka kecil = satuan dasarnya.
           </p>
