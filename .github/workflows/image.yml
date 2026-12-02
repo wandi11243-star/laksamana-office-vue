@@ -9,9 +9,9 @@
 #
 # NUXT_PUBLIC_API_BASE is baked in at build time, so each API needs its own image.
 # Override the URLs with the repo variables API_BASE_PRODUCTION / API_BASE_DEV.
-# Dokploy only redeploys when told: set DOKPLOY_WEBHOOK_PRODUCTION / DOKPLOY_WEBHOOK_DEV
-# (the compose's deploy webhook URL) to redeploy right after the push; without them
-# press Deploy in Dokploy.
+# Dokploy only redeploys when told: the last step SSHes to the VPS (secrets
+# DEPLOY_SSH_KEY / DEPLOY_SSH_KNOWN_HOSTS) to trigger it right after the push; without
+# them press Deploy in Dokploy.
 name: image
 
 on:
@@ -71,18 +71,28 @@ jobs:
           cache-from: type=gha,scope=${{ env.TARGET }}
           cache-to: type=gha,mode=max,scope=${{ env.TARGET }}
 
+      # Dokploy's port 3000 is closed to the internet (block-dokploy-3000.service on the
+      # VPS, Dec 2026), so the old webhook call from this runner timed out. Instead we SSH
+      # in with a key that can only run /usr/local/sbin/redeploy-office.sh, which calls the
+      # webhook on localhost. Secrets: DEPLOY_SSH_KEY, DEPLOY_SSH_KNOWN_HOSTS (host key pin).
       - name: Redeploy on Dokploy
         env:
-          HOOK_PRODUCTION: ${{ secrets.DOKPLOY_WEBHOOK_PRODUCTION }}
-          HOOK_DEV: ${{ secrets.DOKPLOY_WEBHOOK_DEV }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
         run: |
-          # Chosen here, not with `cond && a || b`: an empty production secret would fall through to dev's.
-          if [ "$TARGET" = production ]; then HOOK=$HOOK_PRODUCTION; else HOOK=$HOOK_DEV; fi
-          if [ -z "$HOOK" ]; then
-            echo "No Dokploy webhook for $TARGET: image pushed, press Deploy in Dokploy." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$TARGET" != production ]; then
+            echo "Dev has no Dokploy redeploy: image pushed, press Deploy in Dokploy." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          curl -fsS -X POST "$HOOK" > /dev/null
+          if [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_SSH_KNOWN_HOSTS" ]; then
+            echo "No deploy SSH key: image pushed, press Deploy in Dokploy." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          install -m 700 -d ~/.ssh
+          echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          echo "$DEPLOY_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            -o StrictHostKeyChecking=yes root@202.10.45.74 redeploy-office-production
           echo "Dokploy redeploy triggered for $TARGET." | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Summary
