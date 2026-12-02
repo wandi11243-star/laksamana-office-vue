@@ -18,7 +18,7 @@ import {
 import { apiErrorMessage } from '~/composables/useApi'
 import { bacaBerkasTabel } from '~/utils/xlsx-baca'
 import { barisBerkolom } from '~/utils/stock-impor'
-import { angka, persen, rupiah } from '~/utils/format'
+import { persen, rupiah } from '~/utils/format'
 import {
   buatKonteks,
   cogsOf,
@@ -31,6 +31,7 @@ import {
   type KonteksHpp,
 } from '~/utils/stock-hpp'
 import { unduhCsvStock } from '~/utils/stock-catat'
+import { tulisAngka } from '~/utils/angka'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
 
 definePageMeta({ access: ['hpp'] })
@@ -426,7 +427,7 @@ async function impor(e: Event) {
             <span class="text-muted">{{ row.original.seksi ? seksiTanpaPras(String(row.original.seksi)) : '—' }}</span>
           </template>
           <template #yield_qty-cell="{ row }">
-            <span class="whitespace-nowrap">{{ angka(Number(row.original.yield_qty ?? 0)) }} {{ row.original.yield_unit || '' }}</span>
+            <span class="whitespace-nowrap">{{ tulisAngka(row.original.yield_qty ?? 0, 3) }} {{ row.original.yield_unit || '' }}</span>
           </template>
           <template #bahan-cell="{ row }">
             <span class="num">{{ nBahan(row.original) }}</span>
@@ -570,116 +571,154 @@ async function impor(e: Event) {
     <ResponsiveSheet
       v-model:open="sheet"
       :title="editing ? 'Ubah resep' : 'Tambah resep'"
+      :description="editing ? String(editing.nama ?? '') : undefined"
+      :lebar="true"
     >
-      <div class="flex flex-col gap-3">
-        <UFormField label="Nama resep">
-          <UInput
-            v-model="f.nama"
-            :disabled="!!editing"
-          />
-        </UFormField>
-        <div class="grid grid-cols-2 gap-2">
-          <UFormField label="Jenis">
-            <USelect
-              v-model="f.jenis"
-              :items="[{ value: 'food', label: 'Makanan' }, { value: 'drink', label: 'Minuman' }]"
-            />
-          </UFormField>
-          <UFormField label="Tipe">
-            <USelect
-              v-model="f.tipe"
-              :items="[{ value: 'dish', label: 'Menu jadi' }, { value: 'base', label: 'Base & olahan' }]"
-            />
-          </UFormField>
-        </div>
-        <!-- Kode POS is no longer shown (owner request, Nov 2026); the stored value rides along unchanged. -->
-        <UFormField label="Seksi (PRASMANAN… = prasmanan)">
-          <UInput
-            v-model="f.seksi"
-            placeholder="Mis. Dapur / PRASMANAN Pagi"
-          />
-        </UFormField>
-        <div class="grid grid-cols-2 gap-2">
-          <UFormField label="Yield">
-            <UInput
-              v-model.number="f.yield_qty"
-              type="number"
-              min="1"
-            />
-          </UFormField>
-          <UFormField label="Satuan yield">
-            <UInput v-model="f.yield_unit" />
-          </UFormField>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <UFormField label="Harga jual">
-            <UInput
-              v-model.number="f.harga_baru"
-              type="number"
-              min="0"
-            />
-          </UFormField>
-          <UFormField label="Modal ketikan tangan">
-            <UInput
-              v-model.number="f.modal_manual"
-              type="number"
-              min="0"
-            />
-          </UFormField>
-        </div>
-        <UCheckbox
-          v-model="f.aktif"
-          label="Resep aktif"
-        />
-        <AppSectionTitle title="Baris bahan" />
-        <div
-          v-for="(b, i) in f.bahan"
-          :key="i"
-          class="grid grid-cols-2 gap-2 rounded-xl border bg-muted border-default p-2"
-        >
-          <UFormField label="Nama">
-            <UInput v-model="b.nama" />
-          </UFormField>
-          <UFormField label="Catatan tahap">
-            <UInput
-              v-model="b.catatan"
-              placeholder="Kosongkan bila bahan"
-            />
-          </UFormField>
-          <UFormField label="Qty">
-            <UInput
-              v-model.number="b.qty"
-              type="number"
-              min="0"
-            />
-          </UFormField>
-          <UFormField label="Satuan">
-            <UInput v-model="b.satuan" />
-          </UFormField>
-          <UFormField label="Dari resep?">
-            <USelect
-              v-model="b.ref"
-              :items="[{ value: 'bahan', label: 'Dari bahan' }, { value: 'resep', label: 'Dari resep' }]"
-            />
-          </UFormField>
-          <div class="flex items-end">
-            <UButton
-              icon="i-lucide-trash-2"
-              variant="ghost"
-              color="error"
-              aria-label="Hapus baris"
-              @click="f.bahan.splice(i, 1)"
-            />
+      <div class="flex flex-col gap-6">
+        <section>
+          <AppSectionTitle title="Identitas" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField
+              label="Nama resep"
+              class="sm:col-span-2"
+            >
+              <UInput
+                v-model="f.nama"
+                :disabled="!!editing"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Jenis">
+              <USelect
+                v-model="f.jenis"
+                :items="[{ value: 'food', label: 'Makanan' }, { value: 'drink', label: 'Minuman' }]"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Tipe">
+              <USelect
+                v-model="f.tipe"
+                :items="[{ value: 'dish', label: 'Menu jadi' }, { value: 'base', label: 'Base & olahan' }]"
+                class="w-full"
+              />
+            </UFormField>
+            <!-- Kode POS is no longer shown (owner request, Nov 2026); the stored value rides along unchanged. -->
+            <UFormField
+              label="Seksi (PRASMANAN… = prasmanan)"
+              class="sm:col-span-2"
+            >
+              <UInput
+                v-model="f.seksi"
+                placeholder="Mis. Dapur / PRASMANAN Pagi"
+                class="w-full"
+              />
+            </UFormField>
           </div>
-        </div>
-        <UButton
-          label="Tambah baris"
-          icon="i-lucide-plus"
-          variant="outline"
-          class="self-start"
-          @click="f.bahan.push({ nama: '', qty: 1, satuan: '', ref: 'bahan', catatan: '' })"
-        />
-        <div class="flex justify-end gap-2">
+        </section>
+
+        <section>
+          <AppSectionTitle title="Hasil & harga" />
+          <div class="grid gap-4 sm:grid-cols-4">
+            <UFormField label="Yield">
+              <AppAngka
+                :model-value="f.yield_qty"
+                :desimal="6"
+                class="w-full num"
+                @update:model-value="(v: string) => { f.yield_qty = Number(v) || 0 }"
+              />
+            </UFormField>
+            <UFormField label="Satuan yield">
+              <UInput
+                v-model="f.yield_unit"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Harga jual">
+              <AppNominal
+                :model-value="f.harga_baru"
+                class="w-full num"
+                @update:model-value="(v: string) => { f.harga_baru = Number(v) || 0 }"
+              />
+            </UFormField>
+            <UFormField label="Modal ketikan tangan">
+              <AppNominal
+                :model-value="f.modal_manual"
+                class="w-full num"
+                @update:model-value="(v: string) => { f.modal_manual = Number(v) || 0 }"
+              />
+            </UFormField>
+          </div>
+          <UCheckbox
+            v-model="f.aktif"
+            label="Resep aktif"
+            class="mt-3"
+          />
+        </section>
+
+        <section>
+          <AppSectionTitle :title="`Baris bahan (${f.bahan.length})`" />
+          <div class="flex flex-col gap-2">
+            <div
+              v-for="(b, i) in f.bahan"
+              :key="i"
+              class="grid grid-cols-2 gap-2 rounded-panel bg-muted p-3 lg:grid-cols-[2fr_1.6fr_1fr_0.8fr_1.2fr_auto]"
+            >
+              <UFormField label="Nama">
+                <UInput
+                  v-model="b.nama"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField label="Catatan tahap">
+                <UInput
+                  v-model="b.catatan"
+                  placeholder="Kosongkan bila bahan"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField label="Qty">
+                <AppAngka
+                  :model-value="b.qty"
+                  :desimal="6"
+                  class="w-full num"
+                  @update:model-value="(v: string) => { b.qty = Number(v) || 0 }"
+                />
+              </UFormField>
+              <UFormField label="Satuan">
+                <UInput
+                  v-model="b.satuan"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField label="Dari resep?">
+                <USelect
+                  v-model="b.ref"
+                  :items="[{ value: 'bahan', label: 'Dari bahan' }, { value: 'resep', label: 'Dari resep' }]"
+                  class="w-full"
+                />
+              </UFormField>
+              <div class="flex items-end justify-end">
+                <UButton
+                  icon="i-lucide-trash-2"
+                  variant="ghost"
+                  color="error"
+                  aria-label="Hapus baris"
+                  @click="f.bahan.splice(i, 1)"
+                />
+              </div>
+            </div>
+          </div>
+          <UButton
+            label="Tambah baris"
+            icon="i-lucide-plus"
+            variant="outline"
+            class="mt-3"
+            @click="f.bahan.push({ nama: '', qty: 1, satuan: '', ref: 'bahan', catatan: '' })"
+          />
+        </section>
+      </div>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
           <UButton
             label="Batal"
             variant="outline"
@@ -691,7 +730,7 @@ async function impor(e: Event) {
             @click="simpan"
           />
         </div>
-      </div>
+      </template>
     </ResponsiveSheet>
   </AppPage>
 </template>

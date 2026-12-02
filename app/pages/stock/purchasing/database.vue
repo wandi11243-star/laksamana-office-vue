@@ -29,6 +29,8 @@ import { bacaBerkasTabel } from '~/utils/xlsx-baca'
 import { barisBerkolom, barisKeProduk, barisKeVendor } from '~/utils/stock-impor'
 import { SATUAN_TERSEDIA, unduhCsvStock } from '~/utils/stock-catat'
 import { tanganiKonflik } from '~/utils/versi'
+import { tulisAngka } from '~/utils/angka'
+import { adaDiGudang, kirimPack, muatPack, periksaPack, satuanPack } from '~/utils/pack-stock'
 import { warnaKategori } from '~/utils/kategori-warna'
 
 definePageMeta({ access: ['purchasing'] })
@@ -62,6 +64,7 @@ function bukaVendor(v?: VendorStock) {
     : { nama: '', whatsapp: '', perluJadwalJemput: false, penerima: '', bank: '', norek: '', tutupHari: [] }
   sheetVendor.value = true
 }
+const hanyaDigit = (v: unknown) => String(v ?? '').replace(/\D/g, '')
 const simpanVendor = ref(false)
 async function simpanV() {
   if (!fv.value.nama.trim() || !fv.value.whatsapp.trim()) {
@@ -159,7 +162,9 @@ const fp = ref({
   nama: '',
   sumber: 'vendor',
   satuanDasar: '',
-  packIsi: 1,
+  packSatuan: '',
+  dipack: true,
+  packIsi: 0,
   satuanTampil: '',
   diOutlet: false,
   utama: '',
@@ -173,12 +178,13 @@ const fp = ref({
 })
 function bukaProduk(p?: ProdukStock) {
   produkEdit.value = p ?? null
+  cariCadangan.value = ''
   fp.value = p
     ? {
         nama: p.nama,
         sumber: (p.sumber as string) || 'vendor',
         satuanDasar: (p.satuanDasar as string) || '',
-        packIsi: Number((p as unknown as Record<string, unknown>).packIsi) || 1,
+        ...muatPack(p),
         satuanTampil: String((p as unknown as Record<string, unknown>).satuanTampil ?? ''),
         diOutlet: !!((p as unknown as Record<string, unknown>).diOutlet),
         utama: (p.utama as string) || '',
@@ -190,26 +196,25 @@ function bukaProduk(p?: ProdukStock) {
         caraBeli: (p.caraBeli as string) || 'antar',
         aktif: p.aktif !== false,
       }
-    : { nama: '', sumber: 'vendor', satuanDasar: '', packIsi: 1, satuanTampil: '', diOutlet: false, utama: '', cadangan: [], satuan: [], isi: {}, kategori: '', area: [], caraBeli: 'antar', aktif: true }
+    : { nama: '', sumber: 'vendor', satuanDasar: '', ...muatPack(), satuanTampil: '', diOutlet: false, utama: '', cadangan: [], satuan: [], isi: {}, kategori: '', area: [], caraBeli: 'antar', aktif: true }
   sheetProduk.value = true
-  // Pack cannot be its own base unit ("1 Pack = N Pack" means nothing). This form
-  // has no separate Bentuk Simpanan field — packed-ness is packIsi > 0 alone —
-  // so zeroing packIsi IS the move to Curah/Eceran. Dropped on load too.
-  if (String(fp.value.satuanDasar).trim().toLowerCase() === 'pack') fp.value.packIsi = 0
 }
 const namaVendorSemua = computed(() => (vendorQ.data.value?.rows ?? []).map(v => v.nama))
-
-/**
- * Pack as the base unit means the product is NOT packed: "1 Pack = N Pack"
- * cannot be measured in itself. Picking Pack clears and locks the pack-size
- * field. There is no separate Bentuk Simpanan control in this form (the old
- * client had one); packed-ness here is packIsi > 0 alone, so clearing the
- * field is the whole auto-move to Curah/Eceran.
- */
-const dasarPack = computed(() => String(fp.value.satuanDasar).trim().toLowerCase() === 'pack')
-watch(dasarPack, (aktif) => {
-  if (aktif) fp.value.packIsi = 0
+/** Dozens of vendors: the backup list is searched and scrolls in its own box. */
+const cariCadangan = ref('')
+const cadanganTampil = computed(() => {
+  const q = cariCadangan.value.trim().toLowerCase()
+  return namaVendorSemua.value.filter(n => !q || n.toLowerCase().includes(q))
 })
+
+/** Old rule: choosing Pack as the storage unit moves the good to "Curah / Eceran". */
+const simpanPerPack = computed(() => satuanPack(fp.value.packSatuan))
+watch(simpanPerPack, (ya) => {
+  if (ya) fp.value.dipack = false
+})
+const gudang = computed(() => adaDiGudang(fp.value.sumber))
+/** The storage unit list keeps a saved unit that is not in the standard list. */
+const opsiPackSatuan = computed(() => [...new Set([...SATUAN_TERSEDIA, fp.value.packSatuan].filter(Boolean))])
 /**
  * "Satuan Tampilan Stok" options (CK goods only): Otomatis (`''`) plus every
  * unit the crew could mean — the checked units, Pack, the base unit, measured
@@ -223,7 +228,8 @@ const opsiTampil = computed(() => {
     if (s && !ada.some(y => y.toLowerCase() === s.toLowerCase())) ada.push(s)
   }
   fp.value.satuan.forEach(tambah)
-  if (Number(fp.value.packIsi) > 0) tambah('Pack')
+  if (fp.value.dipack && Number(fp.value.packIsi) > 0) tambah('Pack')
+  tambah(fp.value.packSatuan)
   tambah(fp.value.satuanDasar)
   Object.keys(fp.value.isi ?? {}).forEach(tambah)
   tambah(fp.value.satuanTampil)
@@ -236,9 +242,9 @@ async function simpanP() {
     toast.add({ title: 'Nama bahan wajib diisi', color: 'warning' })
     return
   }
-  // Backstop for the auto-clear above: Dipack + Pack can never be saved.
-  if (dasarPack.value && Number(fp.value.packIsi) > 0) {
-    toast.add({ title: 'Isi pack tidak berlaku bila satuan dasarnya Pack', description: 'Kosongkan dulu isi pack, atau ganti satuan dasarnya.', color: 'error' })
+  const salahPack = periksaPack(fp.value)
+  if (salahPack) {
+    toast.add({ title: salahPack.judul, description: salahPack.pesan, color: 'error' })
     return
   }
   simpanProduk.value = true
@@ -248,6 +254,9 @@ async function simpanP() {
       sumber: fp.value.sumber === 'vendor' ? '' : fp.value.sumber,
       satuanDasar: fp.value.satuanDasar,
       isi: fp.value.isi,
+      // Without these two the server keeps the old values, so the form's
+      // pack size was silently dropped (fixed Dec 2026).
+      ...kirimPack(fp.value),
       // `''` = automatic display (the server's preserve-if-null keeps the old
       // value when the key is absent; sending `''` resets to automatic).
       satuanTampil: fp.value.satuanTampil,
@@ -307,13 +316,13 @@ function satuanChip(p: ProdukStock) {
   const dasar = String(rec(p).satuanDasar ?? '').trim()
   return daftarOf(p, 'satuan').map(s => ({
     nama: s,
-    ket: s.toLowerCase() === dasar.toLowerCase() ? 'terkecil' : (Number(isi[s]) > 0 ? String(isi[s]) : ''),
+    ket: s.toLowerCase() === dasar.toLowerCase() ? 'terkecil' : (Number(isi[s]) > 0 ? tulisAngka(isi[s], 3) : ''),
   }))
 }
 function packOf(p: ProdukStock) {
   const n = Number(rec(p).packIsi) || 0
-  const dasar = String(rec(p).satuanDasar ?? '').trim()
-  return n > 0 ? `1 Pack = ${n}${dasar ? ` ${dasar}` : ''}` : ''
+  const dasar = String(rec(p).packSatuan || rec(p).satuanDasar || '').trim()
+  return n > 0 ? `1 Pack = ${tulisAngka(n, 3)}${dasar ? ` ${dasar}` : ''}` : ''
 }
 const iconCara = (s: string) => (s === 'online' ? 'i-lucide-globe' : s === 'jemput' ? 'i-lucide-car' : 'i-lucide-truck')
 
@@ -809,51 +818,86 @@ async function simpanTemplate() {
     <ResponsiveSheet
       v-model:open="sheetVendor"
       :title="vendorEdit ? 'Ubah vendor' : 'Tambah vendor baru'"
+      :description="vendorEdit?.nama"
+      lebar="sedang"
     >
-      <div class="flex flex-col gap-3">
-        <UFormField label="Nama vendor">
-          <UInput
-            v-model="fv.nama"
-            :disabled="!!vendorEdit"
-          />
-        </UFormField>
-        <UFormField label="Nomor WhatsApp">
-          <UInput
-            v-model="fv.whatsapp"
-            placeholder="62…"
-          />
-        </UFormField>
-        <UCheckbox
-          v-model="fv.perluJadwalJemput"
-          label="Barang tidak bisa dijemput di hari yang sama"
-        />
-        <UFormField label="Nama penerima (persis seperti di buku rekening)">
-          <UInput v-model="fv.penerima" />
-        </UFormField>
-        <div class="grid grid-cols-2 gap-2">
-          <UFormField label="Bank">
-            <USelect
-              v-model="fv.bank"
-              :items="BANK"
-            />
-          </UFormField>
-          <UFormField label="No. rekening">
-            <UInput v-model="fv.norek" />
-          </UFormField>
-        </div>
-        <UFormField label="Hari tutup">
-          <div class="flex flex-wrap gap-1">
-            <UCheckbox
-              v-for="(h, i) in HARI"
-              :id="`cb-database-844-${String(h).replace(/\s+/g, '-')}`"
-              :key="h"
-              :model-value="fv.tutupHari.includes(i)"
-              :label="h"
-              @update:model-value="fv.tutupHari = $event ? [...fv.tutupHari, i] : fv.tutupHari.filter(x => x !== i)"
-            />
+      <div class="flex flex-col gap-6">
+        <section>
+          <AppSectionTitle title="Identitas" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField label="Nama vendor">
+              <UInput
+                v-model="fv.nama"
+                :disabled="!!vendorEdit"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Nomor WhatsApp">
+              <UInput
+                v-model="fv.whatsapp"
+                inputmode="numeric"
+                placeholder="62…"
+                class="w-full"
+                @update:model-value="(v: string) => { fv.whatsapp = hanyaDigit(v) }"
+              />
+            </UFormField>
           </div>
-        </UFormField>
-        <div class="flex justify-end gap-2">
+        </section>
+
+        <section>
+          <AppSectionTitle title="Pembayaran" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField
+              label="Nama penerima (persis seperti di buku rekening)"
+              class="sm:col-span-2"
+            >
+              <UInput
+                v-model="fv.penerima"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Bank">
+              <USelect
+                v-model="fv.bank"
+                :items="BANK"
+                placeholder="Pilih bank"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="No. rekening">
+              <UInput
+                v-model="fv.norek"
+                inputmode="numeric"
+                class="w-full num"
+                @update:model-value="(v: string) => { fv.norek = hanyaDigit(v) }"
+              />
+            </UFormField>
+          </div>
+        </section>
+
+        <section>
+          <AppSectionTitle title="Jadwal" />
+          <UFormField label="Hari tutup">
+            <div class="grid grid-cols-2 gap-2 rounded-panel bg-muted p-3 sm:grid-cols-4">
+              <UCheckbox
+                v-for="(h, i) in HARI"
+                :id="`cb-database-844-${String(h).replace(/\s+/g, '-')}`"
+                :key="h"
+                :model-value="fv.tutupHari.includes(i)"
+                :label="h"
+                @update:model-value="fv.tutupHari = $event ? [...fv.tutupHari, i] : fv.tutupHari.filter(x => x !== i)"
+              />
+            </div>
+          </UFormField>
+          <UCheckbox
+            v-model="fv.perluJadwalJemput"
+            label="Barang tidak bisa dijemput di hari yang sama"
+            class="mt-3"
+          />
+        </section>
+      </div>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
           <UButton
             label="Batal"
             variant="outline"
@@ -866,153 +910,241 @@ async function simpanTemplate() {
             @click="simpanV"
           />
         </div>
-      </div>
+      </template>
     </ResponsiveSheet>
 
     <ResponsiveSheet
       v-model:open="sheetProduk"
       title="Atur distribusi produk"
+      :description="produkEdit?.nama ?? 'Bahan baku baru'"
+      :lebar="true"
     >
-      <div class="flex flex-col gap-3">
-        <UFormField label="Nama bahan baku">
-          <UInput
-            v-model="fp.nama"
-            :disabled="!!produkEdit"
-          />
-        </UFormField>
-        <UFormField label="Sumber barang">
-          <AppPilihan
-            v-model="fp.sumber"
-            name="produk-sumber"
-            :options="[
-              { value: 'vendor', label: 'Beli dari vendor' },
-              { value: 'ck', label: 'Central Kitchen' },
-              { value: 'both', label: 'Vendor & CK' },
-              { value: 'bar', label: 'Vendor & Gudang Bar' },
-            ]"
-          />
-          <!-- Old `:1276-1286`: 'bar' is the 'both' of the second warehouse. -->
-          <p class="mt-1 text-xs text-muted">
-            <b>Vendor &amp; CK</b> = dibeli ke vendor, disimpan di Central Kitchen.
-            <b>Vendor &amp; Gudang Bar</b> = sama, tapi disimpan di Gudang Bar dan diminta tim bar.
-          </p>
-        </UFormField>
-        <div class="grid grid-cols-2 gap-2">
-          <UFormField label="Satuan dasar">
-            <USelect
-              v-model="fp.satuanDasar"
-              :items="SATUAN_TERSEDIA"
+      <div class="flex flex-col gap-6">
+        <section>
+          <AppSectionTitle title="Identitas" />
+          <div class="flex flex-col gap-4">
+            <UFormField label="Nama bahan baku">
+              <UInput
+                v-model="fp.nama"
+                :disabled="!!produkEdit"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Sumber barang">
+              <AppPilihan
+                v-model="fp.sumber"
+                name="produk-sumber"
+                class="max-sm:!grid-flow-row max-sm:grid-cols-2"
+                :options="[
+                  { value: 'vendor', label: 'Beli dari vendor' },
+                  { value: 'ck', label: 'Central Kitchen' },
+                  { value: 'both', label: 'Vendor & CK' },
+                  { value: 'bar', label: 'Vendor & Gudang Bar' },
+                ]"
+              />
+              <!-- Old `:1276-1286`: 'bar' is the 'both' of the second warehouse. -->
+              <p class="mt-1 text-xs text-muted">
+                <b>Vendor &amp; CK</b> = dibeli ke vendor, disimpan di Central Kitchen.
+                <b>Vendor &amp; Gudang Bar</b> = sama, tapi disimpan di Gudang Bar dan diminta tim bar.
+              </p>
+            </UFormField>
+            <UCheckbox
+              v-model="fp.aktif"
+              label="Bahan ini masih dipakai"
             />
-          </UFormField>
-          <UFormField label="1 pack = (satuan dasar)">
-            <UInput
-              v-model.number="fp.packIsi"
-              type="number"
-              min="1"
-              :disabled="dasarPack"
-            />
-            <p
-              v-if="dasarPack"
-              class="mt-1 text-xs text-muted"
+          </div>
+        </section>
+
+        <section>
+          <AppSectionTitle title="Satuan" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <template v-if="gudang">
+              <UFormField label="Satuan simpan stok gudang">
+                <USelect
+                  v-model="fp.packSatuan"
+                  :items="opsiPackSatuan"
+                  placeholder="Pilih satuan"
+                  class="w-full"
+                />
+                <p class="mt-1 text-xs text-muted">
+                  Satuan yang dipakai menyimpan saldo stok barang ini (mis. Gram, ML, Pcs).
+                </p>
+              </UFormField>
+              <UFormField label="Bentuk simpanan">
+                <AppPilihan
+                  v-model="fp.dipack"
+                  name="produk-dipack"
+                  :options="[
+                    { value: true, label: 'Dipack', disabled: simpanPerPack },
+                    { value: false, label: 'Curah / Eceran' },
+                  ]"
+                />
+                <div
+                  v-if="fp.dipack"
+                  class="mt-2 flex items-center gap-2"
+                >
+                  <span class="shrink-0 text-sm font-semibold text-highlighted">1 Pack =</span>
+                  <AppAngka
+                    :model-value="fp.packIsi || ''"
+                    :desimal="3"
+                    placeholder="500"
+                    aria-label="Isi satu pack"
+                    class="w-32 num"
+                    @update:model-value="(v: string) => { fp.packIsi = Number(v) || 0 }"
+                  />
+                  <span class="text-sm text-muted">{{ fp.packSatuan }}</span>
+                </div>
+                <p class="mt-1 text-xs text-muted">
+                  <b>Dipack</b> = diambil dari gudang dalam pack utuh. <b>Curah</b> = ditakar bebas dalam satuan simpan.
+                </p>
+              </UFormField>
+            </template>
+            <UFormField
+              v-if="fp.sumber !== 'ck'"
+              label="Satuan terkecil (untuk ukuran satuan)"
             >
-              Satuan dasar Pack tidak memakai isi pack — otomatis curah.
-            </p>
-          </UFormField>
-        </div>
-        <UFormField
-          v-if="fp.sumber === 'ck' || fp.sumber === 'both' || fp.sumber === 'bar'"
-          label="Satuan Tampilan Stok"
-        >
-          <USelect
-            :model-value="fp.satuanTampil || KOSONG"
-            :items="opsiTampil"
-            @update:model-value="fp.satuanTampil = dariKosong($event)"
-          />
-          <p class="mt-1 text-xs text-muted">
-            Otomatis mengikuti bentuk simpanan; pilih satuan bila saldo harus selalu tampil dalam satuan itu.
-          </p>
-        </UFormField>
-        <UFormField
-          v-if="fp.sumber === 'ck'"
-          label="Disimpan di"
-        >
-          <AppPilihan
-            v-model="fp.diOutlet"
-            name="produk-outlet"
-            :options="[{ value: false, label: 'CK saja' }, { value: true, label: 'CK & outlet' }]"
-          />
-        </UFormField>
-        <UFormField label="Vendor utama">
-          <USelect
-            v-model="fp.utama"
-            :items="namaVendorSemua"
-            placeholder="Tanpa vendor"
-          />
-        </UFormField>
-        <UFormField label="Vendor alternatif / cadangan">
-          <div class="flex flex-wrap gap-1">
-            <UCheckbox
-              v-for="n in namaVendorSemua"
-              :id="`cb-database-951-${String(n).replace(/\s+/g, '-')}`"
-              :key="n"
-              :model-value="fp.cadangan.includes(n)"
-              :label="n"
-              @update:model-value="fp.cadangan = $event ? [...fp.cadangan, n] : fp.cadangan.filter(x => x !== n)"
-            />
+              <USelect
+                v-model="fp.satuanDasar"
+                :items="SATUAN_TERSEDIA"
+                placeholder="Pilih satuan"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              v-if="fp.sumber === 'ck' || fp.sumber === 'both' || fp.sumber === 'bar'"
+              label="Satuan Tampilan Stok"
+            >
+              <USelect
+                :model-value="fp.satuanTampil || KOSONG"
+                :items="opsiTampil"
+                class="w-full"
+                @update:model-value="fp.satuanTampil = dariKosong($event)"
+              />
+              <p class="mt-1 text-xs text-muted">
+                Otomatis mengikuti bentuk simpanan; pilih satuan bila saldo harus selalu tampil dalam satuan itu.
+              </p>
+            </UFormField>
+            <UFormField
+              v-if="fp.sumber === 'ck'"
+              label="Disimpan di"
+            >
+              <AppPilihan
+                v-model="fp.diOutlet"
+                name="produk-outlet"
+                :options="[{ value: false, label: 'CK saja' }, { value: true, label: 'CK & outlet' }]"
+              />
+            </UFormField>
+            <UFormField
+              label="Satuan bahan ini"
+              class="sm:col-span-2"
+            >
+              <div class="grid grid-cols-3 gap-2 rounded-panel bg-muted p-3 sm:grid-cols-5">
+                <UCheckbox
+                  v-for="s in SATUAN_TERSEDIA"
+                  :id="`cb-database-963-${String(s).replace(/\s+/g, '-')}`"
+                  :key="s"
+                  :model-value="fp.satuan.includes(s)"
+                  :label="s"
+                  @update:model-value="fp.satuan = $event ? [...fp.satuan, s] : fp.satuan.filter(x => x !== s)"
+                />
+              </div>
+            </UFormField>
           </div>
-        </UFormField>
-        <UFormField label="Satuan bahan ini">
-          <div class="flex flex-wrap gap-1">
-            <UCheckbox
-              v-for="s in SATUAN_TERSEDIA"
-              :id="`cb-database-963-${String(s).replace(/\s+/g, '-')}`"
-              :key="s"
-              :model-value="fp.satuan.includes(s)"
-              :label="s"
-              @update:model-value="fp.satuan = $event ? [...fp.satuan, s] : fp.satuan.filter(x => x !== s)"
-            />
+        </section>
+
+        <section>
+          <AppSectionTitle title="Vendor & cara beli" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField label="Vendor utama">
+              <USelect
+                v-model="fp.utama"
+                :items="namaVendorSemua"
+                placeholder="Tanpa vendor"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Cara beli">
+              <USelect
+                v-model="fp.caraBeli"
+                :items="[
+                  { value: 'antar', label: 'Diantar vendor' },
+                  { value: 'online', label: 'Online' },
+                  { value: 'jemput', label: 'Jemput' },
+                ]"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Vendor alternatif / cadangan"
+              class="sm:col-span-2"
+            >
+              <UInput
+                v-model="cariCadangan"
+                type="search"
+                icon="i-lucide-search"
+                placeholder="Cari vendor…"
+                class="w-full"
+              />
+              <p
+                v-if="fp.cadangan.length"
+                class="mt-2 text-xs text-muted"
+              >
+                Dipilih ({{ fp.cadangan.length }}): <b class="text-highlighted">{{ fp.cadangan.join(', ') }}</b>
+              </p>
+              <div class="mt-2 grid max-h-48 grid-cols-1 gap-2 overflow-y-auto rounded-panel bg-muted p-3 sm:grid-cols-3">
+                <UCheckbox
+                  v-for="n in cadanganTampil"
+                  :id="`cb-database-951-${String(n).replace(/\s+/g, '-')}`"
+                  :key="n"
+                  :model-value="fp.cadangan.includes(n)"
+                  :label="n"
+                  @update:model-value="fp.cadangan = $event ? [...fp.cadangan, n] : fp.cadangan.filter(x => x !== n)"
+                />
+                <p
+                  v-if="!cadanganTampil.length"
+                  class="text-sm text-muted"
+                >
+                  Tidak ada vendor yang cocok.
+                </p>
+              </div>
+            </UFormField>
           </div>
-        </UFormField>
-        <UFormField label="Kategori (untuk Daily SO)">
-          <UInput
-            v-model="fp.kategori"
-            list="stock-db-kategori"
-          />
-          <datalist id="stock-db-kategori">
-            <option
-              v-for="k in KATEGORI"
-              :key="k"
-              :value="k"
-            />
-          </datalist>
-        </UFormField>
-        <UFormField label="Area (kosong = umum)">
-          <div class="flex flex-wrap gap-1">
-            <UCheckbox
-              v-for="a in AREA"
-              :id="`cb-database-988-${String(a).replace(/\s+/g, '-')}`"
-              :key="a"
-              :model-value="fp.area.includes(a)"
-              :label="a"
-              @update:model-value="fp.area = $event ? [...fp.area, a] : fp.area.filter(x => x !== a)"
-            />
+        </section>
+
+        <section>
+          <AppSectionTitle title="Daily SO" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField label="Kategori">
+              <UInput
+                v-model="fp.kategori"
+                list="stock-db-kategori"
+                class="w-full"
+              />
+              <datalist id="stock-db-kategori">
+                <option
+                  v-for="k in KATEGORI"
+                  :key="k"
+                  :value="k"
+                />
+              </datalist>
+            </UFormField>
+            <UFormField label="Area (kosong = umum)">
+              <div class="flex flex-wrap gap-4 rounded-panel bg-muted px-3 py-2">
+                <UCheckbox
+                  v-for="a in AREA"
+                  :id="`cb-database-988-${String(a).replace(/\s+/g, '-')}`"
+                  :key="a"
+                  :model-value="fp.area.includes(a)"
+                  :label="a"
+                  @update:model-value="fp.area = $event ? [...fp.area, a] : fp.area.filter(x => x !== a)"
+                />
+              </div>
+            </UFormField>
           </div>
-        </UFormField>
-        <UFormField label="Cara beli">
-          <USelect
-            v-model="fp.caraBeli"
-            :items="[
-              { value: 'antar', label: 'Diantar vendor' },
-              { value: 'online', label: 'Online' },
-              { value: 'jemput', label: 'Jemput' },
-            ]"
-          />
-        </UFormField>
-        <UCheckbox
-          v-model="fp.aktif"
-          label="Bahan ini masih dipakai"
-        />
-        <div class="flex justify-end gap-2">
+        </section>
+      </div>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
           <UButton
             label="Batal"
             variant="outline"
@@ -1025,7 +1157,7 @@ async function simpanTemplate() {
             @click="simpanP"
           />
         </div>
-      </div>
+      </template>
     </ResponsiveSheet>
   </AppPage>
 </template>

@@ -21,7 +21,7 @@ import {
 import { apiErrorMessage } from '~/composables/useApi'
 import { bacaBerkasTabel } from '~/utils/xlsx-baca'
 import { barisBerkolom } from '~/utils/stock-impor'
-import { rupiah } from '~/utils/format'
+import { angka, rupiah } from '~/utils/format'
 import { buatKonteks, dipakaiOleh, sisiHarga } from '~/utils/stock-hpp'
 import { unduhCsvStock } from '~/utils/stock-catat'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
@@ -280,7 +280,7 @@ async function impor(e: Event) {
     <AppStatGrid>
       <AppStat
         label="Bahan"
-        :value="String(semua.length)"
+        :value="angka(semua.length)"
         satuan="bahan"
         icon="i-lucide-tags"
         tone="gold"
@@ -436,69 +436,101 @@ async function impor(e: Event) {
     <ResponsiveSheet
       v-model:open="sheet"
       :title="editing ? 'Ubah bahan' : 'Tambah bahan'"
+      :description="editing ? `${editing.nama} · dipakai ${dipakai(String(editing.nama ?? ''))} resep` : undefined"
       lebar="sedang"
     >
-      <div class="flex flex-col gap-3">
-        <UFormField label="Nama bahan">
-          <UInput
-            v-model="f.nama"
-            :disabled="!!editing"
+      <div class="flex flex-col gap-6">
+        <section>
+          <AppSectionTitle title="Identitas" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField label="Nama bahan">
+              <UInput
+                v-model="f.nama"
+                :disabled="!!editing"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Kategori">
+              <UInput
+                v-model="f.kategori"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+        </section>
+
+        <section>
+          <AppSectionTitle title="Pembelian" />
+          <div class="grid gap-4 sm:grid-cols-3">
+            <UFormField label="Satuan beli">
+              <UInput
+                v-model="f.satuan"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Qty beli">
+              <AppAngka
+                :model-value="f.qty_beli"
+                :desimal="6"
+                class="w-full num"
+                @update:model-value="(v: string) => { f.qty_beli = Number(v) || 0 }"
+              />
+            </UFormField>
+            <UFormField label="Harga beli">
+              <AppNominal
+                :model-value="f.harga_beli"
+                class="w-full num"
+                @update:model-value="(v: string) => { f.harga_beli = Number(v) || 0 }"
+              />
+            </UFormField>
+            <UFormField label="Vendor">
+              <UInput
+                v-model="f.vendor"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField
+              label="Pasangan Purchasing"
+              class="sm:col-span-2"
+            >
+              <UInput
+                v-model="f.produk"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+        </section>
+
+        <section>
+          <AppSectionTitle title="Lainnya" />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <UFormField label="Sisi harga">
+              <USelect
+                v-model="f.sisi_harga"
+                :items="[
+                  { value: 'auto', label: 'Ikut aturan (base → resep)' },
+                  { value: 'beli', label: 'Beli' },
+                  { value: 'resep', label: 'Resep' },
+                ]"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Catatan">
+              <UInput
+                v-model="f.catatan"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+          <UCheckbox
+            v-model="f.di_purchasing"
+            label="Daftarkan juga di Purchasing"
+            class="mt-3"
           />
-        </UFormField>
-        <div class="grid grid-cols-3 gap-2">
-          <UFormField label="Satuan beli">
-            <UInput v-model="f.satuan" />
-          </UFormField>
-          <UFormField label="Qty beli">
-            <UInput
-              v-model.number="f.qty_beli"
-              type="number"
-              min="0"
-            />
-          </UFormField>
-          <UFormField label="Harga beli">
-            <UInput
-              v-model.number="f.harga_beli"
-              type="number"
-              min="0"
-            />
-          </UFormField>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <UFormField label="Vendor">
-            <UInput v-model="f.vendor" />
-          </UFormField>
-          <UFormField label="Pasangan Purchasing">
-            <UInput v-model="f.produk" />
-          </UFormField>
-        </div>
-        <UFormField label="Kategori">
-          <UInput v-model="f.kategori" />
-        </UFormField>
-        <UFormField label="Sisi harga">
-          <USelect
-            v-model="f.sisi_harga"
-            :items="[
-              { value: 'auto', label: 'Ikut aturan (base → resep)' },
-              { value: 'beli', label: 'Beli' },
-              { value: 'resep', label: 'Resep' },
-            ]"
-          />
-        </UFormField>
-        <UFormField label="Catatan">
-          <UInput v-model="f.catatan" />
-        </UFormField>
-        <UCheckbox
-          v-model="f.di_purchasing"
-          label="Daftarkan juga di Purchasing"
-        />
-        <p
-          v-if="editing"
-          class="text-sm text-muted"
-        >
-          Dipakai {{ dipakai(String(editing.nama ?? '')) }} resep.
-        </p>
-        <div class="flex justify-end gap-2">
+        </section>
+      </div>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
           <UButton
             label="Batal"
             variant="outline"
@@ -510,7 +542,7 @@ async function impor(e: Event) {
             @click="simpan"
           />
         </div>
-      </div>
+      </template>
     </ResponsiveSheet>
 
     <ResponsiveSheet

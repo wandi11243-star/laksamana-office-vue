@@ -9,6 +9,10 @@
  * numbers silently on four screens (docs/migrasi/stock.md bagian F.10-12).
  */
 import * as S from '../app/utils/stock-catat.ts'
+import * as W from '../app/utils/wa-vendor.ts'
+import * as B from '../app/utils/batch-stock.ts'
+import * as N from '../app/utils/angka.ts'
+import * as K from '../app/utils/pack-stock.ts'
 
 let ok = 0
 let gagal = 0
@@ -169,6 +173,65 @@ console.log('\nstock-catat: rentang bulan')
   samakan('Februari pendek', S.rentangBulanCatat('2026-02'), { dari: '2026-02-01', ke: '2026-02-28' })
   samakan('kabisat', S.rentangBulanCatat('2024-02'), { dari: '2024-02-01', ke: '2024-02-29' })
   cek('24 bulan pilihan, terbaru dulu', S.daftarBulanPilih().length === 24 && S.daftarBulanPilih()[0].value === S.bulanIni())
+}
+
+console.log('\nwa-vendor: pesan ke vendor')
+{
+  const baris = [{ item: 'Gas 3 Kg', jumlah: '1 Tabung', catatan: '' }, { item: 'Tepung', jumlah: '2 Kg', catatan: 'merek A' }]
+  const isi = { vendor: 'Tegar', tgl: 'Rabu, 2 Des 2026', pic: 'Putra', baris }
+  samakan('daftar bernomor, catatan di bawah barisnya', W.daftarBarang(baris), '1. Gas 3 Kg — 1 Tabung\n2. Tepung — 2 Kg\n   Catatan: merek A')
+  const teks = W.susunPesan(W.TEMPLATE_GABUNG, isi)
+  cek('templat gabungan terisi penuh', teks.includes('Halo Tegar,') && teks.includes('Tgl Kedatangan: Rabu, 2 Des 2026') && teks.includes('2. Tepung — 2 Kg') && !/\{\w+\}/.test(teks))
+  samakan('templat tersimpan lama (per item) tetap jalan', W.susunPesan('{item} : {qty} {unit} ({note}) {x}', isi, { qty: '1', unit: 'Tabung' }), 'Gas 3 Kg : 1 Tabung (-) {x}')
+  samakan('isi tidak diisi ulang', W.susunPesan('{vendor}', { ...isi, vendor: '{pic}' }), '{pic}')
+  samakan('catatan "-" dianggap kosong', [W.catatanBarang(' - '), W.catatanBarang(' dingin ')], ['', 'dingin'])
+  samakan('nomor 62 ditulis 08..', [W.nomorTampil('6281234567890'), W.nomorTampil('081234567890')], ['0812-3456-7890', '0812-3456-7890'])
+  const t = h => h.slice(5)
+  samakan('rentang diinput', [W.rentangHariInput(['2026-12-02', '2026-12-02'], t), W.rentangHariInput(['2026-12-02', '2026-12-01'], t), W.rentangHariInput(['2026-11-28', '2026-12-02', ''], t), W.rentangHariInput([''], t)], ['12-02', '1–12-02', '11-28 – 12-02', ''])
+}
+
+console.log('\nbatch-stock: judul batch, bukan kode')
+{
+  samakan('kosong, "-" dan kode dianggap tanpa nama', ['', '-', 'BATCH-260721-183312-725B', 'LKS-260721-183312-AYM-4'].map(B.namaOtomatis), [true, true, true, true])
+  samakan('nama yang diketik dipakai apa adanya', [B.namaOtomatis('Bahan untuk ivent'), B.judulBatch({ batchName: ' Bahan untuk ivent ', tim: 'Bar' })], [false, 'Bahan untuk ivent'])
+  samakan('judul pendek menurut tim', [B.judulBatch({ batchName: '', tim: 'Kitchen' }), B.judulBatch({ batchName: 'BATCH-260721-183312-725B' })], ['Belanja Kitchen', 'Belanja'])
+  samakan('jam dibuat diambil apa adanya', [B.ketDibuat('2026-07-21 18:33:12').slice(-5), B.ketDibuat(''), B.ketDibuat('kemarin')], ['18.33', '', ''])
+  const tanpa = B.pilihanBatch({ batchName: '', tim: 'Kitchen', tglDatang: '2026-12-03', jmlItem: 5, waktu: '2026-12-01 09:05:00' })
+  cek('pilihan tanpa nama: tanggal & jumlah di judul, tanpa kode', /^Belanja Kitchen · datang .*3 Des · 5 barang$/.test(tanpa.label) && /^dibuat 1 Des 09\.05$/.test(tanpa.description) && !/BATCH/.test(tanpa.label), JSON.stringify(tanpa))
+  const bernama = B.pilihanBatch({ batchName: 'Pasar Kamis', tglDatang: '2026-12-03', jmlItem: 2 })
+  cek('pilihan bernama: rinciannya di bawah judul', bernama.label === 'Pasar Kamis' && /^datang .* · 2 barang$/.test(bernama.description), JSON.stringify(bernama))
+}
+
+console.log('\nangka: isian jumlah gaya Indonesia')
+{
+  samakan('tampil titik ribuan & koma', [N.tulisAngka(15000), N.tulisAngka('1250.5'), N.tulisAngka(0), N.tulisAngka(''), N.tulisAngka(null)], ['15.000', '1.250,5', '0', '', ''])
+  /** Type a string key by key, the way the field sees it. */
+  const ketik = (huruf, desimal = 2) => [...huruf].reduce((a, c) => N.bacaKetik(a.teks + c, a.teks, desimal), { teks: '', nilai: '' })
+  samakan('ribuan tidak jadi desimal saat terus mengetik', ketik('15000'), { teks: '15.000', nilai: '15000' })
+  samakan('koma desimal', ketik('1250,5'), { teks: '1.250,5', nilai: '1250.5' })
+  samakan('titik yang diketik dianggap koma', [ketik('0.5'), ketik('1250.75')], [{ teks: '0,5', nilai: '0.5' }, { teks: '1.250,75', nilai: '1250.75' }])
+  samakan('koma belum selesai tetap tampil', ketik('12,'), { teks: '12,', nilai: '12' })
+  samakan('huruf diabaikan, kosong tetap kosong', [N.bacaKetik('12a', '12'), N.bacaKetik('', '1')], [{ teks: '12', nilai: '12' }, { teks: '', nilai: '' }])
+  samakan('tempel', [N.bacaKetik('0.25', ''), N.bacaKetik('15.000', ''), N.bacaKetik('1.250,5', '')], [{ teks: '0,25', nilai: '0.25' }, { teks: '15.000', nilai: '15000' }, { teks: '1.250,5', nilai: '1250.5' }])
+  const minus = [...'-12,5'].reduce((a, c) => N.bacaKetik(a.teks + c, a.teks, 6, true), { teks: '', nilai: '' })
+  samakan('minus hanya bila diizinkan', [minus, N.bacaKetik('-', '', 2, true), N.bacaKetik('-5', '', 2)], [{ teks: '-12,5', nilai: '-12.5' }, { teks: '-', nilai: '' }, { teks: '5', nilai: '5' }])
+  samakan('desimal panjang resep tidak dipotong', N.bacaKetik('0,0025', '0,002', 6), { teks: '0,0025', nilai: '0.0025' })
+  samakan('batas desimal & bilangan bulat', [ketik('1,2345', 3), ketik('12,5', 0)], [{ teks: '1,234', nilai: '1.234' }, { teks: '125', nilai: '125' }])
+}
+
+console.log('\npack-stock: cara barang gudang disimpan')
+{
+  samakan('barang tersimpan: dipack hanya bila isinya > 0', [K.muatPack({ packIsi: 500, packSatuan: 'Gram' }), K.muatPack({ packIsi: 0, packSatuan: 'ML' })], [{ packSatuan: 'Gram', dipack: true, packIsi: 500 }, { packSatuan: 'ML', dipack: false, packIsi: 0 }])
+  samakan('barang baru: dipack, isi kosong, satuan tidak ditebak', K.muatPack(), { packSatuan: '', dipack: true, packIsi: 0 })
+  const f = x => ({ sumber: 'ck', packSatuan: 'Gram', dipack: true, packIsi: 500, ...x })
+  samakan('kirim apa adanya', K.kirimPack(f({})), { packIsi: 500, packSatuan: 'Gram' })
+  samakan('curah mengirim 0 walau kotaknya masih berisi', K.kirimPack(f({ dipack: false })), { packIsi: 0, packSatuan: 'Gram' })
+  samakan('barang vendor saja tidak membawa pack', K.kirimPack(f({ sumber: 'vendor' })), { packIsi: 0, packSatuan: '' })
+  samakan('ditolak: tanpa satuan, Pack dipack, isi kosong', [f({ packSatuan: '' }), f({ packSatuan: 'Pack' }), f({ packIsi: 0 })].map(x => K.periksaPack(x)?.judul), ['Satuan simpan stok kosong', 'Satuan simpan Pack', 'Isi pack kosong'])
+  samakan('lolos: lengkap, curah per Pack, vendor saja', [f({}), f({ packSatuan: 'Pack', dipack: false }), f({ sumber: 'vendor', packSatuan: '' })].map(x => K.periksaPack(x)), [null, null, null])
+  // opening and saving a stored product must not change how it is stored
+  const bolakBalik = [{ packIsi: 500, packSatuan: 'Gram' }, { packIsi: 0, packSatuan: 'Pcs' }, { packIsi: 2.5, packSatuan: 'Kg' }]
+  samakan('buka lalu simpan tidak mengubah data', bolakBalik.map(p => K.kirimPack({ sumber: 'both', ...K.muatPack(p) })), bolakBalik)
 }
 
 console.log('\n' + (gagal ? 'GAGAL ' + gagal : 'SEMUA OK') + ' — ' + ok + ' cek\n')

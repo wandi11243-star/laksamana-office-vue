@@ -10,7 +10,8 @@
 import type { TableColumn } from '@nuxt/ui'
 import { getHppIngredients, hppSettings, hppUsage, patchHppUsage, type BarisPakai } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
-import { angka, hariIni, rupiah } from '~/utils/format'
+import { angka, hariIni, persen, rupiah } from '~/utils/format'
+import { tulisAngka } from '~/utils/angka'
 import { buatKonteks, hitungPakai, SET_DEFAULT } from '~/utils/stock-hpp'
 import { tanganiKonflik } from '~/utils/versi'
 
@@ -61,6 +62,12 @@ const penjualan = computed(() => Number(dataQ.data.value?.data.penjualan ?? 0) |
 const cogsAktual = computed(() => (penjualan.value > 0 ? nilaiAktual.value / penjualan.value : null))
 
 const KOLOM_EDIT = ['sa', 'beli', 'resep', 'spoil', 'team', 'rnd', 'comp', 'opname'] as const
+const LABEL_EDIT: Record<(typeof KOLOM_EDIT)[number], string> = {
+  sa: 'Stok awal', beli: 'Belanja', resep: 'Pakai resep', spoil: 'Spoil', team: 'Team', rnd: 'R&D', comp: 'Compliment', opname: 'Stok opname',
+}
+/** "1.250,5" for a stored quantity; empty counts as 0. */
+const jumlah = (v: unknown) => tulisAngka(Number(v ?? 0) || 0)
+const bertanda = (n: number) => (n > 0 ? '+' : '') + jumlah(n)
 const kolom: TableColumn<BarisPakai>[] = [
   { accessorKey: 'bahan', header: 'Bahan' },
   { accessorKey: 'sa', header: 'Stok awal' },
@@ -175,7 +182,7 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
       />
       <AppStat
         label="COGS aktual"
-        :value="cogsAktual == null ? '—' : `${(Math.round(cogsAktual * 1000) / 10).toFixed(1)}%`"
+        :value="cogsAktual == null ? '—' : persen(cogsAktual, 1)"
         icon="i-lucide-gauge"
         tone="info"
       />
@@ -184,10 +191,10 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
     <AppPanel title="Catatan bulan">
       <AppFilterGrid>
         <UFormField label="Penjualan bulan ini">
-          <UInput
-            v-model.number="penjualanF"
-            type="number"
-            min="0"
+          <AppNominal
+            :model-value="penjualanF"
+            class="w-full num"
+            @update:model-value="(v: string) => { penjualanF = Number(v) || 0 }"
           />
         </UFormField>
         <UFormField label="Catatan">
@@ -218,20 +225,20 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
           :data="saring"
         >
           <template #sa-cell="{ row }">
-            {{ angka(Number(row.original.sa ?? 0)) }}
+            {{ jumlah(row.original.sa) }}
           </template>
           <template #beli-cell="{ row }">
-            {{ angka(Number(row.original.beli ?? 0)) }}
+            {{ jumlah(row.original.beli) }}
           </template>
           <template #resep-cell="{ row }">
-            {{ angka(Number(row.original.resep ?? 0)) }}
+            {{ jumlah(row.original.resep) }}
           </template>
           <template #opname-cell="{ row }">
-            {{ angka(Number(row.original.opname ?? 0)) }}
+            {{ jumlah(row.original.opname) }}
           </template>
           <template #selisih-cell="{ row }">
             <span :class="hitung(row.original).selisih > 0 ? 'text-error' : 'text-muted'">
-              {{ hitung(row.original).selisih > 0 ? '+' : '' }}{{ Math.round(hitung(row.original).selisih * 100) / 100 }} · {{ (Math.round(hitung(row.original).p * 10) / 10).toFixed(1) }}%
+              {{ bertanda(hitung(row.original).selisih) }} · {{ angka(hitung(row.original).p, 1) }}%
             </span>
             <div
               v-if="hitung(row.original).nilai"
@@ -269,7 +276,7 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
           <div>
             <b class="text-highlighted">{{ b.bahan }}</b>
             <p class="text-sm text-muted">
-              Selisih {{ hitung(b).selisih > 0 ? '+' : '' }}{{ Math.round(hitung(b).selisih * 100) / 100 }}
+              Selisih {{ bertanda(hitung(b).selisih) }}
             </p>
           </div>
           <div class="flex items-center gap-1">
@@ -299,21 +306,25 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
     <ResponsiveSheet
       v-model:open="sheet"
       :title="edit ? `Ubah — ${edit.bahan}` : 'Ubah baris'"
+      lebar="sedang"
     >
-      <div class="flex flex-col gap-3">
-        <div class="grid grid-cols-2 gap-2">
-          <UFormField
-            v-for="k in KOLOM_EDIT"
-            :key="k"
-            :label="k === 'sa' ? 'Stok awal' : k === 'beli' ? 'Belanja' : k === 'resep' ? 'Pakai resep' : k === 'opname' ? 'Stok opname' : k"
-          >
-            <UInput
-              v-model.number="f[k]"
-              type="number"
-            />
-          </UFormField>
-        </div>
-        <div class="flex justify-end gap-2">
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <UFormField
+          v-for="k in KOLOM_EDIT"
+          :key="k"
+          :label="LABEL_EDIT[k]"
+        >
+          <AppAngka
+            :model-value="f[k]"
+            :desimal="6"
+            negatif
+            class="w-full num"
+            @update:model-value="(v: string) => { f[k] = Number(v) || 0 }"
+          />
+        </UFormField>
+      </div>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
           <UButton
             label="Batal"
             variant="outline"
@@ -325,7 +336,7 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
             @click="simpan"
           />
         </div>
-      </div>
+      </template>
     </ResponsiveSheet>
   </AppPage>
 </template>
