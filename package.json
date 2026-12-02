@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",
     "uji:help": "node tools/uji-help.mjs",
+    "uji:roster-akses": "node tools/uji-roster-akses.mjs",
     "uji:bd-pindah": "node tools/uji-bd-pindah.mjs",
     "uji:cek-google": "node tools/uji-cek-google.mjs",
     "uji:bonus": "node tools/uji-performa-bonus.mjs",

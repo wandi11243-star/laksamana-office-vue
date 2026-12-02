@@ -8,6 +8,7 @@
 <script setup lang="ts">
 import type { KruJadwal, PetaSel, SettingJadwal } from '~/utils/jadwal'
 import { csvJadwal, namaDivisiJadwal, unduhCsvJadwal } from '~/utils/jadwal'
+import { bolehDataHr } from '~/utils/roster-akses'
 
 const props = defineProps<{
   set: SettingJadwal
@@ -19,6 +20,10 @@ const props = defineProps<{
 }>()
 const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
+// Employee IDs reach only HRD / admin Jadwal / the HR module (LM-SEC-005 stage 2).
+// For anyone else every ID arrives blank, and Talenta accepts such rows then
+// skips them, so the export is refused here with the reason instead.
+const bolehEkspor = computed(() => bolehDataHr(useMe().value))
 
 const pilih = ref(new Set<string>())
 const q = ref('')
@@ -48,6 +53,7 @@ function semua(v: boolean) {
   pilih.value = s
 }
 function unduh() {
+  if (!bolehEkspor.value) return
   const kru = props.kru.filter(u => pilih.value.has(u.id))
   unduhCsvJadwal(props.namaBerkas, csvJadwal(props.set, props.peta, kru, props.hari))
   const tanpa = kru.filter(u => !String(u.talentaId || '').trim()).length
@@ -62,7 +68,18 @@ function unduh() {
     :title="`Ekspor ${judul} · ${n} dari ${kru.length}`"
     description="Hilangkan centang kru yang tidak perlu ikut. Bawaannya semua tercentang."
   >
-    <div class="space-y-2 text-sm">
+    <UAlert
+      v-if="!bolehEkspor"
+      color="warning"
+      variant="subtle"
+      icon="i-lucide-lock"
+      title="Ekspor untuk Talenta hanya dari akun HRD"
+      description="Employee ID kru hanya terlihat oleh HRD, admin Jadwal, dan modul HR. Tanpa Employee ID, Talenta menerima berkasnya lalu melewati barisnya tanpa pesan. Minta HRD yang mengekspor jadwal ini."
+    />
+    <div
+      v-else
+      class="space-y-2 text-sm"
+    >
       <div class="flex flex-wrap items-center gap-2">
         <UInput
           v-model="q"
@@ -123,7 +140,7 @@ function unduh() {
       <UButton
         :label="n ? `Unduh ${n} kru` : 'Belum ada yang dicentang'"
         icon="i-lucide-download"
-        :disabled="!n"
+        :disabled="!n || !bolehEkspor"
         @click="unduh"
       />
       <UButton
