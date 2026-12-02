@@ -18,7 +18,7 @@ Aturan tiap tahap:
 - Tahap 3: selesai di kode (uji:stock-catat 77 cek, build lolos; belum dicek di browser, belum di-commit). Harga tidak ada di halaman ini, jadi AppNominal tidak dipakai.
 - Bug isi pack: diperbaiki (`utils/pack-stock.ts`, aturan form lama). Form kini punya "Satuan simpan stok gudang" (`packSatuan`) dan "Dipack / Curah". Belum diuji simpan ke server.
 - Tahap 4: selesai di kode, dengan asumsi A5 (user minta langsung lanjut). uji:stock-catat 87 cek, uji:stock-hpp 39 cek, build lolos; belum dicek di browser, belum di-commit.
-- Sisa di luar rencana: 13 error typecheck dan lint di berkas BD sudah ada sebelumnya; uji:stock-forecast gagal karena app/utils/stock-forecast.ts tidak ada.
+- Sisa di luar rencana: sudah dibereskan (impor ganda BD, tes stock-forecast yang usang dihapus).
 
 ## Permintaan user (asli)
 

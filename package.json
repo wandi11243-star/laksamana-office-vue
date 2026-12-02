@@ -37,7 +37,6 @@
     "uji:performa-konten": "node tools/uji-performa-konten.mjs",
     "uji:promosi-konten": "node tools/uji-promosi-konten.mjs",
     "uji:sistem-konten": "node tools/uji-sistem-konten.mjs",
-    "uji:stock-forecast": "node tools/uji-stock-forecast.mjs",
     "uji:stock-hpp": "node tools/uji-stock-hpp.mjs",
     "uji:tagihan": "node tools/uji-tagihan.mjs"
   },
