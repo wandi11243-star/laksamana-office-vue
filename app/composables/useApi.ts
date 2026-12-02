@@ -64,7 +64,9 @@ export function useApi() {
     apply(target, receiver, args: [string | Request, { method?: string }?]) {
       const [request, options] = args
       const path = typeof request === 'string' ? request : request.url
-      if (!path.startsWith('/konten/') && !/^\/konten(?:\/|$)/.test(route.value.path)) {
+      // Konten and Stock show the busy screen (AppProses) while their requests run.
+      const dipantau = path.startsWith('/konten/') || /^\/(?:konten|stock)(?:\/|$)/.test(route.value.path) || path.startsWith('/stock/')
+      if (!dipantau) {
         return Reflect.apply(target, receiver, args)
       }
       const method = (options?.method ?? (typeof request === 'string' ? 'GET' : request.method)).toUpperCase()

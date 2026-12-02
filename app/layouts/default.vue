@@ -20,7 +20,7 @@ const aktivitasKonten = useState('konten-api-pending', () => ({ baca: 0, tulis: 
 const { isLoading: pindahHalaman } = useLoadingIndicator()
 // Page changes and writes show the busy screen (AppProses); Konten reads
 // only mark the page busy for screen readers.
-const statusKonten = computed(() => pindahHalaman.value || (key.value === 'konten' && (aktivitasKonten.value.tulis + aktivitasKonten.value.baca) > 0))
+const statusKonten = computed(() => pindahHalaman.value || ((key.value === 'konten' || key.value === 'stock') && (aktivitasKonten.value.tulis + aktivitasKonten.value.baca) > 0))
 
 // Beranda (the launcher) drops the sidebar on desktop: the page already lists
 // every module the viewer holds, so the extra column only repeats it. Module
@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
 
       <main
         :aria-busy="!!statusKonten"
-        :inert="key === 'konten' && (pindahHalaman || aktivitasKonten.tulis > 0)"
+        :inert="(key === 'konten' || key === 'stock') && (pindahHalaman || aktivitasKonten.tulis > 0)"
         class="px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-8 lg:pb-12 lg:pt-4 2xl:px-10 print:p-0"
         :class="{ 'modul-cashier': route.path.startsWith('/cashier') || route.path.startsWith('/finance/omset') }"
       >

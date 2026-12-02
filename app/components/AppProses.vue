@@ -11,12 +11,29 @@
 const { daftar } = useProses()
 const { isLoading: pindahHalaman } = useLoadingIndicator()
 const kontenAktif = useState('konten-api-pending', () => ({ baca: 0, tulis: 0 }))
+const route = useRoute()
+
+// Stock: the data of a screen loads AFTER the page change, which left the page
+// empty for a moment (owner, Dec 2026). Reads right after opening a Stock screen
+// show the busy screen too; background refreshes later do not (no flashing).
+const barusPindah = ref(false)
+let jendela: ReturnType<typeof setTimeout> | undefined
+watch(() => route.path, (p) => {
+  clearTimeout(jendela)
+  barusPindah.value = p.startsWith('/stock')
+  if (barusPindah.value) jendela = setTimeout(() => (barusPindah.value = false), 15_000)
+}, { immediate: true })
+watch(() => kontenAktif.value.baca, (n) => {
+  if (n === 0) barusPindah.value = false
+})
+onBeforeUnmount(() => clearTimeout(jendela))
 
 const teks = computed(() => {
   const proses = daftar.value[daftar.value.length - 1]
   // A load names itself ("Memuat …"); a write reads "Memproses… <what>".
   if (proses) return `${/^Memuat/.test(proses.teks) ? '' : 'Memproses… '}${proses.teks}${daftar.value.length > 1 ? ` (+${daftar.value.length - 1} lagi)` : ''}`
   if (kontenAktif.value.tulis) return 'Memproses perubahan…'
+  if (barusPindah.value && route.path.startsWith('/stock') && kontenAktif.value.baca > 0) return 'Memuat data…'
   if (pindahHalaman.value) return 'Membuka halaman…'
   return ''
 })

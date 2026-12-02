@@ -27,7 +27,7 @@ import {
 import { apiErrorCode, apiErrorMessage } from '~/composables/useApi'
 import { bacaBerkasTabel } from '~/utils/xlsx-baca'
 import { barisBerkolom, barisKeProduk, barisKeVendor } from '~/utils/stock-impor'
-import { SATUAN_TERSEDIA, unduhCsvStock } from '~/utils/stock-catat'
+import { SATUAN_TERSEDIA, ckKeDasar, unduhCsvStock } from '~/utils/stock-catat'
 import { tanganiKonflik } from '~/utils/versi'
 import { tulisAngka } from '~/utils/angka'
 import { adaDiGudang, kirimPack, muatPack, periksaPack, satuanPack } from '~/utils/pack-stock'
@@ -237,6 +237,30 @@ const opsiTampil = computed(() => {
   SATUAN_TERSEDIA.forEach(tambah)
   return [{ value: KOSONG, label: 'Otomatis' }, ...ada.map(u => ({ value: u, label: u }))]
 })
+/**
+ * "Ukuran satuan": how much base unit one bigger unit holds (1 Botol = 750 ML,
+ * 1 Dus = 12 Botol is entered as 1 Dus = 9000 ML). Listed for every checked
+ * unit except the base unit and Pack (Pack has its own size above); units the
+ * system already converts (Kg↔Gram, Liter↔ML) show as automatic.
+ */
+const dasarUkuran = computed(() => String(fp.value.satuanDasar || '').trim())
+const barisUkuran = computed(() => {
+  const dasar = dasarUkuran.value
+  if (!dasar || fp.value.sumber === 'ck') return []
+  const daftar = [...new Set([...fp.value.satuan, ...Object.keys(fp.value.isi ?? {})])]
+  return daftar
+    .filter(u => u.toLowerCase() !== dasar.toLowerCase() && u.toLowerCase() !== 'pack')
+    .map((u) => {
+      const otomatis = ckKeDasar(1, u, { satuanDasar: dasar, isi: {} })
+      return { unit: u, otomatis }
+    })
+})
+function setUkuran(unit: string, v: string) {
+  const n = Number(v) || 0
+  const isi = Object.fromEntries(Object.entries(fp.value.isi ?? {}).filter(([k]) => k !== unit))
+  if (n > 0) isi[unit] = n
+  fp.value.isi = isi
+}
 const simpanProduk = ref(false)
 async function simpanP() {
   if (!fp.value.nama.trim()) {
@@ -1051,6 +1075,43 @@ async function simpanTemplate() {
                 />
               </div>
             </UFormField>
+          </div>
+          <div
+            v-if="barisUkuran.length"
+            class="mt-4 rounded-panel bg-muted p-3"
+          >
+            <p class="text-sm font-semibold text-highlighted">
+              Ukuran satuan besar
+            </p>
+            <p class="mb-3 mt-0.5 text-xs text-muted">
+              Isi berapa {{ dasarUkuran }} dalam satu satuan besar, supaya stok dan order bisa memakai satuan itu (mis. 1 Botol = 750 {{ dasarUkuran }}). Kosongkan kalau satuannya tidak dipakai.
+            </p>
+            <div class="flex flex-col gap-2">
+              <div
+                v-for="b in barisUkuran"
+                :key="b.unit"
+                class="flex flex-wrap items-center gap-2"
+              >
+                <span class="w-24 shrink-0 text-sm font-semibold text-highlighted">1 {{ b.unit }} =</span>
+                <span
+                  v-if="b.otomatis !== null"
+                  class="text-sm text-muted"
+                >
+                  <span class="num">{{ b.otomatis }}</span> {{ dasarUkuran }} (otomatis)
+                </span>
+                <template v-else>
+                  <AppAngka
+                    :model-value="fp.isi?.[b.unit] || ''"
+                    :desimal="3"
+                    placeholder="0"
+                    :aria-label="`Isi satu ${b.unit} dalam ${dasarUkuran}`"
+                    class="w-32 num"
+                    @update:model-value="(v: string) => setUkuran(b.unit, v)"
+                  />
+                  <span class="text-sm text-muted">{{ dasarUkuran }}</span>
+                </template>
+              </div>
+            </div>
           </div>
         </section>
 
