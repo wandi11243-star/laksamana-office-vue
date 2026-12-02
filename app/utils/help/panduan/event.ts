@@ -1,9 +1,9 @@
 /*
   PANDUAN: Event
   ---------------------------------------------------------------------------
-  Kuncinya 'event'. Nama menu yang disebut di sini disalin dari NAV di
-  deploy/event/index.html; kalau menu di sana diganti namanya, panduan ini
-  ikut harus diganti, kalau tidak orang mencari menu yang sudah tidak ada.
+  Kuncinya 'event'. Nama menu yang disebut di sini disalin dari app/utils/layar/event.ts
+  (sidebar); kalau menu di sana diganti namanya, panduan ini ikut harus diganti,
+  kalau tidak orang mencari menu yang sudah tidak ada.
 */
 import type { Panduan } from '../tipe'
 
@@ -27,7 +27,7 @@ export default {
           kepala: ['Kelompok', 'Menu', 'Untuk apa'],
           baris: [
             ['Ruang Komando', 'Dashboard, Kalender', 'Apa yang perlu perhatian hari ini, jadwal talent yang belum diisi, dan kapan acaranya.'],
-            ['Event & Talent', 'Event Management, Talent Management, Talent Schedule', 'Acaranya, data penampil, dan jadwal tampil (termasuk jadwal off).'],
+            ['Event & Talent', 'Event Management, Request Design & Content, Database Mitra, Talent Management, Talent Schedule', 'Acaranya, permintaan desain/video, data mitra kerjasama, data penampil, dan jadwal tampil (termasuk jadwal off).'],
             ['Finance & Kontrol', 'Approval Flow, Fee & Pembayaran', 'Putusan manajemen dan bayaran talent.'],
             ['Operasional', 'Ticketing, Check-in', 'Penjualan tiket sampai tamu masuk pintu.'],
             ['Analitik', 'Report & Analytics, Performa Omset & Bonus', 'Ringkasan, laporan, performa acara, dan omset yang diakui.'],
@@ -51,8 +51,9 @@ export default {
       id: 'buat', judul: 'Membuat Event Baru',
       isi: [
         { t: 'langkah', isi: [
-          'Buka *Event Management*, pilih tab *Perencanaan*, lalu tekan *Rencana Baru*. Atau buka *Kalender* dan klik tanggal yang masih kosong: tanggalnya sudah terisi (jam 19:00).',
+          'Buka *Event Management* lalu tekan *Tambah Event*. Atau buka *Kalender* dan klik tanggal yang masih kosong: tanggalnya sudah terisi (jam 19:00).',
           'Isi *nama acara*, *tanggal*, dan *jamnya*.',
+          'Pilih *Free* atau *Berbayar*. Pilihan ini wajib; hanya dicatat dan ditampilkan (badge *Free* di daftar), tidak mengubah rumus omset atau bonus di Finance.',
           'Pilih *jenis acara*. Jenis inilah yang dipakai laporan untuk mengelompokkan omset, jadi jangan dilewati.',
           'Isi *tempat* dan perkiraan *kapasitas* tamunya.',
           'Simpan. Acaranya langsung muncul di Kalender.',
@@ -63,13 +64,64 @@ export default {
             + 'PIC-nya masih berisi jabatan seperti "Event Manager", kolomnya masih bisa diketik '
             + 'supaya bisa dibetulkan.' },
         { t: 'langkah', judul: 'Kalau acaranya belum pasti', isi: [
-          'Catat di tab *Perencanaan* pada *Event Management*. Gunakan tab *Kanban* untuk melihat tahapnya.',
-          'Setelah disetujui, acara tampil di tab *Tabel*.',
+          'Tambahkan seperti biasa dengan status *Planning* atau *Prospect*. Tab *Perencanaan* dan *Riwayat* sudah tidak ada: semua acara kini ada di satu daftar.',
+          'Di *Event Management* ada dua tampilan: *Tabel* (klik di mana saja pada satu baris untuk membuka detail acaranya) dan *Kanban* (geser kartu antar tahap).',
+          'Rencana hanya naik ke *Upcoming* lewat persetujuan manajemen di *Approval Flow*.',
         ] },
-        { t: 'catatan', nada: 'info', judul: 'Kenapa dipisah',
-          isi: 'Menyusun rencana yang belum tentu jadi dan menjalankan acara yang sudah pasti adalah '
-            + 'dua pekerjaan berbeda. Mencampurnya di satu daftar membuat acara yang benar-benar '
-            + 'akan berjalan tenggelam di antara belasan wacana.' },
+      ],
+    },
+
+    {
+      id: 'briefing', judul: 'Briefing di Detail Event',
+      isi: [
+        { t: 'teks', isi: 'Buka sebuah acara dari *Event Management* untuk menyusun briefingnya. Detail acara punya empat tab: *Briefing*, *Hari-H*, *Finance*, dan *Overview*. Di bagian atas ada *Ringkasan Pengisian*: chip per bagian yang menunjukkan mana yang sudah terisi.' },
+        { t: 'tabel',
+          kepala: ['Bagian', 'Isinya'],
+          baris: [
+            ['E.1 Dasar', 'Penyelenggara, jenis kegiatan (dropdown), perkiraan pax, dan *Poin penting* acara. Di sini juga ada saklar *Butuh design & marketing content* (mati bawaannya).'],
+            ['E.2 Mitra', 'Hanya muncul bila penyelenggaranya kerjasama: nama mitra, PIC, WA, siapa yang memegang, dan bentuk kerjasamanya.'],
+            ['E.3 Kategori, Paket F&B & Flow Masuk', 'Kategori tiket, unggah poster/menu paket F&B beserta catatannya, dan unggah gambar flow masuk.'],
+            ['E.4 Design & Marketing Content', 'Hanya muncul bila saklar di E.1 dinyalakan. Lihat bagian *Request Design dari E.4* di bawah.'],
+            ['E.5 Layout', 'Unggah gambar layout / seating plan beserta catatannya.'],
+            ['E.6 Security, Safety & Akses Parkir', 'Keamanan tambahan, jalur darurat, medis, pemeriksaan badan, bongkar muat, valet, parkir VIP, dan area parkir.'],
+            ['E.7 Rundown', 'Unggah gambar rundown.'],
+            ['E.8 Kontak', 'Kontak penting hari H.'],
+            ['E.9 Gelang & Aturan Masuk', 'Unggah gambar gelang per kategori dan aturan masuk.'],
+          ] },
+        { t: 'langkah', judul: 'Menyimpan briefing', isi: [
+          'Isi bagian-bagian yang perlu. Isian bersifat *draf* sampai kamu menekan *Simpan briefing*.',
+          'Bila kamu pindah halaman padahal masih ada perubahan yang belum disimpan, muncul pop-up *Briefing belum disimpan* dengan pilihan *Simpan & lanjut*, *Buang perubahan*, atau *Tetap di sini*.',
+          'Gambar (layout, poster menu, gelang, flow masuk, rundown) diunggah langsung, tanpa perlu mengetik ulang. Tiap gambar boleh diberi keterangan.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Overview siap cetak',
+          isi: 'Tab *Overview* menyusun semua isian briefing seperti *Rangkuman Event* di Marketing, lengkap dengan gambar, dan bisa dicetak untuk dibagikan ke tim.' },
+      ],
+    },
+
+    {
+      id: 'mitra', judul: 'Database Mitra',
+      isi: [
+        { t: 'teks', isi: 'Menu *Database Mitra* menyimpan mitra kerjasama event: nama, PIC, WA, email, bidang, alamat, dan catatan.' },
+        { t: 'langkah', isi: [
+          'Buka *Database Mitra*, cari mitra lewat kotak pencarian, atau tekan tambah untuk mitra baru.',
+          'Di E.2 detail acara, kolom nama mitra adalah dropdown yang juga bisa diketik. Memilih mitra yang sudah ada mengisi PIC dan WA yang masih kosong.',
+          'Bila yang diketik belum ada, mitranya otomatis masuk Database Mitra saat briefing disimpan.',
+        ] },
+      ],
+    },
+
+    {
+      id: 'desain', judul: 'Request Design dari E.4',
+      isi: [
+        { t: 'langkah', isi: [
+          'Di E.1, nyalakan *Butuh design & marketing content*. Bagian *E.4* muncul.',
+          'Pilih *Jenis*: *Desain* atau *Video / Editing*. Pilihan *Materi* di bawahnya mengikuti jenis (poster, TV slide, LED, menu, dan seterusnya untuk desain; teaser, aftermovie, reels, dan seterusnya untuk video). Minimal satu materi.',
+          'Pilih *Prioritas*, isi *Judul request* (diisi sendiri), *Deadline*, dan *Brief*. Brief wajib: tulis nama resmi & tagline, konsep, ukuran, isi teks, izin posting & tag akun, hashtag, dan referensi.',
+          'Tambahkan *Lampiran* (gambar atau PDF, maksimal 8 MB per file). Tiap file menampilkan persentase unggahnya; tombol kirim menunggu sampai selesai.',
+          'Tekan *Kirim ke Konten*. Request masuk ke *Design Queue* atau *Editing Queue* modul Konten, berlabel *dari Event*. Setelah terkirim, formulirnya kosong lagi sehingga request berikutnya tidak membawa isian sebelumnya.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Terpisah dari Marketing',
+          isi: 'Request dari Event hanya tampil di *Request Design & Content* modul Event, dan request dari Marketing hanya tampil di modul Marketing. Keduanya bertemu hanya di antrian modul Konten, dibedakan labelnya. Status pengerjaan (menunggu, selesai) ikut terlihat di daftar *Request event ini* di bawah formulir.' },
       ],
     },
 
@@ -136,7 +188,7 @@ export default {
       id: 'tiket', judul: 'Ticketing & Check-In',
       isi: [
         { t: 'langkah', judul: 'Menyiapkan tiket', isi: [
-          'Buka acaranya di *Event Management*, lalu tandai bahwa acara itu berjenis berbayar tiket.',
+          'Buka acaranya di *Event Management*, lalu pastikan acaranya bertanda *Berbayar* (pilihan Free/Berbayar saat membuat acara).',
           'Buka menu *Ticketing*, atur jenis tiket dan harganya.',
           'Simpan. Tiket sudah bisa dijual.',
         ] },

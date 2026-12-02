@@ -51,6 +51,7 @@ export default {
           'Periksa *rekapnya* — daftar itu yang benar-benar akan dikirim.',
           'Konfirmasi.',
         ] },
+        { t: 'teks', isi: 'Di langkah konfirmasi kamu bisa memilih *Batch baru* atau *Gabung batch*. Yang bisa digabungi hanya batch yang masih terbuka: belum diproses dan belum diarsip, dan batch yang sudah diarsip tidak muncul. Batch ditampilkan dengan *judul* (misalnya "Belanja Kitchen · datang Kam, 3 Des · 5 barang"), bukan kode. Bila belum ada batch terbuka, pilihannya otomatis *Batch baru* dan kotak *Nama batch* boleh diisi judul sendiri, mis. "Belanja pasar Kamis". Order juga otomatis bergabung ke batch belanja hari ini.' },
         { t: 'catatan', nada: 'awas', judul: 'Rekap muncul SEBELUM terkirim, bukan sesudah',
           isi: 'Itu satu-satunya kesempatan memeriksa sebelum ordernya berangkat. Bacalah '
             + 'jumlahnya, bukan cuma nama barangnya — salah ketik jumlah baru ketahuan saat '

@@ -3,8 +3,8 @@
   ---------------------------------------------------------------------------
   Kuncinya 'marketing'. Modul terbesar di Office (22 halaman), jadi panduan ini
   TIDAK mencoba menjelaskan semuanya — ia menjelaskan alur kerja hariannya dan
-  hal-hal yang kalau salah menggeser uang. Nama menu disalin dari NAV_DEF di
-  deploy/marketing/index.html.
+  hal-hal yang kalau salah menggeser uang. Nama menu disalin dari
+  app/utils/layar/marketing.ts (sidebar).
 */
 import type { Panduan } from '../tipe'
 
@@ -25,10 +25,10 @@ export default {
           kepala: ['Kelompok', 'Menu', 'Untuk apa'],
           baris: [
             ['Ruang Komando', 'Dashboard, Kalender', 'Apa yang sedang berjalan dan kapan.'],
-            ['Event', 'Sales Pipeline & Event, Event Brief & Quotation, Reservasi VIP, Request Design & Video', 'Dari peluang sampai acaranya siap jalan.'],
-            ['Finance & Kontrol', 'Menu Kalkulator, Invoice & Payment, Approval Flow, Purchase Order', 'Uangnya.'],
+            ['Event', 'Sales Pipeline & Event, Reservasi VIP, Request Design & Video', 'Dari peluang sampai acaranya siap jalan. Event Brief & Quotation dibuka dari detail sebuah event.'],
+            ['Finance & Kontrol', 'Menu Kalkulator, Invoice & Payment, Approval Flow, Purchase Order', 'Uangnya. Purchase Order mengirim kebutuhan pembelian ke papan Purchasing BD OS.'],
             ['Analitik', 'Performa Omset & Bonus, Reporting', 'Hasilnya.'],
-            ['Sistem', 'Database Client, Katalog, Kelola Akses, Pengaturan, Log Activity', 'Data induk yang jarang diubah.'],
+            ['Sistem', 'Database Client, Katalog, Notification Center, Kelola Akses, Pengaturan, Log Activity', 'Data induk yang jarang diubah, pengingat penting, dan jejak perubahan.'],
           ] },
         { t: 'gambar', berkas: 'marketing/pipeline.png',
           teks: 'Sales Pipeline & Event: tiga tab dalam satu halaman, satu baris penyaring PIC di atasnya.',
@@ -64,6 +64,22 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Event yang belum menjawab ditandai di daftarnya',
           isi: 'Cari chip penandanya di Daftar Event, lalu buka kartu Pengakuan Omset di halaman '
             + 'detail acaranya. Hanya yang belum menjawab yang ditandai.' },
+      ],
+    },
+
+    {
+      id: 'brief', judul: 'Detail Event & Event Brief',
+      isi: [
+        { t: 'daftar', isi: [
+          'Status event bisa dipindah langsung dari detail event, tanpa kembali ke pipeline.',
+          'Di *Informasi Dasar* client event bisa diganti. Nama event dan pax boleh dikosongkan saat diedit.',
+          'Saran *Jenis* dan *Menu* untuk paket prasmanan diambil dari Prasmanan di HPP.',
+          'Tabel menu Kitchen dan Bar memakai susunan seperti Office lama, dengan *Catatan Booth*. Kotak teks panjang bisa ditarik ukurannya.',
+          'Unggah berkas diperkecil otomatis dan menampilkan tahap serta persentasenya; *Lampiran Rundown* tampil sebagai gambar.',
+          'Mencetak *Event Brief* hanya mencetak dokumennya (tanpa judul halaman, tombol, atau label mode uji), dan bagian boleh bersambung antarhalaman.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Versi Client memakai daftar izin',
+          isi: 'Versi yang dibagikan ke client hanya memuat bagian yang diizinkan di daftar izin, bukan seluruh isi internal.' },
       ],
     },
 
@@ -143,6 +159,8 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Halaman ini terbuka di tab "Belum Selesai"',
           isi: 'Itu yang paling sering dicari. Yang sudah dikerjakan pindah sendiri ke tab '
             + '*Sudah Selesai*; angka di tiap tab memberitahu berapa isinya sebelum kamu menekannya.' },
+        { t: 'catatan', nada: 'info', judul: 'Request dari Event tidak tampil di sini',
+          isi: 'Request yang dibuat dari modul Event hanya terlihat di modul Event, dan request Marketing hanya di sini. Keduanya bertemu di antrian modul Konten, ditandai *dari Marketing* atau *dari Event*.' },
         { t: 'catatan', nada: 'awas', judul: 'Lampiran foto besar bisa memenuhi penyimpanan peramban',
           isi: 'Kalau muncul peringatan tentang salinan lokal yang gagal disimpan, datamu TETAP '
             + 'terkirim ke server — yang gagal cuma cadangan di perangkatmu. Tapi jangan menutup '

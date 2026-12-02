@@ -3,6 +3,7 @@
   ---------------------------------------------------------------------------
   Kuncinya 'breakloss'. Panel barang inventaris (piring, gelas, alat bar)
   yang pecah atau hilang — disalin dari `deploy/stock/breakloss/`.
+  help-ok: 2026-12-02 (tinjau ulang: menu Break & Loss tidak berubah; yang berubah hanya perbaikan error koneksi)
 */
 import type { Panduan } from '../tipe'
 

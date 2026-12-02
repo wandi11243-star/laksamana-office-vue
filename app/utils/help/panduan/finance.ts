@@ -1,7 +1,7 @@
 /*
-  PANDUAN: Finance, Kas Kecil & Rekap
+  PANDUAN: Finance
   ---------------------------------------------------------------------------
-  Kuncinya 'finance'. Nama menu disalin dari TITLES di deploy/finance/kas/.
+  Kuncinya 'finance'. Nama menu disalin dari app/utils/layar/finance.ts (sidebar).
   Halaman Pengaturan Target dan Ranking PIC sudah DICABUT dan sengaja tidak
   disebut sebagai langkah di sini.
 */
@@ -9,25 +9,26 @@ import type { Panduan } from '../tipe'
 
 export default {
   key: 'finance',
-  ringkas: 'Buku kas kecil, rekap penjualan yang mencocokkan POS dengan setoran bank, '
-    + 'rencana pembayaran mingguan, dan seluruh papan performa.',
+  ringkas: 'Input dan breakdown omset harian, buku kas kecil, rekap penjualan yang mencocokkan POS '
+    + 'dengan setoran bank, dana masuk, rencana pembayaran, papan performa, dan brankas.',
   untuk: 'finance',
 
   bagian: [
 
     {
-      id: 'tentang', judul: 'Tentang Panel Kas Kecil',
+      id: 'tentang', judul: 'Tentang Modul Finance',
       isi: [
-        { t: 'teks', isi: 'Panel ini yang paling banyak halamannya di modul Finance. Ia dibuka '
-          + 'lewat kartu Finance di Office lalu dipilih di halaman pemilih panelnya.' },
+        { t: 'teks', isi: 'Modul Finance punya tiga panel di sidebar: *Panel Omset*, *Kas Kecil*, dan *Perusahaan* (Brankas, Pengaturan, Kelola Akses). Menu dikelompokkan menurut pekerjaannya.' },
         { t: 'tabel',
-          kepala: ['Kelompok', 'Menu', 'Untuk apa'],
+          kepala: ['Panel', 'Menu', 'Untuk apa'],
           baris: [
-            ['Dashboard', 'Dashboard Omset, Dashboard Analytics', 'Melihat. Dua halaman ini yang terbuka lebih dulu tiap pagi.'],
-            ['Kas Kecil', 'Input Transaksi, Buku Kas Kecil, Pos & Kategori', 'Uang keluar-masuk kas kecil.'],
-            ['Pembayaran', 'Planning Pembayaran, Tagihan Rutin', 'Lembar transfer mingguan per rekening pembayar; langganan berulang dan jatuh temponya.'],
-            ['Penjualan', 'Rekap Penjualan, Invoice & Kwitansi, Laporan Void', 'Mencocokkan POS dengan bank.'],
-            ['Performa', 'Performa Marketing, Performa Event, Performa Kasir', 'Siapa diakui berapa, dan bonusnya.'],
+            ['Panel Omset', 'Input Omset Harian, Breakdown Sumber Omset, Report Daily, Piutang / Bon, Compliment', 'Mencatat omset hari itu dan memecahnya per sumber; setoran per metode bayar.'],
+            ['Kas Kecil › Buku & Transaksi', 'Buku Kas Kecil, Input Transaksi Kas Kecil', 'Uang keluar-masuk kas kecil.'],
+            ['Kas Kecil › Tagihan & Bayar', 'Tagihan Rutin, Planning Pembayaran, Rekap Penjualan', 'Langganan berulang, lembar transfer mingguan per rekening, dan pencocokan POS dengan bank.'],
+            ['Kas Kecil › Dana Masuk & QRIS', 'Dana Masuk (DP), Pencocokan QRIS BRI', 'DP reservasi yang sudah masuk dan mutasi BRI yang dicocokkan ke DP.'],
+            ['Kas Kecil › Invoice & Void', 'Invoice & Kwitansi, Laporan Void', 'Permintaan kwitansi dan menu yang di-void.'],
+            ['Kas Kecil › Dashboard & Performa', 'Dashboard Omset, Dashboard Analytics, Performa Marketing, Performa Event, Performa Kasir', 'Pencapaian target dan siapa diakui berapa, beserta bonusnya.'],
+            ['Perusahaan', 'Ringkasan Brankas, Saldo & Rekening, Mutasi & Transfer, Uang Pending / Piutang, Pengembalian Modal, Pengaturan, Kelola Akses', 'Posisi kas perusahaan; pengaturan pos kas kecil, saldo awal, pemetaan metode bayar, dan siapa boleh membuka apa. Lihat bab *Brankas*.'],
           ] },
         { t: 'gambar', berkas: 'finance/rekap-penjualan.png',
           teks: 'Rekap Penjualan: satu baris per hari, POS dibandingkan dengan yang benar-benar masuk.',
@@ -36,6 +37,46 @@ export default {
             'Kolom Dibayar Tamu, yaitu penjualan after tax & service.',
             'Kolom Aktual Masuk per metode pembayaran.',
           ] },
+      ],
+    },
+
+    {
+      id: 'omset', judul: 'Panel Omset: Input & Breakdown Harian',
+      isi: [
+        { t: 'langkah', judul: 'Rutinitas harian', isi: [
+          'Di *Input Omset Harian*, catat pendapatan, diskon, tax & service, dan trafik hari itu.',
+          'Di *Breakdown Sumber Omset*, isi omset per kasir, lalu potong bagian untuk event marketing, Reservasi VIP, dan event internal.',
+          'Di *Report Daily*, cocokkan setoran per metode pembayaran: POS lawan Actual.',
+          '*Piutang / Bon* dan *Compliment* mencatat bill yang belum dibayar dan compliment beserta PIC penanggungnya.',
+        ] },
+        { t: 'teks', isi: '*Aturan Breakdown Sumber Omset*' },
+        { t: 'daftar', isi: [
+          'Omset kasir = bruto dikurangi diskon bill yang ia berikan. Self Order tidak pernah milik kasir.',
+          'Baris marketing *memotong* omset shift kasir sebesar nominal penuhnya; baris event tidak memotong siapa pun.',
+          'Total kasir saja harus sama dengan net hari itu. Baris marketing dan event tidak menambah total.',
+          'Simpan hanya bisa bila seimbang dan *setiap baris marketing yang bernominal sudah punya shift*. Tanpa shift, uang yang sama terhitung dua kali (diakui PIC dan sebagai omset kasir).',
+          'Baris tanpa PIC tidak menahan simpan tetapi diberi peringatan: uangnya tidak diakui untuk siapa pun.',
+          'Event deal, baris VIP Assisted, dan event internal terisi otomatis dari modul Marketing dan Event. Menghapus baris hanya menyembunyikannya; *Munculkan lagi* mengembalikannya.',
+          '*Sync ke Performa Kasir* membekukan omset per kasir hari itu ke papan Performa Kasir.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Bila Marketing atau Event sedang tidak bisa dihubungi',
+          isi: 'Baris modul yang lain tetap tampil. Kalau keduanya mati, barisnya diisi manual.' },
+      ],
+    },
+
+    {
+      id: 'dana', judul: 'Dana Masuk & Pencocokan QRIS BRI',
+      isi: [
+        { t: 'teks', isi: '*Dana Masuk (DP)* menampilkan DP reservasi yang sudah masuk; halamannya milik modul Reservasi dan dimuat per halaman. *Pencocokan QRIS BRI* mencocokkan mutasi masuk rekening BRI ke DP reservasi.' },
+        { t: 'catatan', nada: 'info', judul: 'Bukti transfer dibaca mesin lebih dulu',
+          isi: 'Pembacaan bukti transfer opsional dan bisa diperiksa orang. Isian yang masih berasal dari mesin dan belum pernah dicek orang ditandai begitu.' },
+      ],
+    },
+
+    {
+      id: 'pengaturan', judul: 'Pengaturan & Kelola Akses',
+      isi: [
+        { t: 'teks', isi: '*Pengaturan* memuat pos & kategori kas kecil, saldo awal, pemetaan metode pembayaran, dan biaya bulanan. *Kelola Akses* mengatur siapa boleh membuka modul Finance dan halaman mana yang boleh mereka ubah.' },
       ],
     },
 

@@ -29,7 +29,9 @@ export default {
           '*Void Menu*, tiap menu yang di-void dicatat berikut kronologinya.',
           '*Dana Masuk (DP)*, uang DP reservasi. Dibaca dari modul Reservasi, tidak diketik di sini.',
           '*Daily Stock Rokok* dan *Rekap Stock Rokok*, barang masuk dan keluar per hari.',
+          '*Pencocokan QRIS BRI*, mutasi masuk rekening BRI dicocokkan ke DP reservasi.',
           '*Performa Kasir*, omset yang diakui untuk kamu.',
+          '*Pengaturan Cashier*, item Daily Stock Rokok dan metode pembayaran (admin).',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Admin modul bisa menutup halaman per orang',
           isi: 'Di *Kelola Akses*, admin modul Cashier mencentang halaman mana saja yang boleh dibuka tiap kru, '
@@ -126,6 +128,10 @@ export default {
           isi: 'Halaman itu menampilkan DP yang dicatat kru Reservasi. Kalau ada yang kurang atau '
             + 'salah, yang membetulkannya modul Reservasi — mengetik ulang di sini tidak mungkin, '
             + 'dan itu memang disengaja supaya satu angka hanya punya satu pemilik.' },
+        { t: 'catatan', nada: 'info', judul: 'Filter Piutang dan tagihan lewat WhatsApp',
+          isi: 'Daftar *Piutang / Bon* bisa disaring, dan tagihan ke tamu bisa dikirim lewat WhatsApp dengan pratinjau lebih dulu. Metode pembayaran yang ditawarkan diatur di *Pengaturan Cashier*.' },
+        { t: 'catatan', nada: 'info', judul: 'Data bisa diisi dari ESB',
+          isi: 'Panel tanggal memuat tombol ambil data dari ESB, dan PIC Compliment dari Server ESB dipetakan otomatis. Periksa hasilnya sebelum menyimpan; riwayat pelunasan piutang dikelompokkan.' },
         { t: 'catatan', nada: 'awas', judul: 'Compliment selalu perlu PIC',
           isi: 'Compliment tanpa nama penanggung jawab adalah barang yang keluar tanpa ada yang '
             + 'bisa ditanyai. Isilah alasan dan PIC-nya saat mencatat, bukan besoknya.' },

@@ -34,6 +34,20 @@ export default {
     },
 
     {
+      id: 'database', judul: 'Mengisi Database & Vendor',
+      isi: [
+        { t: 'teks', isi: 'Form *Ubah vendor* dan *Tambah/ubah bahan baku* kini lebih lebar dan isiannya dikelompokkan (vendor: Identitas, Pembayaran, Jadwal; bahan baku: Identitas, Satuan, Vendor, Daily SO). Di HP formnya terbuka layar penuh.' },
+        { t: 'daftar', isi: [
+          'Angka memakai pemisah titik gaya Indonesia: *15.000*, *1.250,5*. Ketik angka biasa; titiknya muncul sendiri.',
+          'Nomor WA dan nomor rekening hanya menerima angka.',
+          'Barang yang disimpan di gudang (Central Kitchen atau Gudang Bar) punya isian *Satuan simpan stok gudang* dan pilihan *Dipack* atau *Curah*. Barang *Dipack* wajib diisi jumlah per pack, dan satuan "Pack" tidak boleh dipilih sebagai isi pack.',
+        ] },
+        { t: 'catatan', nada: 'awas', judul: 'Cek isi pack sesudah mengubahnya',
+          isi: 'Isi pack menentukan stok gudang. Setelah mengubahnya, buka lagi bahannya dan pastikan angkanya tetap. Perubahan "1 pack" yang dulu dibuat lewat Office versi baru sebelum Desember 2026 tidak tersimpan, jadi periksa ulang barang gudang yang pernah diubah.' },
+      ],
+    },
+
+    {
       id: 'vendor', judul: 'Daftar Kontak Vendor — dibaca modul lain',
       isi: [
         { t: 'catatan', nada: 'awas', judul: 'Daftar ini SUMBER TUNGGAL untuk seluruh Office',
@@ -80,6 +94,15 @@ export default {
         { t: 'teks', isi: '*Jemput Hari Ini* mengelompokkan barang per vendor, jadi satu perjalanan '
           + 'bisa mengambil beberapa order sekaligus. *Barang Online* untuk yang dipesan lewat '
           + 'aplikasi — statusnya diperbarui saat barangnya datang.' },
+        { t: 'langkah', judul: 'Mengirim pesan ke vendor lewat WhatsApp', isi: [
+          'Di *Monitor Order*, tekan kirim chat pada satu barang, atau *Kirim chat borongan* di kelompok *Gabung per vendor*.',
+          'Terbuka *Draf chat vendor*: nama vendor dan nomor WA di kepala, ringkasan (tanggal datang, PIC, jumlah barang), tabel barang, dan pratinjau pesan dalam gelembung chat yang bisa dilipat.',
+          'Pesannya sudah rapi: tanggal ditulis lengkap (Rabu, 2 Des 2026) dan barang bernomor lengkap dengan catatannya.',
+          'Tekan *Salin teks*, atau *Buka WhatsApp* untuk langsung mengirim.',
+        ] },
+        { t: 'teks', isi: 'Di *Gabung per vendor*, tiap barang menampilkan *kapan diinput* (waktu order dikirim) di samping PIC-nya, dan judul kelompok menunjukkan rentang waktunya.' },
+        { t: 'catatan', nada: 'info', judul: 'Batch punya judul, bukan kode',
+          isi: 'Kelompok belanja ditampilkan dengan judul yang mudah dibaca, misalnya "Belanja Kitchen · datang Kam, 3 Des · 5 barang", bukan kode BATCH-… Batch yang namanya diketik orang dipakai apa adanya.' },
         { t: 'catatan', nada: 'info', judul: 'Jadwal jemput & hari tutup vendor ada di masternya',
           isi: 'Isilah kolom itu di Database & Vendor. Itu yang menahan orang datang ke vendor '
             + 'pada hari ia tutup.' },

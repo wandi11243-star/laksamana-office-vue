@@ -19,6 +19,8 @@ export default {
     {
       id: 'tentang', judul: 'Tentang Modul Staff Performance',
       isi: [
+        { t: 'catatan', nada: 'info', judul: 'Data HR sedang pindah ke HRIS',
+          isi: 'Karyawan, divisi, jabatan, struktur, shift, roster, pelanggaran, KPI tim, dan penilaian atasan pindah ke *HRIS*. Selama masa paralel, panel HR di Office masih bisa dibaca; pekerjaan baru dilakukan di HRIS lewat tombol *Buka HRIS* di banner.' },
         { t: 'catatan', nada: 'awas', judul: 'Ini BUKAN modul yang mengatur jadwal atau data pegawai',
           isi: 'Jadwal shift, pengajuan cuti, dan data diri kru ada di modul *Roster → Jadwal '
             + 'Shift*. Modul ini menilai KINERJA. Keduanya sering sama-sama disebut "HR", dan '

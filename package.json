@@ -9,6 +9,7 @@
     "postinstall": "nuxt prepare",
     "lint": "eslint .",
     "typecheck": "nuxt typecheck",
+    "help:basi": "node tools/help-basi.mjs",
     "uji:help": "node tools/uji-help.mjs",
     "uji:bd-pindah": "node tools/uji-bd-pindah.mjs",
     "uji:cek-google": "node tools/uji-cek-google.mjs",

@@ -1,17 +1,18 @@
 /*
   PANDUAN: Konten
   ---------------------------------------------------------------------------
-  Kuncinya 'konten'. Nama menu disalin dari NAV di deploy/konten/index.html.
-  Halaman Workload, Content Bank, dan Reports sudah DICABUT (18 September 2026)
-  dan sengaja tidak disebut di sini — panduan yang menyuruh membuka menu yang
+  Kuncinya 'konten'. Nama menu disalin dari app/utils/layar/konten.ts (sidebar).
+  Halaman Workload dan Reports sudah DICABUT, begitu juga Input Performa,
+  Performa Konten, Ads Management, dan Report Percakapan (diganti panel
+  Insight & Riset); semuanya sengaja tidak disebut di sini — panduan yang menyuruh membuka menu yang
   tidak ada membuat orang mencarinya sampai menyerah.
 */
 import type { Panduan } from '../tipe'
 
 export default {
   key: 'konten',
-  ringkas: 'Merencanakan konten, mengerjakan produksinya, menayangkannya, lalu mengukur '
-    + 'hasilnya per platform.',
+  ringkas: 'Merencanakan konten, mengerjakan produksinya, menayangkannya, mengukur hasilnya '
+    + 'per platform, dan menangani ulasan Google.',
   untuk: 'tim konten dan content director',
 
   bagian: [
@@ -22,12 +23,12 @@ export default {
         { t: 'tabel',
           kepala: ['Kelompok', 'Menu', 'Untuk apa'],
           baris: [
-            ['Operasi', 'Dashboard, Content Planning, Pipeline, Calendar', 'Merencanakan dan melihat apa yang sedang berjalan.'],
+            ['(tanpa kelompok)', 'Dashboard, KOL & Medpar Management, Brand Management, Google Review, Log Activity', 'Ringkasan, database KOL dan media partner, data induk brand, ulasan Google, dan riwayat.'],
+            ['Perencanaan', 'Content Planning, Pipeline, Kalender', 'Merencanakan dan melihat apa yang sedang berjalan. Kalender juga memuat jadwal posting.'],
             ['Produksi', 'Shooting Schedule, Design Queue, Editing Queue, Asset Management', 'Antrian pekerjaan per tahap.'],
-            ['Kontrol', 'Approval, Publishing, Input Performa, Performa Konten, Performa Desain', 'Menyetujui, menayangkan, lalu mengukur.'],
-            ['Promosi', 'KOL & Medpar, Ads Management, Report Percakapan', 'Iklan dan kerja sama.'],
-            ['Brand', 'Brand Management', 'Data induk brand.'],
-            ['Sistem', 'Log Activity, Pengaturan', 'Riwayat, kru, dan hak akses.'],
+            ['Publikasi', 'Approval, Publishing', 'Menyetujui dan mencatat publikasi aktual.'],
+            ['Insight & Riset', 'Insight Konten, Riset Tren, Bank Konten, Pertumbuhan Akun, Performa Iklan, Performa Desain', 'Mengukur hasil dan mencari ide.'],
+            ['Pengaturan', 'Pengaturan Sosmed, Kelola Akses', 'Profil brand dan akun sosial; kru dan hak akses.'],
           ] },
         { t: 'catatan', nada: 'info', judul: 'Yang sudah selesai diarsipkan sendiri',
           isi: 'Content Planning dan ketiga antrian produksi terbuka di *Aktif* — yang sudah '
@@ -51,10 +52,9 @@ export default {
           'Simpan.',
         ] },
         { t: 'catatan', nada: 'awas', judul: 'Isi platformnya sejak awal',
-          isi: 'Konten yang belum punya satu pun platform tidak akan pernah bisa dinyatakan '
-            + 'lengkap di halaman Input Performa — angkanya diisi PER PLATFORM. Halaman itu '
-            + 'menyebutkan konten mana yang belum punya platform, tapi jauh lebih murah '
-            + 'mengisinya sekarang.' },
+          isi: 'Platform menentukan ke mana konten dijadwalkan dan angka mana yang dibaca '
+            + 'dari akunnya sesudah tayang. Konten tanpa platform tidak ikut terukur, dan '
+            + 'jauh lebih murah mengisinya sekarang.' },
         { t: 'catatan', nada: 'info', judul: 'Menyaring per PIC',
           isi: 'Baris penyaring di Pipeline dan Content Planning menyebut jumlah konten tiap '
             + 'orang di pilihannya — itu yang dicari kalau kamu ingin tahu siapa yang sedang '
@@ -78,6 +78,8 @@ export default {
           'Kerjakan, lalu centang selesai.',
           'Begitu dicentang, ia pindah ke arsip dan tahap berikutnya bisa mulai.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'Dari mana pekerjaan datang',
+          isi: 'Selain tugas yang dibuat sendiri (berlabel *mandiri*), Design Queue dan Editing Queue menerima request dari modul lain: berlabel *dari Marketing* atau *dari Event*. Request dari Event bisa memuat lampiran file yang dibuka lewat tombolnya.' },
         { t: 'catatan', nada: 'info', judul: 'Mengetik di kotak cari tidak lagi melempar fokus',
           isi: 'Dulu hanya huruf pertama yang masuk karena seluruh halaman digambar ulang tiap '
             + 'ketukan. Sekarang yang digambar ulang cuma tabelnya. Kalau suatu hari gejala itu '
@@ -90,67 +92,38 @@ export default {
     },
 
     {
-      id: 'performa', judul: 'Mengisi & Membaca Angka Performa',
+      id: 'insight', judul: 'Insight & Riset',
       isi: [
-        { t: 'teks', isi: 'Angka insight dari tiap platform diketik di halaman *Input Performa*, '
-          + 'lalu dibaca di *Performa Konten* dan *Performa Desain*. Tanpa langkah pertama, '
-          + 'kedua halaman analisa itu kosong.' },
-        { t: 'langkah', isi: [
-          'Buka *Input Performa*. Bawaannya menampilkan yang *belum lengkap*.',
-          'Pilih kontennya, lalu isi angkanya PER PLATFORM.',
-          'Isi *reach* kalau ada. Kalau tidak, isi *impression*.',
-          'Isi like, komentar, share, save, dan klik CTA sesuai yang tersedia di insight.',
-          'Simpan, dan tunggu sampai server menjawab.',
-        ] },
-        { t: 'catatan', nada: 'awas', judul: 'Reach dan impression bukan hal yang sama',
-          isi: 'Impression selalu lebih besar atau sama dengan reach, jadi baris yang terpaksa '
-            + 'memakai impression akan berbunyi rasio LEBIH KECIL daripada seharusnya. Itu bukan '
-            + 'konten yang gagal — itu penyebut yang berbeda, dan tiap selnya menyebutkan yang '
-            + 'mana yang dipakai. Isilah reach kalau platformnya menyediakannya.' },
         { t: 'tabel',
-          kepala: ['Angka', 'Rumusnya', 'Menjawab'],
+          kepala: ['Menu', 'Isinya'],
           baris: [
-            ['Engagement Rate', '(like + komentar + share + save) dibagi reach', 'Seberapa banyak yang bereaksi.'],
-            ['Virality Index', '(share + save) dibagi reach', 'Seberapa banyak yang MENERUSKANNYA ke orang lain.'],
-            ['CTA Click Rate', 'klik CTA dibagi reach', 'Seberapa banyak yang menindaklanjuti.'],
+            ['Insight Konten', 'Akun terhubung (TikTok, Instagram), postingan terpopuler dengan detail angkanya, dan insight otomatis AI.'],
+            ['Riset Tren', 'AI membaca postingan brand yang paling jalan. AI tidak punya akses internet, jadi tren adalah perkiraan, bukan data pasar langsung.'],
+            ['Bank Konten', 'Ide konten tersimpan dan content planning AI. Ide yang tidak dipakai diarsipkan; hapus permanen hanya di tab Arsip.'],
+            ['Pertumbuhan Akun', 'Kenaikan follower, views, dan interaksi dibanding periode sebelumnya, plus umur, gender, dan kota follower Instagram.'],
+            ['Performa Iklan', 'Iklan Facebook dan Instagram: biaya, hasil, dan biaya per hasil, dinilai works atau boros, dengan penilaian AI.'],
+            ['Performa Desain', 'Virality konten berdesain dan jumlah desain selesai per kategori.'],
           ] },
-        { t: 'catatan', nada: 'info', judul: 'Kenapa Virality tidak memakai like & komentar',
-          isi: 'Keduanya berhenti di layar orang yang sudah melihat. Yang membawa kontenmu ke '
-            + 'orang berikutnya cuma share dan save.' },
-        { t: 'catatan', nada: 'awas', judul: 'Mengosongkan seluruh kotak sebuah platform = menghapus catatannya',
-          isi: 'Itu memang satu-satunya cara membatalkan angka yang salah masuk, dan ia ditanya '
-            + 'dulu dengan pertanyaan yang menyebut platform mana. Jangan mengosongkannya cuma '
-            + 'karena angkanya belum sempat dicek.' },
-        { t: 'catatan', nada: 'info', judul: 'Konten yang tayang di dua platform bukan dua konten',
-          isi: 'Kartu dan tabel pillar menghitung KONTEN; tabel per platform menghitung BARIS. '
-            + 'Bedanya disebut di kartunya, jadi jangan menyimpulkan salah satunya salah hitung.' },
-        { t: 'catatan', nada: 'info', judul: 'Bulan tayang dibaca dari kapan ia BENAR-BENAR tayang',
-          isi: 'Bukan dari tanggal rencananya. Konten yang mundur seminggu dihitung di bulan ia '
-            + 'benar-benar tayang, supaya angka bulan lalu tidak berubah sendiri tiap ada yang mundur.' },
+        { t: 'catatan', nada: 'info', judul: 'Angkanya datang dari sinkronisasi akun',
+          isi: 'Angka Insight, Pertumbuhan Akun, dan Performa Iklan dibaca dari akun yang disambungkan di *Pengaturan Sosmed* (profil brand, TikTok, Instagram, Meta Ads), bukan diketik tiap postingan. Akun belum tersambung berarti halamannya kosong; sambungkan dulu.' },
+        { t: 'catatan', nada: 'awas', judul: 'Iklan dinilai hanya dengan iklan sejenis',
+          isi: 'Works atau boros dibandingkan hanya dengan iklan yang hasilnya sejenis (chat, klik, jangkauan tidak bisa dibandingkan). Iklan yang dana keluarnya belum diisi dikeluarkan dari peringkat termurah, karena akan selalu menang dengan Rp0.' },
+        { t: 'catatan', nada: 'info', judul: 'Grafik dan periode',
+          isi: 'Grafik Insight dan Pertumbuhan Akun memakai tampilan yang sama dan filter periode yang fleksibel.' },
       ],
     },
 
     {
-      id: 'iklan', judul: 'Ads & Report Percakapan',
+      id: 'greview', judul: 'Google Review',
       isi: [
-        { t: 'langkah', judul: 'Mencatat iklan', isi: [
-          'Buka *Ads Management*, tambahkan iklan.',
-          'Isi nama, platform, tanggal mulai, dan dana keluarnya.',
-          'Isi *Link Video yang Dipromosikan*. Tempel tautan lengkapnya.',
+        { t: 'teks', isi: 'Halaman ini menampilkan ulasan Google tamu: mana yang perlu ditangani, balasan, dan analisa AI. Daftarnya per halaman, dan kartu ulasan berwarna sesuai rating.' },
+        { t: 'langkah', isi: [
+          'Lihat banner merah di atas: isinya ulasan 1–3 bintang dalam 30 hari terakhir yang belum ditandai *sudah ditangani*.',
+          'Buka *Detail* sebuah ulasan, tulis atau pilih balasan, lalu tandai sudah ditangani bila selesai. Pengirim balasan tercatat.',
+          'Pakai *Analisa AI* untuk melihat pola keluhan dan pujian.',
         ] },
-        { t: 'catatan', nada: 'info', judul: 'Tautan tanpa http akan dirapikan, yang bukan tautan ditolak',
-          isi: 'Tanpa itu, tombol bukanya justru membuka halaman modul ini sendiri — dan yang '
-            + 'mengkliknya mengira videonya sudah dihapus. Platform materinya dibaca dari alamat '
-            + 'tautannya, bukan dari kolom platform iklan: satu iklan Meta bisa mendorong reel '
-            + 'Instagram maupun video Facebook.' },
-        { t: 'teks', isi: '*Report Percakapan* membandingkan iklan dari dua sisi: mana yang paling '
-          + 'banyak menghasilkan chat, dan mana yang paling murah per chat. Keduanya sering '
-          + 'menjawab berbeda — iklan berbudget besar hampir selalu menang di kolom jumlah, '
-          + 'sementara yang dipakai memutuskan anggaran kolom biaya per chat.' },
-        { t: 'catatan', nada: 'awas', judul: 'Iklan yang dana keluarnya belum diisi dikeluarkan dari peringkat termurah',
-          isi: 'Kalau ikut, ia SELALU jadi juara — Rp0 per chat. Itu kesalahan yang tidak akan '
-            + 'dipertanyakan siapa pun karena angkanya memang yang paling kecil. Jumlah iklan '
-            + 'yang dikeluarkan disebut berikut cara membetulkannya.' },
+        { t: 'catatan', nada: 'info', judul: 'Ulasan 4–5 bintang dibalas otomatis',
+          isi: 'Ulasan yang sama juga dikirim ke grup WhatsApp Koordinasi, dan ulasan 4–5 bintang dibalas sendiri oleh AI. Yang perlu perhatian manusia adalah yang 1–3 bintang.' },
       ],
     },
 
@@ -163,21 +136,21 @@ export default {
             ['Konten yang saya cari tidak ada di daftar',
               'Ia sudah tayang atau selesai, jadi masuk arsip.',
               'Ganti saringannya ke Arsip atau Semua.'],
-            ['Halaman Performa Konten kosong',
-              'Angkanya belum diisi di Input Performa.',
-              'Buka Input Performa. Ia menyebut berapa konten tayang yang belum diisi.'],
-            ['Rasio sebuah konten berbunyi tanda hubung',
-              'Reach dan impression dua-duanya kosong.',
-              'Isi salah satunya. Tanda hubung sengaja dipakai, bukan nol — nol berarti hal lain.'],
+            ['Insight atau Pertumbuhan Akun kosong',
+              'Akun TikTok/Instagram brand itu belum tersambung.',
+              'Sambungkan di Pengaturan Sosmed, lalu muat ulang halamannya.'],
+            ['Ada ulasan jelek yang tidak ada di banner Google Review',
+              'Banner hanya memuat ulasan 1–3 bintang dalam 30 hari terakhir yang belum ditandai sudah ditangani.',
+              'Buka daftar Google Review dan saring per rating.'],
             ['Performa Desain tidak menghitung request dari Marketing',
               'Memang tidak ikut, dan itu disebut di kartunya.',
               'Request yang sudah dikerjakan tidak pernah sampai ke modul ini. Bukan kerusakan.'],
             ['Saya tidak bisa membuka daftar kru',
               'Daftar kru pindah ke halaman Pengaturan.',
               'Buka Pengaturan. Content Director tetap bisa melihatnya walau kartu pengaturan lain tertutup.'],
-            ['Menu Workload / Content Bank / Reports hilang',
-              'Ketiganya memang dicabut.',
-              'Ekspor CSV pindah ke Pengaturan. Angka performa pindah ke Performa Konten.'],
+            ['Menu Workload / Reports / Input Performa hilang',
+              'Memang dicabut dan digantikan panel Insight & Riset.',
+              'Angka performa kini ada di Insight & Riset (Insight Konten, Pertumbuhan Akun, Performa Iklan, Performa Desain).'],
           ] },
       ],
     },

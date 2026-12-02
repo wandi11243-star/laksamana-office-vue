@@ -63,9 +63,33 @@ export default {
             ['Error & Koreksi Bill', 'Bill yang ditandai error: sebabnya, nilainya, siapa yang memegangnya.'],
             ['Void & Cancel Menu', 'Siapa yang membatalkan, alasannya, itemnya, dan jamnya.'],
             ['Promo & Klaim', 'Promo mana yang paling banyak diklaim.'],
+            ['Laba Rugi', 'Omset, biaya, dan laba dari laporan Laba Rugi ESB yang tersimpan. Dulu bernama Pengeluaran & EBITDA.'],
             ['Tren Bulanan', 'Perbandingan bulan ke bulan.'],
             ['Pengaruh Event / Marketing', 'Apakah hari berevent memang lebih besar daripada hari biasa.'],
           ] },
+      ],
+    },
+
+    {
+      id: 'labarugi', judul: 'Laba Rugi',
+      isi: [
+        { t: 'daftar', isi: [
+          'Laporannya dibaca dari Laba Rugi ESB yang sudah *tersimpan*. Tombol *Refresh* mengambilnya lagi secara manual, dan riwayat refresh tercatat.',
+          'Pilih rentang bulan, bandingkan dengan tahun lalu, dan lihat perubahan bulan ke bulan per akun biaya. Tiap akun bisa dibuka sampai detail per bulan.',
+          '*Unduh CSV* mengekspor laporannya.',
+          'Sisa pembulatan dari ESB diabaikan. Depresiasi dan EBIT sengaja tidak ditonjolkan.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Laporan yang sama dibaca investor',
+          isi: 'Halaman Laba Rugi di Investor Compass memakai laporan yang persis sama, tanpa tombol Refresh. Refresh dilakukan dari sini.' },
+      ],
+    },
+
+    {
+      id: 'modal-menu', judul: 'Modal Menu Terjual vs COGS ESB',
+      isi: [
+        { t: 'teks', isi: 'Di halaman *Menu & Bahan Baku* ada panel di atas yang membandingkan *modal menu yang terjual* (dihitung dari resep HPP kali jumlah terjual) dengan *COGS Food/Beverage* di Laba Rugi ESB bulan yang sama. Daftar menu tanpa resep bisa dibuka dari panel itu.' },
+        { t: 'catatan', nada: 'awas', judul: 'Menu tanpa resep membuat modal terhitung kurang',
+          isi: 'Selisih dengan COGS bisa berasal dari menu yang belum punya resep di HPP. Lengkapi resepnya sebelum menyimpulkan ada kebocoran.' },
       ],
     },
 

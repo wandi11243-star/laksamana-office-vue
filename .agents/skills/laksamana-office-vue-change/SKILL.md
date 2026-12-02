@@ -29,4 +29,6 @@ Run the relevant `uji:*` scripts from [package.json](../../../package.json) as t
 
 Check changed screens in a browser at 390px and 1366px. Exercise the affected interaction and its applicable loading, empty, error, access, and conflict states.
 
+Update the Help chapter for any user-visible change (`app/utils/help/panduan/<key>.ts`; menu names must match the sidebar) and run `npm run help:basi` and `npm run uji:help`; the module's chapter should not be listed as behind.
+
 Report actual command results and the browser widths and interactions checked. Identify any pending verification and the prerequisite needed to complete it.

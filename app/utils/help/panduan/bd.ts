@@ -19,9 +19,9 @@ export default {
         { t: 'tabel',
           kepala: ['Kelompok', 'Menu', 'Isinya'],
           baris: [
-            ['Workspace', 'Dashboard, My Task, Projects, Calendar', 'Pekerjaan sehari-hari.'],
+            ['Workspace', 'Dashboard, My Task, Daily Task, Recurring Task, Projects, Calendar, Undangan & Notifikasi', 'Pekerjaan sehari-hari, task berulang, dan undangan agenda.'],
             ['Operasi', 'Promotion, Purchasing', 'Yang menyentuh divisi lain.'],
-            ['Tim', 'Kru BD', 'Anggota tim.'],
+            ['Sistem', 'Kelola Akses', 'Halaman yang boleh dibuka tiap kru, data kru, dan atasannya.'],
           ] },
         { t: 'catatan', nada: 'info', judul: 'Koordinasi & Routine tidak ada di menu',
           isi: 'Keduanya dicabut dari menu, tapi datanya tetap tersimpan dan ikut tersimpan. '
@@ -38,6 +38,14 @@ export default {
             ['My Task', 'Pekerjaan yang kamu pegang.', 'Daftar per grup atau Kanban To Do → Done.'],
             ['Projects', 'Pekerjaan besar berjangka.', 'Punya milestone, berlangsung berminggu-minggu.'],
           ] },
+        { t: 'catatan', nada: 'info', judul: 'Daily Task, Recurring Task, dan agenda berulang',
+          isi: '*Daily Task* untuk pekerjaan harian tim yang bisa berulang otomatis (harian, hari kerja, mingguan, 2 mingguan, bulanan). *Recurring Task* menampilkan semua task berulang; tiap task maju sendiri ke jadwal berikutnya, ditandai Done atau tidak. Agenda di Calendar juga bisa berulang dengan pilihan yang sama, dan ada agenda *Reminder*.' },
+        { t: 'catatan', nada: 'info', judul: 'Urutan task dan kirim ke WhatsApp',
+          isi: 'Urutan task dalam daftar diatur dengan drag, dan kartu Kanban bisa dinaikkan atau diturunkan. Tombol *WhatsApp* membuat rekap per orang dengan pratinjau yang bisa disalin atau dikirim ke grup yang dipilih.' },
+        { t: 'catatan', nada: 'info', judul: 'Undangan & Notifikasi',
+          isi: 'Undangan agenda, review, dan kabar tentang task-mu ada di *Undangan & Notifikasi*. Notifikasi push juga sampai ke aplikasi terpasang di iPhone, dan membukanya langsung menuju agenda atau task terkait.' },
+        { t: 'catatan', nada: 'info', judul: 'Kru dan divisi',
+          isi: 'Daftar kru diambil dari user Office dan divisinya diisi otomatis dari Tim di Office. Kru yang belum terdaftar hanya melihat taskmu sendiri, bukan task semua orang.' },
         { t: 'catatan', nada: 'info', judul: 'Melihat task anggota tim',
           isi: 'Di My Task, admin Task Management bisa memilih task siapa yang ditampilkan: Task saya, Semua task, '
             + 'atau satu orang. Atasan bisa memilih Tim saya atau salah satu bawahannya (atasan diatur di Kelola Akses). '

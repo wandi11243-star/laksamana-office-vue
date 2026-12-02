@@ -1,5 +1,5 @@
 <!--
-  Help Center › one chapter (old gambarArtikel(), help/index.html:519-578).
+  Panduan Sistem › one chapter (old gambarArtikel(), help/index.html:519-578).
   The article is a single column: title, "dipakai oleh", table of contents and
   the sections rendered as structured blocks (PanduanBlok). A chapter whose data
   file is not written yet says so — it is never a broken page.
@@ -36,7 +36,7 @@ onMounted(gulirBagian)
   <AppPage
     :title="bab?.label ?? 'Panduan'"
     :description="bab ? ringkasBab(bab) : undefined"
-    :back="{ label: 'Help Center', to: '/help' }"
+    :back="{ label: 'Panduan Sistem', to: '/help' }"
   >
     <div class="mx-auto w-full max-w-[860px]">
       <div

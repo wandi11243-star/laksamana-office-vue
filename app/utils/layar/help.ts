@@ -1,4 +1,4 @@
-// The Help Center's chapter list, for the in-module sidebar. It is BUILT from
+// The Panduan Sistem's chapter list, for the in-module sidebar. It is BUILT from
 // the registry (app/utils/help/registry.ts), which in turn copies its keys from
 // app/utils/modul.ts — so there is no third list of chapters to keep in sync.
 // A chapter with no data file shows the "Segera" pill; a chapter the user may

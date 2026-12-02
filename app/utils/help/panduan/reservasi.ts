@@ -85,6 +85,12 @@ export default {
           'Ubah statusnya menjadi *Cancelled*.',
           'Mejanya langsung bebas dan bisa dipesan tamu lain pada jam itu.',
         ] },
+        { t: 'langkah', judul: 'Memindah atau menambah meja', isi: [
+          'Buka detail reservasinya lalu tekan *Atur meja*. Tombol Pindah dan Tambah meja sudah digabung jadi satu.',
+          'Meja yang sedang dipakai tampil terpilih. Lepas satu meja dengan mengkliknya lagi, atau pilih meja lain di denah (Lantai 1 maupun Lantai 2, termasuk untuk walk-in).',
+          'Simpan. Nomor meja tampil besar di judul detail reservasi.',
+        ] },
+        { t: 'teks', isi: 'Di akhir malam, *Tandai semua pulang* menandai sekaligus tamu yang sudah selesai. Dashboard juga menampilkan jadwal penutupan, dan reservasi VIP dari Marketing mengunci jam di modul ini.' },
         { t: 'catatan', nada: 'info', judul: 'Membatalkan bukan menghapus',
           isi: 'Reservasi yang dibatalkan tetap tersimpan dan tetap terlihat di riwayat. Itu '
             + 'disengaja: DP yang terlanjur masuk dan catatan tamunya masih perlu bisa ditelusuri.' },
@@ -161,6 +167,7 @@ export default {
         { t: 'daftar', isi: [
           'Denah bisa berbeda antara hari kerja dan akhir pekan, karena susunan mejanya memang berbeda.',
           'Denah khusus satu tanggal bisa dibuat kalau malam itu susunannya diubah untuk sebuah acara.',
+          'Teks nomor meja di denah dibuat lebih besar; arahkan kursor ke sebuah meja untuk melihat info keterlambatannya, dan tombol *follow up* yang berwarna merah menandai tamu yang perlu dihubungi.',
           'Denah diatur di menu *Atur Denah & Meja*, bukan di halaman ini. Hak aksesnya baris tersendiri di *Kelola Akses*, jadi role lain bisa diberi akses tanpa ikut mengelola hak akses.',
         ] },
         { t: 'tanya', isi: [

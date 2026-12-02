@@ -1,5 +1,5 @@
 <!--
-  Help Center › home (old deploy/help beranda(), help/index.html:492-517).
+  Panduan Sistem › home (old deploy/help beranda(), help/index.html:492-517).
   Chapter cards grouped like the old portal, plus the search results when the
   top bar has a `q`. A chapter with no data file is a valid state and says so
   ("Sedang disusun"); it is never hidden.
@@ -44,7 +44,7 @@ onBeforeUnmount(() => {
 
 <template>
   <AppPage
-    title="Help Center"
+    title="Panduan Sistem"
     :description="`Panduan pemakaian Office Laksamana Muda${nama ? ', ' + nama : ''}. Yang tampil di sini hanya modul yang memang bisa kamu buka, jadi daftarnya bisa berbeda dari daftar milik rekan kerjamu.`"
   >
     <div class="mx-auto w-full max-w-[860px]">

@@ -38,7 +38,7 @@ export interface Modul {
 
 // 'Lainnya' exists only to match the old launcher's GRUP list: the old Help
 // card lived in group `lainnya` (deploy/index.html:1412), and U1 keeps the card
-// where the crew expects it. It currently holds only Help Center.
+// where the crew expects it. It currently holds only Panduan Sistem.
 export type ModulGroup = 'Operasional' | 'Tim & Kru' | 'Marketing & Event' | 'Bisnis & Target' | 'Lainnya'
 
 // Card icons copy the old launcher's (deploy/index.html ICONS → `i-laks-*`, see
@@ -77,7 +77,7 @@ export const MODUL: Modul[] = [
   // Static: no backend, no data table, no endpoint (help.md). It carries its own
   // access key so its chapters can be filtered by the key of the module they
   // document (deploy/index.html:1394-1415).
-  { key: 'help', label: 'Help Center', desc: 'Panduan pemakaian tiap modul', icon: 'i-laks-book', group: 'Lainnya', access: ['help'] },
+  { key: 'help', label: 'Panduan Sistem', desc: 'Panduan pemakaian tiap modul', icon: 'i-laks-book', group: 'Lainnya', access: ['help'] },
   // Investor Compass: read-only figures for investors, summed server-side from
   // the omset daily map (docs/migrasi/investor.md). The card must exist so the
   // key is registered in Kelola Akses (deploy/index.html:1186-1194).

@@ -3,15 +3,15 @@
   ---------------------------------------------------------------------------
   Kuncinya 'investor'. SATU-SATUNYA halaman Office yang dibuka orang di LUAR
   perusahaan, jadi bagian tentang apa yang boleh diunggah ke sana ditaruh
-  paling akhir dan ditulis tegas. Nama tab disalin dari investor/index.html.
+  paling akhir dan ditulis tegas. Nama menu disalin dari app/utils/layar/investor.ts.
 */
 import type { Panduan } from '../tipe'
 
 export default {
   key: 'investor',
-  ringkas: 'Halaman khusus investor: omset, laporan keuangan bulanan, riwayat dividen, dan '
-    + 'agenda acara. Hanya membaca.',
-  untuk: 'investor dan manajemen keuangan',
+  ringkas: 'Halaman khusus investor: laba rugi, riwayat dividen, management fee, agenda acara, '
+    + 'dan promo. Investor hanya membaca.',
+  untuk: 'investor, manajemen, dan admin modul investor',
 
   bagian: [
 
@@ -22,66 +22,84 @@ export default {
           isi: 'Ia berdiri di subdomainnya sendiri, terpisah dari Office. Apa pun yang tampil di '
             + 'sana dibaca investor — jadi periksa dua kali sebelum mengunggah apa pun.' },
         { t: 'tabel',
-          kepala: ['Tab', 'Isinya'],
+          kepala: ['Menu', 'Kelompok', 'Isinya'],
           baris: [
-            ['Ringkasan', 'Omset harian dan bulanan, capaian target, perbandingan tahun ke tahun.'],
-            ['Dividen', 'Riwayat pengembalian modal.'],
-            ['Laporan Keuangan', 'Profit & Loss bulanan, plus Balance Report dan General Ledger.'],
-            ['Upcoming Event', 'Agenda acara yang akan datang.'],
-            ['Promo', 'Promo yang sedang berjalan.'],
+            ['Laba Rugi', 'Kinerja', 'Omset, biaya, dan laba dari laporan Laba Rugi ESB, sama persis dengan Analytics › Laba Rugi.'],
+            ['Dividen', 'Investasi', 'Riwayat dividen / pengembalian modal yang sudah dibagikan.'],
+            ['Management Fee', 'Investasi', 'Setoran management fee dan bagian tiap penerima.'],
+            ['Upcoming event', 'Agenda', 'Acara yang akan datang (tabel dan kalender) dari modul Marketing, Event, dan BD.'],
+            ['Promo', 'Agenda', 'Promo yang sedang berjalan dan yang akan datang, dari BD OS.'],
+            ['Kelola Akses', 'Sistem', 'Peran tiap orang, akses per halaman, dan komposisi management fee (admin).'],
           ] },
+        { t: 'catatan', nada: 'info', judul: 'Alamatnya sendiri',
+          isi: 'Investor Compass dibuka lewat investor.laksamanamuda.id. Akun yang hanya berperan sebagai investor masuk lewat alamat itu saja; ia tidak melihat Office.' },
         { t: 'catatan', nada: 'info', judul: 'Loginnya akun Office yang sama',
           isi: 'Nama dan PIN yang sama dengan Office, tapi hanya pemegang kunci modul *investor* '
-            + 'yang lolos. Tidak ada kata sandi bersama.' },
+            + 'yang lolos. Tidak ada kata sandi bersama, dan di login pertama PIN wajib diganti.' },
       ],
     },
 
     {
-      id: 'angka', judul: 'Membaca Angkanya',
+      id: 'peran', judul: 'Peran & Akses',
       isi: [
-        { t: 'teks', isi: 'Seluruh tab Ringkasan memakai satu konvensi yang SAMA — *Net Sales*, '
-          + 'yaitu tagihan dikurangi compliment. Kartu, grafik tahunan, grafik harian, '
-          + 'sorotan, dan persentase target semuanya dari angka itu.' },
-        { t: 'catatan', nada: 'awas', judul: 'Angkanya memang berbeda dari layar Office lain',
-          isi: 'Dashboard Omset memakai *net*, Rekap Penjualan memakai *tagihan*, dan halaman ini '
-            + 'memakai *netSales*. Ketiganya sah. Baris keterangan kecil di bawah kartunya '
-            + 'menyebut service, pajak, compliment, dan angka tagihan POS-nya utuh — itulah '
-            + 'jembatannya.' },
-        { t: 'catatan', nada: 'awas', judul: 'Blok selain Pendapatan di Laporan Keuangan BELUM ada sumbernya',
-          isi: 'COGS, Operational Expense, Other Income & Expense, dan Depreciation dicatat di '
-            + 'pembukuan Finance dan belum ada layar Office yang menginputnya. Barisnya tetap '
-            + 'digambar, ditandai *belum ada inputnya*. Jangan mengisinya nol supaya rapi: '
-            + 'Gross Profit dan Net Profit lalu sama dengan Net Sales, dan itu dua angka salah '
-            + 'yang terlihat sangat meyakinkan.' },
-        { t: 'catatan', nada: 'info', judul: 'Angka uang ditulis PENUH, bukan dibulatkan',
-          isi: 'Pembulatan ke jutaan menyembunyikan sampai Rp999.999, dan di halaman yang dibaca '
-            + 'investor selisih sebesar itu adalah selisih yang ditanyakan. Yang tetap singkat '
-            + 'cuma sumbu grafiknya; angka pastinya ada di tooltip.' },
-        { t: 'catatan', nada: 'info', judul: 'Bulan yang tidak ada datanya tidak ditawarkan',
-          isi: 'Ia tidak digambar nol. Bulan yang tidak muncul di pemilih berarti data harian '
-            + 'bulan itu memang belum ada di sistem.' },
-      ],
-    },
-
-    {
-      id: 'unggah', judul: 'Mengunggah Laporan PDF (admin modul)',
-      isi: [
-        { t: 'langkah', isi: [
-          'Buka tab *Laporan Keuangan*.',
-          'Pilih bulannya.',
-          'Unggah *Balance Report* dan *General Ledger* sekaligus — keduanya selalu terbit bersamaan.',
-          'Penyaring akan pindah sendiri ke bulan yang barusan diunggah.',
+        { t: 'tabel',
+          kepala: ['Peran', 'Boleh melihat'],
+          baris: [
+            ['Investor', 'Semua halaman kecuali Management Fee. Dividen yang tampil hanya milik sendiri.'],
+            ['Management', 'Semua halaman, termasuk Dividen semua investor dan Management Fee semua penerima.'],
+            ['Admin', 'Semua halaman ditambah Kelola Akses.'],
+          ] },
+        { t: 'langkah', judul: 'Mengatur peran (admin)', isi: [
+          'Buka *Kelola Akses*. Daftar orangnya adalah mereka yang memegang kunci modul investor di Office › Kelola Akses (dimuat ulang tiap dibuka).',
+          'Beri tiap orang satu peran. Akses per halaman tiap peran bisa disesuaikan di matriks; hanya selisih dari bawaan yang disimpan.',
+          'Atur juga *komposisi management fee*: persen bagian tiap penerima, jumlahnya harus 100%.',
+          'Simpan. Hanya admin (atau admin modul investor) yang bisa menyimpan.',
         ] },
-        { t: 'catatan', nada: 'awas', judul: 'Unggah ulang MENGGANTI, bukan menumpuk',
-          isi: 'Satu bulan satu Balance Report dan satu General Ledger. Kalau menumpuk, investor '
-            + 'melihat dua tombol berbeda isi tanpa tanda mana yang terbaru.' },
-        { t: 'catatan', nada: 'info', judul: 'Kalau satu dari dua berkas gagal, yang berhasil tetap tersimpan',
-          isi: 'Yang gagal disebut namanya. Membatalkan keduanya berarti mengunggah ulang berkas '
-            + '10 MB yang sebenarnya sudah sampai dengan selamat.' },
-        { t: 'catatan', nada: 'awas', judul: 'Ini neraca perusahaan',
-          isi: 'Berkas yang salah unggah akan terbaca investor. Periksa bulan dan jenis berkasnya '
-            + 'sebelum menekan Unggah. Berkas laporan CFO juga JANGAN pernah disimpan ke dalam '
-            + 'repo kode — isinya bertanda rahasia dan memuat neraca serta gaji.' },
+        { t: 'catatan', nada: 'awas', judul: 'Halaman ini dibuka orang DI LUAR perusahaan',
+          isi: 'Periksa peran dan akses sebelum menyimpan. Apa pun yang diizinkan akan terbaca investor.' },
+      ],
+    },
+
+    {
+      id: 'labarugi', judul: 'Membaca Laba Rugi',
+      isi: [
+        { t: 'teks', isi: 'Halaman utama menampilkan laporan Laba Rugi yang sama dengan Analytics, tanpa tambahan apa pun. Tidak ada tombol Refresh di sini: laporannya disegarkan dari Analytics. Depresiasi dan EBIT sengaja tidak ditonjolkan.' },
+        { t: 'catatan', nada: 'info', judul: 'Laporan PDF bulanan sudah dihapus',
+          isi: 'Unggahan Balance Report dan General Ledger per bulan tidak ada lagi. Alamat lama /investor/laporan otomatis mengarah ke Laba Rugi.' },
+        { t: 'catatan', nada: 'awas', judul: 'Angkanya bisa berbeda dari layar Office lain',
+          isi: 'Dashboard Omset memakai *net*, Rekap Penjualan memakai *tagihan*, dan laporan ini mengikuti Laba Rugi ESB. Ketiganya sah; keterangan kecil di bawah kartu menjelaskan jembatannya.' },
+        { t: 'catatan', nada: 'info', judul: 'Angka uang ditulis penuh',
+          isi: 'Tidak dibulatkan ke jutaan, karena selisih sampai Rp999.999 adalah selisih yang ditanyakan investor.' },
+      ],
+    },
+
+    {
+      id: 'dividen', judul: 'Dividen',
+      isi: [
+        { t: 'teks', isi: 'Isinya pengembalian modal yang dicatat CFO di Finance › Brankas › Pengembalian Modal. Server hanya mengirim catatan milik pembaca; admin dan management bisa memilih *Milik sendiri* atau *Semua investor*, dan melihat tabel *Per Investor*.' },
+        { t: 'daftar', isi: [
+          'Ada kartu *Sudah dikembalikan* (tanpa jumlah pembagian) dan persen dari modal.',
+          'Management fee tampil sebagai total, dan total dividen memakai bagian rata.',
+          'Akun yang belum ditautkan ke catatan investor mana pun diberi tahu, bukan ditampilkan kosong seolah belum pernah menerima.',
+        ] },
+      ],
+    },
+
+    {
+      id: 'fee', judul: 'Management Fee',
+      isi: [
+        { t: 'teks', isi: 'Setoran management fee dicatat di Finance › Brankas › Pengembalian Modal, lalu dibagi per bulan menurut komposisi yang diatur di Kelola Akses. Tiap penerima melihat total yang dibayarkan dan *bagiannya sendiri*, per bulan dan per setoran. Admin dan management melihat semua penerima.' },
+        { t: 'catatan', nada: 'info', judul: 'Investor yang juga penerima fee',
+          isi: 'Ia melihat pengembalian modalnya (dividen sendiri ditambah fee sendiri) dalam satu tempat.' },
+      ],
+    },
+
+    {
+      id: 'agenda', judul: 'Upcoming Event & Promo',
+      isi: [
+        { t: 'teks', isi: '*Upcoming event* menampilkan acara berurutan waktu (tabel) dan tanggal yang ramai (kalender, termasuk event lampau dan reservasi). Tidak ada filter dan tidak ada rupiah: investor hanya perlu tahu apa dan kapan. *Promo* menampilkan nama, manfaat, dan outlet, tanpa harga dan tanpa klien.' },
+        { t: 'catatan', nada: 'info', judul: 'Modul yang tidak menjawab disebut namanya',
+          isi: 'Bila Marketing, Event, atau BD tidak bisa dihubungi, pita peringatan menyebut modulnya. Daftar kosong tanpa pita berarti memang tidak ada acara.' },
       ],
     },
 
@@ -93,19 +111,22 @@ export default {
           baris: [
             ['Investor tidak bisa masuk',
               'Akunnya belum diberi kunci modul investor.',
-              'Centangkan di Kelola Akses, di server yang bersangkutan.'],
+              'Centangkan di Office › Kelola Akses, lalu beri perannya di Investor Compass › Kelola Akses.'],
             ['Tab Dividen kosong',
               'Belum ada pengembalian modal yang dicatat.',
               'Dicatat di panel Brankas → Pengembalian Modal.'],
-            ['Laporan bulan tertentu tidak bisa ditampilkan',
-              'Data harian bulan itu belum ada di sistem.',
-              'Bulan yang tidak punya data memang tidak muncul di pemilih.'],
+            ['Halaman Management Fee tidak ada di menu',
+              'Perannya Investor; halaman itu hanya untuk Management dan Admin.',
+              'Admin bisa mengubah peran atau akses halamannya di Kelola Akses.'],
+            ['Dividen terlihat kosong padahal ada pembayaran',
+              'Akunnya belum ditautkan ke catatan investor.',
+              'Minta CFO menautkannya; pesan di halaman menyebut kasus ini.'],
             ['Agenda acara kosong',
               'Modul sumbernya mungkin sedang tidak bisa dihubungi.',
               'Pita peringatannya menyebut modul mana. Daftar kosong tanpa pita berarti memang tidak ada acara.'],
-            ['Tombol unggah tidak muncul',
-              'Hanya admin modul investor yang bisa mengunggah.',
-              'Investor memang hanya membaca.'],
+            ['Tidak bisa menyimpan di Kelola Akses',
+              'Penyimpanan butuh peran Admin atau admin modul investor.',
+              'Minta admin menyimpannya.'],
           ] },
       ],
     },
