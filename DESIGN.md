@@ -191,6 +191,7 @@ pemilih tema.
 | `ResponsiveSheet` | Form dan konfirmasi (bottom sheet di HP, dialog di desktop) |
 | `AppTanggal` | Field tanggal dengan kalender sendiri (bukan pemilih browser) |
 | `AppJam` / `AppTanggalJam` | Field jam (dropdown jam–menit) dan tanggal + jam |
+| `AppAngka` | Field jumlah/ukuran (`1.250,5`; ke parent `1250.5`), ganti `type="number"`; uang `AppNominal` |
 | `AppList` / `AppListRow` | Daftar sederhana dan versi HP tabel kecil |
 | `AppFocus` | Satu blok utama widget Beranda |
 

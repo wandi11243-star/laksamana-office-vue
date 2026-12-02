@@ -10,6 +10,7 @@
 -->
 <script setup lang="ts">
 import { NAMA_DIVISI_ACC, bolehUbahOrdering, catatLog, createBatch, gudangDariBatch, joinableBatches, useProdukStock } from '~/composables/useStock'
+import { judulBatch, namaOtomatis, pilihanBatch } from '~/utils/batch-stock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
 import { SATUAN_TERSEDIA } from '~/utils/stock-catat'
@@ -120,17 +121,29 @@ const batchQ = useAsyncData('stock-order-batch', () => joinableBatches(), {
 })
 const batchPilih = ref('')
 /**
- * Shopping batches only (old `daftarBatch = arr.filter(b => !dariFormCK(b))`):
- * joining a "Central Kitchen" / "Gudang Bar" batch would turn purchases into
- * warehouse requests and lower that warehouse's stock.
+ * Open shopping batches only. The server already leaves out batches with goods
+ * received; archived ones are dropped here (owner request, Dec 2026). Like the
+ * old `daftarBatch`, no "Central Kitchen" / "Gudang Bar" batch: joining one
+ * would turn purchases into warehouse requests and lower that warehouse's stock.
  */
-const batchGabung = computed(() => (batchQ.data.value?.rows ?? []).filter(b => !gudangDariBatch(b.batchName)))
+const batchGabung = computed(() => (batchQ.data.value?.rows ?? []).filter(b => !b.terarsip && !gudangDariBatch(b.batchName)))
+const opsiBatch = computed(() => batchGabung.value.map(b => ({ value: b.batchId, ...pilihanBatch(b) })))
+const ketTanpaBatch = computed(() => {
+  if (batchGabung.value.length) return ''
+  if (batchQ.status.value === 'pending') return 'Memuat daftar batch…'
+  return batchQ.error.value ? 'Daftar batch gagal dimuat, jadi order dikirim sebagai batch baru.' : 'Belum ada batch terbuka untuk digabung.'
+})
+// A batch that was archived or received meanwhile leaves the list: never send into it.
+watch(batchGabung, (daftar) => {
+  if (batchPilih.value && !daftar.some(b => b.batchId === batchPilih.value)) batchPilih.value = ''
+  if (!daftar.length) mode.value = 'baru'
+})
 const batchTerpilih = computed(() => batchGabung.value.find(b => b.batchId === batchPilih.value))
 /**
  * Owner, 30 Nov 2026: an order joins the shopping batch already started today
  * (by order time), preselected in the sheet; the user may still pick "Batch baru".
  */
-const batchHariIni = computed(() => [...batchGabung.value].reverse().find(b => !b.terarsip && (b.waktu ?? '').startsWith(hariIni())))
+const batchHariIni = computed(() => [...batchGabung.value].reverse().find(b => (b.waktu ?? '').startsWith(hariIni())))
 function pilihBatchHariIni() {
   if (batchPilih.value || namaBatch.value.trim()) return
   const b = batchHariIni.value
@@ -166,6 +179,7 @@ onMounted(() => {
 // --- pre-submit & kirim ----------------------------------------------------------
 const sheet = ref(false)
 const mengirim = ref(false)
+const judulHasil = ref('')
 const hasil = ref<{ created: number, merged: number, batchId: string, batchName: string, mergedItems: string[], menungguAcc?: boolean, divisi?: string[], jumlah?: number } | null>(null)
 
 function cekSubmit() {
@@ -194,6 +208,8 @@ function cekSubmit() {
   }
   hasil.value = null
   sheet.value = true
+  // the list was read when the page opened; someone may have archived a batch since
+  void batchQ.refresh()
 }
 
 async function kirim() {
@@ -226,10 +242,15 @@ async function kirim() {
       // Approval Order (old 3 Nov 2026): the server holds a member's order for the head.
       accHead: true,
     })
+    // named before the choice below is reset
+    const tujuan = mode.value === 'gabung' ? batchTerpilih.value : undefined
+    judulHasil.value = tujuan
+      ? pilihanBatch(tujuan).label
+      : (namaOtomatis(r.batchName) ? pilihanBatch({ tglDatang: tgl.value, jmlItem: siap.value.length }).label : judulBatch(r))
     hasil.value = r
     await catatLog([r.menungguAcc
       ? { modul: 'ordering', aksi: 'order_acc_ajukan', ringkas: `Order belanja ${tgl.value} menunggu approval head (${(r.divisi ?? []).join('/')}): ${r.jumlah ?? 0} barang` }
-      : { modul: 'ordering', aksi: 'order_baru', ringkas: `${r.created} baris baru, ${r.merged} gabung (${r.batchName})` }])
+      : { modul: 'ordering', aksi: 'order_baru', ringkas: `${r.created} baris baru, ${r.merged} gabung (${judulHasil.value})` }])
     try {
       localStorage.removeItem(KUNCI_DRAF)
     }
@@ -505,7 +526,7 @@ async function kirim() {
           <template v-if="hasil.merged">
             dan <b class="text-highlighted">{{ hasil.merged }} digabung</b>
           </template>
-          masuk ke batch <b class="text-gold-deep">“{{ hasil.batchName }}”</b>.
+          masuk ke batch <b class="text-gold-deep">“{{ judulHasil }}”</b>.
         </p>
         <p
           v-if="hasil.mergedItems.length"
@@ -553,21 +574,28 @@ async function kirim() {
           <AppPilihan
             v-model="mode"
             name="order-batch"
-            :options="[{ value: 'baru', label: 'Batch baru', icon: 'i-lucide-plus' }, { value: 'gabung', label: 'Gabung batch', icon: 'i-lucide-git-merge' }]"
+            :options="[{ value: 'baru', label: 'Batch baru', icon: 'i-lucide-plus' }, { value: 'gabung', label: 'Gabung batch', icon: 'i-lucide-git-merge', disabled: !batchGabung.length }]"
           />
+          <p
+            v-if="ketTanpaBatch"
+            class="mt-2 text-xs text-muted"
+          >
+            {{ ketTanpaBatch }}
+          </p>
           <UInput
             v-if="mode === 'baru'"
             v-model="namaBatch"
             maxlength="60"
-            placeholder="Nama batch (opsional, boleh dikosongkan)"
+            placeholder="Judul batch, mis. Belanja pasar Kamis (opsional)"
             class="mt-2 w-full"
           />
           <template v-else>
             <USelect
               v-model="batchPilih"
-              :items="batchGabung.map(b => ({ value: b.batchId, label: `${b.batchName || b.batchId}${b.terarsip ? ' (arsip)' : ''}` }))"
+              :items="opsiBatch"
               placeholder="Pilih batch yang masih terbuka"
               class="mt-2 w-full"
+              :ui="{ itemLabel: 'whitespace-normal', itemDescription: 'whitespace-normal' }"
             />
             <p
               v-if="batchTerpilih"

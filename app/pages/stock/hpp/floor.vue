@@ -10,7 +10,7 @@ import type { TableColumn } from '@nuxt/ui'
 import type { BahanHpp } from '~/utils/pohon-resep'
 import { deleteIngredient, hppIngredientsHalaman, patchIngredient, useBahanHpp, useProdukStock } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
-import { rupiah } from '~/utils/format'
+import { angka, rupiah } from '~/utils/format'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
 
 definePageMeta({ access: ['hpp'] })
@@ -118,7 +118,7 @@ async function hapus(b: BahanHpp) {
     <AppStatGrid>
       <AppStat
         label="Barang floor"
-        :value="String(semua.length)"
+        :value="angka(semua.length)"
         satuan="barang"
         icon="i-lucide-armchair"
         tone="info"
@@ -223,32 +223,43 @@ async function hapus(b: BahanHpp) {
     <ResponsiveSheet
       v-model:open="sheet"
       title="Ubah harga"
+      :description="editing ? String(editing.nama ?? '') : undefined"
       lebar="sedang"
     >
-      <div class="flex flex-col gap-3">
-        <div class="grid grid-cols-3 gap-2">
-          <UFormField label="Satuan beli">
-            <UInput v-model="f.satuan" />
-          </UFormField>
-          <UFormField label="Qty beli">
-            <UInput
-              v-model.number="f.qty_beli"
-              type="number"
-              min="0"
-            />
-          </UFormField>
-          <UFormField label="Harga beli">
-            <UInput
-              v-model.number="f.harga_beli"
-              type="number"
-              min="0"
-            />
-          </UFormField>
-        </div>
-        <UFormField label="Vendor">
-          <UInput v-model="f.vendor" />
+      <div class="grid gap-4 sm:grid-cols-3">
+        <UFormField label="Satuan beli">
+          <UInput
+            v-model="f.satuan"
+            class="w-full"
+          />
         </UFormField>
-        <div class="flex justify-end gap-2">
+        <UFormField label="Qty beli">
+          <AppAngka
+            :model-value="f.qty_beli"
+            :desimal="6"
+            class="w-full num"
+            @update:model-value="(v: string) => { f.qty_beli = Number(v) || 0 }"
+          />
+        </UFormField>
+        <UFormField label="Harga beli">
+          <AppNominal
+            :model-value="f.harga_beli"
+            class="w-full num"
+            @update:model-value="(v: string) => { f.harga_beli = Number(v) || 0 }"
+          />
+        </UFormField>
+        <UFormField
+          label="Vendor"
+          class="sm:col-span-3"
+        >
+          <UInput
+            v-model="f.vendor"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
           <UButton
             label="Batal"
             variant="outline"
@@ -260,7 +271,7 @@ async function hapus(b: BahanHpp) {
             @click="simpan"
           />
         </div>
-      </div>
+      </template>
     </ResponsiveSheet>
   </AppPage>
 </template>

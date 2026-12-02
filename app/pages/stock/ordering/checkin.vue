@@ -18,6 +18,7 @@
 import type { OrderStock } from '~/composables/useStock'
 import { bolehUbahOrdering, catatLog, deleteOrder, gudangDariBatch, listOrders, patchOrder, useProdukStock } from '~/composables/useStock'
 import { SATUAN_TERSEDIA } from '~/utils/stock-catat'
+import { judulBatch, ketDibuat, namaOtomatis } from '~/utils/batch-stock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { hariIni, tambahHari, tglPanjang, tglPendek } from '~/utils/format'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
@@ -57,7 +58,7 @@ const daftarQ = useAsyncData('stock-checkin', () => listOrders({ from: ambilDari
 })
 const versi = computed(() => daftarQ.data.value?.versions ?? {})
 
-interface Po { kunci: string, nama: string, tgl: string, tim: string, baris: OrderStock[] }
+interface Po { kunci: string, nama: string, dibuat: string, tgl: string, tim: string, baris: OrderStock[] }
 const semuaPo = computed<Po[]>(() => {
   const grup = new Map<string, Po>()
   for (const o of daftarQ.data.value?.rows ?? []) {
@@ -68,7 +69,7 @@ const semuaPo = computed<Po[]>(() => {
     const kunci = o.batchId || o.nomorOrder
     let po = grup.get(kunci)
     if (!po) {
-      po = { kunci, nama: o.batchName || kunci, tgl: o.tglDatang || '', tim: o.tim || '', baris: [] }
+      po = { kunci, nama: judulBatch(o), dibuat: namaOtomatis(o.batchName) ? ketDibuat(o.timestamp) : '', tgl: o.tglDatang || '', tim: o.tim || '', baris: [] }
       grup.set(kunci, po)
     }
     po.baris.push(o)
@@ -286,7 +287,7 @@ async function simpan(po?: Po | null) {
         }
       }
     }
-    await catatLog([{ modul: 'ordering', aksi: 'checkin', ringkas: `${ok} baris check-in${po ? ` (${po.nama})` : ''}` }])
+    await catatLog([{ modul: 'ordering', aksi: 'checkin', ringkas: `${ok} baris check-in${po ? ` (${[po.nama, po.dibuat].filter(Boolean).join(', ')})` : ''}` }])
     // Forget only the saved lines; edits in other batches stay pending.
     const tersimpan = new Set(ubah.map(o => o.nomorOrder))
     datang.value = Object.fromEntries(Object.entries(datang.value).filter(([k]) => !tersimpan.has(k)))
@@ -412,6 +413,10 @@ async function simpan(po?: Po | null) {
             <div class="flex flex-wrap items-start justify-between gap-2">
               <h3 class="min-w-0 text-lg font-bold text-highlighted">
                 {{ po.nama }}
+                <span
+                  v-if="po.dibuat"
+                  class="block text-xs font-normal text-muted"
+                >{{ po.dibuat }}</span>
               </h3>
               <div class="flex flex-wrap justify-end gap-1.5">
                 <AppStatus

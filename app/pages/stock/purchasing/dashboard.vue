@@ -3,14 +3,17 @@
 
   Queue cards per PO number, sub-tabs Per Item / Gabung per Vendor / Arsip
   Selesai. CK requests are excluded here (`pesananCK`: batchName
-  'Central Kitchen' or `sumber === 'ck'`, old `:2908-2926`). WA drafts follow
-  the old templates (`DEFAULT_TEMPLATE*`, old `:1572-1574`).
+  'Central Kitchen' or `sumber === 'ck'`, old `:2908-2926`). WA drafts come from
+  `utils/wa-vendor.ts`; a template saved in Database › Format chat wins.
 -->
 <script setup lang="ts">
-import { bolehUbahPurchasing, archiveOrders, catatLog, gudangDariBatch, listOrders, useVendorStock, patchOrder, useProdukStock } from '~/composables/useStock'
-import type { OrderStock, VendorStock } from '~/composables/useStock'
+import { bolehUbahPurchasing, archiveOrders, catatLog, getStockSettings, gudangDariBatch, listOrders, useVendorStock, patchOrder, useProdukStock } from '~/composables/useStock'
+import { isAdminOf } from '~/composables/useMe'
+import { judulBatch, ketDibuat, namaOtomatis } from '~/utils/batch-stock'
+import { TEMPLATE_GABUNG, TEMPLATE_ITEM, catatanBarang, nomorTampil, rentangHariInput, susunPesan, type BarisPesan } from '~/utils/wa-vendor'
+import type { OrderStock, TemplateChat, VendorStock } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
-import { jam, tglLabel, tglPendek, ymdLokal } from '~/utils/format'
+import { fTglP, jam, tglLabel, tglPendek, ymdLokal } from '~/utils/format'
 import { unduhCsvStock } from '~/utils/stock-catat'
 import { warnaKategori } from '~/utils/kategori-warna'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
@@ -20,10 +23,6 @@ definePageMeta({ access: ['purchasing'] })
 const toast = useToast()
 // Purchasing `view` role (old PERM_DEFAULT): look, never change — the server refuses too.
 const bisaUbah = computed(() => bolehUbahPurchasing('dashboard'))
-
-const KAFE = 'Laksamana Muda'
-const TEMPLATE_ITEM = 'Halo {vendor},\nBerikut orderan resmi dari {cafe}:\n\nINFO PESANAN\n- No. Order: {no_order}\n- Tgl Kedatangan: {tgl_datang}\n- PIC Kitchen: {pic}\n\nRINCIAN BARANG\n- {item} : {qty} {unit}\n- Catatan: {note}\n\nMohon dikonfirmasi ya. Terima kasih!'
-const TEMPLATE_GABUNG = 'Halo {vendor},\nBerikut orderan gabungan resmi dari {cafe}:\n\nINFO PESANAN\n- Tgl Kedatangan: {tgl_datang}\n- PIC Kitchen: {pic}\n\nRINCIAN BARANG\n{items_list}\nMohon dikonfirmasi ketersediaan barang dan total tagihannya ya. Terima kasih!'
 
 const sub = ref<'item' | 'vendor' | 'arsip'>('item')
 const cari = ref('')
@@ -202,14 +201,15 @@ const daftarVendor = computed(() => [...new Set([
   ...Object.keys(jmlVendor.value),
 ])].sort((a, b) => a.localeCompare(b)))
 
-interface Po { kunci: string, nama: string, tgl: string, baris: OrderStock[] }
+interface Po { kunci: string, nama: string, dibuat: string, tgl: string, baris: OrderStock[] }
 const poItem = computed<Po[]>(() => {
   const grup = new Map<string, Po>()
   for (const o of saring(aktif.value, true)) {
     const kunci = o.batchId || o.nomorOrder
     let po = grup.get(kunci)
     if (!po) {
-      po = { kunci, nama: o.batchName || kunci, tgl: o.tglDatang || '', baris: [] }
+      // an unnamed batch also says when it was started, so two of them differ
+      po = { kunci, nama: judulBatch(o), dibuat: namaOtomatis(o.batchName) ? ketDibuat(o.timestamp) : '', tgl: o.tglDatang || '', baris: [] }
       grup.set(kunci, po)
     }
     po.baris.push(o)
@@ -248,7 +248,7 @@ function kelompokArsip(rows: OrderStock[]): HariArsip[] {
       const mentah = bid || `~${o.pic || ''}|${(o.timestamp || '').slice(0, 16)}`
       let b = perBatch.get(mentah)
       if (!b) {
-        b = { kunci: `${hari}|${mentah}`, nama: o.batchName || '', asli: !!bid, pic: o.pic || '', ts: o.timestamp || '', divisi: o.tim || '', baris: [] }
+        b = { kunci: `${hari}|${mentah}`, nama: namaOtomatis(o.batchName) ? '' : o.batchName!, asli: !!bid, pic: o.pic || '', ts: o.timestamp || '', divisi: o.tim || '', baris: [] }
         perBatch.set(mentah, b)
       }
       b.baris.push(o)
@@ -320,40 +320,59 @@ async function arsipkanBatch(ids: string[], buka: boolean) {
 }
 
 // --- WA drafts --------------------------------------------------------------------
+// Database › Format chat. The server shows it to Purchasing admins only, so
+// everyone else sends the built-in template.
+const me = useMe()
+const adminPurchasing = computed(() => isAdminOf(me.value, 'purchasing'))
+const templatQ = useAsyncData('stock-purch-templat', (): Promise<TemplateChat> => (adminPurchasing.value
+  ? getStockSettings('purchasing').then(r => r.data.templates ?? {}).catch((): TemplateChat => ({}))
+  : Promise.resolve({})), { watch: [adminPurchasing], default: (): TemplateChat => ({}) })
+
+interface DrafWa { vendor: string, nomor: string, tgl: string, pic: string, baris: BarisPesan[], teks: string, link: string }
 const sheetWa = ref(false)
-const waTeks = ref('')
-const waLink = ref('')
-function drafItem(o: OrderStock, vendor: string) {
+const wa = ref<DrafWa | null>(null)
+
+const tglKirim = (v?: string) => {
+  const hari = normalisasiTgl(v)
+  return hari ? tglLabel(hari) : '-'
+}
+const barisPesan = (o: OrderStock): BarisPesan => ({ item: o.item, jumlah: `${o.qty} ${o.unit || ''}`.trim(), catatan: catatanBarang(o.note) })
+
+function bukaDraf(vendor: string, templat: string, isi: { tgl: string, pic: string, baris: BarisPesan[], noOrder?: string }, satu?: { qty: string, unit: string }) {
   const no = waOf(vendor)
   if (!no) {
     toast.add({ title: 'Pengiriman gagal', description: `Nomor WhatsApp vendor "${vendor}" belum diatur di database.`, color: 'error' })
     return
   }
-  const teks = TEMPLATE_ITEM
-    .replaceAll('{vendor}', vendor).replaceAll('{cafe}', KAFE)
-    .replaceAll('{no_order}', o.nomorOrder).replaceAll('{tgl_datang}', o.tglDatang || '-')
-    .replaceAll('{pic}', o.pic || '-').replaceAll('{item}', o.item)
-    .replaceAll('{qty}', String(o.qty)).replaceAll('{unit}', o.unit || '')
-    .replaceAll('{note}', o.note || '-')
-  waTeks.value = teks
-  waLink.value = `https://api.whatsapp.com/send?phone=${no}&text=${encodeURIComponent(teks)}`
+  const teks = susunPesan(templat, { vendor, ...isi }, satu)
+  wa.value = { vendor, nomor: nomorTampil(no), tgl: isi.tgl, pic: isi.pic, baris: isi.baris, teks, link: `https://api.whatsapp.com/send?phone=${no}&text=${encodeURIComponent(teks)}` }
   sheetWa.value = true
 }
+function drafItem(o: OrderStock, vendor: string) {
+  bukaDraf(vendor, templatQ.data.value?.item?.trim() || TEMPLATE_ITEM,
+    { tgl: tglKirim(o.tglDatang), pic: o.pic || '-', noOrder: o.nomorOrder, baris: [barisPesan(o)] },
+    { qty: String(o.qty), unit: o.unit || '' })
+}
 function drafGabung(g: GrupVendor) {
-  const no = waOf(g.vendor)
-  if (!no) {
-    toast.add({ title: 'Pengiriman gagal', description: `Nomor WhatsApp vendor "${g.vendor}" belum diatur di database.`, color: 'error' })
-    return
-  }
   const pics = [...new Set(g.baris.map(o => o.pic).filter(Boolean))].join(', ') || '-'
-  const daftar = g.baris.map(o => `- ${o.item} : ${o.qty} ${o.unit || ''}`).join('\n')
-  const teks = TEMPLATE_GABUNG
-    .replaceAll('{vendor}', g.vendor).replaceAll('{cafe}', KAFE)
-    .replaceAll('{tgl_datang}', g.tgl || '-').replaceAll('{pic}', pics)
-    .replaceAll('{items_list}', daftar)
-  waTeks.value = teks
-  waLink.value = `https://api.whatsapp.com/send?phone=${no}&text=${encodeURIComponent(teks)}`
-  sheetWa.value = true
+  bukaDraf(g.vendor, templatQ.data.value?.gabungan?.trim() || TEMPLATE_GABUNG,
+    { tgl: tglKirim(g.tgl), pic: pics, baris: g.baris.map(barisPesan) })
+}
+async function salinPesan() {
+  if (!wa.value) return
+  try {
+    await navigator.clipboard.writeText(wa.value.teks)
+    toast.add({ title: 'Pesan tersalin', color: 'success' })
+  }
+  catch {
+    toast.add({ title: 'Tidak bisa menyalin', description: 'Browser menolak akses clipboard. Blok teks pratinjau lalu salin sendiri.', color: 'warning' })
+  }
+}
+
+/** "Datang Rab, 2 Des · 2 barang · diinput 1–2 Des" under a vendor's name. */
+function ketGrup(g: GrupVendor) {
+  const input = rentangHariInput(g.baris.map(o => normalisasiTgl(o.timestamp)), fTglP)
+  return [g.tgl ? `Datang ${tglPendek(g.tgl)}` : '', `${g.baris.length} barang`, input ? `diinput ${input}` : ''].filter(Boolean).join(' · ')
 }
 
 const vendorPilih = ref<Record<string, string>>({})
@@ -660,7 +679,7 @@ function unduhCsv() {
           :key="po.kunci"
           bersarang
           :title="po.nama"
-          :description="`Rencana datang ${po.tgl ? tglPendek(po.tgl) : '—'} · ${po.baris.length} baris`"
+          :description="[`Rencana datang ${po.tgl ? tglPendek(po.tgl) : '—'}`, `${po.baris.length} baris`, po.dibuat].filter(Boolean).join(' · ')"
         >
           <template #head>
             <UButton
@@ -849,7 +868,7 @@ function unduhCsv() {
           :key="`${g.vendor}|${g.tgl}`"
           bersarang
           :title="g.vendor"
-          :description="`${g.tgl ? `Datang ${tglPendek(g.tgl)} · ` : ''}${g.baris.length} baris`"
+          :description="ketGrup(g)"
         >
           <StockJadwalJemput
             v-for="j in jadwalKartu(g.baris)"
@@ -870,8 +889,8 @@ function unduhCsv() {
               class="flex flex-wrap items-center gap-2 py-2.5"
             >
               <span class="min-w-0 flex-1">
-                <b class="text-sm text-highlighted">{{ o.item }}</b>
-                <span class="text-xs text-muted"> · {{ o.pic || '—' }}</span>
+                <b class="block text-sm text-highlighted">{{ o.item }}</b>
+                <span class="block text-xs text-muted">{{ o.pic || '—' }} · diinput {{ labelSubmit(o.timestamp) }}</span>
               </span>
               <span
                 class="rounded-md px-2 py-0.5 text-[11px] font-bold"
@@ -1056,26 +1075,100 @@ function unduhCsv() {
 
     <ResponsiveSheet
       v-model:open="sheetWa"
-      title="Draf chat vendor"
+      :title="wa ? `Kirim ke ${wa.vendor}` : 'Draf chat vendor'"
+      :description="wa ? `WhatsApp ${wa.nomor}` : undefined"
+      lebar="sedang"
     >
-      <p class="whitespace-pre-wrap text-sm text-default">
-        {{ waTeks }}
-      </p>
-      <div class="mt-3 flex justify-end gap-2">
-        <UButton
-          label="Tutup"
-          variant="outline"
-          @click="sheetWa = false"
-        />
-        <UButton
-          label="Buka WhatsApp"
-          icon="i-lucide-message-circle"
-          color="success"
-          :href="waLink"
-          target="_blank"
-          rel="noopener"
-        />
+      <div
+        v-if="wa"
+        class="space-y-4"
+      >
+        <dl class="grid gap-2 sm:grid-cols-[1.2fr_1.4fr_auto]">
+          <div
+            v-for="x in [
+              { l: 'Tanggal datang', v: wa.tgl },
+              { l: 'PIC', v: wa.pic },
+              { l: 'Barang', v: String(wa.baris.length) },
+            ]"
+            :key="x.l"
+            class="rounded-panel bg-muted px-3 py-2"
+          >
+            <dt class="text-[11px] font-bold uppercase tracking-wider text-muted">
+              {{ x.l }}
+            </dt>
+            <dd class="text-sm font-semibold text-highlighted">
+              {{ x.v }}
+            </dd>
+          </div>
+        </dl>
+
+        <div class="overflow-hidden rounded-panel border border-default">
+          <table class="w-full text-sm">
+            <thead class="bg-table-head text-table-head-text">
+              <tr class="text-xs font-bold uppercase tracking-wider">
+                <th class="px-3 py-2 text-start">
+                  Barang
+                </th>
+                <th class="px-3 py-2 text-end">
+                  Jumlah
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-default">
+              <tr
+                v-for="(x, i) in wa.baris"
+                :key="i"
+              >
+                <td class="px-3 py-2">
+                  <span class="font-semibold text-highlighted">{{ x.item }}</span>
+                  <span
+                    v-if="x.catatan"
+                    class="block text-xs text-muted"
+                  >Catatan: {{ x.catatan }}</span>
+                </td>
+                <td class="whitespace-nowrap px-3 py-2 text-end align-top font-semibold num">
+                  {{ x.jumlah }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details open>
+          <summary class="cursor-pointer text-sm font-semibold text-muted">
+            Pratinjau pesan WhatsApp
+          </summary>
+          <p class="mt-2 whitespace-pre-wrap break-words rounded-2xl rounded-tl-sm bg-muted px-4 py-3 text-sm text-default">
+            {{ wa.teks }}
+          </p>
+        </details>
       </div>
+      <template #footer>
+        <div class="flex w-full flex-wrap justify-end gap-2">
+          <UButton
+            label="Salin teks"
+            icon="i-lucide-copy"
+            color="neutral"
+            variant="outline"
+            class="me-auto"
+            @click="salinPesan"
+          />
+          <UButton
+            label="Tutup"
+            color="neutral"
+            variant="ghost"
+            @click="sheetWa = false"
+          />
+          <UButton
+            label="Buka WhatsApp"
+            icon="i-lucide-message-circle"
+            color="success"
+            :href="wa?.link"
+            target="_blank"
+            rel="noopener"
+          />
+        </div>
+      </template>
     </ResponsiveSheet>
   </AppPage>
 </template>
