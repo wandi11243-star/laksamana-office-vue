@@ -13,7 +13,7 @@
   the data did not.
 -->
 <script setup lang="ts">
-import type { BdAgenda, BdTask } from '~/composables/useBd'
+import type { BdAgenda, BdTask, BdPerson } from '~/composables/useBd'
 import {
   buatBd, hapusTaskDenganUrutan, pesanHapusTask, tambalBd, toggleTask, useBdState, versiBaris,
 } from '~/composables/useBd'
@@ -27,7 +27,6 @@ import BdProjMini from '~/widgets/bd/BdProjMini.vue'
 import BdTaskRow from '~/widgets/bd/BdTaskRow.vue'
 import BdTaskSheet from '~/widgets/bd/BdTaskSheet.vue'
 import { fTgl, tambahHari, tglPanjang, tglPendek } from '~/utils/format'
-import type { BdPerson } from '~/composables/useBd'
 import { IKON_TASK, WARNA_TASK } from '~/utils/status-bd'
 
 definePageMeta({ access: ['bd'] })

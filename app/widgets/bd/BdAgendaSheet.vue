@@ -14,8 +14,7 @@
 -->
 <script setup lang="ts">
 import type { BdAgenda, BdPerson, WaGrupBd } from '~/composables/useBd'
-import { getWaGrupBd, listBd, nomorWa } from '~/composables/useBd'
-import { bdSimpan, buatBd, hapusBd, tambalBd, ubahBd, versiBaris } from '~/composables/useBd'
+import { getWaGrupBd, listBd, nomorWa, bdSimpan, buatBd, hapusBd, tambalBd, ubahBd, versiBaris } from '~/composables/useBd'
 import { isAdminOf } from '~/composables/useMe'
 import { useRoster } from '~/composables/useRoster'
 import {
