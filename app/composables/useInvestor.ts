@@ -87,7 +87,10 @@ export interface InvestorDividen {
   jumlahSemua?: number | null
   /** Total management fee deposits + their history (no recipients), for every viewer. */
   managementFee?: number
-  managementFeeRiwayat?: { tgl: string, nominal: number }[]
+  /** Admin / management also get `id` and `tampil` (shown to plain investors or not); a plain investor only the shown ones. */
+  managementFeeRiwayat?: { id?: string, tgl: string, nominal: number, tampil?: boolean }[]
+  /** True for admin / management: every deposit, the full total, and the per-deposit switch (3 Dec 2026). */
+  managementFeeAtur?: boolean
   /** A plain investor's even share of the fee (fee ÷ every investor), counted into their dividend; null for "see everyone". */
   managementFeeBagian?: number | null
   gagal: boolean
@@ -249,6 +252,10 @@ export const useInvestorSetelan = () =>
 /** PUT /api/v1/kompas/investor/settings — investor admin; each part given replaces its whole part. */
 export const saveInvestorSetelan = (body: Partial<Pick<InvestorSetelan, 'matrix' | 'roles' | 'lihatSemua' | 'fee'>>, version: string) =>
   useApi()<Envelope<{ saved: boolean }>>('/kompas/investor/settings', { method: 'PUT', body, headers: { 'If-Match': `"${version}"` } })
+
+/** PUT /api/v1/kompas/investor/management-fee/{id}/tampil — show or hide one fee deposit from plain investors. */
+export const setFeeTampil = (id: string, tampil: boolean) =>
+  useApi()<Envelope<{ id: string, tampil: boolean }>>(`/kompas/investor/management-fee/${encodeURIComponent(id)}/tampil`, { method: 'PUT', body: { tampil } })
 
 /** GET /api/v1/kompas/investor/management-fee. */
 export const getManagementFee = () =>

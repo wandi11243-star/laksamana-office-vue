@@ -12,7 +12,7 @@
 -->
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import { useInvestorSummary } from '~/composables/useInvestor'
+import { setFeeTampil, useInvestorSummary } from '~/composables/useInvestor'
 import type { InvestorDividenPer } from '~/composables/useInvestor'
 import { rupiah, tglPanjang } from '~/utils/format'
 
@@ -24,6 +24,35 @@ const { data: balasan, status, error } = useInvestorSummary()
 const fee = computed(() => dividen.value?.managementFee ?? null)
 const riwayatFee = computed(() => dividen.value?.managementFeeRiwayat ?? [])
 const lihatRiwayatFee = ref(false)
+/**
+ * Admin / management (owner, 3 Dec 2026): every deposit and the full total, plus
+ * a switch per deposit deciding whether plain investors see it. A plain investor
+ * gets only the shown deposits, and their total counts only those.
+ */
+const aturFee = computed(() => dividen.value?.managementFeeAtur === true)
+// the summary is a shallow ref: a switch flipped here lives in this map until the next load
+const tampilLokal = reactive<Record<string, boolean>>({})
+const tampilFee = (r: { id?: string, tampil?: boolean }) => (r.id && r.id in tampilLokal ? tampilLokal[r.id]! : r.tampil !== false)
+const feeTampilInvestor = computed(() => riwayatFee.value.filter(r => tampilFee(r)))
+const totalFeeInvestor = computed(() => feeTampilInvestor.value.reduce((a, r) => a + (Number(r.nominal) || 0), 0))
+const toast = useToast()
+const sibukFee = ref('')
+async function ubahTampilFee(r: { id?: string, tampil?: boolean }, tampil: boolean) {
+  if (!r.id) return
+  const lama = tampilFee(r)
+  tampilLokal[r.id] = tampil
+  sibukFee.value = r.id
+  try {
+    await setFeeTampil(r.id, tampil)
+  }
+  catch (e) {
+    tampilLokal[r.id] = lama
+    toast.add({ title: 'Belum tersimpan', description: apiErrorMessage(e), color: 'error' })
+  }
+  finally {
+    sibukFee.value = ''
+  }
+}
 /** A plain investor's even share of the fee (owner, 30 Nov 2026); the card still shows the whole fee. */
 const feeBagian = computed(() => dividen.value?.managementFeeBagian ?? null)
 /** Total dividend: own returns + own fee share (plain investor) or the whole fee (see everyone). */
@@ -268,7 +297,9 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
         v-if="fee !== null"
         title="Management fee"
         icon="i-lucide-briefcase"
-        :description="`Total ${rupiah(fee)} dari ${riwayatFee.length} setoran · sumber: Brankas Finance`"
+        :description="aturFee
+          ? `Total ${rupiah(fee)} dari ${riwayatFee.length} setoran · investor melihat ${rupiah(totalFeeInvestor)} dari ${feeTampilInvestor.length} setoran · sumber: Brankas Finance`
+          : `Total ${rupiah(fee)} dari ${riwayatFee.length} setoran · sumber: Brankas Finance`"
         flush
       >
         <template #actions>
@@ -287,12 +318,33 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
           class="divide-y divide-default"
         >
           <li
-            v-for="(r, i) in riwayatFee"
-            :key="i"
-            class="flex items-center justify-between gap-4 px-4 py-3"
+            v-if="aturFee"
+            class="px-4 py-3 text-sm text-muted"
           >
-            <span>{{ tglPanjang(r.tgl) }}</span>
-            <b class="num">{{ rupiah(r.nominal) }}</b>
+            Matikan saklar pada setoran yang tidak boleh dilihat investor. Investor hanya melihat setoran yang aktif,
+            dan total management fee mereka hanya menjumlah setoran itu. Admin dan management tetap melihat semuanya.
+          </li>
+          <li
+            v-for="(r, i) in riwayatFee"
+            :key="r.id ?? i"
+            class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3"
+          >
+            <span :class="aturFee && !tampilFee(r) ? 'text-muted' : ''">{{ tglPanjang(r.tgl) }}</span>
+            <div class="flex items-center gap-4">
+              <b
+                class="num"
+                :class="aturFee && !tampilFee(r) ? 'text-muted line-through' : ''"
+              >{{ rupiah(r.nominal) }}</b>
+              <USwitch
+                v-if="aturFee && r.id"
+                :model-value="tampilFee(r)"
+                :label="tampilFee(r) ? 'Tampil di investor' : 'Disembunyikan'"
+                :loading="sibukFee === r.id"
+                :disabled="!!sibukFee"
+                class="w-44"
+                @update:model-value="(v: boolean) => ubahTampilFee(r, v)"
+              />
+            </div>
           </li>
         </ul>
       </AppPanel>
