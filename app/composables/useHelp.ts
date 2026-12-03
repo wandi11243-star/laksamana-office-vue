@@ -12,6 +12,7 @@ import type { Panduan } from '~/utils/help/tipe'
 import { HELP_BAB, babBoleh, bolehKunci, type HelpBab } from '~/utils/help/registry'
 import { ADA, muatBab } from '~/utils/help/muat'
 import { cariPanduan, type HasilCari } from '~/utils/help/cari'
+import { bagianUntuk } from '~/utils/help/layar-bab'
 
 export type StatusBab = 'belum' | 'ada' | 'kosong'
 
@@ -74,7 +75,9 @@ export function useHelp() {
 
   /** The search — walks only the readable chapters (guard 2). */
   function cari(q: string): HasilCari[] {
-    return cariPanduan(babSaya.value, isi.value, q)
+    // Sections tied to a screen the reader cannot open are not searched either.
+    const boleh = Object.fromEntries(Object.entries(isi.value).map(([k, p]) => [k, { ...p, bagian: bagianUntuk(k, p.bagian, me.value) }]))
+    return cariPanduan(babSaya.value, boleh, q)
   }
 
   // Purge anything a previous session loaded that this user may not read, so a
@@ -89,5 +92,8 @@ export function useHelp() {
     ) as Record<string, StatusBab>
   })
 
-  return { me, babSaya, isi, status, pesan, muat, siapkan, adaBerkas, ringkasBab, cari }
+  /** Sections of a loaded chapter this reader may see (those tied to a sidebar screen follow its access). */
+  const bagianSaya = (kunci: string) => bagianUntuk(kunci, isi.value[kunci]?.bagian ?? [], me.value)
+
+  return { me, babSaya, bagianSaya, isi, status, pesan, muat, siapkan, adaBerkas, ringkasBab, cari }
 }

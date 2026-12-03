@@ -41,7 +41,7 @@ export default {
     },
 
     {
-      id: 'order', judul: 'Mengajukan Order Belanja',
+      id: 'order', layar: ['ordering_order'], judul: 'Mengajukan Order Belanja',
       isi: [
         { t: 'langkah', isi: [
           'Buka *Form Order Belanja*.',
@@ -69,7 +69,7 @@ export default {
     },
 
     {
-      id: 'ck', judul: 'Central Kitchen: minta & kirim',
+      id: 'ck', layar: ['ordering_ck', 'ordering_gb'], judul: 'Central Kitchen: minta & kirim',
       isi: [
         { t: 'teks', isi: 'Tab ini punya dua arah, dan keduanya BERLAWANAN. Perhatikan mana yang '
           + 'sedang kamu buka.' },
@@ -94,7 +94,7 @@ export default {
     },
 
     {
-      id: 'checkin', judul: 'Check-in Penerimaan',
+      id: 'checkin', layar: ['ordering_checkin'], judul: 'Check-in Penerimaan',
       isi: [
         { t: 'langkah', isi: [
           'Buka *Check-in Penerimaan* saat barangnya datang.',
