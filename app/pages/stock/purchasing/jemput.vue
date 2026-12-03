@@ -11,11 +11,13 @@
   old `ordering/index.html:2366`) come from our own store, so they never land
   here (owner request, Nov 2026). Central Kitchen requests have their own
   panel ("Ambil dari Central Kitchen"): ticking one marks it Datang, which
-  lowers the CK stock, like the old CK group.
+  lowers the CK stock, like the old CK group. "Tutup tanpa potong stok"
+  (owner, Dec 2026) archives a request instead: it leaves the list and the CK
+  stock stays as it is (for requests already settled some other way).
 -->
 <script setup lang="ts">
 import type { OrderStock } from '~/composables/useStock'
-import { bolehUbahPurchasing, catatLog, gudangDariBatch, listOrders, patchOrder, useProdukStock } from '~/composables/useStock'
+import { archiveOrders, bolehUbahPurchasing, catatLog, gudangDariBatch, listOrders, patchOrder, useProdukStock } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
 import { warnaKategori } from '~/utils/kategori-warna'
@@ -102,6 +104,34 @@ async function ambilDariCk(semua: OrderStock[]) {
     }
     await ordersQ.refresh()
     toast.add({ title: `${ok} barang diambil dari Central Kitchen`, description: 'Stok CK langsung berkurang. Check-in Penerimaan ikut tercentang.', color: 'success' })
+  }
+  finally {
+    menandai.value = false
+  }
+}
+
+/**
+ * Close a CK request WITHOUT taking stock (owner, Dec 2026): archive it, never
+ * mark it Datang, so no 'keluar' row is written. For requests that were already
+ * settled some other way (e.g. old ones from weeks ago).
+ */
+async function tutupTanpaPotong(o: OrderStock) {
+  if (!await konfirm({
+    judul: 'Tutup tanpa potong stok?',
+    isi: `Permintaan ${o.item} (${o.qty} ${o.unit ?? ''}) hilang dari daftar dan stok CK tidak berubah. Pakai ini hanya untuk permintaan yang sudah diselesaikan dengan cara lain.`,
+    nada: 'biasa',
+    ikon: 'i-lucide-archive-x',
+    tombol: 'Tutup permintaan',
+  })) return
+  menandai.value = true
+  try {
+    await archiveOrders([o.nomorOrder])
+    await catatLog([{ modul: 'purchasing', aksi: 'tutup_ck_tanpa_stok', ringkas: `${o.item} ${o.qty} ${o.unit ?? ''} (${o.nomorOrder})` }])
+    await ordersQ.refresh()
+    toast.add({ title: `${o.item} ditutup`, description: 'Stok CK tidak berubah.', color: 'success' })
+  }
+  catch (e) {
+    toast.add({ title: `Gagal menutup ${o.item}`, description: apiErrorMessage(e), color: 'error' })
   }
   finally {
     menandai.value = false
@@ -195,7 +225,7 @@ async function tetapkan(semua: OrderStock[], batal = false) {
         <div
           v-for="o in antre"
           :key="o.nomorOrder"
-          class="grid items-center gap-3 rounded-xl border border-default bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+          class="grid items-center gap-3 rounded-xl border border-default bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
         >
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
@@ -241,7 +271,7 @@ async function tetapkan(semua: OrderStock[], batal = false) {
       title="Ambil dari Central Kitchen"
       icon="i-lucide-chef-hat"
       :count="ambilCk.length"
-      description="Permintaan dari menu Central Kitchen. Menandai diambil langsung memotong stok CK."
+      description="Permintaan dari menu Central Kitchen. Tandai diambil memotong stok CK; Tutup tanpa potong stok menutup permintaan tanpa mengubah stok."
     >
       <template
         v-if="ambilCk.length"
@@ -261,7 +291,7 @@ async function tetapkan(semua: OrderStock[], batal = false) {
         <div
           v-for="o in ambilCk"
           :key="o.nomorOrder"
-          class="grid items-center gap-3 rounded-xl border border-default bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+          class="grid items-center gap-3 rounded-xl border border-default bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
         >
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
@@ -278,6 +308,17 @@ async function tetapkan(semua: OrderStock[], batal = false) {
           <p class="font-display text-2xl font-extrabold leading-none text-gold-deep num sm:text-right">
             {{ o.qty }} <span class="font-sans text-sm font-medium text-muted">{{ o.unit }}</span>
           </p>
+          <UButton
+            v-if="bisaUbah"
+            label="Tutup tanpa potong stok"
+            icon="i-lucide-archive-x"
+            size="lg"
+            color="neutral"
+            variant="outline"
+            class="w-full justify-center sm:w-auto"
+            :disabled="menandai"
+            @click="tutupTanpaPotong(o)"
+          />
           <UButton
             v-if="bisaUbah"
             label="Tandai diambil"
@@ -307,7 +348,7 @@ async function tetapkan(semua: OrderStock[], batal = false) {
         <div
           v-for="o in sudah"
           :key="o.nomorOrder"
-          class="grid items-center gap-3 rounded-xl border border-default bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+          class="grid items-center gap-3 rounded-xl border border-default bg-muted p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]"
         >
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">

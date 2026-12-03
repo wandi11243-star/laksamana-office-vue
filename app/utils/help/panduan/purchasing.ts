@@ -95,6 +95,10 @@ export default {
         { t: 'teks', isi: '*Jemput Hari Ini* mengelompokkan barang per vendor, jadi satu perjalanan '
           + 'bisa mengambil beberapa order sekaligus. *Barang Online* untuk yang dipesan lewat '
           + 'aplikasi — statusnya diperbarui saat barangnya datang.' },
+        { t: 'tabel', kepala: ['Tombol di "Ambil dari Central Kitchen"', 'Yang terjadi'], baris: [
+          ['Tandai diambil', 'Permintaan selesai dan stok CK langsung terpotong. Check-in Penerimaan ikut tercentang.'],
+          ['Tutup tanpa potong stok', 'Permintaan hilang dari daftar (diarsipkan), stok CK tidak berubah. Untuk permintaan lama yang sudah diselesaikan dengan cara lain.'],
+        ] },
         { t: 'langkah', judul: 'Mengirim pesan ke vendor lewat WhatsApp', isi: [
           'Di *Monitor Order*, tekan kirim chat pada satu barang, atau *Kirim chat borongan* di kelompok *Gabung per vendor*.',
           'Terbuka *Draf chat vendor*: nama vendor dan nomor WA di kepala, ringkasan (tanggal datang, PIC, jumlah barang), tabel barang, dan pratinjau pesan dalam gelembung chat yang bisa dilipat.',
