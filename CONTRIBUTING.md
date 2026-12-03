@@ -134,10 +134,8 @@ sebelum menulis kode: itu inventaris layar, field, rumus, dan endpoint-nya.
      username GitHub dan PAT (classic) ber-scope `read:packages`.
   2. Domains: domain Office, container port `80`, HTTPS (Let's Encrypt).
   3. Environment: `OFFICE_TAG=latest` (default). Isi `dev` untuk gladi, atau `sha-<7 char>` untuk mengunci/rollback versi.
-  4. Production redeploy otomatis: `office-autodeploy.timer` di VPS mengecek GHCR tiap 2 menit dan memicu Dokploy
-     saat ada image `:latest` baru (`/usr/local/sbin/office-autodeploy.sh`, log: `journalctl -t office-autodeploy`).
-     Langkah terakhir workflow `image` hanya jalur cepat lewat SSH; kalau GitHub tidak bisa menjangkau VPS, run tetap
-     hijau dan VPS menarik sendiri dalam ±2 menit. Dev tidak punya timer: tekan **Deploy** di Dokploy.
+  4. Opsional: salin webhook deploy compose itu ke secret repo `DOKPLOY_WEBHOOK_PRODUCTION` (atau `DOKPLOY_WEBHOOK_DEV`),
+     supaya Dokploy redeploy otomatis setelah run selesai. Tanpa secret itu, tekan **Deploy** di Dokploy.
 - `nginx.conf` sudah mengatur fallback SPA dan cache (aset `/_nuxt/` immutable; `/_nuxt/builds/`, `sw.js`, dan manifest `no-cache`, supaya PWA cepat menerima update).
 - Domain production masih placeholder: `office.laksamanamuda.id`. Domain yang dipakai harus masuk ke `CORS_ALLOWED_ORIGINS` di API production.
 

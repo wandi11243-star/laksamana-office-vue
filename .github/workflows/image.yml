@@ -9,10 +9,9 @@
 #
 # NUXT_PUBLIC_API_BASE is baked in at build time, so each API needs its own image.
 # Override the URLs with the repo variables API_BASE_PRODUCTION / API_BASE_DEV.
-# Production redeploys by itself: office-autodeploy.timer on the VPS checks GHCR every
-# 2 minutes and asks Dokploy to redeploy a new :latest. The last step here is only a
-# fast path that SSHes to the VPS (secrets DEPLOY_SSH_KEY / DEPLOY_SSH_KNOWN_HOSTS);
-# when GitHub cannot reach the VPS it reports that and the run stays green.
+# Dokploy only redeploys when told: the last step SSHes to the VPS (secrets
+# DEPLOY_SSH_KEY / DEPLOY_SSH_KNOWN_HOSTS) to trigger it right after the push; without
+# them press Deploy in Dokploy.
 name: image
 
 on:
