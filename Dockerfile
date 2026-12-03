@@ -13,6 +13,8 @@ ENV NUXT_PUBLIC_API_BASE=$NUXT_PUBLIC_API_BASE
 RUN npm run build
 
 FROM nginx:1.29-alpine
+# Require Alpine's patched Brotli runtime package for CVE-2026-111497.
+RUN apk add --no-cache 'brotli-libs>=1.2.1-r0'
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/.output/public /usr/share/nginx/html
 EXPOSE 80
