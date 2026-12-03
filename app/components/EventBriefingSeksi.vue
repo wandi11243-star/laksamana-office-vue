@@ -13,6 +13,8 @@ import { useMitra } from '~/composables/useEvent'
 import { fmtTglEms, jamWIB } from '~/utils/event-hitung'
 import { rupiah } from '~/utils/format'
 
+const opsiKerjasama: { value: string, label: string }[] = BENTUK_KERJASAMA.map(x => ({ value: x.v, label: x.t }))
+
 const props = defineProps<{
   seksi: string
   acara: Record<string, unknown>
@@ -210,7 +212,7 @@ function hapus<T>(l: T[], i: number) {
     <UFormField label="Bentuk kerjasama">
       <USelect
         v-model="b.mitra.bentuk"
-        :items="BENTUK_KERJASAMA.map(x => ({ value: x.v, label: x.t }))"
+        :items="opsiKerjasama"
         :disabled="mati"
         placeholder="Pilih bentuk"
         class="w-full"

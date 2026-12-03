@@ -76,7 +76,7 @@ else {
   cek('aktual berlebih: MDR manual menang, dana lebih dihitung', berlebih.g.qris_bri.mdr === 2000 && berlebih.g.qris_bri.lebih === 15000 && berlebih.rekapAkt === 1535000 - 2000 + 15000)
   const bon = K.hitungRekapHari(rec, omsetR, [{ date: '2026-10-01', status: 'lunas', lunasDate: '2026-10-05', nominal: 25000 }], '2026-10-05')
   cek('koreksi bon ikut ke selisih; tanpa svc & tax ditandai', bon.bon.koreksi === 25000 && bon.selisihTotal === 1400000 - bon.rekapAkt + 25000 && bon.tanpaSvcTax === true)
-  cek('RK_PAY mencakup compliment/member deposit/voucher/error kitchen', ['compliment', 'member_dep', 'voucher', 'error_kitchen'].every(k => K.RK_PAY.includes(k)) && K.RK_GRUP.length === 13)
+  cek('RK_PAY mencakup Xendit, compliment, member deposit, voucher, dan error kitchen', ['xendit', 'compliment', 'member_dep', 'voucher', 'error_kitchen'].every(k => K.RK_PAY.includes(k)) && K.RK_GRUP.length === 14)
 }
 
 console.log(`\n${ok} OK, ${gagal} GAGAL, ${lewat} LEWAT`)

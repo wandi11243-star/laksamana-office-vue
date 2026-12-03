@@ -28,7 +28,7 @@ const bisaUbah = computed(() => bolehUbahEvent('designreq', peranEvent(me.value)
 const hari = hariIni()
 
 // The list and Konten's progress come in one read.
-const { data: hasil, status, error: galatDaftar, refresh } = useAsyncData('event-designreq', () => listDesainEvent(), { default: () => ({ data: [] as RequestDesainMkt[], meta: {} }) })
+const { data: hasil, status, error: galatDaftar, refresh } = useAsyncData('event-designreq', () => listDesainEvent(), { default: (): Awaited<ReturnType<typeof listDesainEvent>> => ({ data: [] }) })
 const st = computed(() => ({ designreqs: hasil.value?.data ?? [] }))
 const prog = computed<ProgDesainMkt>(() => hasil.value?.meta?.prog ?? {})
 const progGalat = computed(() => (galatDaftar.value ? `Daftar request tidak terbaca: ${apiErrorMessage(galatDaftar.value)}` : ''))

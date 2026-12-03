@@ -5,6 +5,7 @@
 -->
 <script setup lang="ts">
 const me = useMe()
+const { shell } = useModulShell()
 
 const inisial = computed(() => (me.value?.name ?? '?').split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase())
 // The same line in every module: the teams the person belongs to (owner

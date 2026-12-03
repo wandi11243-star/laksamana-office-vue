@@ -131,8 +131,8 @@ const waktuWib = new Intl.DateTimeFormat('sv-SE', {
 })
 const slotSekarangWib = computed(() => waktuWib.format(sekarang.value).replace(' ', 'T'))
 const riwayatPenutupan = computed(() => penutupan.value.map((jadwal, indeks) => {
-  const [tanggalMulai, jamMulai] = jadwal.from.split('T')
-  const [tanggalSelesai, jamSelesai] = jadwal.to.split('T')
+  const [tanggalMulai = '', jamMulai = ''] = jadwal.from.split('T')
+  const [tanggalSelesai = '', jamSelesai = ''] = jadwal.to.split('T')
   const waktu = slotSekarangWib.value
   return {
     ...jadwal,

@@ -225,7 +225,7 @@ export function progresBriefing(id: string, b: BriefingEvent, acara: Record<stri
     }
     case 'mitra': {
       const m = b.mitra
-      const cek = [m.nama, m.pic, m.wa, m.pegang, m.bentuk]
+      const cek: (string | number)[] = [m.nama, m.pic, m.wa, m.pegang, m.bentuk]
       if (m.bentuk === 'bagihasil') cek.push(m.persen)
       else if (m.bentuk === 'sewa' || m.bentuk === 'minspend') cek.push(m.nominal)
       return { isi: cek.filter(ada).length, total: cek.length }

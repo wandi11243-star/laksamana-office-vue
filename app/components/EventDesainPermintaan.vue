@@ -27,7 +27,7 @@ const tgl = computed(() => tglWIB(props.acara.start_datetime as string))
 /** The same "Nama · tanggal" text the shared form offers for this event. */
 const labelAcara = computed(() => `${judulEvent.value}${tgl.value ? ` · ${tgl.value}` : ''}`)
 
-const { data: hasil, status, error, refresh } = useAsyncData(`event-desain-${String(props.acara.id)}`, () => listDesainEvent(), { default: () => ({ data: [] as RequestDesainMkt[], meta: {} }) })
+const { data: hasil, status, error, refresh } = useAsyncData(`event-desain-${String(props.acara.id)}`, () => listDesainEvent(), { default: (): Awaited<ReturnType<typeof listDesainEvent>> => ({ data: [] }) })
 const prog = computed<ProgDesainMkt>(() => hasil.value?.meta?.prog ?? {})
 const milik = computed(() => (hasil.value?.data ?? [])
   .filter(r => !!judulEvent.value && String(r.acara ?? '').startsWith(judulEvent.value))

@@ -131,7 +131,7 @@ export async function getHalamanGoogleReview(q: { tempat?: string, saring?: stri
 
 /** Read places, account and the latest analysis (the list comes per page). */
 export const getGoogleReview = () =>
-  useApi()<Envelope<Omit<GoogleReviewData, 'review'> & { review: (ReviewGoogle & { tempat_id?: string, waktu_ms?: number, balasan_at?: number, balasan_oleh?: string })[] }>>('/konten/analytics/google', { query: { ringkas: 1 } })
+  useApi()<Envelope<Omit<GoogleReviewData, 'review'> & { review: (ReviewGoogle & { tempat_id?: string, waktu_ms?: number, balasan_at?: number, balasan_oleh?: string, balasan_ai?: number })[] }>>('/konten/analytics/google', { query: { ringkas: 1 } })
 
 /** Synchronize configured review sources. */
 export const sinkronGoogleReview = () =>
