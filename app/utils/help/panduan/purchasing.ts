@@ -34,7 +34,7 @@ export default {
     },
 
     {
-      id: 'database', judul: 'Mengisi Database & Vendor',
+      id: 'database', layar: ['purchasing_database'], judul: 'Mengisi Database & Vendor',
       isi: [
         { t: 'teks', isi: 'Form *Ubah vendor* dan *Tambah/ubah bahan baku* kini lebih lebar dan isiannya dikelompokkan (vendor: Identitas, Pembayaran, Jadwal; bahan baku: Identitas, Satuan, Vendor, Daily SO). Di HP formnya terbuka layar penuh.' },
         { t: 'daftar', isi: [
@@ -49,7 +49,7 @@ export default {
     },
 
     {
-      id: 'vendor', judul: 'Daftar Kontak Vendor — dibaca modul lain',
+      id: 'vendor', layar: ['purchasing_database'], judul: 'Daftar Kontak Vendor — dibaca modul lain',
       isi: [
         { t: 'catatan', nada: 'awas', judul: 'Daftar ini SUMBER TUNGGAL untuk seluruh Office',
           isi: 'Panel Brankas membacanya untuk mengisi kolom penerima di lembar pembayaran, dan '
@@ -85,7 +85,7 @@ export default {
     },
 
     {
-      id: 'harian', judul: 'Pekerjaan Harian',
+      id: 'harian', layar: ['purchasing_dashboard', 'purchasing_jemput', 'purchasing_ck', 'purchasing_online'], judul: 'Pekerjaan Harian',
       isi: [
         { t: 'langkah', judul: 'Memproses antrian', isi: [
           'Buka *Monitor Order*, lihat yang masuk.',

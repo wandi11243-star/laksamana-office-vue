@@ -30,7 +30,17 @@ export interface BlokGambar { t: 'gambar', berkas: string, teks?: string, tandai
 export type Blok = BlokTeks | BlokLangkah | BlokDaftar | BlokTabel | BlokCatatan | BlokTanya | BlokGambar
 
 /** One section of a chapter. `id` is the anchor used by the table of contents. */
-export interface BagianPanduan { id: string, judul: string, isi: Blok[] }
+export interface BagianPanduan {
+  id: string
+  judul: string
+  isi: Blok[]
+  /**
+   * Sidebar screen keys (utils/layar/<modul>.ts) this section is about: shown
+   * only to a reader who can open one of them. Omit = everyone who may read the
+   * chapter (see utils/help/layar-bab.ts).
+   */
+  layar?: string[]
+}
 
 /** One chapter. `key` must equal the data file name (tools/uji-help.mjs checks it). */
 export interface Panduan {

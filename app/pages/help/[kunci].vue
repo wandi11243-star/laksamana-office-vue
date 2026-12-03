@@ -11,11 +11,12 @@ import { HELP_BAB } from '~/utils/help/registry'
 definePageMeta({ access: ['help'], middleware: 'help-bab' })
 
 const route = useRoute()
-const { isi, status, muat, adaBerkas, ringkasBab } = useHelp()
+const { isi, status, muat, adaBerkas, ringkasBab, bagianSaya } = useHelp()
 
 const kunci = computed(() => String(route.params.kunci ?? ''))
 const bab = computed(() => HELP_BAB.find(b => b.key === kunci.value) ?? null)
 const panduan = computed(() => isi.value[kunci.value])
+const bagian = computed(() => bagianSaya(kunci.value))
 const statusBab = computed(() => status.value[kunci.value] ?? 'belum')
 const gagal = computed(() => statusBab.value === 'kosong' && adaBerkas(kunci.value))
 
@@ -66,7 +67,7 @@ onMounted(gulirBagian)
         </span>
 
         <nav
-          v-if="panduan.bagian.length > 1"
+          v-if="bagian.length > 1"
           class="rounded-panel border border-default bg-default p-4 shadow-panel"
         >
           <p class="mb-2 text-[11px] font-bold uppercase tracking-wide text-dimmed">
@@ -74,7 +75,7 @@ onMounted(gulirBagian)
           </p>
           <ol class="ms-5 list-decimal space-y-1 text-sm text-default">
             <li
-              v-for="s in panduan.bagian"
+              v-for="s in bagian"
               :key="s.id"
             >
               <NuxtLink
@@ -88,7 +89,7 @@ onMounted(gulirBagian)
         </nav>
 
         <section
-          v-for="s in panduan.bagian"
+          v-for="s in bagian"
           :id="`bagian-${s.id}`"
           :key="s.id"
           class="scroll-mt-20 pt-7"

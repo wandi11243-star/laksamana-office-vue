@@ -60,7 +60,7 @@ export default {
     },
 
     {
-      id: 'pengajuan', judul: 'Mengajukan Off, Izin, atau Cuti',
+      id: 'pengajuan', layar: ['pengajuan'], judul: 'Mengajukan Off, Izin, atau Cuti',
       isi: [
         { t: 'langkah', isi: [
           'Buka menu *Pengajuan*, lalu buat pengajuan baru.',
@@ -92,7 +92,7 @@ export default {
     },
 
     {
-      id: 'susun', judul: 'Menyusun Jadwal (Head Divisi)',
+      id: 'susun', layar: ['minggu'], judul: 'Menyusun Jadwal (Head Divisi)',
       isi: [
         { t: 'langkah', judul: 'Cara biasa', isi: [
           'Buka *Input Mingguan*, pilih divisimu dan minggunya.',
