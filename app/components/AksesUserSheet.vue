@@ -37,13 +37,6 @@ const f = reactive({
   pin: '',
   keterangan: '',
   noHp: '',
-  talentaId: '',
-  branch: '',
-  organization: '',
-  jobPosition: '',
-  jobLevel: '',
-  employmentStatus: '',
-  joinDate: '',
 })
 const errNama = ref('')
 const errUsername = ref('')
@@ -72,13 +65,6 @@ watch(open, (buka) => {
   f.pin = ''
   f.keterangan = u?.keterangan ?? ''
   f.noHp = u?.noHp ?? ''
-  f.talentaId = u?.talentaId ?? ''
-  f.branch = u?.branch ?? ''
-  f.organization = u?.organization ?? ''
-  f.jobPosition = u?.jobPosition ?? ''
-  f.jobLevel = u?.jobLevel ?? ''
-  f.employmentStatus = u?.employmentStatus ?? ''
-  f.joinDate = u?.joinDate ?? ''
   errNama.value = ''
   errUsername.value = ''
   pendingBaru.value = []
@@ -109,13 +95,6 @@ async function simpan() {
     username: nul(f.username),
     keterangan: f.keterangan.trim(),
     noHp: nul(f.noHp),
-    talentaId: nul(f.talentaId),
-    branch: nul(f.branch),
-    organization: nul(f.organization),
-    jobPosition: nul(f.jobPosition),
-    jobLevel: nul(f.jobLevel),
-    employmentStatus: nul(f.employmentStatus),
-    joinDate: nul(f.joinDate),
   }
   if (f.pin) body.pin = f.pin
   // Edit mode only rewrites identity/HR here: access checkboxes save live.
@@ -328,7 +307,7 @@ function toggleTim(label: string) {
     v-model:open="open"
     detail
     :title="user ? `Ubah ${user.name}` : 'Tambah kru'"
-    description="Identitas, kepegawaian, modul, dan hak admin kru."
+    description="Identitas, modul, dan hak admin kru."
   >
     <div class="grid grid-cols-1 gap-4">
       <AppSectionTitle
@@ -414,68 +393,28 @@ function toggleTim(label: string) {
           </span>
         </div>
       </UFormField>
+      <div class="flex items-center justify-between gap-3 rounded-xl border border-default bg-muted p-3">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-highlighted">
+            Akses HRIS
+          </p>
+          <p class="text-xs text-muted">
+            Boleh membuka HRIS (absen, slip, pengajuan). Matikan untuk Management, Investor, atau akun non-karyawan.
+          </p>
+        </div>
+        <USwitch
+          :model-value="aksesDicentang('hris')"
+          :disabled="lagiSibuk('akses:hris') || massalModul"
+          aria-label="Akses HRIS"
+          @update:model-value="(v) => onToggleAkses('hris', v)"
+        />
+      </div>
       <div class="grid gap-4 sm:grid-cols-2">
         <UFormField label="No HP">
           <UInput
             v-model="f.noHp"
             placeholder="08…"
             inputmode="tel"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField label="Talenta ID">
-          <UInput
-            v-model="f.talentaId"
-            placeholder="ID Talenta"
-            class="w-full"
-          />
-        </UFormField>
-      </div>
-
-      <AppSectionTitle
-        title="Data kepegawaian"
-        icon="i-lucide-briefcase"
-      />
-      <div class="grid gap-4 sm:grid-cols-2">
-        <UFormField label="Branch">
-          <UInput
-            v-model="f.branch"
-            placeholder="Contoh: Pekanbaru"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField label="Organisasi">
-          <UInput
-            v-model="f.organization"
-            placeholder="Contoh: Operasional"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField label="Posisi">
-          <UInput
-            v-model="f.jobPosition"
-            placeholder="Contoh: Barista"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField label="Level">
-          <UInput
-            v-model="f.jobLevel"
-            placeholder="Contoh: Staff"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField label="Status kerja">
-          <UInput
-            v-model="f.employmentStatus"
-            placeholder="Contoh: Tetap"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField label="Tanggal masuk">
-          <UInput
-            v-model="f.joinDate"
-            placeholder="2026-01-15"
             class="w-full"
           />
         </UFormField>

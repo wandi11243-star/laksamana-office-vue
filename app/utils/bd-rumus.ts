@@ -37,6 +37,7 @@ export const TIM_OFFICE: TimOffice[] = [
   { key: 'bd', label: 'BD', words: ['bd', 'bizdev', 'business'] },
   { key: 'finance', label: 'Finance', words: ['finance', 'keuangan', 'accounting', 'akunting'] },
   { key: 'manajemen', label: 'Manajemen', words: ['ceo', 'owner', 'manager', 'manajer', 'gm', 'direktur', 'management', 'manajemen', 'nahkoda'] },
+  { key: 'investor', label: 'Investor', words: ['investor'] },
 ]
 /** Just the labels, for membership checks (`divisi lama` marking). */
 export const LABEL_TIM = TIM_OFFICE.map(t => t.label)
