@@ -170,6 +170,35 @@ export default {
     },
 
     {
+      id: 'katalog', judul: 'Katalog: Presentasi Venue',
+      isi: [
+        { t: 'teks', isi: 'Katalog berisi beberapa *presentasi*, misalnya Katalog Venue, Layout & Posisi Meja, '
+          + 'dan Kapasitas & Spesifikasi. Klik kartu presentasi untuk membuka dan mengedit slide-nya.' },
+        { t: 'langkah', judul: 'Membuat presentasi', isi: [
+          'Tekan *Presentasi Baru*, isi judulnya.',
+          'Pilih *Kosong*, atau *Template Layout & Posisi Meja* (sampul, Clear Area, U Shape, Teater Seating, Table Setting).',
+          'Simpan. Presentasinya langsung terbuka untuk diisi.',
+        ] },
+        { t: 'tabel', kepala: ['Jenis slide', 'Isi', 'Cara menambah'], baris: [
+          ['Gambar', 'Satu gambar penuh, cocok untuk halaman dari Canva', '*Tambah Gambar* (boleh pilih banyak file sekaligus)'],
+          ['Galeri foto', 'Sampai 6 foto berdampingan dalam satu slide', '*Slide Lain* → Galeri foto, lalu Edit → Tambah foto'],
+          ['Tabel', 'Tabel kapasitas meja, ukuran, atau spesifikasi sound', '*Slide Lain* → Tabel, lalu Edit → tempel sel dari spreadsheet'],
+          ['Teks', 'Slide judul atau pembatas bagian', '*Slide Lain* → Slide judul / teks'],
+        ] },
+        { t: 'langkah', judul: 'Memindahkan desain Canva ke Katalog', isi: [
+          'Di Canva: *Bagikan → Unduh*, pilih PNG atau JPG, centang semua halaman, lalu unduh dan ekstrak zip-nya.',
+          'Buka presentasinya di Katalog, tekan *Tambah Gambar*, pilih semua file sekaligus.',
+          'Urutan slide mengikuti nomor file (1, 2, 3, … 10), jadi sama dengan urutan di Canva.',
+        ] },
+        { t: 'teks', isi: 'Untuk mengubah urutan, *seret kartu slide* lalu lepas di posisi tujuan (di komputer). '
+          + 'Di HP, pakai tombol panah naik/turun di bawah kartu.' },
+        { t: 'catatan', nada: 'info', judul: 'Menu tiap presentasi',
+          isi: 'Tombol titik tiga di kartu presentasi berisi *Ganti nama*, *Duplikat*, dan *Hapus presentasi*. '
+            + 'Menghapus slide terakhir ikut menghapus presentasinya.' },
+      ],
+    },
+
+    {
       id: 'masalah', judul: 'Masalah Umum',
       isi: [
         { t: 'tabel',
