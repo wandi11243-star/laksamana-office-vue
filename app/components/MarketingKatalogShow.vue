@@ -9,7 +9,7 @@
 -->
 <script setup lang="ts">
 import type { SlideKatalogMkt } from '~/utils/marketing-operasional'
-import { indeksSlideMkt } from '~/utils/marketing-operasional'
+import { fotoSlideMkt, indeksSlideMkt, jenisSlideMkt } from '~/utils/marketing-operasional'
 
 const props = defineProps<{ slides: SlideKatalogMkt[], mulai?: number }>()
 const buka = defineModel<boolean>('open', { default: false })
@@ -24,6 +24,10 @@ let pewaktuSepi: ReturnType<typeof setTimeout> | null = null
 const potret = reactive<Record<string, boolean>>({})
 
 const it = computed(() => props.slides[indeksSlideMkt(idx.value, props.slides.length)] ?? null)
+const jenis = computed(() => (it.value ? jenisSlideMkt(it.value) : 'teks'))
+const foto = computed(() => (it.value ? fotoSlideMkt(it.value) : []))
+/** Image slides keep the caption panel; galeri/tabel/teks draw their title inside the slide. */
+const adaTeksBawah = computed(() => jenis.value === 'gambar')
 const adaTeks = computed(() => !!(it.value && (it.value.judul || it.value.sub || it.value.desc)))
 
 function ke(i: number) {
@@ -97,7 +101,8 @@ watch(buka, async (b) => {
 })
 watch([it, buka], () => {
   const nx = props.slides[indeksSlideMkt(idx.value + 1, props.slides.length)]
-  if (buka.value && nx?.key) void gambarBerkasMkt(nx.key).catch(() => {}) // sengaja: preload of the next slide, a miss loads on open instead
+  const kunci = nx ? fotoSlideMkt(nx)[0]?.key : undefined
+  if (buka.value && kunci) void gambarBerkasMkt(kunci).catch(() => {}) // sengaja: preload of the next slide, a miss loads on open instead
 })
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', tombol, true)
@@ -126,12 +131,102 @@ onBeforeUnmount(() => {
           mode="out-in"
         >
           <MarketingGambar
+            v-if="jenis === 'gambar'"
             :key="it.id"
             :file-key="it.key"
             :alt="it.judul ?? ''"
             img-class="max-h-full max-w-full object-contain"
             @ukur="potret[it.id] = $event"
           />
+          <div
+            v-else
+            :key="`${it.id}-isi`"
+            class="flex size-full flex-col gap-4 overflow-auto px-6 pt-16 pb-10 lg:px-12"
+          >
+            <div
+              v-if="!tanpaTeks && (it.judul || it.sub)"
+              class="shrink-0 text-center"
+              :class="jenis === 'teks' ? 'my-auto' : ''"
+            >
+              <h2
+                v-if="it.judul"
+                class="font-display font-semibold"
+                :class="jenis === 'teks' ? 'text-4xl lg:text-6xl' : 'text-2xl lg:text-3xl'"
+              >
+                {{ it.judul }}
+              </h2>
+              <p
+                v-if="it.sub"
+                class="mt-1 text-primary-300"
+                :class="jenis === 'teks' ? 'text-lg lg:text-2xl' : ''"
+              >
+                {{ it.sub }}
+              </p>
+              <p
+                v-if="it.desc && jenis === 'teks'"
+                class="mx-auto mt-4 max-w-2xl text-sm whitespace-pre-line text-white/80"
+              >
+                {{ it.desc }}
+              </p>
+            </div>
+            <!-- Galeri: up to 6 photos side by side, each whole (contain). -->
+            <div
+              v-if="jenis === 'galeri' && foto.length"
+              class="grid min-h-0 flex-1 gap-2"
+              :class="foto.length === 1 ? 'grid-cols-1' : foto.length <= 4 ? 'grid-cols-2' : 'grid-cols-2 lg:grid-cols-3'"
+            >
+              <div
+                v-for="f in foto"
+                :key="f.key"
+                class="flex min-h-0 items-center justify-center"
+              >
+                <MarketingGambar
+                  :file-key="f.key"
+                  img-class="max-h-full max-w-full rounded-lg object-contain"
+                />
+              </div>
+            </div>
+            <div
+              v-if="jenis === 'tabel' && it.tabel?.kepala.length"
+              class="mx-auto w-full max-w-5xl overflow-auto rounded-xl border border-white/20"
+            >
+              <table class="w-full text-sm lg:text-base">
+                <thead class="bg-white/10">
+                  <tr>
+                    <th
+                      v-for="(h, k) in it.tabel.kepala"
+                      :key="k"
+                      class="px-3 py-2 text-left font-semibold"
+                    >
+                      {{ h }}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="(r, k) in it.tabel.baris"
+                    :key="k"
+                    class="border-t border-white/10"
+                    :class="/^total/i.test(r[0] ?? '') ? 'bg-white/10 font-semibold' : ''"
+                  >
+                    <td
+                      v-for="(c, m) in r"
+                      :key="m"
+                      class="px-3 py-2"
+                    >
+                      {{ c }}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p
+              v-if="!tanpaTeks && it.desc && jenis !== 'teks'"
+              class="mx-auto max-w-3xl shrink-0 text-center text-sm whitespace-pre-line text-white/80"
+            >
+              {{ it.desc }}
+            </p>
+          </div>
         </Transition>
         <button
           type="button"
@@ -147,7 +242,7 @@ onBeforeUnmount(() => {
         />
       </div>
       <div
-        v-if="adaTeks && !tanpaTeks"
+        v-if="adaTeksBawah && adaTeks && !tanpaTeks"
         class="shrink-0 bg-black/80 px-6 py-5"
         :class="potret[it.id] ? 'lg:w-96 lg:self-center' : ''"
       >

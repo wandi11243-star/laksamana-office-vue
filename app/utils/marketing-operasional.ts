@@ -101,6 +101,16 @@ export interface SlideKatalogMkt {
   name?: string
   at?: string
   by?: string
+  /** Presentation this slide belongs to (absent = the first one, "Katalog Venue"). */
+  pres?: string
+  /** That presentation's title, repeated on each of its slides. */
+  presJudul?: string
+  /** Absent = 'gambar' when there is a picture, else 'teks'. */
+  jenis?: JenisSlideMkt
+  /** Pictures of a galeri slide. */
+  foto?: FotoKatalogMkt[]
+  /** Table of a tabel slide. */
+  tabel?: TabelKatalogMkt
 }
 
 export const MAKS_GAMBAR_KATALOG_MKT = 8 * 1024 * 1024
@@ -131,3 +141,127 @@ export function geserSlideMkt<T>(arr: T[], i: number, arah: -1 | 1): T[] {
 
 /** Slide index that wraps both ways (katKe, :9038). */
 export const indeksSlideMkt = (i: number, n: number) => (n ? ((i % n) + n) % n : 0)
+
+// ----------------------------------------------- katalog: several presentations
+// The `katalog` document stays ONE flat list of slides (the old Office still
+// reads it as such). A slide names its presentation with `pres` + `presJudul`;
+// slides without one belong to the first presentation, "Katalog Venue". The
+// order of the list is the order of the slides inside each presentation, and a
+// presentation sits where its first slide sits.
+
+export const PRES_UTAMA_MKT = 'utama'
+export const JUDUL_PRES_UTAMA_MKT = 'Katalog Venue'
+
+export type JenisSlideMkt = 'gambar' | 'galeri' | 'tabel' | 'teks'
+
+/** A slide's own picture list (galeri) or the single picture of an image slide. */
+export interface FotoKatalogMkt { key: string, name?: string }
+
+/** A table slide: head row and body rows, as pasted from a spreadsheet. */
+export interface TabelKatalogMkt { kepala: string[], baris: string[][] }
+
+export interface PresentasiMkt {
+  id: string
+  judul: string
+  slides: SlideKatalogMkt[]
+  /** The first picture of the presentation, for its card. */
+  sampul?: string
+}
+
+export const presDariSlideMkt = (s: SlideKatalogMkt) => s.pres || PRES_UTAMA_MKT
+
+export function jenisSlideMkt(s: SlideKatalogMkt): JenisSlideMkt {
+  if (s.jenis) return s.jenis
+  return s.key ? 'gambar' : 'teks'
+}
+
+/** Every picture a slide shows, in order (image slide: its one picture). */
+export function fotoSlideMkt(s: SlideKatalogMkt): FotoKatalogMkt[] {
+  const j = jenisSlideMkt(s)
+  if (j === 'galeri') return (s.foto ?? []).filter(f => f?.key)
+  if (j === 'gambar' && s.key) return [{ key: s.key, name: s.name }]
+  return []
+}
+
+/** The presentations of the flat list, in order of first appearance. */
+export function kelompokPresentasiMkt(slides: SlideKatalogMkt[]): PresentasiMkt[] {
+  const peta = new Map<string, PresentasiMkt>()
+  for (const s of slides) {
+    const id = presDariSlideMkt(s)
+    let p = peta.get(id)
+    if (!p) {
+      p = { id, judul: s.presJudul || (id === PRES_UTAMA_MKT ? JUDUL_PRES_UTAMA_MKT : 'Presentasi'), slides: [] }
+      peta.set(id, p)
+    }
+    p.slides.push(s)
+    if (!p.sampul) p.sampul = fotoSlideMkt(s)[0]?.key
+  }
+  return [...peta.values()]
+}
+
+/**
+ * Move one slide up/down among the slides of ITS presentation (the neighbour
+ * of the same `pres`, wherever it sits in the flat list). Unknown id or no
+ * neighbour = unchanged.
+ */
+export function geserDalamPresMkt(arr: SlideKatalogMkt[], id: string, arah: -1 | 1): SlideKatalogMkt[] {
+  const i = arr.findIndex(s => s.id === id)
+  if (i < 0) return arr
+  const pres = presDariSlideMkt(arr[i]!)
+  let j = i + arah
+  while (j >= 0 && j < arr.length && presDariSlideMkt(arr[j]!) !== pres) j += arah
+  if (j < 0 || j >= arr.length) return arr
+  const out = arr.slice()
+  out[i] = arr[j]!
+  out[j] = arr[i]!
+  return out
+}
+
+/**
+ * Drag & drop: move slide `id` to where slide `keId` sits, inside the same
+ * presentation. Slides of other presentations keep their slots in the flat
+ * array; only this presentation's slots are refilled in the new order.
+ */
+export function pindahDalamPresMkt(arr: SlideKatalogMkt[], id: string, keId: string): SlideKatalogMkt[] {
+  const s = arr.find(x => x.id === id)
+  const t = arr.find(x => x.id === keId)
+  if (!s || !t || id === keId) return arr
+  const pres = presDariSlideMkt(s)
+  if (presDariSlideMkt(t) !== pres) return arr
+  const urut = arr.filter(x => presDariSlideMkt(x) === pres)
+  const dari = urut.findIndex(x => x.id === id)
+  const ke = urut.findIndex(x => x.id === keId)
+  urut.splice(ke, 0, ...urut.splice(dari, 1))
+  let n = 0
+  return arr.map(x => (presDariSlideMkt(x) === pres ? urut[n++]! : x))
+}
+
+/**
+ * Cells copied from Google Sheets / Excel arrive as tab-separated lines; a CSV
+ * line is accepted too. The first non-empty line is the head row. Empty rows
+ * are dropped and every row is padded to the widest one.
+ */
+export function bacaTabelTempelMkt(teks: string): TabelKatalogMkt {
+  const baris = String(teks ?? '').replace(/\r\n?/g, '\n').split('\n')
+    .map(l => (l.includes('\t') ? l.split('\t') : l.split(/[,;]/)).map(c => c.trim()))
+    .filter(r => r.some(c => c !== ''))
+  const lebar = Math.max(0, ...baris.map(r => r.length))
+  const rata = baris.map(r => [...r, ...Array.from({ length: lebar - r.length }, () => '')])
+  return { kepala: rata[0] ?? [], baris: rata.slice(1) }
+}
+
+/** The table back as tab-separated text, for editing in a text box. */
+export const tabelKeTeksMkt = (t?: TabelKatalogMkt | null) =>
+  t ? [t.kepala, ...t.baris].map(r => r.join('\t')).join('\n') : ''
+
+/** The "Layout & Posisi Meja" template: a cover and one photo slide per layout. */
+export function templateLayoutMejaMkt(pres: string, buat: (isi: Partial<SlideKatalogMkt>) => SlideKatalogMkt): SlideKatalogMkt[] {
+  const presJudul = 'Layout & Posisi Meja'
+  return [
+    buat({ pres, presJudul, jenis: 'teks', judul: 'Layout & Posisi Meja', sub: 'Pilihan susunan meja untuk acara Anda', desc: '' }),
+    buat({ pres, presJudul, jenis: 'galeri', judul: 'Clear Area', sub: 'Area kosong tanpa meja', desc: 'Kapasitas berdiri: …', foto: [] }),
+    buat({ pres, presJudul, jenis: 'galeri', judul: 'U Shape', sub: 'Meja berbentuk huruf U', desc: 'Kapasitas: … pax', foto: [] }),
+    buat({ pres, presJudul, jenis: 'galeri', judul: 'Teater Seating', sub: 'Kursi berbaris menghadap panggung', desc: 'Kapasitas: … pax', foto: [] }),
+    buat({ pres, presJudul, jenis: 'galeri', judul: 'Table Setting', sub: 'Meja lengkap dengan taplak & perlengkapan', desc: 'Perlengkapan: taplak, …', foto: [] }),
+  ]
+}
