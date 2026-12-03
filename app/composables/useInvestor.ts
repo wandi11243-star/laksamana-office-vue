@@ -220,6 +220,21 @@ export const LABEL_PERAN_INVESTOR: Record<PeranInvestor, string> = { investor: '
 export type HalInvestor = 'labarugi' | 'dividen' | 'fee' | 'event' | 'promo' | 'akses'
 export type TingkatInvestor = 0 | 1 | 2
 export interface PenerimaFee { akunId: string, nama: string, persen: number, nominal?: number }
+/** Where the Management Fee page reads from (owner, 4 Dec 2026). */
+export type SumberFee = 'fee' | 'slot' | 'gabung'
+/** One person on the Management Fee page: their share of each source they sit in. `persen` is null for `gabung`. */
+export interface BagianFee {
+  akunId: string
+  nama: string
+  persen: number | null
+  persenFee: number | null
+  persenSlot: number | null
+  nominalFee: number
+  nominalSlot: number
+  nominal: number
+}
+/** A Brankas investor record the 2-slot split may read from. */
+export interface RekamanSlot { id: string, nama: string, kepemilikan: number }
 export interface InvestorSetelan {
   saya: { peran: PeranInvestor, admin: boolean, penerimaFee: boolean, lihatSemua: boolean, tingkat: Record<HalInvestor, TingkatInvestor> }
   bawaan: Record<PeranInvestor, Record<HalInvestor, TingkatInvestor>>
@@ -232,14 +247,22 @@ export interface InvestorSetelan {
   lihatSemua?: Record<PeranInvestor, boolean>
   /** Investor admin only. */
   fee?: { penerima: PenerimaFee[] }
+  /** Investor admin only: the 2-slot split (PT. Laksamana Indonesia Nusantara) and the records it may read from. */
+  slot?: { recordId: string | null, penerima: PenerimaFee[] }
+  slotPilihan?: RekamanSlot[]
 }
 export interface ManagementFee {
+  sumber?: SumberFee
   total: number
+  totalFee?: number
+  totalSlot?: number
   perBulan: Record<string, number>
-  riwayat: { tgl: string, nominal: number }[]
-  saya: PenerimaFee | null
+  riwayat: { tgl: string, nominal: number, sumber?: 'fee' | 'slot' }[]
+  saya: BagianFee | null
   /** Every recipient, for anyone who opens the fee page. */
-  penerima: PenerimaFee[] | null
+  penerima: BagianFee[] | null
+  /** The Brankas record behind the 2-slot split; null when none is found. */
+  slot?: { recordId: string, nama: string, kepemilikan: number } | null
   /** Capital return for someone who is both an investor and a fee recipient; null otherwise. */
   balikModal: { modal: number, dividen: number, fee: number, persen: number } | null
   gagal: boolean
@@ -250,16 +273,16 @@ export const useInvestorSetelan = () =>
   useAsyncData('investor-setelan', () => useApi()<Envelope<InvestorSetelan> & { meta: { version?: string } }>('/kompas/investor/settings'), { dedupe: 'defer' })
 
 /** PUT /api/v1/kompas/investor/settings — investor admin; each part given replaces its whole part. */
-export const saveInvestorSetelan = (body: Partial<Pick<InvestorSetelan, 'matrix' | 'roles' | 'lihatSemua' | 'fee'>>, version: string) =>
+export const saveInvestorSetelan = (body: Partial<Pick<InvestorSetelan, 'matrix' | 'roles' | 'lihatSemua' | 'fee' | 'slot'>>, version: string) =>
   useApi()<Envelope<{ saved: boolean }>>('/kompas/investor/settings', { method: 'PUT', body, headers: { 'If-Match': `"${version}"` } })
 
 /** PUT /api/v1/kompas/investor/management-fee/{id}/tampil — show or hide one fee deposit from plain investors. */
 export const setFeeTampil = (id: string, tampil: boolean) =>
   useApi()<Envelope<{ id: string, tampil: boolean }>>(`/kompas/investor/management-fee/${encodeURIComponent(id)}/tampil`, { method: 'PUT', body: { tampil } })
 
-/** GET /api/v1/kompas/investor/management-fee. */
-export const getManagementFee = () =>
-  useApi()<Envelope<ManagementFee>>('/kompas/investor/management-fee').then(r => r.data)
+/** GET /api/v1/kompas/investor/management-fee?sumber= — management fee, the 2-slot split, or both combined. */
+export const getManagementFee = (sumber: SumberFee = 'fee') =>
+  useApi()<Envelope<ManagementFee>>('/kompas/investor/management-fee', { query: { sumber } }).then(r => r.data)
 
 /** GET /api/v1/account/modules/investor/members — who holds the investor module (Kelola Akses, fee recipients). */
 export const getInvestorMembers = () =>
