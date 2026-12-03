@@ -1,0 +1,102 @@
+name: Office image candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+  attestations: write
+  id-token: write
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Select candidate image
+        id: image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "name=$image" >> "$GITHUB_OUTPUT"
+          echo "tag=$image:candidate-${GITHUB_SHA::7}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish candidate
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.image.outputs.tag }}
+          sbom: true
+          provenance: mode=min
+          build-args: NUXT_PUBLIC_API_BASE=${{ vars.API_BASE_DEV || 'https://dev-api.laksamanamuda.id/api/v1' }}
+          cache-from: type=gha,scope=office-candidate
+          cache-to: type=gha,mode=max,scope=office-candidate
+
+      - name: Record immutable candidate reference
+        id: ref
+        env:
+          IMAGE_NAME: ${{ steps.image.outputs.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "image=$IMAGE_NAME@$DIGEST" >> "$GITHUB_OUTPUT"
+          printf 'Candidate: `%s@%s`\n\nCommit: `%s`\n' "$IMAGE_NAME" "$DIGEST" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sign build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-name: ${{ steps.image.outputs.name }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      - name: Verify signed provenance and registry SBOM
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_REF: ${{ steps.ref.outputs.image }}
+        run: |
+          gh attestation verify "oci://$IMAGE_REF" --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/image-candidate.yml" \
+            --format json > office-provenance-verification.json
+          docker buildx imagetools inspect "$IMAGE_REF" \
+            --format '{{ json (index .SBOM "linux/amd64").SPDX }}' > office-sbom.spdx.json
+          jq -e '(.spdxVersion | startswith("SPDX-")) and (.packages | length > 0)' office-sbom.spdx.json > /dev/null
+
+      - name: Scan candidate for vulnerabilities
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        env:
+          TRIVY_SCANNERS: vuln
+        with:
+          version: v0.77.0
+          scan-type: image
+          image-ref: ${{ steps.ref.outputs.image }}
+          format: json
+          output: office-trivy.json
+          severity: CRITICAL
+          limit-severities-for-sarif: false
+          exit-code: '1'
+
+      - name: Upload candidate evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: office-candidate-evidence
+          path: |
+            office-provenance-verification.json
+            office-sbom.spdx.json
+            office-trivy.json
+          if-no-files-found: ignore
