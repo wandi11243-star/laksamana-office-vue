@@ -7,9 +7,14 @@
   see every recipient. Someone who is both an investor and a recipient sees
   their capital return (own dividends + own fee). The server filters, this page
   only draws.
+
+  Dec 2026 (owner): a source switch. "2 Slot PT. LIN" = the dividends of the
+  PT. Laksamana Indonesia Nusantara record (2 slots) split by its own
+  composition (Kelola Akses); "Gabungan" = both together, each person's share
+  being their fee share plus their slot share.
 -->
 <script setup lang="ts">
-import { getManagementFee, useInvestorIzin } from '~/composables/useInvestor'
+import { getManagementFee, useInvestorIzin, type SumberFee } from '~/composables/useInvestor'
 import { BLN, rupiah, tglPanjang } from '~/utils/format'
 
 definePageMeta({ access: ['investor'] })
@@ -17,14 +22,32 @@ definePageMeta({ access: ['investor'] })
 const izin = useInvestorIzin()
 const bolehLihat = computed(() => izin.lihat('fee'))
 
-const { data, status, error, refresh } = useAsyncData('investor-fee', () => (bolehLihat.value ? getManagementFee() : Promise.resolve(null)), { watch: [bolehLihat] })
+const sumber = ref<SumberFee>('fee')
+const pilihanSumber = [
+  { value: 'fee' as const, label: 'Management fee', icon: 'i-lucide-briefcase' },
+  { value: 'slot' as const, label: '2 Slot PT. LIN', icon: 'i-lucide-building-2' },
+  { value: 'gabung' as const, label: 'Gabungan', icon: 'i-lucide-layers' },
+]
+const { data, status, error, refresh } = useAsyncData('investor-fee', () => (bolehLihat.value ? getManagementFee(sumber.value) : Promise.resolve(null)), { watch: [bolehLihat, sumber] })
 
+const gabung = computed(() => sumber.value === 'gabung')
+const namaSlot = computed(() => data.value?.slot?.nama || 'PT. Laksamana Indonesia Nusantara')
+const namaSumber = computed(() => (sumber.value === 'fee' ? 'management fee' : sumber.value === 'slot' ? `pembagian 2 slot ${namaSlot.value}` : 'management fee + 2 slot'))
 const bulan = computed(() => Object.keys(data.value?.perBulan ?? {}).sort())
 const lblBulan = (b: string) => `${BLN[Number(b.slice(5)) - 1]} ${b.slice(2, 4)}`
 const lblBulanPanjang = (b: string) => `${BLN[Number(b.slice(5)) - 1]} ${b.slice(0, 4)}`
-const persenSaya = computed(() => data.value?.saya?.persen ?? null)
-/** The chart shows the viewer's own share when they have one, else the whole fee (admin). */
-const nilaiGrafik = computed(() => bulan.value.map(b => (data.value?.perBulan[b] ?? 0) * (persenSaya.value !== null ? persenSaya.value / 100 : 1)))
+/** The viewer's percent of one deposit, by the source it came from. */
+const persenSayaUntuk = (src?: 'fee' | 'slot') => {
+  const s = data.value?.saya
+  if (!s) return null
+  return (src ?? (sumber.value === 'slot' ? 'slot' : 'fee')) === 'slot' ? s.persenSlot : s.persenFee
+}
+/** The chart shows the viewer's own share when they have one, else the whole amount (admin). */
+const nilaiGrafik = computed(() => {
+  const r = data.value?.riwayat ?? []
+  if (!data.value?.saya) return bulan.value.map(b => data.value?.perBulan[b] ?? 0)
+  return bulan.value.map(b => r.filter(x => x.tgl.startsWith(b)).reduce((a, x) => a + x.nominal * (persenSayaUntuk(x.sumber) ?? 0) / 100, 0))
+})
 const modeGrafik = ref<'bar' | 'titik' | 'angka'>('bar')
 const pilihanMode = [{ value: 'bar' as const, label: 'Bar', icon: 'i-lucide-chart-column' }, { value: 'titik' as const, label: 'Titik', icon: 'i-lucide-chart-scatter' }, { value: 'angka' as const, label: 'Angka', icon: 'i-lucide-table' }]
 const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionDigits: 2 })}%`
@@ -32,8 +55,8 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
 
 <template>
   <AppPage
-    title="Management Fee"
-    description="Setoran management fee dan bagian tiap penerima"
+    title="Management"
+    description="Setoran management fee, pembagian 2 slot PT. Laksamana Indonesia Nusantara, dan bagian tiap penerima"
   >
     <template #actions>
       <UButton
@@ -71,6 +94,21 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
       :description="apiErrorMessage(error)"
     />
     <template v-else-if="data">
+      <div class="mb-6">
+        <AppSeg
+          v-model="sumber"
+          :options="pilihanSumber"
+        />
+      </div>
+      <UAlert
+        v-if="sumber !== 'fee' && !data.slot"
+        class="mb-6"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        title="Catatan investor 2 slot belum ditemukan"
+        description="Pilih catatan investor PT. Laksamana Indonesia Nusantara di Kelola Akses › Pembagian 2 slot."
+      />
       <UAlert
         v-if="data.gagal"
         class="mb-6"
@@ -83,11 +121,13 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
 
       <AppStatGrid :count="3">
         <AppStat
-          label="Total management fee dibagikan"
+          :label="`Total ${namaSumber} dibagikan`"
           :value="rupiah(data.total)"
           icon="i-lucide-briefcase"
           tone="gold"
-          :sub="`${data.riwayat.length} setoran tercatat di Brankas`"
+          :sub="gabung
+            ? `Fee ${rupiah(data.totalFee ?? 0)} + 2 slot ${rupiah(data.totalSlot ?? 0)}`
+            : `${data.riwayat.length} setoran tercatat di Brankas`"
         />
         <AppStat
           v-if="data.saya"
@@ -95,7 +135,9 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
           :value="rupiah(data.saya.nominal)"
           icon="i-lucide-user-check"
           tone="success"
-          :sub="`${fmtPersen(data.saya.persen)} dari total`"
+          :sub="data.saya.persen !== null
+            ? `${fmtPersen(data.saya.persen)} dari total`
+            : `Fee ${rupiah(data.saya.nominalFee)} + 2 slot ${rupiah(data.saya.nominalSlot)}`"
         />
         <AppStat
           label="Setoran terakhir"
@@ -148,7 +190,7 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
       </AppPanel>
 
       <AppPanel
-        :title="data.saya ? 'Yang saya terima per bulan' : 'Management fee per bulan'"
+        :title="data.saya ? 'Yang saya terima per bulan' : (sumber === 'fee' ? 'Management fee per bulan' : sumber === 'slot' ? 'Pembagian 2 slot per bulan' : 'Gabungan per bulan')"
         class="mt-6"
       >
         <div class="mb-4">
@@ -161,7 +203,7 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
         <AnalyticsGrafikBiaya
           :kategori="bulan.map(lblBulan)"
           :judul="bulan.map(lblBulanPanjang)"
-          :nama="data.saya ? 'Yang saya terima' : 'Management fee'"
+          :nama="data.saya ? 'Yang saya terima' : 'Total'"
           warna="var(--color-gold)"
           :nilai="nilaiGrafik"
           :mode="modeGrafik"
@@ -171,8 +213,10 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
 
       <AppPanel
         v-if="data.penerima"
-        title="Komposisi penerima"
-        description="Atur penerima dan persennya di Kelola Akses."
+        :title="sumber === 'slot' ? `Komposisi 2 slot ${namaSlot}` : sumber === 'gabung' ? 'Pembagian gabungan' : 'Komposisi penerima'"
+        :description="gabung
+          ? 'Bagian tiap orang dari management fee ditambah bagiannya dari 2 slot. Atur kedua komposisi di Kelola Akses.'
+          : 'Atur penerima dan persennya di Kelola Akses.'"
         class="mt-6"
       >
         <p
@@ -181,41 +225,77 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
         >
           Belum ada penerima. Tambahkan di Kelola Akses.
         </p>
-        <table
+        <div
           v-else
-          class="w-full text-base"
+          class="overflow-x-auto"
         >
-          <thead class="text-left text-sm text-muted">
-            <tr>
-              <th class="px-3 py-3">
-                Penerima
-              </th>
-              <th class="px-3 py-3 text-right">
-                Persen
-              </th>
-              <th class="px-3 py-3 text-right">
-                Bagian dari total
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="p in data.penerima"
-              :key="p.akunId"
-              class="border-t border-default"
-            >
-              <td class="px-3 py-3.5 font-medium">
-                {{ p.nama || p.akunId }}
-              </td>
-              <td class="px-3 py-3.5 text-right tabular-nums">
-                {{ fmtPersen(p.persen) }}
-              </td>
-              <td class="px-3 py-3.5 text-right font-semibold tabular-nums">
-                {{ rupiah(p.nominal) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+          <table class="w-full min-w-[420px] text-base">
+            <thead class="text-left text-sm text-muted">
+              <tr>
+                <th class="px-3 py-3">
+                  Penerima
+                </th>
+                <template v-if="gabung">
+                  <th class="px-3 py-3 text-right">
+                    Dari fee
+                  </th>
+                  <th class="px-3 py-3 text-right">
+                    Dari 2 slot
+                  </th>
+                  <th class="px-3 py-3 text-right">
+                    Total
+                  </th>
+                </template>
+                <template v-else>
+                  <th class="px-3 py-3 text-right">
+                    Persen
+                  </th>
+                  <th class="px-3 py-3 text-right">
+                    Bagian dari total
+                  </th>
+                </template>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="p in data.penerima"
+                :key="p.akunId"
+                class="border-t border-default"
+              >
+                <td class="px-3 py-3.5 font-medium">
+                  {{ p.nama || p.akunId }}
+                </td>
+                <template v-if="gabung">
+                  <td class="px-3 py-3.5 text-right tabular-nums">
+                    {{ rupiah(p.nominalFee) }}
+                    <span
+                      v-if="p.persenFee !== null"
+                      class="block text-xs text-muted"
+                    >{{ fmtPersen(p.persenFee) }}</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-right tabular-nums">
+                    {{ rupiah(p.nominalSlot) }}
+                    <span
+                      v-if="p.persenSlot !== null"
+                      class="block text-xs text-muted"
+                    >{{ fmtPersen(p.persenSlot) }}</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-right font-semibold tabular-nums">
+                    {{ rupiah(p.nominal) }}
+                  </td>
+                </template>
+                <template v-else>
+                  <td class="px-3 py-3.5 text-right tabular-nums">
+                    {{ p.persen !== null ? fmtPersen(p.persen) : '—' }}
+                  </td>
+                  <td class="px-3 py-3.5 text-right font-semibold tabular-nums">
+                    {{ rupiah(p.nominal) }}
+                  </td>
+                </template>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </AppPanel>
 
       <AppPanel
@@ -226,7 +306,7 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
           v-if="!data.riwayat.length"
           class="text-muted"
         >
-          Belum ada setoran management fee di Brankas.
+          {{ sumber === 'slot' ? `Belum ada pembagian dividen untuk ${namaSlot} di Brankas.` : 'Belum ada setoran management fee di Brankas.' }}
         </p>
         <ul
           v-else
@@ -237,13 +317,23 @@ const fmtPersen = (n: number) => `${n.toLocaleString('id-ID', { maximumFractionD
             :key="i"
             class="flex items-center justify-between gap-4 py-3"
           >
-            <span>{{ tglPanjang(r.tgl) }}</span>
+            <span>
+              {{ tglPanjang(r.tgl) }}
+              <UBadge
+                v-if="gabung"
+                class="ml-2"
+                size="sm"
+                variant="subtle"
+                :color="r.sumber === 'slot' ? 'info' : 'primary'"
+                :label="r.sumber === 'slot' ? '2 slot' : 'Fee'"
+              />
+            </span>
             <span class="text-right">
               <b class="tabular-nums">{{ rupiah(r.nominal) }}</b>
               <span
-                v-if="data.saya"
+                v-if="persenSayaUntuk(r.sumber)"
                 class="block text-xs text-muted tabular-nums"
-              >bagian saya {{ rupiah(r.nominal * data.saya.persen / 100) }}</span>
+              >bagian saya {{ rupiah(r.nominal * (persenSayaUntuk(r.sumber) ?? 0) / 100) }}</span>
             </span>
           </li>
         </ul>

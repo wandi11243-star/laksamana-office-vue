@@ -26,7 +26,7 @@ export default {
           baris: [
             ['Laba Rugi', 'Kinerja', 'Omset, biaya, dan laba dari laporan Laba Rugi ESB, sama persis dengan Analytics › Laba Rugi.'],
             ['Dividen', 'Investasi', 'Riwayat dividen / pengembalian modal yang sudah dibagikan.'],
-            ['Management Fee', 'Investasi', 'Setoran management fee dan bagian tiap penerima.'],
+            ['Management', 'Investasi', 'Management fee, pembagian 2 slot PT. LIN, dan bagian tiap penerima.'],
             ['Upcoming event', 'Agenda', 'Acara yang akan datang (tabel dan kalender) dari modul Marketing, Event, dan BD.'],
             ['Promo', 'Agenda', 'Promo yang sedang berjalan dan yang akan datang, dari BD OS.'],
             ['Kelola Akses', 'Sistem', 'Peran tiap orang, akses per halaman, dan komposisi management fee (admin).'],
@@ -45,14 +45,15 @@ export default {
         { t: 'tabel',
           kepala: ['Peran', 'Boleh melihat'],
           baris: [
-            ['Investor', 'Semua halaman kecuali Management Fee. Dividen yang tampil hanya milik sendiri.'],
-            ['Management', 'Semua halaman, termasuk Dividen semua investor dan Management Fee semua penerima.'],
+            ['Investor', 'Semua halaman kecuali Management. Dividen yang tampil hanya milik sendiri.'],
+            ['Management', 'Semua halaman, termasuk Dividen semua investor dan halaman Management (semua penerima).'],
             ['Admin', 'Semua halaman ditambah Kelola Akses.'],
           ] },
         { t: 'langkah', judul: 'Mengatur peran (admin)', isi: [
           'Buka *Kelola Akses*. Daftar orangnya adalah mereka yang memegang kunci modul investor di Office › Kelola Akses (dimuat ulang tiap dibuka).',
           'Beri tiap orang satu peran. Akses per halaman tiap peran bisa disesuaikan di matriks; hanya selisih dari bawaan yang disimpan.',
           'Atur juga *komposisi management fee*: persen bagian tiap penerima, jumlahnya harus 100%.',
+          'Di panel *Pembagian 2 slot PT. Laksamana Indonesia Nusantara*, atur siapa saja pemilik 2 slot itu dan persen kepemilikannya (jumlah 100%). Catatan investornya dipilih otomatis; ganti hanya kalau nama catatannya di Brankas berbeda.',
           'Simpan. Hanya admin (atau admin modul investor) yang bisa menyimpan.',
         ] },
         { t: 'catatan', nada: 'awas', judul: 'Halaman ini dibuka orang DI LUAR perusahaan',
@@ -92,9 +93,14 @@ export default {
     },
 
     {
-      id: 'fee', judul: 'Management Fee',
+      id: 'fee', judul: 'Management (Fee & 2 Slot)',
       isi: [
         { t: 'teks', isi: 'Setoran management fee dicatat di Finance › Brankas › Pengembalian Modal, lalu dibagi per bulan menurut komposisi yang diatur di Kelola Akses. Tiap penerima melihat total yang dibayarkan dan *bagiannya sendiri*, per bulan dan per setoran. Admin dan management melihat semua penerima.' },
+        { t: 'tabel', kepala: ['Tab', 'Isinya'], baris: [
+          ['Management fee', 'Setoran management fee, dibagi menurut komposisi management fee.'],
+          ['2 Slot PT. LIN', 'Dividen yang diterima PT. Laksamana Indonesia Nusantara (2 slot), dibagi menurut komposisi 2 slot di Kelola Akses.'],
+          ['Gabungan', 'Keduanya dijumlah. Bagian tiap orang = bagiannya dari management fee + bagiannya dari 2 slot; riwayat diberi label Fee atau 2 slot.'],
+        ] },
         { t: 'catatan', nada: 'info', judul: 'Investor yang juga penerima fee',
           isi: 'Ia melihat pengembalian modalnya (dividen sendiri ditambah fee sendiri) dalam satu tempat.' },
       ],
@@ -121,7 +127,7 @@ export default {
             ['Tab Dividen kosong',
               'Belum ada pengembalian modal yang dicatat.',
               'Dicatat di panel Brankas → Pengembalian Modal.'],
-            ['Halaman Management Fee tidak ada di menu',
+            ['Halaman Management tidak ada di menu',
               'Perannya Investor; halaman itu hanya untuk Management dan Admin.',
               'Admin bisa mengubah peran atau akses halamannya di Kelola Akses.'],
             ['Dividen terlihat kosong padahal ada pembayaran',

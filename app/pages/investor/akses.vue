@@ -4,8 +4,9 @@
   Akses), each page per role adjustable in the matrix (only the diff from the
   defaults is stored). The people are exactly who holds the investor module in
   Office › Kelola Akses (reloaded on every visit); each gets a role. The admin
-  role also sets the Management Fee composition (total 100%). Saving needs the
-  admin role (or the investor module admin); If-Match.
+  role also sets the Management Fee composition (total 100%) and, since Dec 2026,
+  the split of the 2-slot record (PT. Laksamana Indonesia Nusantara, total
+  100%). Saving needs the admin role (or the investor module admin); If-Match.
 -->
 <script setup lang="ts">
 import {
@@ -31,7 +32,7 @@ onMounted(() => {
 })
 
 const LABEL_HAL: Record<HalInvestor, string> = {
-  labarugi: 'Laba Rugi', dividen: 'Dividen', fee: 'Management Fee', event: 'Upcoming event', promo: 'Promo', akses: 'Kelola Akses',
+  labarugi: 'Laba Rugi', dividen: 'Dividen', fee: 'Management', event: 'Upcoming event', promo: 'Promo', akses: 'Kelola Akses',
 }
 const LABEL_PERAN = LABEL_PERAN_INVESTOR
 /** What a role opens, in words (the matrix below, as it stands). */
@@ -56,6 +57,8 @@ const matriks = ref<Record<string, Record<string, TingkatInvestor>>>({})
 const peran = ref<Record<string, PeranInvestor>>({})
 const lihatSemua = ref<Record<string, boolean>>({})
 const penerima = ref<PenerimaFee[]>([])
+const penerimaSlot = ref<PenerimaFee[]>([])
+const rekamanSlot = ref<string | null>(null)
 function muatDraf() {
   const s = isi.value
   if (!s) return
@@ -69,30 +72,46 @@ function muatDraf() {
   peran.value = { ...(s.roles ?? {}) }
   lihatSemua.value = { ...(s.lihatSemua ?? {}) }
   penerima.value = (s.fee?.penerima ?? []).map(x => ({ ...x }))
+  penerimaSlot.value = (s.slot?.penerima ?? []).map(x => ({ ...x }))
+  rekamanSlot.value = s.slot?.recordId ?? null
 }
 watch(isi, muatDraf, { immediate: true })
 
-const totalPersen = computed(() => Math.round(penerima.value.reduce((a, p) => a + (Number(p.persen) || 0), 0) * 100) / 100)
+const jumlahPersen = (l: PenerimaFee[]) => Math.round(l.reduce((a, p) => a + (Number(p.persen) || 0), 0) * 100) / 100
+const totalPersen = computed(() => jumlahPersen(penerima.value))
+const totalPersenSlot = computed(() => jumlahPersen(penerimaSlot.value))
 const opsiAnggota = computed(() => (anggota.value ?? []).map(a => ({ value: a.id, label: a.name || a.username || a.id })))
 const namaAnggota = (id: string) => (anggota.value ?? []).find(a => a.id === id)?.name ?? ''
-function tambahPenerima() {
-  penerima.value.push({ akunId: '', nama: '', persen: Math.max(0, Math.round((100 - totalPersen.value) * 100) / 100) })
+function tambahPenerima(l: PenerimaFee[]) {
+  l.push({ akunId: '', nama: '', persen: Math.max(0, Math.round((100 - jumlahPersen(l)) * 100) / 100) })
 }
 
-const salahFee = computed(() => {
-  const p = penerima.value
+/** One composition (management fee or 2 slot): distinct accounts, each above 0, summing to 100. */
+function salahKomposisi(p: PenerimaFee[]) {
   if (!p.length) return ''
   if (p.some(x => !x.akunId)) return 'Pilih akun untuk setiap penerima.'
   if (new Set(p.map(x => x.akunId)).size !== p.length) return 'Satu akun hanya boleh muncul sekali.'
   if (p.some(x => !(Number(x.persen) > 0))) return 'Persen tiap penerima harus di atas 0.'
-  if (Math.abs(totalPersen.value - 100) > 0.01) return `Jumlah persen harus 100%, sekarang ${totalPersen.value.toLocaleString('id-ID')}%.`
+  const t = jumlahPersen(p)
+  if (Math.abs(t - 100) > 0.01) return `Jumlah persen harus 100%, sekarang ${t.toLocaleString('id-ID')}%.`
   return ''
-})
+}
+const salahFee = computed(() => salahKomposisi(penerima.value))
+const salahSlot = computed(() => salahKomposisi(penerimaSlot.value))
+/**
+ * Brankas investor records; OTOMATIS = find "Laksamana Indonesia Nusantara" by
+ * name (sent as null). Not '': a select item may not carry an empty value.
+ */
+const OTOMATIS = '__otomatis__'
+const opsiRekaman = computed(() => [
+  { value: OTOMATIS, label: 'Otomatis (nama berisi "Laksamana Indonesia Nusantara")' },
+  ...(isi.value?.slotPilihan ?? []).map(r => ({ value: r.id, label: `${r.nama}${r.kepemilikan ? ` · ${r.kepemilikan}%` : ''}` })),
+])
 
 const menyimpan = ref(false)
 async function simpan() {
   const s = isi.value
-  if (!s || salahFee.value) return
+  if (!s || salahFee.value || salahSlot.value) return
   // only the diff from the role defaults
   const diff: Record<string, Record<string, TingkatInvestor>> = {}
   for (const p of s.peranList) {
@@ -108,6 +127,7 @@ async function simpan() {
       lihatSemua: { ...lihatSemua.value } as Record<PeranInvestor, boolean>,
       roles: Object.fromEntries(Object.entries(peran.value).filter(([, r]) => r && r !== 'investor')),
       fee: { penerima: penerima.value.map(x => ({ akunId: x.akunId, nama: namaAnggota(x.akunId) || x.nama, persen: Number(x.persen) })) },
+      slot: { recordId: rekamanSlot.value || null, penerima: penerimaSlot.value.map(x => ({ akunId: x.akunId, nama: namaAnggota(x.akunId) || x.nama, persen: Number(x.persen) })) },
     }, versi.value)
     toast.add({ title: 'Pengaturan akses investor disimpan', color: 'success' })
     await refresh()
@@ -125,7 +145,7 @@ async function simpan() {
 <template>
   <AppPage
     title="Kelola Akses"
-    description="Atur peran orang yang punya akses Investor Compass, dan komposisi penerima management fee"
+    description="Atur peran orang yang punya akses Investor Compass, komposisi penerima management fee, dan pembagian 2 slot"
   >
     <template #actions>
       <UButton
@@ -134,7 +154,7 @@ async function simpan() {
         icon="i-lucide-save"
         size="lg"
         :loading="menyimpan"
-        :disabled="!isi || !!salahFee"
+        :disabled="!isi || !!salahFee || !!salahSlot"
         @click="simpan"
       />
     </template>
@@ -334,7 +354,7 @@ async function simpan() {
               icon="i-lucide-plus"
               color="neutral"
               variant="outline"
-              @click="tambahPenerima"
+              @click="tambahPenerima(penerima)"
             />
             <span
               class="text-sm"
@@ -348,7 +368,83 @@ async function simpan() {
             {{ salahFee }}
           </p>
           <p class="text-sm text-muted">
-            Penerima harus memegang modul Investor Compass agar bisa membuka halaman Management Fee.
+            Penerima harus memegang modul Investor Compass agar bisa membuka halaman Management.
+          </p>
+        </div>
+      </AppPanel>
+
+      <!-- 4. the 2-slot split (admin only), like the fee composition -->
+      <AppPanel
+        v-if="admin"
+        title="Pembagian 2 slot PT. Laksamana Indonesia Nusantara"
+        description="Dividen yang diterima catatan investor PT. Laksamana Indonesia Nusantara (2 slot) dibagi ke orang-orang di bawah ini menurut persen kepemilikannya (jumlah 100%). Hasilnya tampil di halaman Management › 2 Slot PT. LIN, dan bisa digabung dengan management fee."
+        class="mt-6"
+      >
+        <div class="flex flex-col gap-3">
+          <UFormField
+            label="Catatan investor di Brankas"
+            help="Sumber dividen yang dibagi. Biarkan Otomatis kecuali nama catatannya berbeda."
+          >
+            <USelect
+              :model-value="rekamanSlot ?? OTOMATIS"
+              :items="opsiRekaman"
+              class="w-full sm:w-96"
+              @update:model-value="(v: string) => (rekamanSlot = v && v !== OTOMATIS ? v : null)"
+            />
+          </UFormField>
+          <div
+            v-for="(p, i) in penerimaSlot"
+            :key="i"
+            class="flex flex-wrap items-center gap-3"
+          >
+            <USelectMenu
+              v-model="p.akunId"
+              :items="opsiAnggota"
+              value-key="value"
+              placeholder="Pilih akun"
+              class="w-64"
+            />
+            <UInput
+              v-model.number="p.persen"
+              type="number"
+              min="0"
+              max="100"
+              step="0.01"
+              class="w-32"
+            >
+              <template #trailing>
+                <span class="text-sm text-muted">%</span>
+              </template>
+            </UInput>
+            <UButton
+              icon="i-lucide-trash-2"
+              color="error"
+              variant="ghost"
+              aria-label="Hapus pemilik"
+              @click="penerimaSlot.splice(i, 1)"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <UButton
+              label="Tambah pemilik"
+              icon="i-lucide-plus"
+              color="neutral"
+              variant="outline"
+              @click="tambahPenerima(penerimaSlot)"
+            />
+            <span
+              class="text-sm"
+              :class="penerimaSlot.length && Math.abs(totalPersenSlot - 100) > 0.01 ? 'text-error' : 'text-muted'"
+            >Jumlah: <b>{{ totalPersenSlot.toLocaleString('id-ID') }}%</b></span>
+          </div>
+          <p
+            v-if="salahSlot"
+            class="text-sm text-error"
+          >
+            {{ salahSlot }}
+          </p>
+          <p class="text-sm text-muted">
+            Pemilik bagian 2 slot otomatis bisa membuka halaman Management untuk melihat bagiannya.
           </p>
         </div>
       </AppPanel>
