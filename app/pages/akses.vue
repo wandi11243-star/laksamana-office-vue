@@ -9,7 +9,7 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import {
-  hapusUser, imporMassal, setAktif, simpanAkun, ubahModul, useAccountModules, useAccountUsers,
+  hapusUser, imporMassal, setAkses, setAktif, simpanAkun, ubahModul, useAccountModules, useAccountUsers,
   type AccountModule, type AccountUser, type BarisGagalImpor, type SimpanUserBody,
 } from '~/composables/useAccount'
 import { isAdminOf } from '~/composables/useMe'
@@ -119,11 +119,46 @@ async function hapusTargetPermanen() {
   }
 }
 
-// ---- Tab Pengguna | Modul (U4) ----
-type TabAkses = 'pengguna' | 'modul'
+// ---- Tab Teams | HRIS: who holds that access, switched on the spot ----
+/** Effective HRIS access (also through "Semua modul" or the default rule). */
+const punyaHris = (u: AccountUser): boolean => u.modules.includes('hris')
+type FilterAkses = 'semua' | 'ya' | 'tidak'
+const filterAkses = ref<FilterAkses>('ya')
+const cariAkses = ref('')
+const sibukAkses = ref<string[]>([])
+/** Rows of the open Teams/HRIS tab: Teams = "Aktif, bisa login", HRIS = HRIS module. */
+const barisAkses = computed(() => {
+  const teams = tab.value === 'teams'
+  const k = cariAkses.value.trim().toLowerCase()
+  return users.value
+    .filter(u => !k || u.name.toLowerCase().includes(k) || u.username.toLowerCase().includes(k))
+    .map(u => ({ u, ya: teams ? u.active : punyaHris(u) }))
+})
+const barisAksesTampil = computed(() => barisAkses.value.filter(r => filterAkses.value === 'semua' || (filterAkses.value === 'ya') === r.ya))
+const opsiFilterAkses = computed(() => [
+  { value: 'ya' as FilterAkses, label: `Punya akses · ${barisAkses.value.filter(r => r.ya).length}` },
+  { value: 'tidak' as FilterAkses, label: `Tidak · ${barisAkses.value.filter(r => !r.ya).length}` },
+  { value: 'semua' as FilterAkses, label: `Semua · ${barisAkses.value.length}` },
+])
+async function ubahAkses(u: AccountUser, v: boolean | 'indeterminate') {
+  if (v === 'indeterminate') return
+  const teams = tab.value === 'teams'
+  const kunci = `${tab.value}:${u.id}`
+  sibukAkses.value.push(kunci)
+  await simpanAkun(
+    () => (teams ? setAktif(u.id, v) : setAkses(u.id, 'hris', v)),
+    teams ? (v ? `${u.name} diaktifkan` : `${u.name} dinonaktifkan`) : (v ? `Akses HRIS ${u.name} dibuka` : `Akses HRIS ${u.name} ditutup`),
+  )
+  sibukAkses.value = sibukAkses.value.filter(x => x !== kunci)
+}
+
+// ---- Tab Pengguna | Teams | HRIS | Modul (U4) ----
+type TabAkses = 'pengguna' | 'teams' | 'hris' | 'modul'
 const tab = ref<TabAkses>('pengguna')
 const opsiTab = computed(() => [
   { value: 'pengguna' as TabAkses, label: `Pengguna · ${users.value.length}` },
+  { value: 'teams' as TabAkses, label: `Teams · ${users.value.filter(u => u.active).length}` },
+  { value: 'hris' as TabAkses, label: `HRIS · ${users.value.filter(u => u.active && punyaHris(u)).length}` },
   { value: 'modul' as TabAkses, label: `Modul · ${daftarModul.value.length}` },
 ])
 
@@ -666,6 +701,69 @@ async function kirimImpor() {
         </template>
       </AppPanel>
     </template>
+
+    <AppPanel
+      v-else-if="tab === 'teams' || tab === 'hris'"
+      :title="tab === 'teams' ? 'Akses Teams' : 'Akses HRIS'"
+      :icon="tab === 'teams' ? 'i-lucide-log-in' : 'i-lucide-id-card'"
+      :count="barisAksesTampil.length"
+      :description="tab === 'teams'
+        ? 'Siapa yang bisa login ke Laksamana Teams. Matikan switch untuk menonaktifkan akun.'
+        : 'Siapa yang boleh membuka HRIS (absen, slip, pengajuan). Matikan untuk Management, Investor, atau akun non-karyawan.'"
+      flush
+    >
+      <div class="flex flex-wrap items-center gap-2 px-4 pt-4 lg:px-5">
+        <UInput
+          v-model="cariAkses"
+          type="search"
+          icon="i-lucide-search"
+          placeholder="Cari nama atau username"
+          class="min-w-48 flex-1 sm:max-w-72"
+        />
+        <AppSeg
+          v-model="filterAkses"
+          size="sm"
+          :options="opsiFilterAkses"
+        />
+      </div>
+      <div
+        v-if="!barisAksesTampil.length"
+        class="p-6 text-center text-sm text-muted"
+      >
+        Tidak ada kru yang cocok.
+      </div>
+      <div
+        v-else
+        class="divide-y divide-default"
+      >
+        <label
+          v-for="r in barisAksesTampil"
+          :key="r.u.id"
+          class="flex cursor-pointer items-center gap-3 px-4 py-3 lg:px-5"
+        >
+          <span class="flex size-8 flex-none items-center justify-center rounded-md bg-yellow-light text-xs font-bold text-yellow-dark">{{ inisial(r.u.name) }}</span>
+          <span class="min-w-0 flex-1">
+            <b class="block truncate text-highlighted">{{ r.u.name || '(tanpa nama)' }}</b>
+            <span class="block truncate text-xs text-muted">
+              {{ r.u.keterangan || '—' }}<template v-if="tab === 'hris' && !r.u.active"> · akun nonaktif</template>
+            </span>
+          </span>
+          <AppStatus
+            :color="r.ya ? 'success' : 'neutral'"
+            :icon="r.ya ? 'i-lucide-check' : 'i-lucide-minus'"
+            size="sm"
+          >
+            {{ r.ya ? 'Punya akses' : 'Tidak' }}
+          </AppStatus>
+          <USwitch
+            :model-value="r.ya"
+            :disabled="sibukAkses.includes(`${tab}:${r.u.id}`) || (tab === 'teams' && saya(r.u))"
+            :aria-label="`${tab === 'teams' ? 'Akses Teams' : 'Akses HRIS'} ${r.u.name}`"
+            @update:model-value="(v) => ubahAkses(r.u, v)"
+          />
+        </label>
+      </div>
+    </AppPanel>
 
     <AppPanel
       v-else
