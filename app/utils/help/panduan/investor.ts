@@ -82,6 +82,12 @@ export default {
           'Management fee tampil sebagai total, dan total dividen memakai bagian rata.',
           'Akun yang belum ditautkan ke catatan investor mana pun diberi tahu, bukan ditampilkan kosong seolah belum pernah menerima.',
         ] },
+        { t: 'langkah', judul: 'Mengatur setoran management fee yang dilihat investor (admin & management)', isi: [
+          'Buka *Dividen*, lalu di panel *Management fee* tekan *Lihat riwayat*.',
+          'Tiap setoran punya saklar *Tampil di investor*. Matikan untuk setoran yang tidak boleh dilihat investor.',
+          'Perubahan langsung tersimpan. Investor hanya melihat setoran yang aktif, dan total management fee mereka hanya menjumlah setoran itu.',
+        ] },
+        { t: 'catatan', nada: 'info', isi: 'Admin dan management selalu melihat semua setoran dan total penuh. Setoran yang disembunyikan tampil dicoret. Kalau Finance mengubah tanggal atau nominal setoran yang disembunyikan, setoran itu dianggap baru dan tampil lagi, jadi perlu disembunyikan ulang.' },
       ],
     },
 
