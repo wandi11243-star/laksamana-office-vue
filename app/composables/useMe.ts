@@ -44,10 +44,20 @@ export async function logout(): Promise<void> {
   finally {
     useToken().value = null
     useMe().value = null
-    clearNuxtData()
+    await nextTick() // the cookie is written on the next tick; other tabs and the new page read it
     siarkanTab('auth-logout')
-    await navigateTo('/login')
+    await keLoginBersih()
   }
+}
+
+/**
+ * Go to /login with a full page load. Module screens keep rows (crew phone
+ * numbers among them) in useState and module variables, which clearNuxtData()
+ * does not touch; only a new page forgets all of it. Clear the token first.
+ */
+export async function keLoginBersih(): Promise<void> {
+  await nextTick()
+  window.location.replace(useRouter().resolve('/login').href)
 }
 
 /** True when the user holds any of the access keys (a menu entry opens for any of them). */
