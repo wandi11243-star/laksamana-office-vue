@@ -128,8 +128,9 @@ onBeforeUnmount(() => {
           :modul="key === 'hr' ? 'hr' : 'jadwal'"
           class="mb-5"
         />
+        <!-- Management Compass landing for a role without Laba Rugi (investor/index.vue → ?awal=1) -->
         <AppPasang
-          v-if="!desktop"
+          v-if="route.query.awal === '1'"
           class="print:hidden"
         />
         <AppTabKelompok />
