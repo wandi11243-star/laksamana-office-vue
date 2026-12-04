@@ -76,6 +76,8 @@ export default {
         { t: 'daftar', isi: [
           'Laporannya dibaca dari Laba Rugi ESB yang sudah *tersimpan*. Tombol *Refresh* mengambilnya lagi secara manual, dan riwayat refresh tercatat.',
           'Pilih rentang bulan, bandingkan dengan tahun lalu, dan lihat perubahan bulan ke bulan per akun biaya. Tiap akun bisa dibuka sampai detail per bulan.',
+          '*Omset yang dihitung*: pilih *Semua omset*, *Kasir saja* (makanan, minuman, prasmanan, lain-lain) atau *Di luar kasir saja* (sponsor, event, pendapatan lain). Centang atau lepas *Compliment mengurangi omset* dan *PB1 & service charge dihitung sebagai omset*. Rinciannya tampil di bawah pilihan, dan EBITDA ikut menyesuaikan. Pilihan ini diingat di perangkat masing-masing.',
+          'ESB mencatat PB1 dan service charge sebagai pendapatan hanya di bulan tertentu (sampai September 2026). Lepas centangnya supaya bulan-bulan itu bisa dibandingkan dengan bulan lain dan dengan Net di Ringkasan.',
           '*Unduh CSV* mengekspor laporannya.',
           'Sisa pembulatan dari ESB diabaikan. Depresiasi dan EBIT sengaja tidak ditonjolkan.',
         ] },
