@@ -135,10 +135,21 @@ const asal = computed(() => {
 })
 const judulShift: Record<KunciShift, string> = { s1: 'Siang', s2: 'Malam', lain: 'Di luar keduanya' }
 const totShift = computed<Record<KunciShift, number>>(() => ({ s1: shiftHitung.value.g1, s2: shiftHitung.value.g2, lain: shiftHitung.value.gLain }))
+// Keseluruhan: the whole month without the shift split. Event/Marketing are
+// every breakdown row (start time known or not); Walk In is the month's total
+// minus both, so a show whose start hour falls in another shift than its bills
+// no longer pushes one shift over 100%.
+const jumlahSemua = (o: Record<string, number>) => Object.values(o).reduce((a, x) => a + (x || 0), 0)
+const totSemua = computed(() => shiftHitung.value.tot)
+const semua = computed(() => {
+  const ev = jumlahSemua(asal.value.ev)
+  const mk = jumlahSemua(asal.value.mk)
+  return { ev, mk, wi: Math.max(0, totSemua.value - ev - mk), lebih: Math.max(0, ev + mk - totSemua.value) }
+})
 const barisAsal = computed(() => [
-  { nama: 'Walk In', cat: 'omset shift dikurangi acara', o: asal.value.wi as Record<string, number>, tak: null as number | null },
-  { nama: 'Event', cat: `${asal.value.nEv} baris breakdown`, o: asal.value.ev as Record<string, number>, tak: asal.value.ev[''] },
-  { nama: 'Marketing', cat: `${asal.value.nMk} baris breakdown · termasuk Reservasi VIP`, o: asal.value.mk as Record<string, number>, tak: asal.value.mk[''] },
+  { nama: 'Walk In', cat: 'omset dikurangi acara', o: asal.value.wi as Record<string, number>, tak: null as number | null, semua: semua.value.wi },
+  { nama: 'Event', cat: `${asal.value.nEv} baris breakdown`, o: asal.value.ev as Record<string, number>, tak: asal.value.ev[''], semua: semua.value.ev },
+  { nama: 'Marketing', cat: `${asal.value.nMk} baris breakdown · termasuk Reservasi VIP`, o: asal.value.mk as Record<string, number>, tak: asal.value.mk[''], semua: semua.value.mk },
 ])
 
 // --- hourly spread: same denominator as the shift cards, never ringkas ---
@@ -379,6 +390,9 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
                     >
                       Jam acara tak diketahui
                     </th>
+                    <th class="border-s border-white/20 px-3 py-2 text-end">
+                      Keseluruhan
+                    </th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-default">
@@ -411,6 +425,15 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
                     >
                       {{ r.tak == null ? '—' : rupiah(r.tak) }}
                     </td>
+                    <td class="border-s border-default bg-elevated/50 px-3 py-2 text-end num">
+                      <b class="text-highlighted">{{ rupiah(r.semua) }}</b>
+                      <p
+                        v-if="totSemua"
+                        class="text-[11px] text-muted"
+                      >
+                        {{ pct(r.semua, totSemua) }}% dari total
+                      </p>
+                    </td>
                   </tr>
                 </tbody>
                 <tfoot class="border-t border-default font-bold">
@@ -431,6 +454,9 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
                     >
                       {{ rupiah(asal.tak) }}
                     </th>
+                    <th class="border-s border-default bg-elevated/50 px-3 py-2 text-end num">
+                      {{ rupiah(totSemua) }}
+                    </th>
                   </tr>
                 </tfoot>
               </table>
@@ -439,7 +465,17 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
               Omset acara dibaca dari <b>Breakdown Sumber</b> (nilai + tax + service + Open Bill, sama dengan kolom
               <i>Omset event saja</i> di halaman Pengaruh Event/Marketing) dan ditaruh ke shift menurut <b>jam mulai acaranya</b>
               di modul Event / Marketing. Walk In = omset shift dikurangi keduanya.
+              Kolom <b>Keseluruhan</b> menjumlah sebulan penuh tanpa dibagi shift (termasuk acara yang jamnya tak diketahui):
+              Walk In = total omset dikurangi Event dan Marketing, jadi ketiga persennya berjumlah 100%.
             </p>
+            <UAlert
+              v-if="semua.lebih > 0.5"
+              class="mt-3"
+              color="warning"
+              variant="subtle"
+              icon="i-lucide-triangle-alert"
+              :description="`Omset Event + Marketing di Breakdown Sumber lebih besar ${rupiah(semua.lebih)} daripada total omset POS bulan ini, jadi Walk In keseluruhan ditulis Rp0. Periksa nilai di Breakdown Sumber.`"
+            />
             <UAlert
               v-if="asal.tak > 0"
               class="mt-3"
