@@ -1,6 +1,7 @@
 <!--
   Ganti PIN wajib (owner, Nov 2026). An account whose PIN was set by someone
-  else — a new account, a PIN reset by an admin — lands here right after login
+  else — a new account, a PIN reset by an admin, or still the default 1111
+  (owner, Des 2026) — lands here right after login
   (auth.global: me.harusGantiPin) and cannot open anything else until it picks
   its own PIN. PUT /me/pin clears the mark on the server.
 -->
@@ -22,6 +23,10 @@ async function submit() {
     error.value = 'PIN baru harus 4–8 angka.'
     return
   }
+  if (form.newPin === '1111') {
+    error.value = 'PIN 1111 adalah PIN bawaan. Pilih angka lain.'
+    return
+  }
   if (form.newPin !== form.ulang) {
     error.value = 'Ulangi PIN baru dengan angka yang sama.'
     return
@@ -35,7 +40,7 @@ async function submit() {
   }
   catch (e) {
     const kode = apiErrorCode(e)
-    error.value = kode === 'invalid_credentials' ? 'PIN sementara salah.' : kode === 'same_pin' ? 'PIN baru tidak boleh sama dengan PIN sementara.' : apiErrorMessage(e)
+    error.value = kode === 'invalid_credentials' ? 'PIN sementara salah.' : kode === 'same_pin' ? 'PIN baru tidak boleh sama dengan PIN sementara.' : kode === 'default_pin' ? 'PIN 1111 adalah PIN bawaan. Pilih angka lain.' : apiErrorMessage(e)
   }
   finally {
     loading.value = false
@@ -56,7 +61,7 @@ async function submit() {
           Buat PIN baru
         </h1>
         <p class="mt-2 text-sm text-muted">
-          Halo {{ me?.name }}. PIN kamu masih PIN sementara dari admin. Buat PIN sendiri dulu sebelum lanjut.
+          Halo {{ me?.name }}. PIN kamu masih PIN sementara dari admin atau PIN bawaan 1111. Buat PIN sendiri dulu sebelum lanjut.
         </p>
       </div>
 

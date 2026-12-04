@@ -55,6 +55,10 @@ async function savePin() {
     pinError.value = 'PIN baru harus 4–8 angka.'
     return
   }
+  if (pin.newPin === '1111') {
+    pinError.value = 'PIN 1111 adalah PIN bawaan. Pilih angka lain.'
+    return
+  }
   pinSaving.value = true
   try {
     await useApi()('/me/pin', { method: 'PUT', body: pin })
@@ -63,7 +67,8 @@ async function savePin() {
     toast.add({ title: 'PIN diganti', color: 'success' })
   }
   catch (e) {
-    pinError.value = apiErrorCode(e) === 'invalid_credentials' ? 'PIN lama salah.' : apiErrorMessage(e)
+    const kode = apiErrorCode(e)
+    pinError.value = kode === 'invalid_credentials' ? 'PIN lama salah.' : kode === 'same_pin' ? 'PIN baru tidak boleh sama dengan PIN lama.' : kode === 'default_pin' ? 'PIN 1111 adalah PIN bawaan. Pilih angka lain.' : apiErrorMessage(e)
   }
   finally {
     pinSaving.value = false

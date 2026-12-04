@@ -47,8 +47,9 @@ export default {
           'Tekan *Masuk*. Kalau berhasil, kartu modul langsung muncul.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'PIN awal',
-          isi: 'Akun yang baru dibuat biasanya berisi PIN bawaan dari admin. Gantilah lewat menu '
-            + 'profil di Office begitu kamu berhasil masuk pertama kali.' },
+          isi: 'Akun baru, akun yang PIN-nya direset admin, dan akun yang PIN-nya masih *1111* '
+            + 'langsung diminta membuat PIN sendiri begitu masuk, sebelum bisa membuka modul apa pun. '
+            + 'PIN 1111 tidak bisa dipilih sebagai PIN baru.' },
         { t: 'catatan', nada: 'info', judul: 'Berapa lama tidak perlu login lagi',
           isi: 'Sesi bertahan *24 jam* di peramban yang sama. Sesudah itu Office akan meminta nama '
             + 'dan PIN sekali lagi. Menutup tab tidak membuat kamu keluar. Kalau PIN diganti atau '
