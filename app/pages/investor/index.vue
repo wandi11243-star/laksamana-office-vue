@@ -11,7 +11,17 @@ import { useInvestorIzin } from '~/composables/useInvestor'
 definePageMeta({ access: ['investor'] })
 
 const izin = useInvestorIzin()
+const me = useMe()
 const bolehLihat = computed(() => izin.lihat('labarugi'))
+
+// This is the Management Compass landing page. A role without Laba Rugi (owner, 5 Dec 2026)
+// is not shown a lock: it goes straight to the first page it may open (`awal` keeps
+// the "Pasang aplikasi" banner on that first page).
+const halamanAwal = computed(() => LAYAR_INVESTOR.find(l => l.to !== '/investor' && (!l.boleh || (!!me.value && l.boleh(me.value))))?.to ?? null)
+const pindah = computed(() => izin.siap.value && !bolehLihat.value && !!halamanAwal.value)
+watch(pindah, (v) => {
+  if (v) void navigateTo({ path: halamanAwal.value!, query: { awal: '1' } }, { replace: true })
+}, { immediate: true })
 /** Refresh lives in Analytics only (owner, 28 Nov 2026): this page reads what Analytics refreshed. */
 const bolehRefresh = false
 const lap = useTemplateRef('lap')
@@ -22,7 +32,10 @@ const lap = useTemplateRef('lap')
     title="Laba Rugi"
     description="Omset, dana keluar, dan EBITDA dari laporan Laba Rugi ESB"
   >
-    <template #actions>
+    <template
+      v-if="izin.siap.value && bolehLihat"
+      #actions
+    >
       <UButton
         label="Unduh CSV"
         icon="i-lucide-download"
@@ -34,8 +47,14 @@ const lap = useTemplateRef('lap')
       />
     </template>
 
+    <AppPasang class="print:hidden" />
+    <!-- until the role is known, or while moving on to the first page it may open -->
+    <USkeleton
+      v-if="!izin.siap.value || pindah"
+      class="h-40 w-full rounded-panel"
+    />
     <UAlert
-      v-if="!bolehLihat"
+      v-else-if="!bolehLihat"
       color="warning"
       variant="subtle"
       icon="i-lucide-lock"

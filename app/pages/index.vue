@@ -56,6 +56,7 @@ const greeting = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 18 ? 'Sore' :
       description="Pilih modul di bawah untuk mulai bekerja."
       narrow
     >
+      <AppPasang class="print:hidden" />
       <div
         v-if="tim.length || kepala.length || me?.keterangan"
         class="-mt-2 mb-6 flex flex-wrap items-center gap-2"

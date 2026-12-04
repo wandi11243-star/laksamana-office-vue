@@ -1,13 +1,15 @@
 <!--
-  "Pasang aplikasi" (owner, 4 Dec 2026). Banner: on a phone that has not
-  installed the app yet; "Nanti" hides it for 30 days. Button (`tombol`): a
+  "Pasang aplikasi" (owner, 4 Dec 2026). Banner: on the dashboard only (Beranda,
+  Management Compass › Laba Rugi), on a phone (Android / iPhone) that has not
+  installed the app yet — opened from the installed app it is gone; "Nanti"
+  hides it for 30 days. Button (`tombol`): a
   plain button for Profil. Android: the system install dialog. iPhone, or an
   Android browser without the dialog: the steps, in a sheet.
 -->
 <script setup lang="ts">
 const props = withDefaults(defineProps<{ tombol?: boolean }>(), { tombol: false })
 
-const { iPhone, terpasang, bisaLangsung, bisa, pasang } = usePasangApp()
+const { iPhone, android, terpasang, bisaLangsung, pasang } = usePasangApp()
 const nama = diDomainInvestor() ? 'Management Compass' : 'Laksamana Office'
 const toast = useToast()
 const bukaLangkah = ref(false)
@@ -32,7 +34,8 @@ function tunda() {
   }
 }
 
-const tampil = computed(() => props.tombol || (bisa.value && !nanti.value))
+// banner: phones only, and never inside the installed app
+const tampil = computed(() => props.tombol || ((iPhone || android) && !terpasang.value && !nanti.value))
 
 async function klik() {
   if (!bisaLangsung.value) {
