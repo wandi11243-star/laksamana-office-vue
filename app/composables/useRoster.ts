@@ -4,6 +4,12 @@
 // app/Modules/Account/routes/v1.php:16-18), so a screen only needs the module
 // it already has.
 //
+// PERSONAL DATA IS PER VIEWER (LM-SEC-005 stage 2): `noHp`, `email`, `talentaId`
+// and the six HR columns of OTHER crew members arrive as '' unless the viewer is
+// HRD / admin of jadwal or hr / member of hr (phone also: member of marketing).
+// The viewer's own row is complete. A blank is therefore not proof that the
+// value is missing; see utils/roster-akses.ts before showing "belum diisi".
+//
 // Read-only on purpose: writing the roster (POST/PATCH /account/roster) belongs
 // to the jadwal module (Pengelola Roster), never here.
 //
