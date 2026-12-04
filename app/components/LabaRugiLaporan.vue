@@ -12,6 +12,12 @@
   Filter: plain-word presets + from/to + per month / per year; the comparison is
   always the same months a year earlier. Operating accounts are grouped
   (KELOMPOK); each group opens to its accounts.
+  Omset settings (owner, Des 2026): the ESB sales accounts are split into kasir
+  (4 1 01: food, beverage, prasmanan, other), PB1 & service charge (4 1 04 04/05,
+  booked as income only some months) and di luar kasir (sponsor, event, other
+  revenue, material). The viewer picks which count and whether Compliment is
+  deducted; the difference to ESB's own net sales also moves EBITDA and EBIT.
+  Remembered per browser (localStorage).
 -->
 <script setup lang="ts">
 import { getEsbProfitLossSaved, refreshEsbProfitLoss, type PlAngka, type PlSimpanan } from '~/composables/useAnalytics'
@@ -143,16 +149,72 @@ function kelompokDari(grup: Akun['grup'], kode: string, nama: string): keyof typ
   return 'lain'
 }
 
+// ─── omset: which ESB sales/discount accounts count ──
+type JenisJual = 'kasir' | 'pajak' | 'luar' | 'compliment' | 'diskon'
+const JENIS_JUAL: JenisJual[] = ['kasir', 'pajak', 'luar', 'compliment', 'diskon']
+function jenisJual(sec: 'sales' | 'discounts', kode: string, nama: string): JenisJual {
+  const k = kode.replace(/\s+/g, ' ').trim()
+  const n = nama.toLowerCase()
+  if (sec === 'discounts') return k === '4 1 03 07' || /compliment|complim/.test(n) ? 'compliment' : 'diskon'
+  if (k === '4 1 04 04' || k === '4 1 04 05' || /pb ?1|service charge/.test(n)) return 'pajak'
+  if (k.startsWith('4 1 01')) return 'kasir'
+  if (!k && /food|beverage|prasmanan|sales - other|order fee/.test(n)) return 'kasir'
+  return 'luar'
+}
+type SumberOmset = 'semua' | 'kasir' | 'luar'
+const pilihanSumber: { value: SumberOmset, label: string }[] = [
+  { value: 'semua', label: 'Semua omset' },
+  { value: 'kasir', label: 'Kasir saja' },
+  { value: 'luar', label: 'Di luar kasir saja' },
+]
+const KUNCI_OMSET = 'lm-labarugi-omset'
+const sumberOmset = ref<SumberOmset>('semua')
+const komplimenKurangi = ref(true)
+const pajakMasuk = ref(true)
+onMounted(() => {
+  try {
+    const s = JSON.parse(localStorage.getItem(KUNCI_OMSET) || 'null')
+    if (s && pilihanSumber.some(p => p.value === s.sumber)) sumberOmset.value = s.sumber
+    if (typeof s?.kompliment === 'boolean') komplimenKurangi.value = s.kompliment
+    if (typeof s?.pajak === 'boolean') pajakMasuk.value = s.pajak
+  }
+  catch { /* private window / blocked storage: defaults */ }
+})
+watch([sumberOmset, komplimenKurangi, pajakMasuk], ([sumber, kompliment, pajak]) => {
+  try {
+    localStorage.setItem(KUNCI_OMSET, JSON.stringify({ sumber, kompliment, pajak }))
+  }
+  catch { /* not remembered, still applied */ }
+})
+/** Settings left as ESB books them? Then the figures are ESB's own. */
+const omsetBawaan = computed(() => sumberOmset.value === 'semua' && komplimenKurangi.value && pajakMasuk.value)
+
 // ─── one index over all years: figures per month, accounts per month ──
 interface Akun { kunci: string, grup: 'HPP' | 'Operasional' | 'Depresiasi', kel: keyof typeof KELOMPOK, kode: string, nama: string, v: Record<string, number> }
 const GRUP: [string, Akun['grup']][] = [['cogs', 'HPP'], ['operationalExpenses', 'Operasional'], ['depreciationAmortizationExpenses', 'Depresiasi']]
 const indeks = computed(() => {
   const angka: Record<string, PlAngka> = {}
   const akun = new Map<string, Akun>()
+  /** Per month: sales/discounts per kind (positive amounts), and the account names in each kind. */
+  const jual: Record<string, Record<JenisJual, number>> = {}
+  const namaJual = Object.fromEntries(JENIS_JUAL.map(j => [j, new Set<string>()])) as Record<JenisJual, Set<string>>
   for (const d of laporan.value) {
     for (const [k, a] of Object.entries(d!.ringkasan.perPeriode)) {
       const id = idDariKey(k)
       if (id) angka[id] = a
+    }
+    for (const sec of ['sales', 'discounts'] as const) {
+      for (const a of d!.sections[sec]?.accounts ?? []) {
+        const nama = a.description || a.account || '(tanpa nama)'
+        const j = jenisJual(sec, a.account, nama)
+        for (const [k, n] of Object.entries(a.periods)) {
+          const id = idDariKey(k)
+          if (!id || Math.abs(n) < 1) continue
+          const x = jual[id] ??= { kasir: 0, pajak: 0, luar: 0, compliment: 0, diskon: 0 }
+          x[j] += Math.abs(n)
+          namaJual[j].add(nama.replace(/^Sales - /, ''))
+        }
+      }
     }
     for (const [sec, grup] of GRUP) {
       for (const a of d!.sections[sec]?.accounts ?? []) {
@@ -168,8 +230,19 @@ const indeks = computed(() => {
       }
     }
   }
-  return { angka, akun: [...akun.values()] }
+  return { angka, akun: [...akun.values()], jual, namaJual }
 })
+
+/** Omset of one month under the chosen settings, minus what ESB itself counts (0 = untouched). */
+function geserOmset(id: string): number {
+  const j = indeks.value.jual[id]
+  if (!j || omsetBawaan.value) return 0
+  const bawaan = j.kasir + j.pajak + j.luar - j.compliment - j.diskon
+  let v = 0
+  if (sumberOmset.value !== 'luar') v += j.kasir + (pajakMasuk.value ? j.pajak : 0) - j.diskon - (komplimenKurangi.value ? j.compliment : 0)
+  if (sumberOmset.value !== 'kasir') v += j.luar
+  return v - bawaan
+}
 const bulanAda = computed(() => Object.keys(indeks.value.angka).sort())
 
 // ─── range: one slider over every month we have; view per month or per year ──
@@ -246,9 +319,36 @@ const NOL: PlAngka = { penjualanBersih: 0, danaKeluar: 0, hpp: 0, operasional: 0
 const jumlahAngka = (ids: string[]) => ids.reduce<PlAngka>((s, id) => {
   const a = indeks.value.angka[id]
   if (!a) return s
-  return Object.fromEntries(Object.keys(NOL).map(k => [k, s[k as keyof PlAngka] + a[k as keyof PlAngka]])) as unknown as PlAngka
+  // the omset settings move sales, and with it EBITDA and EBIT, by the same amount
+  const g = geserOmset(id)
+  const b = { ...a, penjualanBersih: a.penjualanBersih + g, ebitda: a.ebitda + g, ebit: a.ebit + g }
+  return Object.fromEntries(Object.keys(NOL).map(k => [k, s[k as keyof PlAngka] + b[k as keyof PlAngka]])) as unknown as PlAngka
 }, { ...NOL })
 const t = computed(() => jumlahAngka(rentang.value))
+
+/** Breakdown of the omset over the range: what is counted, what is left out. */
+const rincianOmset = computed(() => {
+  const sum = { kasir: 0, pajak: 0, luar: 0, compliment: 0, diskon: 0 }
+  for (const id of rentang.value) {
+    const j = indeks.value.jual[id]
+    if (j) for (const k of JENIS_JUAL) sum[k] += j[k]
+  }
+  const s = sumberOmset.value
+  const nama = (j: JenisJual) => [...indeks.value.namaJual[j]].join(', ')
+  return [
+    { kunci: 'kasir', label: 'Penjualan kasir', ket: nama('kasir'), nilai: sum.kasir, tanda: 1, ikut: s !== 'luar' },
+    { kunci: 'pajak', label: 'PB1 & service charge', ket: 'dicatat ESB sebagai pendapatan pada bulan tertentu saja', nilai: sum.pajak, tanda: 1, ikut: s !== 'luar' && pajakMasuk.value },
+    { kunci: 'luar', label: 'Di luar kasir', ket: nama('luar'), nilai: sum.luar, tanda: 1, ikut: s !== 'kasir' },
+    { kunci: 'compliment', label: 'Compliment', ket: 'menu gratis', nilai: sum.compliment, tanda: -1, ikut: s !== 'luar' && komplimenKurangi.value },
+    { kunci: 'diskon', label: 'Diskon', ket: nama('diskon'), nilai: sum.diskon, tanda: -1, ikut: s !== 'luar' },
+  ].filter(r => r.nilai)
+})
+const ketOmset = computed(() => {
+  if (omsetBawaan.value) return 'Semua omset ESB'
+  const s = sumberOmset.value === 'kasir' ? 'Omset kasir' : sumberOmset.value === 'luar' ? 'Omset di luar kasir' : 'Semua omset'
+  if (sumberOmset.value === 'luar') return s
+  return `${s}${pajakMasuk.value ? '' : ' tanpa PB1 & service'}${komplimenKurangi.value ? '' : ', compliment tidak dikurangi'}`
+})
 const tb = computed(() => (bandingAda.value.length ? jumlahAngka(bandingAda.value) : null))
 const jumlahAkun = (a: Akun, ids: string[]) => ids.reduce((s, id) => s + (a.v[id] ?? 0), 0)
 
@@ -406,6 +506,59 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
             :options="pilihanTampilan"
           />
         </div>
+        <div>
+          <p class="mb-2 font-semibold">
+            3. Omset yang dihitung
+          </p>
+          <AppChips
+            v-model="sumberOmset"
+            :options="pilihanSumber"
+          />
+          <div class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <UCheckbox
+              v-model="komplimenKurangi"
+              label="Compliment mengurangi omset"
+              :disabled="sumberOmset === 'luar'"
+            />
+            <UCheckbox
+              v-model="pajakMasuk"
+              label="PB1 & service charge dihitung sebagai omset"
+              :disabled="sumberOmset === 'luar'"
+            />
+          </div>
+          <ul
+            v-if="rincianOmset.length"
+            class="mt-3 divide-y divide-default rounded-field border border-default text-sm"
+          >
+            <li
+              v-for="r in rincianOmset"
+              :key="r.kunci"
+              class="flex items-start gap-3 px-4 py-2.5"
+              :class="r.ikut ? '' : 'text-muted'"
+            >
+              <UIcon
+                :name="r.ikut ? 'i-lucide-circle-check' : 'i-lucide-circle-minus'"
+                :class="r.ikut ? 'text-success' : 'text-muted'"
+                class="mt-0.5 shrink-0"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="font-medium">{{ r.label }}</span>
+                <span
+                  v-if="r.ket"
+                  class="block text-xs text-muted"
+                >{{ r.ket }}</span>
+              </span>
+              <span
+                class="shrink-0 tabular-nums"
+                :class="r.ikut ? '' : 'line-through'"
+              >{{ r.tanda < 0 ? '−' : '' }}{{ rupiah(r.nilai) }}</span>
+            </li>
+            <li class="flex items-center gap-3 px-4 py-2.5 font-semibold">
+              <span class="flex-1">Omset dihitung</span>
+              <span class="tabular-nums">{{ rupiah(t.penjualanBersih) }}</span>
+            </li>
+          </ul>
+        </div>
         <div class="rounded-field bg-muted px-4 py-3 text-sm">
           Kamu sedang melihat <b>{{ lblRentang(rentang) }}</b> ({{ rentang.length }} bulan),
           {{ tampilan === 'bulan' ? 'dirinci per bulan' : 'dijumlah per tahun' }}.
@@ -531,7 +684,7 @@ defineExpose({ refreshEsb, unduhCsv, merefresh, adaData, rentang })
           tone="success"
           :badge="lencana(t.penjualanBersih, tb?.penjualanBersih, true)?.teks"
           :badge-tone="nadaLencana(lencana(t.penjualanBersih, tb?.penjualanBersih, true))"
-          :sub="`Penjualan bersih (setelah diskon)${tb ? ` · ${subBanding(tb.penjualanBersih)}` : ''}`"
+          :sub="`${ketOmset}${tb ? ` · ${subBanding(tb.penjualanBersih)}` : ''}`"
         />
         <AppStat
           label="Dana Keluar"
