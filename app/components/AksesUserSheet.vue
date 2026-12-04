@@ -13,7 +13,7 @@
 -->
 <script setup lang="ts">
 import {
-  buatUser, lihatPin, setAkses, setAdmin, setAktif, simpanAkun, ubahUser,
+  buatUser, getAccountUsers, lihatPin, normAccountUser, setAkses, setAdmin, setAktif, simpanAkun, ubahUser,
   type AccountModule, type AccountUser, type SimpanUserBody,
 } from '~/composables/useAccount'
 import { TIM_OFFICE } from '~/utils/bd-rumus'
@@ -101,10 +101,15 @@ watch(open, (buka) => {
   f.noHp = u?.noHp ?? ''
   errNama.value = ''
   errUsername.value = ''
-  pendingBaru.value = []
+  // Tambah kru (owner, Dec 2026): the built-ins every account gets (Radar, HRIS) start
+  // ticked, so the form shows what will open; unticking one really closes it (below).
+  pendingBaru.value = u ? [] : BAWAAN_SEMUA.filter(k => props.modules.some(m => m.key === k))
   massalModul.value = false
   massalAdmin.value = false
 })
+
+/** Modules every new account holds without a checkbox (laksamana-api OfficeAccess::builtinModules). */
+const BAWAAN_SEMUA = ['radar', 'hris']
 
 const POLA_USERNAME = /^[A-Za-z0-9._-]{3,40}$/
 
@@ -146,6 +151,16 @@ async function simpan() {
     if (staged.length && idBaru) {
       for (const k of staged)
         await setAkses(idBaru, k, true)
+    }
+    // The access is exactly what was ticked: a built-in (Radar, HRIS, or Jadwal/DW by Tim)
+    // that was not ticked is closed with a deny, as unticking it later would.
+    if (idBaru && !staged.includes('*')) {
+      const r2 = await getAccountUsers()
+      const list = Array.isArray(r2.data) ? r2.data : (r2.data as { users?: unknown } | null)?.users
+      const baru = (Array.isArray(list) ? list : []).map(normAccountUser).find(x => x.id === idBaru)
+      for (const k of baru?.modules ?? []) {
+        if (!staged.includes(k)) await setAkses(idBaru, k, false)
+      }
     }
     await refreshNuxtData(['account-users', 'account-modules'])
     toast.add({
