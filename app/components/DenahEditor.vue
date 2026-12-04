@@ -54,10 +54,24 @@ watch(() => props.layout, (l) => {
   sel.value = null
   selF.value = null
   kotor.value = false
-  mundur.value = []
-  maju.value = []
+  // Right after OUR save the page reloads this same plan: the undo history
+  // stays, so a saved change can still be undone (then saved again).
+  // Any other new plan (another date or template, a reload) starts clean.
+  if (Date.now() - baruDisimpan > JEDA_SIMPAN) {
+    mundur.value = []
+    maju.value = []
+  }
   awal = JSON.stringify(data.value)
 })
+
+/** When this editor last emitted a save; the reload that follows keeps the undo history. */
+let baruDisimpan = 0
+const JEDA_SIMPAN = 20_000
+function kirimSimpan() {
+  baruDisimpan = Date.now()
+  if (props.mode === 'templat') emit('simpanTemplat', data.value)
+  else emit('simpanTanggal', data.value)
+}
 
 // --- undo / redo (owner, Nov 2026: "kalau ada salah edit bisa ctrl + z") ------
 // Whole-plan snapshots: a plan is a few KB, so 100 steps cost nothing and every
@@ -402,7 +416,7 @@ function ubahNama(v: unknown) {
         title="Ctrl + Y"
         @click="ulangi"
       />
-      <span class="text-xs text-muted">Ctrl + Z untuk membatalkan langkah terakhir, Ctrl + Y untuk mengulanginya. Pilih meja lalu tekan Delete untuk menghapusnya.</span>
+      <span class="text-xs text-muted">Ctrl + Z untuk membatalkan langkah terakhir (juga sesudah disimpan, selama halaman ini belum ditutup), Ctrl + Y untuk mengulanginya. Pilih meja lalu tekan Delete untuk menghapusnya.</span>
     </div>
     <p class="mt-2 text-sm text-muted">
       <template v-if="bolehUbah">
@@ -662,14 +676,14 @@ function ubahNama(v: unknown) {
             label="Simpan template"
             :disabled="!kotor"
             size="xl"
-            @click="emit('simpanTemplat', data)"
+            @click="kirimSimpan"
           />
           <UButton
             v-else
             label="Simpan untuk tanggal ini"
             :disabled="!kotor"
             size="xl"
-            @click="emit('simpanTanggal', data)"
+            @click="kirimSimpan"
           />
         </div>
       </div>

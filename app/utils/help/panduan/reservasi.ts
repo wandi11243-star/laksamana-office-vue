@@ -168,6 +168,7 @@ export default {
           'Denah bisa berbeda antara hari kerja dan akhir pekan, karena susunan mejanya memang berbeda.',
           'Denah khusus satu tanggal bisa dibuat kalau malam itu susunannya diubah untuk sebuah acara.',
           'Teks nomor meja di denah dibuat lebih besar; arahkan kursor ke sebuah meja untuk melihat info keterlambatannya, dan tombol *follow up* yang berwarna merah menandai tamu yang perlu dihubungi.',
+          'Di *Atur Denah & Meja*, salah geser bisa dibatalkan dengan *Urungkan* (Ctrl + Z), juga sesudah tombol Simpan ditekan, selama halamannya belum ditutup atau pindah tanggal/template. Setelah diurungkan, tekan Simpan lagi supaya denah lama tersimpan kembali.',
           'Denah diatur di menu *Atur Denah & Meja*, bukan di halaman ini. Hak aksesnya baris tersendiri di *Kelola Akses*, jadi role lain bisa diberi akses tanpa ikut mengelola hak akses.',
         ] },
         { t: 'tanya', isi: [
