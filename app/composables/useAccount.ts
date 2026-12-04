@@ -168,6 +168,10 @@ export const buatUser = (body: SimpanUserBody) =>
 export const ubahUser = (id: string, body: SimpanUserBody) =>
   useApi()<Envelope<{ id: string, email: string, noHp: string }>>(`/account/users/${encodeURIComponent(id)}`, { method: 'PATCH', body })
 
+/** GET /account/users/{id}/pin: the PIN of one account (superadmin only; the server logs each look). */
+export const lihatPin = (id: string) =>
+  useApi()<Envelope<{ id: string, pin: string }>>(`/account/users/${encodeURIComponent(id)}/pin`)
+
 /** PUT /account/users/{id}/active. */
 export const setAktif = (id: string, active: boolean) =>
   useApi()<Envelope<{ id: string, active: boolean }>>(`/account/users/${encodeURIComponent(id)}/active`, { method: 'PUT', body: { active } })
