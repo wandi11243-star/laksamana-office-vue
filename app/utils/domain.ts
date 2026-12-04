@@ -43,3 +43,16 @@ export function hanyaInvestor(me: { modules?: string[] } | null | undefined): bo
 }
 
 export const URL_INVESTOR = 'https://management.laksamanamuda.id'
+
+/**
+ * May this account use the management domain (owner, 4 Dec 2026)? Only holders
+ * of the investor module: a Team crew member without it is turned away at the
+ * login there, not shown an empty Management Compass. The API checks again.
+ */
+export function bolehManagement(me: { modules?: string[] } | null | undefined): boolean {
+  const m = me?.modules ?? []
+  return m.includes('investor') || m.includes('*')
+}
+
+export const PESAN_TOLAK_MANAGEMENT = 'Akun ini tidak punya akses Management Compass. Kru Team masuk lewat team.laksamanamuda.id; '
+  + 'akses Management dibuka admin dengan mencentang modul Investor di Kelola Akses.'
