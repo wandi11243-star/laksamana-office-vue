@@ -6,13 +6,14 @@
   each toggle is its own PUT). For a new user the access boxes stage locally
   and are applied right after buatUser, so access can be checked before save.
 
-  PIN is write-only: the API never returns it, so the field always starts
-  empty: blank means the server default (1111) on create, "keep the old
-  one" on edit.
+  PIN field always starts empty: blank means the server default (1111) on
+  create, "keep the old one" on edit. The current PIN is never in the list;
+  on edit "Lihat PIN" asks GET /account/users/{id}/pin (superadmin only, the
+  page itself is superadmin-only, and the server logs each look).
 -->
 <script setup lang="ts">
 import {
-  buatUser, setAkses, setAdmin, setAktif, simpanAkun, ubahUser,
+  buatUser, lihatPin, setAkses, setAdmin, setAktif, simpanAkun, ubahUser,
   type AccountModule, type AccountUser, type SimpanUserBody,
 } from '~/composables/useAccount'
 import { TIM_OFFICE } from '~/utils/bd-rumus'
@@ -57,12 +58,45 @@ const selesaiSibuk = (k: string) => {
 }
 const lagiSibuk = (k: string): boolean => sibuk.value.includes(k)
 
+/** Current PIN shown on request (edit mode); null = hidden. */
+const pinSekarang = ref<string | null>(null)
+const memuatPin = ref(false)
+async function tampilkanPin() {
+  if (!props.user) return
+  if (pinSekarang.value !== null) {
+    pinSekarang.value = null
+    return
+  }
+  memuatPin.value = true
+  try {
+    const r = await lihatPin(props.user.id)
+    pinSekarang.value = r.data.pin || ''
+  }
+  catch {
+    toast.add({ title: 'PIN gagal dimuat', description: 'Hanya superadmin yang bisa melihat PIN.', color: 'error' })
+  }
+  finally {
+    memuatPin.value = false
+  }
+}
+async function salinPin() {
+  if (!pinSekarang.value) return
+  try {
+    await navigator.clipboard.writeText(pinSekarang.value)
+    toast.add({ title: 'PIN disalin', color: 'success' })
+  }
+  catch {
+    toast.add({ title: 'Gagal menyalin', color: 'error' })
+  }
+}
+
 watch(open, (buka) => {
   if (!buka) return
   const u = props.user
   f.name = u?.name ?? ''
   f.username = u?.username ?? ''
   f.pin = ''
+  pinSekarang.value = null
   f.keterangan = u?.keterangan ?? ''
   f.noHp = u?.noHp ?? ''
   errNama.value = ''
@@ -349,7 +383,39 @@ function toggleTim(label: string) {
           class="w-full"
         />
         <p class="mt-1 text-xs text-muted">
-          {{ modeBuat ? 'PIN default 1111 bila dikosongkan.' : 'PIN tidak pernah ditampilkan; kosongkan bila tidak diubah.' }}
+          {{ modeBuat ? 'PIN default 1111 bila dikosongkan.' : 'Isi untuk mengganti PIN; kosongkan bila tidak diubah.' }}
+        </p>
+        <div
+          v-if="!modeBuat"
+          class="mt-2 flex flex-wrap items-center gap-2"
+        >
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="soft"
+            :icon="pinSekarang !== null ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+            :loading="memuatPin"
+            :label="pinSekarang !== null ? 'Sembunyikan PIN' : 'Lihat PIN saat ini'"
+            @click="tampilkanPin"
+          />
+          <template v-if="pinSekarang !== null">
+            <span class="rounded-md bg-elevated px-2 py-0.5 font-mono text-sm tracking-widest">{{ pinSekarang || '(kosong)' }}</span>
+            <UButton
+              v-if="pinSekarang"
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-copy"
+              aria-label="Salin PIN"
+              @click="salinPin"
+            />
+          </template>
+        </div>
+        <p
+          v-if="!modeBuat"
+          class="mt-1 text-xs text-muted"
+        >
+          Khusus superadmin. Setiap kali PIN dilihat, tercatat di server.
         </p>
       </UFormField>
       <UFormField label="Tim">
