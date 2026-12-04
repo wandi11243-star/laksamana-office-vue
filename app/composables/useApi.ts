@@ -55,7 +55,7 @@ export function useApi() {
       if (response.status === 401 && token.value) {
         token.value = null
         useMe().value = null
-        navigateTo('/login')
+        void keLoginBersih()
       }
     },
   })

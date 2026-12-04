@@ -51,7 +51,8 @@ export default {
             + 'profil di Office begitu kamu berhasil masuk pertama kali.' },
         { t: 'catatan', nada: 'info', judul: 'Berapa lama tidak perlu login lagi',
           isi: 'Sesi bertahan *24 jam* di peramban yang sama. Sesudah itu Office akan meminta nama '
-            + 'dan PIN sekali lagi. Menutup tab tidak membuat kamu keluar.' },
+            + 'dan PIN sekali lagi. Menutup tab tidak membuat kamu keluar. Kalau PIN diganti atau '
+            + 'direset, perangkat lain yang memakai akun itu langsung diminta masuk lagi.' },
       ],
     },
 
@@ -88,7 +89,7 @@ export default {
               'Kamu punya kartu modulnya, tapi tidak punya kunci panel di dalamnya.',
               'Sebutkan panel mana yang kamu perlukan saat meminta akses.'],
             ['Diminta login lagi padahal tadi sudah masuk',
-              'Sesi 24 jam kamu sudah habis, atau kamu membukanya dari peramban lain.',
+              'Sesi 24 jam kamu sudah habis, PIN akunmu baru diganti, atau kamu membukanya dari peramban lain.',
               'Masuk sekali lagi dengan nama dan PIN yang sama.'],
             ['"Nama pengguna atau PIN salah" padahal yakin benar',
               'Bisa berarti nama yang diketik bukan nama yang terdaftar.',

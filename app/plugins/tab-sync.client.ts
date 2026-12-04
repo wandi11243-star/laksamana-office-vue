@@ -25,10 +25,9 @@ export default defineNuxtPlugin((nuxtApp) => {
     if (jenis === 'auth-logout') {
       useToken().value = null
       useMe().value = null
-      clearNuxtData()
       const route = useRoute()
-      if (route.path !== '/login') {
-        void navigateTo('/login')
+      if (!route.path.startsWith('/login')) {
+        void nuxtApp.runWithContext(() => keLoginBersih())
       }
     }
   })
