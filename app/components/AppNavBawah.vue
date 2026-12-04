@@ -20,7 +20,12 @@ const tutup = () => {
 const { menu, siap } = useMenuNav(tutup)
 watch(() => route.fullPath, tutup)
 
-const susun = computed(() => slotNavBawah(menu.value))
+// "Semua modul" stays in the desktop sidebar only: on the phone the Beranda
+// already lists every module (owner, Des 2026).
+const menuBawah = computed(() => menu.value
+  .map(g => g.filter(i => i.to !== '/modul'))
+  .filter(g => g.some(i => i.type !== 'label')))
+const susun = computed(() => slotNavBawah(menuBawah.value))
 const slots = computed<SlotNav[]>(() => {
   const sisa = susun.value.sisa
   // With nothing left over, the last slot only holds Beranda Office and the user.
