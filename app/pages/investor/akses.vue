@@ -1,5 +1,5 @@
 <!--
-  Investor Compass › Kelola Akses (Nov 2026). Three roles (owner, 28 Nov 2026):
+  Management Compass › Kelola Akses (Nov 2026). Three roles (owner, 28 Nov 2026):
   Investor (all but Management Fee), Management (all), Admin (all + Kelola
   Akses), each page per role adjustable in the matrix (only the diff from the
   defaults is stored). The people are exactly who holds the investor module in
@@ -32,7 +32,7 @@ onMounted(() => {
 })
 
 const LABEL_HAL: Record<HalInvestor, string> = {
-  labarugi: 'Laba Rugi', dividen: 'Dividen', fee: 'Management', event: 'Upcoming event', promo: 'Promo', akses: 'Kelola Akses',
+  labarugi: 'Laba Rugi', dividen: 'Dividen', fee: 'Management', event: 'Upcoming event', eventdetail: 'Detail event', hiburan: 'Entertainment', promo: 'Promo', akses: 'Kelola Akses',
 }
 const LABEL_PERAN = LABEL_PERAN_INVESTOR
 /** What a role opens, in words (the matrix below, as it stands). */
@@ -44,11 +44,13 @@ const halamanPeran = (p: PeranInvestor) => {
 }
 
 // Per page: none / view; Kelola Akses also has "Kelola" (change). Laba Rugi is view-only (refresh in Analytics).
+// Detail event (Dec 2026): without money figures, or full like a Radar admin.
 const OPSI_HAL = [{ value: 0, label: 'Tidak' }, { value: 1, label: 'Lihat' }]
-/** Highest level a page takes: only Kelola Akses has a third step (own vs every investor is the switch below). */
-const maksHal = (h: HalInvestor) => (h === 'akses' ? 2 : 1)
-const opsiHal = (h: HalInvestor) => (h === 'akses' ? OPSI_AKSES : OPSI_HAL)
 const OPSI_AKSES = [{ value: 0, label: 'Tidak' }, { value: 1, label: 'Lihat' }, { value: 2, label: 'Kelola' }]
+const OPSI_DETAIL = [{ value: 0, label: 'Tidak' }, { value: 1, label: 'Tanpa nominal' }, { value: 2, label: 'Penuh' }]
+/** Highest level a page takes: Kelola Akses and Detail event have a third step (own vs every investor is the switch below). */
+const maksHal = (h: HalInvestor) => (h === 'akses' || h === 'eventdetail' ? 2 : 1)
+const opsiHal = (h: HalInvestor) => (h === 'akses' ? OPSI_AKSES : h === 'eventdetail' ? OPSI_DETAIL : OPSI_HAL)
 /** The admin role always manages Kelola Akses (the server enforces it too). */
 const terkunci = (p: PeranInvestor, h: HalInvestor) => p === 'admin' && h === 'akses'
 
@@ -145,7 +147,7 @@ async function simpan() {
 <template>
   <AppPage
     title="Kelola Akses"
-    description="Atur peran orang yang punya akses Investor Compass, komposisi penerima management fee, dan pembagian 2 slot"
+    description="Atur peran orang yang punya akses Management Compass, komposisi penerima management fee, dan pembagian 2 slot"
   >
     <template #actions>
       <UButton
@@ -195,7 +197,7 @@ async function simpan() {
       <!-- what each role opens, per page -->
       <AppPanel
         title="Akses halaman per peran"
-        description="Atur halaman yang bisa dibuka tiap peran. Laba Rugi hanya bisa dilihat (Refresh dari Analytics). Lihat semua investor: aktif = melihat dividen semua investor; mati = hanya dividen miliknya sendiri. Rincian management fee selalu terlihat oleh yang bisa membuka halamannya. Peran Admin selalu bisa mengatur Kelola Akses. Penerima management fee selalu bisa membuka bagiannya di Management Fee."
+        description="Atur halaman yang bisa dibuka tiap peran. Laba Rugi hanya bisa dilihat (Refresh dari Analytics). Lihat semua investor: aktif = melihat dividen semua investor; mati = hanya dividen miliknya sendiri. Rincian management fee selalu terlihat oleh yang bisa membuka halamannya. Detail event: Tanpa nominal = detail tanpa harga, DP, dan pelunasan; Penuh = seperti admin Radar. Peran Admin selalu bisa mengatur Kelola Akses. Penerima management fee selalu bisa membuka bagiannya di Management Fee."
         class="mb-6"
       >
         <div class="overflow-x-auto">
@@ -260,8 +262,8 @@ async function simpan() {
 
       <!-- people (from Office › Kelola Akses) and their role -->
       <AppPanel
-        title="Orang dengan akses Investor Compass"
-        description="Daftar ini mengikuti Kelola Akses Office: hanya orang yang sudah diberi akses modul Investor Compass. Di sini kamu memilih perannya; halaman yang dibuka tiap peran diatur di tabel di atas. Admin modul Investor Compass selalu Admin."
+        title="Orang dengan akses Management Compass"
+        description="Daftar ini mengikuti Kelola Akses Office: hanya orang yang sudah diberi akses modul Management Compass. Di sini kamu memilih perannya; halaman yang dibuka tiap peran diatur di tabel di atas. Admin modul Management Compass selalu Admin."
       >
         <ul class="mb-4 grid gap-1 rounded-panel bg-muted p-3 text-sm sm:grid-cols-3">
           <li
@@ -368,7 +370,7 @@ async function simpan() {
             {{ salahFee }}
           </p>
           <p class="text-sm text-muted">
-            Penerima harus memegang modul Investor Compass agar bisa membuka halaman Management.
+            Penerima harus memegang modul Management Compass agar bisa membuka halaman Management.
           </p>
         </div>
       </AppPanel>

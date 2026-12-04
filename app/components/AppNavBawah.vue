@@ -6,7 +6,7 @@
   Keyed by module in the layout, so its counts are read once per module.
 -->
 <script setup lang="ts">
-/** investor.laksamanamuda.id: no way back to the Office (utils/domain.ts). */
+/** management.laksamanamuda.id: no way back to the Office (utils/domain.ts). */
 const domainInvestor = diDomainInvestor()
 const NuxtLink = resolveComponent('NuxtLink')
 const route = useRoute()

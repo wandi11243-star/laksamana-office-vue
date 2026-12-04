@@ -293,7 +293,7 @@ export const MODUL_SHELL: Record<string, ModulShell> = {
 
   // ── investor ──
   investor: {
-    subjudul: 'Investor Compass',
+    subjudul: 'Management Compass',
     layar: LAYAR_INVESTOR,
     // The old footer showed the name with "Akun Office" underneath
     // (investor/index.html: invStake).

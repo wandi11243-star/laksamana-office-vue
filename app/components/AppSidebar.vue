@@ -14,7 +14,7 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 withDefaults(defineProps<{ mini?: boolean }>(), { mini: false })
 
 const { modul, shell } = useModulShell()
-/** investor.laksamanamuda.id: no way back to the Office (utils/domain.ts). */
+/** management.laksamanamuda.id: no way back to the Office (utils/domain.ts). */
 const domainInvestor = diDomainInvestor()
 const { menu, siap } = useMenuNav()
 const me = useMe()

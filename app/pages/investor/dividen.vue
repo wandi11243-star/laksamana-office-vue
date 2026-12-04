@@ -1,5 +1,5 @@
 <!--
-  Investor Compass › Dividen. Capital returns recorded by the CFO in
+  Management Compass › Dividen. Capital returns recorded by the CFO in
   Finance → Brankas → Pengembalian Modal, summed server-side. Since
   6 Oct 2026 the server sends each viewer only their own records
   (an investor admin sees every investor plus the Per Investor table).

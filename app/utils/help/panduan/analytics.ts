@@ -82,7 +82,7 @@ export default {
           'Sisa pembulatan dari ESB diabaikan. Depresiasi dan EBIT sengaja tidak ditonjolkan.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Laporan yang sama dibaca investor',
-          isi: 'Halaman Laba Rugi di Investor Compass memakai laporan yang persis sama, tanpa tombol Refresh. Refresh dilakukan dari sini.' },
+          isi: 'Halaman Laba Rugi di Management Compass memakai laporan yang persis sama, tanpa tombol Refresh. Refresh dilakukan dari sini.' },
       ],
     },
 

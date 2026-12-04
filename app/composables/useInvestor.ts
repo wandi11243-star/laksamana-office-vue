@@ -1,7 +1,7 @@
-// Investor Compass — API calls + types. The module reads summed figures only:
+// Management Compass — API calls + types. The module reads summed figures only:
 // no staff names, no per-cashier breakdown, no receivables.
 //
-// Contract: laksamana-api/docs/api/kompas.md "Investor Compass — /investor"
+// Contract: laksamana-api/docs/api/kompas.md "Management Compass — /investor"
 // (module investor; uploading/deleting reports needs its admin).
 // Login is the shared Office login (laksamana-api/docs/api/account.md):
 // POST /api/v1/auth/login {login, pin}.
@@ -14,6 +14,7 @@
 //
 // Reports carry no version: each (month, kind) is replaced whole by an admin,
 // so there is no If-Match here (unlike the versioned kompas parts).
+import type { RadarHiburan } from '~/composables/useRadar'
 import { login as loginOffice } from '~/composables/useMe'
 
 /** One month block of investorRingkas: all three conventions + the inputs. */
@@ -121,6 +122,9 @@ export interface InvestorAgendaEvent {
   jenis: string
   pax: number
   sumber: string
+  /** Dec 2026: the source and id for the detail (GET /kompas/investor/agenda/{kode}/{id}). */
+  kode?: 'mkt' | 'evt'
+  id?: string
 }
 
 export interface InvestorAgendaPromo {
@@ -211,13 +215,14 @@ export const deleteInvestorReport = (bulan: string, jenis: JenisLapor) =>
     { method: 'DELETE' },
   )
 
-// --- Investor Compass settings + management fee (Nov 2026) --------------------
+// --- Management Compass settings + management fee (Nov 2026) --------------------
 // laksamana-api/docs/api/kompas.md: /investor/settings, /investor/management-fee.
 
 /** Owner, 28 Nov 2026: investor (all but Management Fee), management (all), admin (all + Kelola Akses). */
 export type PeranInvestor = 'investor' | 'management' | 'admin'
 export const LABEL_PERAN_INVESTOR: Record<PeranInvestor, string> = { investor: 'Investor', management: 'Management', admin: 'Admin' }
-export type HalInvestor = 'labarugi' | 'dividen' | 'fee' | 'event' | 'promo' | 'akses'
+/** Dec 2026: `eventdetail` (1 = without money, 2 = full) and `hiburan` (MC / DJ / Band roster). */
+export type HalInvestor = 'labarugi' | 'dividen' | 'fee' | 'event' | 'eventdetail' | 'hiburan' | 'promo' | 'akses'
 export type TingkatInvestor = 0 | 1 | 2
 export interface PenerimaFee { akunId: string, nama: string, persen: number, nominal?: number }
 /** Where the Management Fee page reads from (owner, 4 Dec 2026). */
@@ -288,10 +293,10 @@ export const getManagementFee = (sumber: SumberFee = 'fee') =>
 export const getInvestorMembers = () =>
   useApi()<Envelope<{ id: string, name: string, username?: string, isModuleAdmin?: boolean }[]>>('/account/modules/investor/members').then(r => r.data)
 
-/** The viewer's level on an Investor Compass page. Until the settings load, view only (the server checks again). */
+/** The viewer's level on an Management Compass page. Until the settings load, view only (the server checks again). */
 export function useInvestorIzin() {
   const { data } = useInvestorSetelan()
-  const tingkat = (h: HalInvestor): number => data.value?.data?.saya.tingkat[h] ?? (h === 'akses' || h === 'fee' ? 0 : 1)
+  const tingkat = (h: HalInvestor): number => data.value?.data?.saya.tingkat[h] ?? (h === 'akses' || h === 'fee' || h === 'eventdetail' ? 0 : 1)
   return {
     siap: computed(() => !!data.value?.data),
     admin: computed(() => !!data.value?.data?.saya.admin),
@@ -310,3 +315,11 @@ export interface InvestorKalender {
 }
 export const getInvestorKalender = (dari: string, sampai: string) =>
   useApi()<Envelope<InvestorKalender>>('/kompas/investor/calendar', { query: { dari, sampai } }).then(r => r.data)
+
+/** GET /api/v1/kompas/investor/entertainment — the MC / DJ / Band roster (Event › Talent Schedule). Max 62 days. */
+export interface InvestorHiburan {
+  hiburan: RadarHiburan[]
+  gagal: string[]
+}
+export const getInvestorHiburan = (dari: string, sampai: string) =>
+  useApi()<Envelope<InvestorHiburan>>('/kompas/investor/entertainment', { query: { dari, sampai } }).then(r => r.data)

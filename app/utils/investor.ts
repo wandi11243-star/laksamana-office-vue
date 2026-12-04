@@ -1,4 +1,4 @@
-// Investor Compass — pure display helpers. No Vue, no API.
+// Management Compass — pure display helpers. No Vue, no API.
 //
 // Source: laksamana-office/investor/index.html (rp/rpSumbu :600-615,
 // blnPanjang :625-631, delta :633-640, ketPajak :870-908, ukuranTeks,

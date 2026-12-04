@@ -98,7 +98,7 @@ export const HELP_BAB: HelpBab[] = [
     ringkas: 'Analisa penjualan dari berkas POS: menu, jam, meja, promo, dan void.' },
   { izin: 'bd', key: 'bd', grup: 'bisnis', label: 'Task Management',
     ringkas: 'Task, project, purchase order, dan mitra.' },
-  { izin: 'investor', key: 'investor', grup: 'bisnis', label: 'Investor Compass', menunggu: true,
+  { izin: 'investor', key: 'investor', grup: 'bisnis', label: 'Management Compass', menunggu: true,
     ringkas: 'Halaman investor: omset, target, dan laporan keuangan bulanan.' },
 
   { izin: 'howandi_life', key: 'howandi_life', grup: 'lainnya', label: 'Howandi Life OS',

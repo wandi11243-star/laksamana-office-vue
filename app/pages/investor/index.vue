@@ -1,5 +1,5 @@
 <!--
-  Investor Compass › Laba Rugi (Nov 2026: Ringkasan + Laporan Laba Rugi merged).
+  Management Compass › Laba Rugi (Nov 2026: Ringkasan + Laporan Laba Rugi merged).
   Exactly Analytics › Laba Rugi, nothing added (owner): the shared
   LabaRugiLaporan component. The monthly accounting PDFs were dropped (owner).
   No Refresh here: Analytics refreshes the report. No depresiasi or EBIT here

@@ -41,7 +41,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo({ path: '/ganti-pin', query: to.fullPath === '/' ? {} : { next: to.fullPath } })
   }
 
-  // A pure investor (Investor Compass only) does not use Team Office: off to the investor domain.
+  // A pure investor (Management Compass only) does not use Team Office: off to the management domain.
   // Locally (dev) the same account stays on /investor instead of leaving the dev server.
   if (!diDomainInvestor() && hanyaInvestor(me.value)) {
     if (import.meta.client && /(^|\.)laksamanamuda\.id$/.test(location.hostname)) {
@@ -55,7 +55,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
     if (!to.path.startsWith('/investor') && !['/login', '/ganti-pin', '/profil'].includes(to.path)) return navigateTo('/investor')
   }
 
-  // investor.laksamanamuda.id is Investor Compass only (utils/domain.ts)
+  // management.laksamanamuda.id is Management Compass only (utils/domain.ts)
   const arah = arahDomainInvestor(to.path)
   if (arah) return navigateTo(arah)
 

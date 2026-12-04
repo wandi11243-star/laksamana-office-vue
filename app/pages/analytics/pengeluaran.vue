@@ -1,6 +1,6 @@
 <!--
   Analytics › Laba Rugi (was "Pengeluaran & EBITDA"; renamed Nov 2026). The report
-  itself is LabaRugiLaporan, shared with Investor Compass › Laba Rugi; this page
+  itself is LabaRugiLaporan, shared with Management Compass › Laba Rugi; this page
   adds the access check and the action bar (Unduh CSV, Refresh).
 -->
 <script setup lang="ts">

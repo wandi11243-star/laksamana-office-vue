@@ -1,5 +1,5 @@
 <!--
-  Investor Compass › Management Fee (Nov 2026). Deposits recorded in Finance ›
+  Management Compass › Management Fee (Nov 2026). Deposits recorded in Finance ›
   Brankas › Pengembalian Modal (the "Management Fee" record and every return of
   kind management_fee), per month, split by the fee composition set in Kelola
   Akses. Per person (owner, 29 Nov 2026): each recipient sees the total paid
