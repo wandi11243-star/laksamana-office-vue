@@ -940,7 +940,7 @@ const kolom: TableColumn<BarisMeja>[] = [
             </p>
             <DenahEditor
               v-else-if="denahTanggal"
-              :key="`${kunciTanggal}-${tgl}`"
+              :key="`tgl-${tgl}-${lantai}`"
               mode="tanggal"
               :layout="denahTanggal"
               :tanggal="{ date: tgl, lt: lantai }"
