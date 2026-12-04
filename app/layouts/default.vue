@@ -128,6 +128,10 @@ onBeforeUnmount(() => {
           :modul="key === 'hr' ? 'hr' : 'jadwal'"
           class="mb-5"
         />
+        <AppPasang
+          v-if="!desktop"
+          class="print:hidden"
+        />
         <AppTabKelompok />
         <slot />
       </main>

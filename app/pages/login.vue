@@ -43,7 +43,7 @@ async function submit() {
           class="mx-auto size-24 rounded-[22%] shadow-panel"
         >
         <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-highlighted">
-          {{ domainInvestor ? 'Investor Compass' : 'Laksamana Teams' }}
+          {{ domainInvestor ? 'Management Compass' : 'Laksamana Teams' }}
         </h1>
       </div>
 

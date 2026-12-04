@@ -78,10 +78,10 @@ export const MODUL: Modul[] = [
   // access key so its chapters can be filtered by the key of the module they
   // document (deploy/index.html:1394-1415).
   { key: 'help', label: 'Panduan Sistem', desc: 'Panduan pemakaian tiap modul', icon: 'i-laks-book', group: 'Lainnya', access: ['help'] },
-  // Investor Compass: read-only figures for investors, summed server-side from
+  // Management Compass: read-only figures for investors, summed server-side from
   // the omset daily map (docs/migrasi/investor.md). The card must exist so the
   // key is registered in Kelola Akses (deploy/index.html:1186-1194).
-  { key: 'investor', label: 'Investor Compass', desc: 'Ruang investor: omset, capaian target, dan laporan', icon: 'i-laks-dollar', group: 'Bisnis & Target', access: ['investor'] },
+  { key: 'investor', label: 'Management Compass', desc: 'Ruang management: omset, capaian target, dan laporan', icon: 'i-laks-dollar', group: 'Bisnis & Target', access: ['investor'] },
   // Analytics reads the uploaded POS Sales Recapitulation in the browser and
   // answers top menus, hours, tables, talent, errors, promos and trends
   // (docs/migrasi/analytics.md). Its card must exist so the key registers in

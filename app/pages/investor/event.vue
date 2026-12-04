@@ -1,5 +1,5 @@
 <!--
-  Investor Compass › Upcoming Event. What is coming, in time order (the table),
+  Management Compass › Upcoming Event. What is coming, in time order (the table),
   and which dates of the month are busy (the calendar) — two questions over
   the same data, so both draw from the one agenda read. No filters, no search,
   no rupiah: investors need what and when.
@@ -10,11 +10,17 @@
 
     laksamana-office/investor/index.html:535-542  tab markup
     laksamana-office/investor/index.html:1196-1312  vEvent + calendar
+
+  Dec 2026 (owner): the table shows Semua (upcoming, nearest first) or one
+  month (that month's events, past days too, from the calendar read). A row or
+  a calendar pill opens the Radar detail for whoever has the `eventdetail`
+  page (level 2 = with money figures); anyone else gets the short summary.
 -->
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import type { InvestorAgendaEvent } from '~/composables/useInvestor'
-import { getInvestorKalender, useInvestorAgenda } from '~/composables/useInvestor'
+import type { RadarPilihan } from '~/composables/useRadar'
+import { getInvestorKalender, useInvestorAgenda, useInvestorIzin } from '~/composables/useInvestor'
 import { fTgl, hariIni as tglHariIni } from '~/utils/format'
 import { blnPanjang, jarakHari } from '~/utils/investor'
 
@@ -27,8 +33,29 @@ const lebih = computed(() => agenda.value?.eventLebih ?? 0)
 const hariIni = computed(() => agenda.value?.hariIni ?? '')
 
 const mode = ref<'tabel' | 'kalender'>('tabel')
+const izin = useInvestorIzin()
+const bolehDetail = computed(() => izin.lihat('eventdetail'))
 /** Table or calendar: everyone who opens this page may switch (owner, 28 Nov 2026). */
 const bolehKalender = computed(() => true)
+
+// --- table: Semua (upcoming, nearest first) or one month (past days too) ----
+const rentang = ref<'semua' | 'bulan'>('semua')
+const blnTbl = ref(tglHariIni().slice(0, 7))
+const geserTbl = (n: number) => {
+  const d = new Date(Number(blnTbl.value.slice(0, 4)), Number(blnTbl.value.slice(5, 7)) - 1 + n, 1)
+  blnTbl.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+const { data: tblBln, status: tblStatus, error: tblGagal } = useAsyncData(
+  'investor-event-bulan',
+  () => {
+    if (rentang.value !== 'bulan') return Promise.resolve(null)
+    const [y, m] = blnTbl.value.split('-').map(Number) as [number, number]
+    const akhir = new Date(y, m, 0).getDate()
+    return getInvestorKalender(`${blnTbl.value}-01`, `${blnTbl.value}-${String(akhir).padStart(2, '0')}`)
+  },
+  { watch: [rentang, blnTbl], default: () => null },
+)
+const baris = computed(() => (rentang.value === 'semua' ? acara.value : (tblBln.value?.event ?? [])))
 
 const kolom = computed<TableColumn<InvestorAgendaEvent>[]>(() => [
   { accessorKey: 'tgl', header: 'Tanggal' },
@@ -99,7 +126,18 @@ const rsvBln = computed(() => Object.entries(kal.value?.reservasi ?? {}).filter(
 const hariBerisi = computed(() => sel.value.filter(c => !c.luar && (agSel(c.iso).length || rsvSel(c.iso))))
 const dipilih = ref<InvestorAgendaEvent | null>(null)
 const bukaDetail = ref(false)
+// the Radar detail (eventdetail page) — or, without it, the short summary below
+const pilihRadar = ref<RadarPilihan>(null)
+const bukaRadar = ref(false)
 function buka(e: InvestorAgendaEvent) {
+  if (bolehDetail.value && e.kode && e.id) {
+    pilihRadar.value = { jenis: 'ag', a: {
+      sumber: e.kode, id: e.id, tgl: e.tgl, judul: e.judul, jam: e.jam, selesai: '', tempat: e.tempat,
+      status: '', pax: e.pax, jenis: e.jenis, fb: '',
+    } }
+    bukaRadar.value = true
+    return
+  }
   dipilih.value = e
   bukaDetail.value = true
 }
@@ -164,22 +202,68 @@ function buka(e: InvestorAgendaEvent) {
                 { value: 'kalender', label: 'Kalender', icon: 'i-lucide-calendar-days' },
               ]"
             />
+            <template v-if="mode === 'tabel'">
+              <AppSeg
+                v-model="rentang"
+                :options="[
+                  { value: 'semua', label: 'Semua' },
+                  { value: 'bulan', label: 'Per bulan' },
+                ]"
+              />
+              <div
+                v-if="rentang === 'bulan'"
+                class="flex items-center gap-1"
+              >
+                <UButton
+                  icon="i-lucide-chevron-left"
+                  color="neutral"
+                  variant="ghost"
+                  class="min-h-11 min-w-11 justify-center lg:min-h-9 lg:min-w-9"
+                  aria-label="Bulan sebelumnya"
+                  @click="geserTbl(-1)"
+                />
+                <span class="min-w-32 text-center font-semibold">{{ blnPanjang(blnTbl) }}</span>
+                <UButton
+                  icon="i-lucide-chevron-right"
+                  color="neutral"
+                  variant="ghost"
+                  class="min-h-11 min-w-11 justify-center lg:min-h-9 lg:min-w-9"
+                  aria-label="Bulan berikutnya"
+                  @click="geserTbl(1)"
+                />
+              </div>
+            </template>
           </div>
         </template>
 
         <p
-          v-if="!acara.length"
+          v-if="mode === 'tabel' && rentang === 'semua' && !acara.length"
           class="px-4 py-6 text-sm text-muted"
         >
-          Belum ada acara terjadwal. Acara Marketing &amp; Event yang tanggalnya sudah lewat hari ini muncul di sini.
+          Belum ada acara terjadwal. Acara Marketing &amp; Event yang tanggalnya belum lewat muncul di sini.
         </p>
 
         <template v-else-if="mode === 'tabel'">
+          <div
+            v-if="rentang === 'bulan' && tblStatus === 'pending'"
+            class="px-4 py-3"
+          >
+            <USkeleton class="h-16 w-full" />
+          </div>
+          <p
+            v-else-if="rentang === 'bulan' && tblGagal"
+            class="px-4 py-3 text-sm text-error"
+          >
+            Acara bulan ini belum terbaca. Coba ganti bulan atau muat ulang halaman.
+          </p>
           <UTable
+            v-else
             class="hidden lg:block"
-            :data="acara"
+            :data="baris"
             :columns="kolom"
-            empty="Belum ada acara."
+            :meta="{ class: { tr: 'cursor-pointer' } }"
+            :empty="rentang === 'bulan' ? `Tidak ada acara di ${blnPanjang(blnTbl)}.` : 'Belum ada acara.'"
+            @select="(_e: Event, row: { original: InvestorAgendaEvent }) => buka(row.original)"
           >
             <template #tgl-cell="{ row }">
               <span class="num">{{ fTgl(row.original.tgl) }}</span>
@@ -196,28 +280,39 @@ function buka(e: InvestorAgendaEvent) {
               {{ row.original.jenis || '—' }}{{ row.original.pax ? ` · ${row.original.pax} pax` : '' }}
             </template>
           </UTable>
-          <div class="divide-y divide-default lg:hidden">
-            <div
-              v-for="(e, i) in acara"
-              :key="i"
-              class="px-4 py-3"
+          <div
+            v-if="!(rentang === 'bulan' && (tblStatus === 'pending' || tblGagal))"
+            class="divide-y divide-default lg:hidden"
+          >
+            <p
+              v-if="!baris.length"
+              class="px-4 py-6 text-sm text-muted"
             >
-              <p class="font-semibold text-highlighted">
+              Tidak ada acara di {{ blnPanjang(blnTbl) }}.
+            </p>
+            <button
+              v-for="(e, i) in baris"
+              :key="i"
+              type="button"
+              class="block min-h-11 w-full px-4 py-3 text-left hover:bg-elevated"
+              @click="buka(e)"
+            >
+              <span class="block font-semibold text-highlighted">
                 {{ e.judul }}
-              </p>
-              <p class="mt-0.5 text-sm text-muted">
+              </span>
+              <span class="mt-0.5 block text-sm text-muted">
                 {{ fTgl(e.tgl) }}{{ e.jam ? ` · ${e.jam}` : '' }} · {{ jarakHari(e.tgl, hariIni) }}
-              </p>
-              <p
+              </span>
+              <span
                 v-if="e.tempat || e.jenis"
-                class="text-sm text-muted"
+                class="block text-sm text-muted"
               >
                 {{ [e.tempat, e.jenis].filter(Boolean).join(' · ') }}{{ e.pax ? ` · ${e.pax} pax` : '' }}
-              </p>
-            </div>
+              </span>
+            </button>
           </div>
           <p
-            v-if="lebih > 0"
+            v-if="rentang === 'semua' && lebih > 0"
             class="px-4 py-2 text-[13px] text-muted"
           >
             + {{ lebih }} acara lagi tidak ditampilkan.
@@ -418,6 +513,11 @@ function buka(e: InvestorAgendaEvent) {
           <dd>{{ dipilih.pax || '—' }}</dd>
         </dl>
       </ResponsiveSheet>
+      <RadarDetailSheet
+        v-model:open="bukaRadar"
+        :pilih="pilihRadar"
+        asal="investor"
+      />
     </template>
   </AppPage>
 </template>

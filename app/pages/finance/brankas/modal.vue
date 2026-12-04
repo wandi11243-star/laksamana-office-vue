@@ -454,7 +454,7 @@ async function akKirim(i: InvestorBrankas) {
 
 async function akLepas(i: InvestorBrankas) {
   if (!akunBoleh.value) return
-  if (!confirm(`Lepas tautan akun "${String(i.akunNama || i.akunId)}" dari investor ${String(i.name)}?\n\nAkun Office-nya TIDAK dihapus dan akses modul Investor-nya TIDAK dicabut (itu lewat Kelola Akses). Sesudah dilepas, akun itu cuma melihat "belum terhubung" di Investor Compass.`)) return
+  if (!confirm(`Lepas tautan akun "${String(i.akunNama || i.akunId)}" dari investor ${String(i.name)}?\n\nAkun Office-nya TIDAK dihapus dan akses modul Investor-nya TIDAK dicabut (itu lewat Kelola Akses). Sesudah dilepas, akun itu cuma melihat "belum terhubung" di Management Compass.`)) return
   const obj = { ...i }
   delete obj.akunId
   delete obj.akunNama
@@ -1012,7 +1012,7 @@ async function akLepas(i: InvestorBrankas) {
               color="info"
               variant="subtle"
               icon="i-lucide-link"
-              :title="`Akun Office: ${String(i.akunNama || i.akunId)} — investor ini bisa masuk ke Investor Compass dan hanya melihat modal & dividennya sendiri.`"
+              :title="`Akun Office: ${String(i.akunNama || i.akunId)} — investor ini bisa masuk ke Management Compass dan hanya melihat modal & dividennya sendiri.`"
             />
             <div
               v-if="akunBoleh"
@@ -1037,7 +1037,7 @@ async function akLepas(i: InvestorBrankas) {
               v-if="akBuka?.iv !== String(i.id)"
               class="mb-2 text-sm text-muted"
             >
-              Belum terhubung. Tautkan supaya <b>{{ String(i.name) }}</b> bisa masuk ke Investor Compass dan hanya melihat modal & dividennya sendiri.
+              Belum terhubung. Tautkan supaya <b>{{ String(i.name) }}</b> bisa masuk ke Management Compass dan hanya melihat modal & dividennya sendiri.
             </p>
             <div
               v-if="akBuka?.iv !== String(i.id)"
@@ -1113,7 +1113,7 @@ async function akLepas(i: InvestorBrankas) {
             </template>
             <template v-else>
               <p class="mb-2 text-sm text-muted">
-                Investor masuk ke Investor Compass dengan nama akun + PIN ini. Sampaikan PIN-nya langsung ke orangnya — layar ini tidak menyimpannya.
+                Investor masuk ke Management Compass dengan nama akun + PIN ini. Sampaikan PIN-nya langsung ke orangnya — layar ini tidak menyimpannya.
               </p>
               <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 <UFormField label="Nama akun">
@@ -1162,7 +1162,7 @@ async function akLepas(i: InvestorBrankas) {
             v-else
             class="text-sm text-muted"
           >
-            Belum terhubung ke akun Office — investor ini belum bisa masuk ke Investor Compass. Yang bisa menautkan admin modul investor, brankas, atau finance.
+            Belum terhubung ke akun Office — investor ini belum bisa masuk ke Management Compass. Yang bisa menautkan admin modul investor, brankas, atau finance.
           </p>
         </div>
 

@@ -1,6 +1,6 @@
 <!--
   The Laba Rugi report (ESB Core Profit & Loss, saved by the last Refresh), shared
-  by Analytics › Laba Rugi and Investor Compass › Laba Rugi (owner, Nov 2026:
+  by Analytics › Laba Rugi and Management Compass › Laba Rugi (owner, Nov 2026:
   "buat persis"). Opening it never calls ESB; Refresh (refreshEsb, exposed for
   the page's action bar) asks ESB again for the years the range touches.
   "Dana keluar" = HPP + beban operasional (cash out); EBITDA, penjualan bersih

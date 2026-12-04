@@ -1,5 +1,5 @@
 <!--
-  Investor Compass › Promo. Running and upcoming promos from BD OS: names,
+  Management Compass › Promo. Running and upcoming promos from BD OS: names,
   benefits and outlets only — no prices, no clients.
 
     laksamana-office/investor/index.html:543-551  tab markup

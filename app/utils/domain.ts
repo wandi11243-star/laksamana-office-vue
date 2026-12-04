@@ -1,5 +1,6 @@
-// investor.laksamanamuda.id (owner, Nov 2026): the same app, but on that host it
-// is Investor Compass only — "/" and every other module land on /investor, and
+// management.laksamanamuda.id (owner, Nov 2026; was investor.laksamanamuda.id
+// until Des 2026): the same app, but on that host it is Management Compass
+// only — "/" and every other module land on /investor, and
 // the "Beranda Office" links are hidden. teamv1 keeps the whole Office.
 // Locally, `?domain=investor` (remembered for the tab) simulates the host.
 
@@ -7,7 +8,9 @@ const HAL_UMUM = ['/login', '/ganti-pin', '/profil']
 
 export function diDomainInvestor(): boolean {
   if (!import.meta.client) return false
-  if (location.hostname.startsWith('investor.')) return true
+  const host = location.hostname
+  // investor. is the old host, kept only until its DNS is switched off.
+  if (host.startsWith('management.') || host.startsWith('investor.')) return true
   try {
     const q = new URLSearchParams(location.search).get('domain')
     if (q === 'investor') sessionStorage.setItem('lm-domain', 'investor')
@@ -19,7 +22,7 @@ export function diDomainInvestor(): boolean {
   }
 }
 
-/** On the investor host: where a path outside Investor Compass must go instead, or null. */
+/** On the investor host: where a path outside Management Compass must go instead, or null. */
 export function arahDomainInvestor(path: string): string | null {
   if (!diDomainInvestor()) return null
   if (path === '/investor' || path.startsWith('/investor/') || HAL_UMUM.includes(path)) return null
@@ -30,8 +33,8 @@ export function arahDomainInvestor(path: string): string | null {
 const BAWAAN = ['radar', 'hris', 'help', 'jadwal', 'dw']
 
 /**
- * A pure investor: Investor Compass is the only module besides the built-ins
- * (owner, 28 Nov 2026). Such an account uses investor.laksamanamuda.id only —
+ * A pure investor: Management Compass is the only module besides the built-ins
+ * (owner, 28 Nov 2026). Such an account uses management.laksamanamuda.id only —
  * no Team Office — and gets no Radar-based calendar.
  */
 export function hanyaInvestor(me: { modules?: string[] } | null | undefined): boolean {
@@ -39,4 +42,4 @@ export function hanyaInvestor(me: { modules?: string[] } | null | undefined): bo
   return m.includes('investor') && m.every(k => k === 'investor' || BAWAAN.includes(k))
 }
 
-export const URL_INVESTOR = 'https://investor.laksamanamuda.id'
+export const URL_INVESTOR = 'https://management.laksamanamuda.id'

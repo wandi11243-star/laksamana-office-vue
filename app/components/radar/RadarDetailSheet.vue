@@ -12,14 +12,15 @@
   it is recorded.
 -->
 <script setup lang="ts">
-import type { RadarAgenda, RadarDetail, RadarPilihan } from '~/composables/useRadar'
+import type { AsalDetail, RadarAgenda, RadarDetail, RadarPilihan } from '~/composables/useRadar'
 import {
   IKON_SUMBER, LABEL_SUMBER, SUMBER_PENDEK, WARNA_SUMBER, dDay, dLabel, dWarna, dpTeks, paxVipTeks,
   sorotanEvent, tanpaTag, warnaStatusRes,
 } from '~/utils/radar'
 import { fTgl } from '~/utils/format'
 
-const props = defineProps<{ pilih: RadarPilihan, bolehUang?: boolean }>()
+// asal "investor": Management Compass › Upcoming Event reads the same detail through its own API
+const props = withDefaults(defineProps<{ pilih: RadarPilihan, bolehUang?: boolean, asal?: AsalDetail }>(), { asal: 'radar' })
 const open = defineModel<boolean>('open', { default: false })
 
 const detail = ref<RadarDetail | null>(null)
@@ -32,7 +33,7 @@ watch(() => props.pilih, async (p) => {
   if (!p || p.jenis !== 'ag') return
   memuat.value = true
   try {
-    detail.value = await getRadarDetail(p.a.sumber, p.a.id)
+    detail.value = await getRadarDetail(p.a.sumber, p.a.id, props.asal)
   }
   catch (e) {
     galat.value = apiErrorCode(e) === 'not_found'
@@ -233,7 +234,7 @@ const desk = computed(() => (detail.value?.event?.description ? tanpaTag(detail.
         v-if="detail && !detail.bolehUang"
         class="text-xs text-dimmed"
       >
-        Nominal harga, DP, dan pelunasan hanya tampil untuk Head.
+        Nominal harga, DP, dan pelunasan hanya tampil untuk {{ asal === 'investor' ? 'akses penuh' : 'Head' }}.
       </p>
     </template>
 
@@ -321,7 +322,7 @@ const desk = computed(() => (detail.value?.event?.description ? tanpaTag(detail.
         label="Lihat detail lengkap"
         icon="i-lucide-file-text"
         class="min-h-11"
-        :to="`/radar/detail/${pilih.a.sumber}/${encodeURIComponent(pilih.a.id)}`"
+        :to="`/${asal === 'investor' ? 'investor' : 'radar'}/detail/${pilih.a.sumber}/${encodeURIComponent(pilih.a.id)}`"
         @click="open = false"
       />
     </template>

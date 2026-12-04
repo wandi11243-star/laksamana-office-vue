@@ -1,5 +1,5 @@
 /*
-  PANDUAN: Investor Compass
+  PANDUAN: Management Compass
   ---------------------------------------------------------------------------
   Kuncinya 'investor'. SATU-SATUNYA halaman Office yang dibuka orang di LUAR
   perusahaan, jadi bagian tentang apa yang boleh diunggah ke sana ditaruh
@@ -16,7 +16,7 @@ export default {
   bagian: [
 
     {
-      id: 'tentang', judul: 'Tentang Investor Compass',
+      id: 'tentang', judul: 'Tentang Management Compass',
       isi: [
         { t: 'catatan', nada: 'awas', judul: 'Halaman ini dibuka orang DI LUAR perusahaan',
           isi: 'Ia berdiri di subdomainnya sendiri, terpisah dari Office. Apa pun yang tampil di '
@@ -27,12 +27,13 @@ export default {
             ['Laba Rugi', 'Kinerja', 'Omset, biaya, dan laba dari laporan Laba Rugi ESB, sama persis dengan Analytics › Laba Rugi.'],
             ['Dividen', 'Investasi', 'Riwayat dividen / pengembalian modal yang sudah dibagikan.'],
             ['Management', 'Investasi', 'Management fee, pembagian 2 slot PT. LIN, dan bagian tiap penerima.'],
-            ['Upcoming event', 'Agenda', 'Acara yang akan datang (tabel dan kalender) dari modul Marketing, Event, dan BD.'],
+            ['Upcoming event', 'Agenda', 'Acara yang akan datang (tabel dan kalender) dari modul Marketing, Event, dan BD. Tekan acaranya untuk melihat detail, kalau peranmu punya akses Detail event.'],
+            ['Entertainment', 'Agenda', 'Jadwal MC, DJ & Band harian dari Event › Talent Schedule.'],
             ['Promo', 'Agenda', 'Promo yang sedang berjalan dan yang akan datang, dari BD OS.'],
             ['Kelola Akses', 'Sistem', 'Peran tiap orang, akses per halaman, dan komposisi management fee (admin).'],
           ] },
         { t: 'catatan', nada: 'info', judul: 'Alamatnya sendiri',
-          isi: 'Investor Compass dibuka lewat investor.laksamanamuda.id. Akun yang hanya berperan sebagai investor masuk lewat alamat itu saja; ia tidak melihat Office.' },
+          isi: 'Management Compass dibuka lewat management.laksamanamuda.id. Akun yang hanya berperan sebagai investor masuk lewat alamat itu saja; ia tidak melihat Office.' },
         { t: 'catatan', nada: 'info', judul: 'Loginnya akun Office yang sama',
           isi: 'Nama dan PIN yang sama dengan Office, tapi hanya pemegang kunci modul *investor* '
             + 'yang lolos. Tidak ada kata sandi bersama, dan di login pertama PIN wajib diganti.' },
@@ -45,9 +46,9 @@ export default {
         { t: 'tabel',
           kepala: ['Peran', 'Boleh melihat'],
           baris: [
-            ['Investor', 'Semua halaman kecuali Management. Dividen yang tampil hanya milik sendiri.'],
-            ['Management', 'Semua halaman, termasuk Dividen semua investor dan halaman Management (semua penerima).'],
-            ['Admin', 'Semua halaman ditambah Kelola Akses.'],
+            ['Investor', 'Semua halaman kecuali Management dan Detail event. Dividen yang tampil hanya milik sendiri.'],
+            ['Management', 'Semua halaman, termasuk Dividen semua investor, halaman Management (semua penerima), dan Detail event penuh.'],
+            ['Admin', 'Semua halaman ditambah Kelola Akses. Detail event penuh.'],
           ] },
         { t: 'langkah', judul: 'Mengatur peran (admin)', isi: [
           'Buka *Kelola Akses*. Daftar orangnya adalah mereka yang memegang kunci modul investor di Office › Kelola Akses (dimuat ulang tiap dibuka).',
@@ -109,7 +110,7 @@ export default {
     {
       id: 'agenda', judul: 'Upcoming Event & Promo',
       isi: [
-        { t: 'teks', isi: '*Upcoming event* menampilkan acara berurutan waktu (tabel) dan tanggal yang ramai (kalender, termasuk event lampau dan reservasi). Tidak ada filter dan tidak ada rupiah: investor hanya perlu tahu apa dan kapan. *Promo* menampilkan nama, manfaat, dan outlet, tanpa harga dan tanpa klien.' },
+        { t: 'teks', isi: '*Upcoming event* menampilkan acara berurutan waktu (tabel) dan tanggal yang ramai (kalender, termasuk event lampau dan reservasi). Tabelnya bisa *Semua* (acara mendatang, yang terdekat dulu) atau *Per bulan* (termasuk tanggal yang sudah lewat). Menekan sebuah acara membuka *detail event*, sama seperti di Radar, bagi peran yang punya akses Detail event: *Penuh* menampilkan harga, DP, dan pelunasan seperti admin Radar; *Tanpa nominal* menyembunyikannya. Bawaannya Management dan Admin penuh, Investor tidak. *Entertainment* menampilkan jadwal MC, DJ & Band harian untuk semua peran. *Promo* menampilkan nama, manfaat, dan outlet, tanpa harga dan tanpa klien.' },
         { t: 'catatan', nada: 'info', judul: 'Modul yang tidak menjawab disebut namanya',
           isi: 'Bila Marketing, Event, atau BD tidak bisa dihubungi, pita peringatan menyebut modulnya. Daftar kosong tanpa pita berarti memang tidak ada acara.' },
       ],
@@ -123,7 +124,7 @@ export default {
           baris: [
             ['Investor tidak bisa masuk',
               'Akunnya belum diberi kunci modul investor.',
-              'Centangkan di Office › Kelola Akses, lalu beri perannya di Investor Compass › Kelola Akses.'],
+              'Centangkan di Office › Kelola Akses, lalu beri perannya di Management Compass › Kelola Akses.'],
             ['Tab Dividen kosong',
               'Belum ada pengembalian modal yang dicatat.',
               'Dicatat di panel Brankas → Pengembalian Modal.'],

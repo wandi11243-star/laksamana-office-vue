@@ -130,6 +130,9 @@ async function savePin() {
             Buka Office di Chrome atau Safari, lalu pilih <b class="text-highlighted">Tambahkan ke Layar Utama</b>.
             Office terbuka seperti aplikasi, tanpa Play Store.
           </p>
+          <div class="px-4 pb-4">
+            <AppPasang tombol />
+          </div>
         </AppList>
       </div>
 

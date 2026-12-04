@@ -1,5 +1,5 @@
 <!--
-  Investor Compass › Masuk. The module's own gate: same Office account (name or
+  Management Compass › Masuk. The module's own gate: same Office account (name or
   username + PIN), but the `investor` key is checked here so the refusal can
   name the exact checkbox — the API enforces it again server-side.
 
@@ -62,10 +62,10 @@ async function submit() {
           class="mx-auto size-16"
         >
         <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-highlighted">
-          Investor Compass
+          Management Compass
         </h1>
         <p class="mt-1 text-xs font-semibold tracking-[0.3em] text-muted">
-          LAKSAMANA MUDA — RUANG INVESTOR
+          LAKSAMANA MUDA — RUANG MANAGEMENT
         </p>
       </div>
 
@@ -103,7 +103,7 @@ async function submit() {
           class="text-sm font-medium text-error"
           role="alert"
         >
-          Akun Anda belum diberi akses. Minta admin mencentang <b>Investor Compass</b> lewat Kelola Akses di Laksamana Office.
+          Akun Anda belum diberi akses. Minta admin mencentang <b>Management Compass</b> lewat Kelola Akses di Laksamana Office.
         </p>
         <p
           v-else-if="error"
@@ -120,7 +120,7 @@ async function submit() {
           :loading="loading"
         />
         <p class="text-[13px] leading-relaxed text-muted">
-          Memakai akun Laksamana Office yang sama.<br>Belum bisa masuk? Minta admin mencentang <b>Investor Compass</b> di Kelola Akses.
+          Memakai akun Laksamana Office yang sama.<br>Belum bisa masuk? Minta admin mencentang <b>Management Compass</b> di Kelola Akses.
         </p>
       </form>
     </div>

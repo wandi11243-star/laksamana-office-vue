@@ -129,9 +129,16 @@ export function useRadarBoard(key: string, from: Ref<string>, to: Ref<string>) {
   )
 }
 
-/** GET /radar/agenda/{sumber}/{id} — the detail panel and Detail Lengkap. */
-export const getRadarDetail = (sumber: SumberAgenda, id: string) =>
-  useApi()<Envelope<RadarDetail>>(`/radar/agenda/${sumber}/${encodeURIComponent(id)}`).then(r => r.data)
+/**
+ * Where a detail is read from. `investor` = Management Compass › Upcoming
+ * Event (Dec 2026): the same shape from /kompas/investor/agenda, gated by its
+ * own `eventdetail` level instead of Radar's Head rule.
+ */
+export type AsalDetail = 'radar' | 'investor'
+
+/** GET /radar/agenda/{sumber}/{id} (or /kompas/investor/agenda/…) — the detail panel and Detail Lengkap. */
+export const getRadarDetail = (sumber: SumberAgenda, id: string, asal: AsalDetail = 'radar') =>
+  useApi()<Envelope<RadarDetail>>(`${asal === 'investor' ? '/kompas/investor' : '/radar'}/agenda/${sumber}/${encodeURIComponent(id)}`).then(r => r.data)
 
 /** GET /radar/promos */
 export const useRadarPromos = () =>
@@ -142,8 +149,8 @@ export const useRadarPromos = () =>
  * needs the Bearer token, so an <img src> cannot point at it directly. The
  * caller revokes the URL when done.
  */
-export async function getRadarFileUrl(key: string): Promise<string> {
-  const blob = await useApi()<Blob>(`/radar/files/${encodeURIComponent(key)}`, { responseType: 'blob' })
+export async function getRadarFileUrl(key: string, asal: AsalDetail = 'radar'): Promise<string> {
+  const blob = await useApi()<Blob>(`${asal === 'investor' ? '/kompas/investor' : '/radar'}/files/${encodeURIComponent(key)}`, { responseType: 'blob' })
   return URL.createObjectURL(blob)
 }
 
