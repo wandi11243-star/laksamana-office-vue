@@ -257,7 +257,11 @@ const inisial = computed(() => (me.value?.name ?? '?').split(/\s+/).map(s => s[0
       >
       <span class="min-w-0 leading-tight">
         <span class="block truncate font-display text-lg font-extrabold text-gold-deep">Laksamana Teams</span>
-        <span class="mt-0.5 block truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+        <!-- a long module name ("Management Compass") wraps to a second line instead of being cut -->
+        <span
+          class="mt-0.5 line-clamp-2 block text-[10px] font-semibold uppercase text-muted"
+          :class="(shell?.subjudul ?? '').length > 16 ? 'tracking-[0.1em]' : 'tracking-[0.18em]'"
+        >
           {{ shell?.subjudul ?? 'Office' }}
         </span>
       </span>
