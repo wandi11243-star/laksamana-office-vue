@@ -33,7 +33,7 @@ export default {
             ['Kelola Akses', 'Sistem', 'Peran tiap orang, akses per halaman, dan komposisi management fee (admin).'],
           ] },
         { t: 'catatan', nada: 'info', judul: 'Alamatnya sendiri',
-          isi: 'Management Compass dibuka lewat management.laksamanamuda.id. Akun yang hanya berperan sebagai investor masuk lewat alamat itu saja; ia tidak melihat Office.' },
+          isi: 'Management Compass dibuka lewat management.laksamanamuda.id. Akun yang hanya dicentang modul *Investor* masuk lewat alamat itu saja; ia tidak bisa membuka Team. Sebaliknya, akun Team tanpa modul Investor ditolak di halaman login Management Compass. Detail event dan Entertainment di Management Compass cukup dengan modul Investor, tanpa akses Radar.' },
         { t: 'catatan', nada: 'info', judul: 'Loginnya akun Office yang sama',
           isi: 'Nama dan PIN yang sama dengan Office, tapi hanya pemegang kunci modul *investor* '
             + 'yang lolos. Tidak ada kata sandi bersama, dan di login pertama PIN wajib diganti.' },

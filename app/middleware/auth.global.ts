@@ -36,6 +36,15 @@ export default defineNuxtRouteMiddleware(async (to) => {
     }
   }
 
+  // management.laksamanamuda.id is for holders of the investor module only (owner, 4 Dec 2026):
+  // anyone else is signed out and turned away at its login.
+  if (diDomainInvestor() && me.value && !bolehManagement(me.value)) {
+    await useApi()('/auth/logout', { method: 'POST' }).catch(() => {}) // revoke the token too
+    useToken().value = null
+    useMe().value = null
+    return navigateTo({ path: '/login', query: { tolak: '1' } })
+  }
+
   // A PIN set by someone else (new account, admin reset): pick an own PIN before anything else.
   if (me.value?.harusGantiPin && to.path !== '/ganti-pin') {
     return navigateTo({ path: '/ganti-pin', query: to.fullPath === '/' ? {} : { next: to.fullPath } })

@@ -6,7 +6,8 @@ const domainInvestor = diDomainInvestor()
 if (useToken().value) await navigateTo('/')
 
 const form = reactive({ login: '', pin: '' })
-const error = ref('')
+// management domain: a Team account without the investor module was turned away (middleware)
+const error = ref(domainInvestor && route.query.tolak ? PESAN_TOLAK_MANAGEMENT : '')
 const loading = ref(false)
 
 async function submit() {
@@ -18,6 +19,14 @@ async function submit() {
   loading.value = true
   try {
     await login(form.login.trim(), form.pin)
+    if (domainInvestor && !bolehManagement(useMe().value)) {
+      // management.* is for the investor module only: drop the session, say why
+      await useApi()('/auth/logout', { method: 'POST' }).catch(() => {})
+      useToken().value = null
+      useMe().value = null
+      error.value = PESAN_TOLAK_MANAGEMENT
+      return
+    }
     await navigateTo(typeof route.query.next === 'string' ? route.query.next : '/')
   }
   catch (e) {
