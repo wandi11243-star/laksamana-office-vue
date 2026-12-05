@@ -54,6 +54,7 @@ export default {
           'Buka menu *Input Reservasi* di kiri.',
           'Isi *nama tamu* dan *nomor HP*. Nomor HP yang benar penting, karena dari situ tamu dihubungi kalau ada perubahan.',
           'Isi *tanggal* dan *jam kedatangan*. Jam menentukan meja mana yang masih bebas, jadi jangan dikosongkan.',
+          'Kalau tamu hanya boleh duduk sampai jam tertentu, nyalakan *Jam selesai duduk* lalu pilih jamnya. Mejanya dipegang sampai jam itu, bukan sesuai estimasi lama duduk, jadi bisa dipesan tamu lain sesudahnya.',
           'Isi *jumlah tamu (pax)*.',
           'Pilih *meja* dari denah. Meja yang sudah dipesan tamu lain pada jam itu tampil pudar dan tidak bisa dipilih.',
           'Kalau tamu membayar DP, isi nominalnya *dan unggah foto bukti transfernya*.',
@@ -172,6 +173,7 @@ export default {
         { t: 'daftar', isi: [
           'Denah bisa berbeda antara hari kerja dan akhir pekan, karena susunan mejanya memang berbeda.',
           'Denah khusus satu tanggal bisa dibuat kalau malam itu susunannya diubah untuk sebuah acara.',
+          'Tamu yang masih duduk padahal *jam selesai duduk*-nya sudah lewat ditandai garis gelap yang berkedip dan label *lewat …* di mejanya. Ingatkan tamunya, atau tandai *Selesai* kalau sudah pulang.',
           'Teks nomor meja di denah dibuat lebih besar; arahkan kursor ke sebuah meja untuk melihat info keterlambatannya, dan tombol *follow up* yang berwarna merah menandai tamu yang perlu dihubungi.',
           'Di *Atur Denah & Meja*, salah geser bisa dibatalkan dengan *Urungkan* (Ctrl + Z), juga sesudah tombol Simpan ditekan, selama halamannya belum ditutup atau pindah tanggal/template. Setelah diurungkan, tekan Simpan lagi supaya denah lama tersimpan kembali.',
           'Denah diatur di menu *Atur Denah & Meja*, bukan di halaman ini. Hak aksesnya baris tersendiri di *Kelola Akses*, jadi role lain bisa diberi akses tanpa ikut mengelola hak akses.',

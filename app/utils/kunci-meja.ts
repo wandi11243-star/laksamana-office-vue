@@ -181,8 +181,18 @@ export const seatStart = (r: Reservasi) => {
 export const lockEnd = (r: Reservasi, dineEst = 180) => {
   // A booked window (Marketing VIP) holds the table until its own end.
   const akhir = timeEndAbs(r)
+  // A regular booking with a seat-until time set in the form (owner, Dec 2026):
+  // the table is theirs until that time, not for the estimated stay.
+  if (akhir !== null && !r.vip) return akhir
   if (isSeated(r)) return Math.max(seatStart(r) + dineEst, akhir ?? 0)
   return akhir ?? absMin(r.date, r.time) + LOCK_LEAD_MIN
+}
+
+/** Minutes a seated guest has stayed past the seat-until time set in the form (0 when not past, or none set). */
+export const lewatJadwalMin = (r: Reservasi, now: number = Date.now()) => {
+  const akhir = timeEndAbs(r)
+  if (akhir === null || r.vip || !isSeated(r)) return 0
+  return Math.max(0, absNow(now) - akhir)
 }
 
 /** Does this booking's lock touch the absolute minute range [a..b]? */

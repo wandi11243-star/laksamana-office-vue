@@ -72,6 +72,8 @@ const form = reactive({
   phone: '',
   date: hariIni(),
   time: '19:00',
+  /** Seat-until time, only when `aturSelesai` is on (owner, Dec 2026). */
+  timeEnd: '',
   pax: 1,
   table: '',
   sharing: false,
@@ -134,14 +136,14 @@ function bagiJamMentah(v: unknown): { h: number, m: number } | null {
  * instead of storing a plausible-but-wrong time. Returns the snapped string
  * so callers can use it directly (e.g. when filling the form for an old booking).
  */
-function snapJamKeLima(nilai?: string): string {
-  const mentah = bagiJamMentah(nilai ?? form.time)
+function snapJamKeLima(nilai?: string, ke: 'time' | 'timeEnd' = 'time'): string {
+  const mentah = bagiJamMentah(nilai ?? form[ke])
   if (!mentah) return ''
   const snapped = Math.round(mentah.m / 5) * 5
   const hasil = snapped === 60
     ? `${String((mentah.h + 1) % 24).padStart(2, '0')}:00`
     : `${String(mentah.h).padStart(2, '0')}:${String(snapped).padStart(2, '0')}`
-  form.time = hasil
+  form[ke] = hasil
   return hasil
 }
 
@@ -153,21 +155,54 @@ function snapJamKeLima(nilai?: string): string {
  * Writes go to `form.time`, so the clash re-check watcher keeps firing.
  */
 const sheetJam = ref(false)
+/** Which field the JAM | MENIT sheet writes: the arrival time or the seat-until time. */
+const targetJam = ref<'time' | 'timeEnd'>('time')
 const daftarJam = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'))
 const daftarMenit = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'))
 
 /** Validated hour/minute for the highlight and the button label; 19:00 fallback like the old picker. */
-const jamAktif = computed(() => bagiJamMentah(form.time) ?? { h: 19, m: 0 })
+const jamAktif = computed(() => bagiJamMentah(form[targetJam.value]) ?? { h: 19, m: 0 })
 const jamTampil = computed(() => `${String(jamAktif.value.h).padStart(2, '0')}:${String(jamAktif.value.m).padStart(2, '0')}`)
 
 function pilihJamPanel(h: string) {
-  snapJamKeLima(`${h}:${String(jamAktif.value.m).padStart(2, '0')}`)
+  snapJamKeLima(`${h}:${String(jamAktif.value.m).padStart(2, '0')}`, targetJam.value)
 }
 
 function pilihMenitPanel(m: string) {
-  snapJamKeLima(`${String(jamAktif.value.h).padStart(2, '0')}:${m}`)
+  snapJamKeLima(`${String(jamAktif.value.h).padStart(2, '0')}:${m}`, targetJam.value)
   sheetJam.value = false
 }
+
+function bukaJam(ke: 'time' | 'timeEnd') {
+  targetJam.value = ke
+  sheetJam.value = true
+}
+
+// --- seat-until time (owner, Dec 2026) ---------------------------------------
+// Off: the table is held for the usual estimate (Master Data, 3 hours). On: the
+// guest sits until this time; past it the map flags the table "lewat".
+
+const aturSelesai = ref(false)
+const tambahMenit = (jam: string, menit: number) => {
+  const j = bagiJamMentah(jam) ?? { h: 19, m: 0 }
+  const t = (j.h * 60 + j.m + menit) % 1440
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`
+}
+watch(aturSelesai, (on) => {
+  if (on && !bagiJamMentah(form.timeEnd)) form.timeEnd = tambahMenit(form.time, dineEst.value)
+})
+/** "2 j 30 m", and whether it ends after midnight. */
+const lamaDuduk = computed(() => {
+  const a = bagiJamMentah(form.time)
+  const b = bagiJamMentah(form.timeEnd)
+  if (!a || !b) return null
+  const m0 = a.h * 60 + a.m
+  let m1 = b.h * 60 + b.m
+  const besok = m1 <= m0
+  if (besok) m1 += 1440
+  const d = m1 - m0
+  return { teks: `${Math.floor(d / 60)} j ${d % 60} m`, besok }
+})
 
 /**
  * The TANGGAL picker panel (old `datePickerHtml`, 1:1): a field button
@@ -257,6 +292,7 @@ function isiForm(r: Reservasi) {
     phone: r.phone,
     date: r.date,
     time: mentah,
+    timeEnd: r.timeEnd ?? '',
     pax: r.pax || 1,
     table: r.table,
     sharing: !!r.sharing,
@@ -272,6 +308,7 @@ function isiForm(r: Reservasi) {
     memberNo: r.memberNo ?? '',
     notes: r.notes ?? '',
   })
+  aturSelesai.value = !!r.timeEnd
   terpilih.value = tablesOf(r)
   // Old rows may hold off-step minutes: snap to the nearest 5 and say so once.
   // The toast fires only when the MINUTES really change, so a pure format
@@ -501,6 +538,10 @@ function validasi(): boolean {
     galat.value = 'Jam Datang tidak valid — pakai format 24 jam, mis. 19:00'
     return false
   }
+  if (aturSelesai.value && (!bagiJamMentah(form.timeEnd) || normTime(form.timeEnd) === normTime(form.time))) {
+    galat.value = 'Jam selesai duduk harus diisi dan berbeda dari jam datang'
+    return false
+  }
   if (!modeEdit.value && form.date < hariIni()) {
     galat.value = 'Tanggal reservasi tidak boleh sebelum hari ini'
     return false
@@ -569,7 +610,7 @@ const bacaBukti = (): Promise<Bukti> => Promise.all([
 
 /** Everything the form owns EXCEPT the deposit: who, when, which table, the notes. */
 type FieldForm = Pick<Reservasi,
-  'name' | 'phone' | 'date' | 'time' | 'pax' | 'table' | 'sharing' | 'category'
+  'name' | 'phone' | 'date' | 'time' | 'timeEnd' | 'pax' | 'table' | 'sharing' | 'category'
   | 'foodReq' | 'drinkReq' | 'source' | 'member' | 'memberNo' | 'notes'>
 
 function fieldForm(): FieldForm {
@@ -578,6 +619,8 @@ function fieldForm(): FieldForm {
     phone: normPhone(form.phone),
     date: form.date,
     time: normTime(form.time),
+    // Off: '' clears a time saved before; a row that never had one stays without the key.
+    timeEnd: aturSelesai.value ? normTime(form.timeEnd) : (lama.value?.timeEnd ? '' : undefined),
     pax: Number(form.pax) || 0,
     table: form.table,
     sharing: form.sharing,
@@ -928,8 +971,31 @@ async function hapus() {
             variant="outline"
             size="xl"
             block
-            @click="sheetJam = true"
+            @click="bukaJam('time')"
           />
+        </UFormField>
+        <UFormField
+          label="Jam selesai duduk"
+          :help="aturSelesai && lamaDuduk ? `Duduk ${lamaDuduk.teks}${lamaDuduk.besok ? ' (sampai besok)' : ''}. Lewat jam ini, mejanya ditandai di denah.` : 'Opsional. Tanpa ini meja dipegang sesuai estimasi lama duduk.'"
+        >
+          <div class="flex items-center gap-3">
+            <USwitch
+              v-model="aturSelesai"
+              label="Atur"
+              size="lg"
+            />
+            <UButton
+              v-if="aturSelesai"
+              :label="form.timeEnd || 'Pilih jam'"
+              icon="i-lucide-timer"
+              color="neutral"
+              variant="outline"
+              size="xl"
+              class="flex-1"
+              block
+              @click="bukaJam('timeEnd')"
+            />
+          </div>
         </UFormField>
         <UFormField
           label="Jumlah pax"
@@ -1267,7 +1333,7 @@ async function hapus() {
 
     <ResponsiveSheet
       v-model:open="sheetJam"
-      title="Pilih jam datang"
+      :title="targetJam === 'timeEnd' ? 'Pilih jam selesai duduk' : 'Pilih jam datang'"
       description="Kelipatan 5 menit, mis. 19:00 atau 19:05"
     >
       <div class="grid grid-cols-2 gap-3">
