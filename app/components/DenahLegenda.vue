@@ -34,6 +34,8 @@ const TAMPIL: Baris[] = [
   { kotak: 'bg-meja-confirmed border-2 border-meja-confirmed-line', ikon: 'i-lucide-lock', teks: 'Dipesan ≤1 jam lagi —', tebal: 'TERKUNCI', sisa: 'untuk walk-in (kuning bila masih Pending) — klik untuk ubah status pemesannya' },
   { kotak: 'bg-meja-telat animate-pulse', ikon: 'i-lucide-alarm-clock', teks: 'Pemesan', tebal: 'telat', sisa: '(lewat jamnya, belum datang) — berkedip; ≤10 menit lagi berdenyut emas, follow up' },
   { kotak: 'bg-meja-sisa outline-3 outline-offset-1 outline-meja-lewat', ikon: 'i-lucide-timer-off', teks: 'Tamu', tebal: 'lewat jam selesai duduk', sisa: '(jam selesai diatur saat input) — garis gelap berkedip + label "lewat …"' },
+  { kotak: 'bg-meja-datang shadow-[0_0_0_1px_white,0_0_0_3px_var(--color-meja-alih)]', ikon: 'i-lucide-triangle-alert', teks: 'Meja masih terisi, tamu berikutnya', tebal: 'sudah dekat / telat', sisa: '(≤10 menit lagi, atau telat <1 jam) — cincin oranye berdenyut + label oranye "8 m lagi" / "telat 25 m"' },
+  { kotak: 'bg-meja-datang shadow-[inset_0_0_0_2px_var(--color-meja-lain)]', ikon: 'i-lucide-user-x', teks: 'Tamu berikutnya telat ≥1 jam —', tebal: 'cek no-show', sisa: '(telepon, atau tandai No-show / Cancelled)' },
 ]
 
 const PILIH: Baris[] = [
