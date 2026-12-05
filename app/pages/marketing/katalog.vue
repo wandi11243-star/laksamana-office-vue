@@ -5,10 +5,13 @@
   presentations as cards and one presentation's slides in its editor
   (`?p=<id>`). The full-screen show plays exactly what was edited.
   Slide kinds: gambar (one picture), galeri (up to 6 photos), tabel (pasted
-  from a spreadsheet) and teks (title only). Upload: images only, 8 MB.
+  from a spreadsheet), teks (title only) and kanvas ("desain bebas": a
+  Canva-like free design, KatalogKanvasEditor). Upload: images only, 8 MB.
 -->
 <script setup lang="ts">
 import type { FotoKatalogMkt, JenisSlideMkt, PresentasiMkt, SlideKatalogMkt } from '~/utils/marketing-operasional'
+import type { KanvasKatalog } from '~/utils/katalog-kanvas'
+import { judulKanvas, kanvasDari, kanvasDariSlide } from '~/utils/katalog-kanvas'
 import {
   PRES_UTAMA_MKT, bacaTabelTempelMkt, cekGambarKatalogMkt, fotoSlideMkt, geserDalamPresMkt, jenisSlideMkt, pindahDalamPresMkt,
   kelompokPresentasiMkt, presDariSlideMkt, tabelKeTeksMkt, tebakJudulMkt, templateLayoutMejaMkt,
@@ -133,6 +136,7 @@ async function tambahSlide(jenis: JenisSlideMkt) {
   if (ok) bukaEdit(s)
 }
 const menuTambah = computed(() => [[
+  { label: 'Desain bebas (teks, gambar, bentuk)', icon: 'i-lucide-palette', onSelect: () => bukaDesain(null) },
   { label: 'Galeri foto (beberapa foto)', icon: 'i-lucide-images', onSelect: () => tambahSlide('galeri') },
   { label: 'Tabel (tempel dari spreadsheet)', icon: 'i-lucide-table', onSelect: () => tambahSlide('tabel') },
   { label: 'Slide judul / teks', icon: 'i-lucide-type', onSelect: () => tambahSlide('teks') },
@@ -143,6 +147,7 @@ const slideEdit = computed(() => slides.value.find(x => x.id === edit.id) ?? nul
 const jenisEdit = computed(() => (slideEdit.value ? jenisSlideMkt(slideEdit.value) : 'gambar'))
 const tabelPratinjau = computed(() => bacaTabelTempelMkt(edit.tabelTeks))
 function bukaEdit(s: SlideKatalogMkt) {
+  if (jenisSlideMkt(s) === 'kanvas') return bukaDesain(s)
   Object.assign(edit, { buka: true, id: s.id, judul: s.judul ?? '', sub: s.sub ?? '', desc: s.desc ?? '', file: null, foto: [...(s.foto ?? [])], tabelTeks: tabelKeTeksMkt(s.tabel) })
 }
 async function tambahFotoEdit(files: FileList | null) {
@@ -182,6 +187,35 @@ async function hapus(s: SlideKatalogMkt) {
   const ok = await mktSimpan(() => tulis(k => k.filter(x => x.id !== s.id)), 'Slide dihapus', { refType: 'katalog', refId: s.id, action: 'Slide katalog dihapus', detail: s.judul ?? '' })
   if (ok && terakhir) tutupPres()
 }
+// ---- design slides (Canva-like editor)
+const desain = reactive({ buka: false, id: '', awal: null as KanvasKatalog | null, baru: false })
+/** Open the editor: an existing design slide, a new one (null), or a picture/text slide to convert. */
+function bukaDesain(s: SlideKatalogMkt | null, ubah = false) {
+  edit.buka = false
+  Object.assign(desain, {
+    buka: true,
+    id: s?.id ?? '',
+    baru: !s,
+    awal: !s ? null : jenisSlideMkt(s) === 'kanvas' ? kanvasDari(s.kanvas) : ubah ? kanvasDariSlide(s) : null,
+  })
+}
+async function simpanDesain(k: KanvasKatalog) {
+  sibuk.value = true
+  const judul = judulKanvas(k)
+  let ok: boolean
+  if (desain.id) {
+    const id = desain.id
+    // Converting a picture/text slide keeps its id and place; its old fields stay for the record.
+    ok = await mktSimpan(() => tulis(arr => arr.map(x => (x.id === id ? { ...x, jenis: 'kanvas' as const, kanvas: k, judul } : x))), 'Desain slide tersimpan', { refType: 'katalog', refId: id, action: 'Desain slide katalog disimpan', detail: judul || '(tanpa judul)' })
+  }
+  else {
+    const s = slideBaru({ ...kePres(), jenis: 'kanvas', kanvas: k, judul })
+    ok = await mktSimpan(() => tulis(arr => [...arr, s]), 'Slide desain ditambahkan', { refType: 'katalog', refId: s.id, action: 'Slide desain katalog ditambahkan', detail: judul || '(tanpa judul)' })
+  }
+  sibuk.value = false
+  if (ok) desain.buka = false
+}
+
 // Drag & drop reorder (desktop). Phones keep the up/down buttons: HTML5 drag
 // does not fire on touch.
 const seretId = ref<string | null>(null)
@@ -246,6 +280,13 @@ function presentasikan(daftar: SlideKatalogMkt[], i = 0) {
           @click="presentasikan(slidePres)"
         />
         <template v-if="bisaUbah">
+          <UButton
+            icon="i-lucide-palette"
+            label="Desain Slide"
+            color="neutral"
+            variant="outline"
+            @click="bukaDesain(null)"
+          />
           <label>
             <UButton
               as="span"
@@ -442,6 +483,10 @@ function presentasikan(daftar: SlideKatalogMkt[], i = 0) {
                 img-class="aspect-video w-full object-contain"
               />
             </template>
+            <KatalogKanvas
+              v-else-if="jenisSlideMkt(s) === 'kanvas'"
+              :kanvas="kanvasDari(s.kanvas)"
+            />
             <div
               v-else-if="jenisSlideMkt(s) === 'galeri'"
               class="grid aspect-video grid-cols-3 gap-0.5"
@@ -578,6 +623,23 @@ function presentasikan(daftar: SlideKatalogMkt[], i = 0) {
           :file-key="slideEdit.key"
           img-class="mb-4 h-40 w-full rounded-lg border border-default object-contain"
         />
+        <div
+          v-if="slideEdit && (jenisEdit === 'gambar' || jenisEdit === 'teks')"
+          class="mb-4 flex items-center gap-3 rounded-field bg-muted p-3 text-sm"
+        >
+          <UIcon
+            name="i-lucide-palette"
+            class="size-5 shrink-0 text-gold-deep"
+          />
+          <span class="flex-1 text-muted">Mau atur tulisan & gambarnya sendiri seperti di Canva?</span>
+          <UButton
+            label="Buka Editor Desain"
+            size="sm"
+            color="neutral"
+            variant="outline"
+            @click="bukaDesain(slideEdit, true)"
+          />
+        </div>
         <div class="grid grid-cols-1 gap-4">
           <UFormField label="Judul">
             <UInput
@@ -723,6 +785,15 @@ function presentasikan(daftar: SlideKatalogMkt[], i = 0) {
           />
         </template>
       </ResponsiveSheet>
+
+      <KatalogKanvasEditor
+        v-model:open="desain.buka"
+        :awal="desain.awal"
+        :baru="desain.baru"
+        :unggah="unggahSatu"
+        :sibuk="sibuk"
+        @simpan="simpanDesain"
+      />
 
       <MarketingKatalogShow
         v-model:open="tampil"

@@ -43,7 +43,7 @@ const PETA = {
   absensi: ['app/pages/absensi', 'app/components/Absensi*', 'app/utils/absensi*'],
   akademi: ['app/pages/akademi', 'app/components/Akademi*', 'app/utils/akademi*'],
   hr: ['app/pages/hr', 'app/components/Hr*', 'app/utils/hr*'],
-  marketing: ['app/pages/marketing', 'app/components/Marketing*', 'app/utils/marketing*'],
+  marketing: ['app/pages/marketing', 'app/components/Marketing*', 'app/utils/marketing*', 'app/components/Katalog*', 'app/utils/katalog-kanvas.ts'],
   event: ['app/pages/event', 'app/components/Event*', 'app/utils/event*', 'app/utils/layar/event.ts'],
   konten: ['app/pages/konten', 'app/components/Konten*', 'app/utils/konten*'],
   kompas: ['app/components/Kompas*', 'app/utils/kompas*'],

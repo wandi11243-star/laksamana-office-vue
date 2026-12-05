@@ -7,6 +7,9 @@
 //   Katalog: katUpload :8893 (fotoKah, 8 MB, title from the file name)
 //            katGeser :8986 · katKe :9038 (wraps around)
 
+import type { KanvasKatalog } from '~/utils/katalog-kanvas'
+import { sampulKanvas } from '~/utils/katalog-kanvas'
+
 // ---------------------------------------------------------------- purchase order
 
 export const DIVISI_PO_MKT = ['Business Development', 'Marketing', 'Project', 'Purchasing'] as const
@@ -111,6 +114,8 @@ export interface SlideKatalogMkt {
   foto?: FotoKatalogMkt[]
   /** Table of a tabel slide. */
   tabel?: TabelKatalogMkt
+  /** Free design of a kanvas slide (katalog-kanvas.ts). */
+  kanvas?: KanvasKatalog
 }
 
 export const MAKS_GAMBAR_KATALOG_MKT = 8 * 1024 * 1024
@@ -152,7 +157,7 @@ export const indeksSlideMkt = (i: number, n: number) => (n ? ((i % n) + n) % n :
 export const PRES_UTAMA_MKT = 'utama'
 export const JUDUL_PRES_UTAMA_MKT = 'Katalog Venue'
 
-export type JenisSlideMkt = 'gambar' | 'galeri' | 'tabel' | 'teks'
+export type JenisSlideMkt = 'gambar' | 'galeri' | 'tabel' | 'teks' | 'kanvas'
 
 /** A slide's own picture list (galeri) or the single picture of an image slide. */
 export interface FotoKatalogMkt { key: string, name?: string }
@@ -180,6 +185,10 @@ export function fotoSlideMkt(s: SlideKatalogMkt): FotoKatalogMkt[] {
   const j = jenisSlideMkt(s)
   if (j === 'galeri') return (s.foto ?? []).filter(f => f?.key)
   if (j === 'gambar' && s.key) return [{ key: s.key, name: s.name }]
+  if (j === 'kanvas') {
+    const k = sampulKanvas(s.kanvas)
+    return k ? [{ key: k }] : []
+  }
   return []
 }
 

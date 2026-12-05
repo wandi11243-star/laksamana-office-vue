@@ -1,7 +1,7 @@
 <!--
   Katalog presentation (katShow / katPaint / katKey, deploy/marketing/
   index.html:9001-9110): full screen, one slide at a time, the same list the
-  page edits. ← → / Space move (wrapping), C hides the text, P runs 6 s per
+  page edits (design slides via KatalogKanvas, fitted 16:9). ← → / Space move (wrapping), C hides the text, P runs 6 s per
   slide, F toggles full screen, Esc closes. Leaving full screen with the
   browser's own Esc also closes it — no black overlay left behind. The next
   slide's picture is fetched in the background so "next" never shows black.
@@ -10,6 +10,7 @@
 <script setup lang="ts">
 import type { SlideKatalogMkt } from '~/utils/marketing-operasional'
 import { fotoSlideMkt, indeksSlideMkt, jenisSlideMkt } from '~/utils/marketing-operasional'
+import { kanvasDari } from '~/utils/katalog-kanvas'
 
 const props = defineProps<{ slides: SlideKatalogMkt[], mulai?: number }>()
 const buka = defineModel<boolean>('open', { default: false })
@@ -138,6 +139,17 @@ onBeforeUnmount(() => {
             img-class="max-h-full max-w-full object-contain"
             @ukur="potret[it.id] = $event"
           />
+          <div
+            v-else-if="jenis === 'kanvas'"
+            :key="`${it.id}-kanvas`"
+            class="size-full"
+          >
+            <KatalogKanvas
+              :kanvas="kanvasDari(it.kanvas)"
+              pas
+              gelap
+            />
+          </div>
           <div
             v-else
             :key="`${it.id}-isi`"
