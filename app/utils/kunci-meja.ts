@@ -372,7 +372,10 @@ export function harihOccupancy(list: Reservasi[], opts: { date: string, hariIni:
       // early booking locks its table from the previous night — that still holds
       // in conflictCheck(), so the table is still protected; only the DISPLAY is
       // withdrawn, because "02:10 (27 Sep)" on today's map reads as a guest tonight.
-      if (r.date > date && !isSeated(r)) continue
+      // The same holds the other way (owner, Dec 2026): yesterday's booking that
+      // never arrived and was never closed is not drawn on today's map (no "+1",
+      // no "move someone" alarm). A guest still SITTING from last night stays.
+      if (r.date !== date && !isSeated(r)) continue
       if (isSeated(r) || !hariIni) locked.push(r)
       else soon.push(r)
     }
@@ -433,6 +436,27 @@ export function perluDialihkan(list: Reservasi[], clashLead = 10, now: number = 
   if (!duduk) return null
   const nunggu = list.filter(x => x.id !== duduk.id && !isSeated(x) && menitMenuju(x, now) <= clashLead)
   return nunggu.length ? { duduk, nunggu } : null
+}
+
+/**
+ * How long past their time a booker may be before the "move someone" alarm
+ * stops (owner, Dec 2026). Past this they are most likely not coming: the table
+ * asks for a No-show check instead of pulsing all night (a 20:00 Pending still
+ * flashed "alihkan" at midnight next to an event that never left).
+ */
+export const BATAS_CEK_NOSHOW = 60
+
+/**
+ * What a waiting booking on a seated table means right now:
+ *   'segera'  due within the clash lead (default 10 minutes)
+ *   'telat'   its time has passed, by less than BATAS_CEK_NOSHOW
+ *   'cek'     late by BATAS_CEK_NOSHOW or more: check whether it is a no-show
+ */
+export type JenisAlih = 'segera' | 'telat' | 'cek'
+export function jenisAlih(r: Reservasi, now: number = Date.now()): JenisAlih {
+  const m = menitMenuju(r, now)
+  if (m >= 0) return 'segera'
+  return -m < BATAS_CEK_NOSHOW ? 'telat' : 'cek'
 }
 
 // --- the shared-table permission ----------------------------------------------
@@ -667,7 +691,9 @@ export function statusMeja(t: { id?: string, cap?: string }, o: {
     lain: Math.max(0, list.length - 1),
     dipaksa: dipaksa.includes(id),
     over: list.length ? overStay(list[0]!, dineEst, now) : false,
-    alih: lebih.length ? (perluDialihkan(lebih, clashLeadOf(o.master), now)?.nunggu ?? []) : [],
+    // Only bookings OF the map's date: a leftover from yesterday that was never
+    // closed (still Pending, its lock window crossing midnight) is not tonight's guest.
+    alih: lebih.length ? (perluDialihkan(lebih, clashLeadOf(o.master), now)?.nunggu ?? []).filter(x => !date || x.date === date) : [],
   }
 
   if (dipilih) return { ...base, state: 'terpilih', kunci: false, next: null }

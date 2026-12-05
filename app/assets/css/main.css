@@ -203,6 +203,8 @@
   --color-meja-note-penuh: #A33526;
   /* Seated past the seat-until time set in the booking form. */
   --color-meja-lewat: #3B1F5C;
+  /* Seated while the next booking is due / late: move someone (not Sharing's purple). */
+  --color-meja-alih: #EA580C;
 }
 
 :root {

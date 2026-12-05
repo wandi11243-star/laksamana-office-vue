@@ -26,9 +26,10 @@ import type { LayoutDenah, MasterDenah } from '~/utils/venue-layouts'
 import { SEAT_W, SEAT_H, capMax, cariMeja } from '~/utils/venue-layouts'
 import { normStatus } from '~/utils/riwayat'
 import {
-  absMin, arrivedPax, canAddArrival, fmtMenit, harihOccupancy, hhmm, isSeated,
+  absMin, arrivedPax, canAddArrival, fmtMenit, harihOccupancy, hhmm, isSeated, jenisAlih,
   lewatJadwalMin, menitMenuju, occupiedMap, remainingPax, roomText, sedangDialihkan, statusMeja, toMin,
 } from '~/utils/kunci-meja'
+import type { JenisAlih } from '~/utils/kunci-meja'
 
 const props = withDefaults(defineProps<{
   /** The plan to draw. A missing plan is a real error, not an empty map. */
@@ -169,6 +170,9 @@ watch([() => props.sorot, () => props.layout], async () => {
   el?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
 })
 
+/** The clock the map reads; it ticks (below) only while something is counting. */
+const now = ref(Date.now())
+
 const states = computed(() => new Map(meja.value.map(t => [
   String(t.id),
   statusMeja(t, {
@@ -182,11 +186,11 @@ const states = computed(() => new Map(meja.value.map(t => [
     capOf,
     master: props.master,
     dineEst: dineEst.value,
+    now: now.value,
   }),
 ])))
 
 // The clock only ticks while something is actually counting.
-const now = ref(Date.now())
 const adaDuduk = computed(() => [...occ.value.values()].some(l => l.some(isSeated)))
 /** Today's map with a guest still to come: the late / follow-up flash must switch on by itself. */
 const adaMenunggu = computed(() => props.mode === 'tampil' && props.hariIni && later.value.size > 0)
@@ -340,9 +344,37 @@ function lainT(id: string, stat: ReturnType<typeof statusMeja>): number {
 const nebengT = (stat: ReturnType<typeof statusMeja>) =>
   stat.state !== 'sharing' && !!stat.list[0] && sedangDialihkan(stat.list[0])
 
-/** Seated while the next booking on the table is close or late: someone has to move. */
-const alihT = (stat: ReturnType<typeof statusMeja>) =>
-  props.mode === 'tampil' && stat.alih.length > 0 && stat.list.some(isSeated)
+/**
+ * Seated while the next booking on the table is close or late: someone has to
+ * move. TODAY's map only — on another date "now" means nothing to that table.
+ * Each waiting booking is graded (owner, Dec 2026), the most urgent first:
+ *   segera  due within the clash lead        pulsing orange ring + orange "8 m lagi"
+ *   telat   late by less than an hour        pulsing orange ring + orange "telat 25 m"
+ *   cek     late an hour or more             quiet grey ring + "cek no-show"
+ * One sign for "arriving in 5 minutes" and "4 hours late, never coming" taught
+ * the crew to ignore it.
+ */
+interface InfoAlih { r: Reservasi, jenis: JenisAlih, menit: number }
+const URUT_ALIH: Record<JenisAlih, number> = { segera: 0, telat: 1, cek: 2 }
+function daftarAlih(stat: ReturnType<typeof statusMeja>): InfoAlih[] {
+  if (props.mode !== 'tampil' || !props.hariIni || !stat.alih.length || !stat.list.some(isSeated)) return []
+  return stat.alih
+    .map(r => ({ r, jenis: jenisAlih(r, now.value), menit: menitMenuju(r, now.value) }))
+    // Closest to now first: the soonest arrival, then the least late.
+    .sort((a, b) => URUT_ALIH[a.jenis] - URUT_ALIH[b.jenis] || Math.abs(a.menit) - Math.abs(b.menit))
+}
+const alihT = (stat: ReturnType<typeof statusMeja>): JenisAlih | '' => daftarAlih(stat)[0]?.jenis ?? ''
+
+/** The words on the table for the most urgent waiting booking. */
+function alihLabelT(stat: ReturnType<typeof statusMeja>): string {
+  const a = daftarAlih(stat)[0]
+  if (!a) return ''
+  if (a.jenis === 'cek') return 'cek no-show'
+  // Short: a 4-5 pax box holds about a dozen characters. The orange tag and the
+  // corner icon say it is the NEXT guest; the hover card spells it out.
+  if (a.jenis === 'telat') return `telat ${fmtMenit(-a.menit)}`
+  return a.menit < 1 ? 'datang' : `${fmtMenit(a.menit)} lagi`
+}
 
 /**
  * The table's fill is its STATUS, in the old Reservasi plan's colours (owner
@@ -375,7 +407,8 @@ function kelasT(s: ReturnType<typeof statusMeja>) {
   if (s.dipaksa) k.push('st-dipaksa')
   if (lewatT(s)) k.push('st-lewat')
   else if (s.over) k.push('seat-duduk')
-  if (alihT(s)) k.push('st-alih')
+  const alih = alihT(s)
+  if (alih) k.push(alih === 'cek' ? 'st-alih-cek' : 'st-alih')
   const fu = fuT(s)
   if (fu) k.push(`st-fu-${fu}`)
   return k
@@ -420,44 +453,120 @@ function catatanT(t: { cap: string, w: number }, s: ReturnType<typeof statusMeja
   return { txt: 'kursi penuh', kls: 'note-penuh' }
 }
 
-/** The tooltip carries everything the box is too small for. */
-function judul(stat: ReturnType<typeof statusMeja>, cap: string) {
-  const id = [...states.value.entries()].find(([, v]) => v === stat)?.[0] ?? ''
-  const baris = [`Meja ${id}, ${cap} pax`]
+/**
+ * The hover card carries everything the box is too small for (owner, Dec 2026:
+ * the browser's one-block tooltip was hard to read). One line per fact, each
+ * with an icon; the ones that ask for action are coloured. The same lines,
+ * joined, are the table's aria-label.
+ */
+type Nada = 'biasa' | 'peringatan' | 'bahaya'
+interface BarisRincian { teks: string, ikon: string, nada?: Nada }
+interface Rincian { judul: string, baris: BarisRincian[] }
+
+const jamDari = (ms: number) => {
+  const d = new Date(ms)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+function rincian(stat: ReturnType<typeof statusMeja>, cap: string, id: string): Rincian {
+  const baris: BarisRincian[] = []
+  const tambah = (ikon: string, teks: string, nada: Nada = 'biasa') => baris.push({ ikon, teks, nada })
+  const alih = daftarAlih(stat)
+  const idAlih = new Set(alih.map(a => a.r.id))
+
   if (stat.list.length) {
     const r = stat.list[0]!
-    baris.push(isSeated(r)
-      ? `${r.name}, sedang duduk sejak ${jamSitting(r.checkinAt || 0)} (${arrivedPax(r)} dari ${r.pax} pax)${r.timeEnd && !r.vip ? `, duduk sampai ${r.timeEnd}` : ''}`
-      : `${r.name}, ${jamR(r)}, ${r.status}, ${r.pax} pax`)
+    if (isSeated(r)) {
+      const cin = r.checkinAt || 0
+      tambah('i-lucide-utensils', `${r.name} sedang duduk — ${arrivedPax(r)} dari ${r.pax} pax${cin ? `, sejak ${jamDari(cin)} (${jamSitting(cin)} jam)` : ''}`)
+      if (r.timeEnd && !r.vip) tambah('i-lucide-timer', `Duduk sampai ${r.timeEnd}`)
+    }
+    else {
+      tambah('i-lucide-calendar-clock', `${r.name} — jam ${jamR(r)}, ${r.status}, ${r.pax} pax`)
+    }
   }
-  if (stat.fill.sisaMax > 0) baris.push(`Kursi: terisi ${stat.fill.terisi} dari ${cap} pax, masih muat ${roomText(stat.fill)} orang lagi.`)
+  if (stat.fill.sisaMax > 0) tambah('i-lucide-armchair', `Kursi terisi ${stat.fill.terisi} dari ${cap} pax — masih muat ${roomText(stat.fill)} orang.`)
   if (stat.list.length && stat.state !== 'sharing') {
-    const nanti = [...stat.list.slice(1), ...(later.value.get(id) ?? [])]
-    if (nanti.length) baris.push(`Berikutnya di meja ini: ${nanti.map(x => `${x.name} ${jamR(x)}`).join(', ')}`)
+    const nanti = [...stat.list.slice(1), ...(later.value.get(id) ?? [])].filter(x => !idAlih.has(x.id))
+    for (const x of nanti) tambah('i-lucide-clock', `Berikutnya: ${x.name} jam ${jamR(x)} (${x.status}, ${x.pax} pax)`)
   }
-  else if (stat.lain) baris.push(`Ada ${stat.lain} reservasi lain di meja ini.`)
+  else if (stat.lain) {
+    tambah('i-lucide-layers', `Ada ${stat.lain} reservasi lain di meja ini.`)
+  }
   if (stat.next) {
     const m = menitMenuju(stat.next, now.value)
-    baris.push(`Kosong sekarang. Dipesan ${stat.next.name} jam ${jamR(stat.next)} (${m > 0 ? `${fmtMenit(m)} lagi` : `jamnya sudah lewat ${fmtMenit(-m)}`}, ${stat.next.pax} pax).`)
+    tambah('i-lucide-calendar-clock', `Kosong sekarang. Dipesan ${stat.next.name} jam ${jamR(stat.next)} — ${m > 0 ? `${fmtMenit(m)} lagi` : `jamnya sudah lewat ${fmtMenit(-m)}`}, ${stat.next.pax} pax.`)
   }
+
+  // What needs doing, after the facts.
+  for (const a of alih) {
+    const siapa = `${a.r.name} (jam ${a.r.time}, ${a.r.status}, ${a.r.pax} pax)`
+    if (a.jenis === 'segera') tambah('i-lucide-triangle-alert', `${siapa} datang ${a.menit < 1 ? 'sekarang' : `${fmtMenit(a.menit)} lagi`}, meja masih terisi — siapkan meja lain / alihkan sementara.`, 'bahaya')
+    else if (a.jenis === 'telat') tambah('i-lucide-triangle-alert', `${siapa} telat ${fmtMenit(-a.menit)}, belum datang, meja masih terisi — kalau dia datang, alihkan ke meja lain.`, 'bahaya')
+    else tambah('i-lucide-user-x', `${siapa} sudah telat ${fmtMenit(-a.menit)} dan belum datang — telepon, atau tandai No-show / Cancelled kalau tidak jadi.`, 'peringatan')
+  }
+  if (nebengT(stat)) tambah('i-lucide-repeat', `Dialihkan sementara dari meja ${stat.list[0]!.tableAsli} — kembalikan ke sana kalau sudah bebas.`, 'peringatan')
+  if (lewatT(stat)) tambah('i-lucide-timer-off', `Sudah ${lewatT(stat)} dari jam selesai duduk (${stat.list[0]!.timeEnd}) — ingatkan tamu atau tandai Selesai.`, 'bahaya')
+  else if (stat.over) tambah('i-lucide-hourglass', 'Sudah duduk melewati estimasi — meja tetap terisi sampai ditandai Selesai.', 'peringatan')
+
+  // What a click does.
   if (!stat.list.length && !stat.next) {
-    baris.push('Kosong. Klik untuk ' + (props.nunggu
+    tambah('i-lucide-mouse-pointer-click', 'Klik untuk ' + (props.nunggu
       ? `pilih tamu dari waiting list (${props.nunggu} menunggu) atau catat walk-in.`
       : 'catat walk-in.'))
   }
   else if (!stat.list.length) {
-    baris.push(props.mode === 'pilih'
+    tambah('i-lucide-mouse-pointer-click', props.mode === 'pilih'
       ? 'Klik kalau tetap mau memakainya — kamu akan ditanya dulu.'
       : stat.state === 'mepet'
-        ? `TERKUNCI untuk walk-in — mejanya disiapkan untuk ${stat.next?.name}. Klik untuk mengubah status ${stat.next?.name} (Datang, Batal, No-show…).`
+        ? `TERKUNCI untuk walk-in — disiapkan untuk ${stat.next?.name}. Klik untuk ubah statusnya (Datang, Batal, No-show…).`
         : 'Masih boleh dipakai walk-in / duduk sementara. Klik untuk buka reservasi pemesan atau isi walk-in.')
   }
-  if (nebengT(stat)) baris.push(`Dialihkan sementara dari meja ${stat.list[0]!.tableAsli} — kembalikan ke sana kalau sudah bebas.`)
-  if (lewatT(stat)) baris.push(`Sudah ${lewatT(stat)} dari jam selesai duduk (${stat.list[0]!.timeEnd}) — ingatkan tamu atau tandai Selesai.`)
-  else if (stat.over) baris.push('Sudah duduk melewati estimasi — meja tetap terisi sampai ditandai Selesai.')
-  if (stat.alih.length) baris.push(`${stat.alih.map(x => `${x.name} jam ${x.time}`).join(', ')} sudah dekat — meja masih terisi, alihkan sementara ke meja lain.`)
-  return baris.join('\n')
+  else if (props.mode === 'tampil') {
+    tambah('i-lucide-mouse-pointer-click', 'Klik untuk buka reservasinya.')
+  }
+  return { judul: `Meja ${id} · ${paxTeks(cap)}`, baris }
 }
+
+/** The same, as one string (screen readers). */
+function judul(stat: ReturnType<typeof statusMeja>, cap: string, id: string) {
+  const r = rincian(stat, cap, id)
+  return [r.judul, ...r.baris.map(b => b.teks)].join('\n')
+}
+
+// --- the hover card -------------------------------------------------------------
+
+const hover = ref<{ id: string, x: number, atas: number, bawah: number } | null>(null)
+/** Mouse only: on a touch screen the tap opens the booking, and a card would cover it. */
+function masuk(e: PointerEvent, id: string) {
+  if (e.pointerType !== 'mouse') return
+  const b = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  hover.value = { id, x: b.left + b.width / 2, atas: b.top, bawah: b.bottom }
+}
+const keluar = () => (hover.value = null)
+const kartu = computed(() => {
+  const h = hover.value
+  if (!h) return null
+  const t = meja.value.find(x => String(x.id) === h.id)
+  const stat = states.value.get(h.id)
+  if (!t || !stat) return null
+  const LEBAR = 320
+  const x = Math.min(Math.max(h.x, LEBAR / 2 + 8), window.innerWidth - LEBAR / 2 - 8)
+  // Above the table, unless that runs off the top of the window.
+  const diAtas = h.atas > 260
+  return {
+    ...rincian(stat, t.cap, h.id),
+    gaya: {
+      left: `${x}px`,
+      top: `${diAtas ? h.atas - 8 : h.bawah + 8}px`,
+      transform: diAtas ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
+      width: `${LEBAR}px`,
+    },
+  }
+})
+// A scroll moves the table away from the card: drop it.
+onMounted(() => window.addEventListener('scroll', keluar, true))
+onBeforeUnmount(() => window.removeEventListener('scroll', keluar, true))
 
 // --- clicking ---------------------------------------------------------------
 
@@ -540,8 +649,9 @@ function klik(mejaId: string) {
           :class="[kelasT(states.get(String(t.id))!), t.zone === 'green' ? 'bulat' : '', kelasSorot(String(t.id)), kotakMeja.has(String(t.id)) ? 'strip' : '']"
           :data-meja="String(t.id)"
           :style="[kotak(kotakT(t)), { '--n': String(t.id).length }]"
-          :title="judul(states.get(String(t.id))!, t.cap)"
-          :aria-label="judul(states.get(String(t.id))!, t.cap)"
+          :aria-label="judul(states.get(String(t.id))!, t.cap, String(t.id))"
+          @pointerenter="masuk($event, String(t.id))"
+          @pointerleave="keluar"
           @click="klik(String(t.id))"
         >
           <span class="sn">{{ t.id }}</span>
@@ -569,6 +679,11 @@ function klik(mejaId: string) {
             class="telat telat-fu"
           >follow up</span>
           <span
+            v-else-if="alihLabelT(states.get(String(t.id))!)"
+            class="telat"
+            :class="alihT(states.get(String(t.id))!) === 'cek' ? 'telat-cek' : 'telat-alih'"
+          >{{ alihLabelT(states.get(String(t.id))!) }}</span>
+          <span
             v-else-if="lewatT(states.get(String(t.id))!)"
             class="telat telat-lewat"
           >{{ lewatT(states.get(String(t.id))!) }}</span>
@@ -578,10 +693,10 @@ function klik(mejaId: string) {
           >+{{ lainT(String(t.id), states.get(String(t.id))!) }}</span>
           <span
             v-if="alihT(states.get(String(t.id))!)"
-            class="tag tag-alih"
-            title="Reservasi berikutnya sudah dekat tapi meja masih terisi — alihkan sementara"
+            class="tag"
+            :class="alihT(states.get(String(t.id))!) === 'cek' ? 'tag-cek' : 'tag-alih'"
           ><UIcon
-            name="i-lucide-triangle-alert"
+            :name="alihT(states.get(String(t.id))!) === 'cek' ? 'i-lucide-user-x' : 'i-lucide-triangle-alert'"
             class="ikon"
           /></span>
           <span
@@ -626,6 +741,38 @@ function klik(mejaId: string) {
     >
       Seumur {{ fmtMenit(dineEst) }} sejak mulai duduk, mejanya dilepas sendiri.
     </p>
+
+    <!-- The hover card (mouse only): one line per fact, the ones asking for action coloured. -->
+    <Teleport to="body">
+      <div
+        v-if="kartu"
+        class="pointer-events-none fixed z-[100] rounded-lg bg-default p-3 text-sm shadow-lg ring ring-default"
+        :style="kartu.gaya"
+        role="tooltip"
+      >
+        <p class="mb-2 font-semibold text-highlighted">
+          {{ kartu.judul }}
+        </p>
+        <ul class="space-y-1.5">
+          <li
+            v-for="(b, i) in kartu.baris"
+            :key="i"
+            class="flex items-start gap-2 leading-snug"
+            :class="{
+              'rounded-md bg-error/10 px-2 py-1.5 font-medium text-error': b.nada === 'bahaya',
+              'rounded-md bg-warning/10 px-2 py-1.5 text-warning': b.nada === 'peringatan',
+              'text-toned': b.nada === 'biasa',
+            }"
+          >
+            <UIcon
+              :name="b.ikon"
+              class="mt-0.5 size-4 shrink-0"
+            />
+            <span>{{ b.teks }}</span>
+          </li>
+        </ul>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -1036,6 +1183,17 @@ function klik(mejaId: string) {
   color: var(--color-meja-pending-ink);
 }
 
+/* The next booking on a seated table: orange while urgent, grey once it is a no-show check. */
+.telat-alih {
+  background: var(--color-meja-alih);
+  color: white;
+}
+
+.telat-cek {
+  background: var(--color-meja-lain);
+  color: white;
+}
+
 /* Seated past the seat-until time from the form: a dark tag and a blinking dark ring. */
 .telat-lewat {
   background: var(--color-meja-lewat);
@@ -1108,24 +1266,34 @@ function klik(mejaId: string) {
   border-radius: 6px;
 }
 
-.tag-alih { background: var(--color-meja-sharing); }
+.tag-alih { background: var(--color-meja-alih); }
+.tag-cek { background: var(--color-meja-lain); }
 .tag-nebeng { background: var(--color-meja-confirmed); }
 
-/* Seated while the next booking is close (old .seat-alih): a pulsing ring. */
+/*
+ * Seated while the next booking is close or a little late (old .seat-alih): a
+ * pulsing ORANGE ring — its own colour, not the purple of Sharing (owner, Dec 2026).
+ */
 .seat.st-alih {
   z-index: 5;
   animation: alih-denyut 1.2s ease-in-out infinite;
 }
 
+/* Outside the box, with a white gap: an orange ring inside a red (seated) box hardly shows. */
 @keyframes alih-denyut {
-  0%, 100% { box-shadow: inset 0 0 0 2.5px var(--color-meja-sharing), 0 0 0 0 color-mix(in srgb, var(--color-meja-sharing) 85%, transparent); }
-  50% { box-shadow: inset 0 0 0 2.5px var(--color-meja-sharing), 0 0 0 8px transparent; }
+  0%, 100% { box-shadow: 0 0 0 2px white, 0 0 0 5px var(--color-meja-alih), 0 0 0 5px color-mix(in srgb, var(--color-meja-alih) 70%, transparent); }
+  50% { box-shadow: 0 0 0 2px white, 0 0 0 5px var(--color-meja-alih), 0 0 0 13px transparent; }
+}
+
+/* The next booker is an hour or more late: no alarm, a quiet ring asking for a no-show check. */
+.seat.st-alih-cek {
+  box-shadow: inset 0 0 0 2.5px var(--color-meja-lain);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .seat.st-alih {
     animation: none;
-    box-shadow: inset 0 0 0 2.5px var(--color-meja-sharing);
+    box-shadow: 0 0 0 2px white, 0 0 0 5px var(--color-meja-alih);
   }
 }
 
