@@ -45,6 +45,7 @@ if (route.query.tab === 'events') tab.value = 'events'
 const pic = useState('mkt-pipe-pic', () => '')
 const buka = ref('')
 const eventBaru = ref(false)
+const infoSecurity = ref(false)
 
 const grand = (e: EventMkt) => eventFinance(e, st.value.settings).grand
 const namaClient = (id: string) => st.value.clients.find(c => c.id === id)?.nama ?? '—'
@@ -215,6 +216,14 @@ const kosong = computed(() => {
       <AppSeg
         v-model="tab"
         :options="[{ value: 'kanban', label: 'Kanban' }, { value: 'events', label: 'Daftar Event' }]"
+      />
+      <UButton
+        label="Info Security"
+        icon="i-lucide-message-circle"
+        color="neutral"
+        variant="outline"
+        title="Kirim info event & loading ke grup Security lewat WhatsApp"
+        @click="infoSecurity = true"
       />
       <UButton
         v-if="can('edit_event')"
@@ -633,6 +642,10 @@ const kosong = computed(() => {
     </MarketingGerbang>
 
     <MarketingEventBaru v-model:open="eventBaru" />
+    <MarketingInfoSecurity
+      v-model:open="infoSecurity"
+      :events="st.events"
+    />
 
     <ResponsiveSheet
       v-model:open="pindahBuka"
