@@ -901,9 +901,36 @@ const sisaMejaAksi = computed(() => {
   return terbaik
 })
 
-function bukaAksi(r: Reservasi) {
+/** The table the booking was opened FROM on the map ('' from the list). */
+const aksiMeja = ref('')
+
+function bukaAksi(r: Reservasi, meja = '') {
   aksiId.value = r.id
+  aksiMeja.value = meja
   sheetAksi.value = true
+}
+
+/**
+ * A seated party on several tables can leave one table at a time (owner, Dec
+ * 2026: an event spread over 20 tables frees them as the guests thin out). The
+ * table is dropped from the booking; the party stays seated on the rest. The
+ * last table is never dropped this way — that is the whole booking's "Selesai".
+ */
+const mejaSelesaiAksi = computed(() => {
+  const r = aksi.value
+  if (!r || !aksiDuduk.value) return []
+  const ts = tablesOf(r)
+  if (ts.length < 2) return []
+  // The table the crew clicked comes first.
+  return aksiMeja.value && ts.includes(aksiMeja.value) ? [aksiMeja.value, ...ts.filter(t => t !== aksiMeja.value)] : ts
+})
+
+async function selesaiSatuMeja(r: Reservasi, meja: string) {
+  const sisa = tablesOf(r).filter(t => t !== meja)
+  if (!sisa.length) return
+  sheetAksi.value = false
+  const ok = await patch(r, { table: sisa.join(', ') }, `Meja ${meja} selesai — ${r.name} masih di ${sisa.length > 3 ? `${sisa.length} meja lain` : `meja ${sisa.join(', ')}`}`)
+  if (ok) await catat(`${r.name}: meja ${meja} selesai, sisa ${sisa.join(', ')}`, r.id, 'Kurangi Meja')
 }
 
 /** The trash icon in a table row: the same confirm sheet as the detail's Hapus button. */
@@ -2314,7 +2341,7 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
         :saring-aktif="saringBerlaku"
         :sorot="sorotDenah"
         :master="masterKunci"
-        @buka="(resId) => { const r = baris(resId); if (r) bukaAksi(r) }"
+        @buka="(resId: string, meja: string) => { const r = baris(resId); if (r) bukaAksi(r, meja) }"
         @pilih="lanjutWalkin"
         @dipesan="onMejaDipesan"
         @sharing="onMejaSharing"
@@ -2579,7 +2606,7 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
             />
             <UButton
               v-if="bolehEdit && aksiDuduk"
-              label="Selesai (tamu pulang)"
+              :label="mejaSelesaiAksi.length ? 'Selesai semua meja (tamu pulang)' : 'Selesai (tamu pulang)'"
               icon="i-lucide-check"
               color="success"
               variant="solid"
@@ -2633,6 +2660,30 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
               class="min-h-12 text-base justify-start whitespace-normal"
               :to="`/reservasi/input?id=${aksi.id}`"
             />
+          </div>
+          <div
+            v-if="bolehEdit && mejaSelesaiAksi.length"
+            class="mt-3 rounded-lg border border-default p-3"
+          >
+            <p class="text-sm font-semibold text-highlighted">
+              Selesaikan 1 meja saja
+            </p>
+            <p class="mb-2 text-xs text-muted">
+              Mejanya jadi kosong, tamu lain tetap duduk di meja sisanya.
+            </p>
+            <div class="flex flex-wrap gap-1.5">
+              <UButton
+                v-for="(m, i) in mejaSelesaiAksi"
+                :key="m"
+                :label="i === 0 && m === aksiMeja ? `Meja ${m} selesai` : `Meja ${m}`"
+                icon="i-lucide-check"
+                color="success"
+                :variant="i === 0 && m === aksiMeja ? 'solid' : 'outline'"
+                size="md"
+                loading-auto
+                @click="selesaiSatuMeja(aksi, m)"
+              />
+            </div>
           </div>
           <p
             v-if="sisaMejaAksi"

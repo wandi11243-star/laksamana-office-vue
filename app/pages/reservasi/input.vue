@@ -28,6 +28,7 @@ import { cariTamuLewatNama, cariTamuLewatNomor, direktoriTamu, kelompokBarisTamu
 import { fmtRupiah, hariIni, normTime, rupiahVal, tambahHari, tglPendek } from '~/utils/format'
 import { bolehAksi, roleReservasi } from '~/utils/layar/reservasi'
 import { rentangVipMkt } from '~/utils/marketing-vip'
+import { useMediaQuery } from '@vueuse/core'
 import { parseDate, type DateValue } from '@internationalized/date'
 import { usePollReservasi } from '~/composables/usePollReservasi'
 import { buktiKeDataUri, namaBukti, tolakBukti } from '~/utils/berkas-ringan'
@@ -36,6 +37,9 @@ definePageMeta({ access: ['reservasi'] })
 
 const route = useRoute()
 const router = useRouter()
+/** Desktop shows the whole plan; a phone gets the dashboard's pannable map, since
+ *  the whole plan shrunk to 390px is too small to read or tap (owner, Dec 2026). */
+const desktopDenah = useMediaQuery('(min-width: 1024px)')
 const me = useMe()
 const toast = useToast()
 
@@ -869,7 +873,7 @@ async function hapus() {
 
     <!-- One panel, two columns, in the old form's order (:4330-4497). -->
     <AppPanel>
-      <div class="grid gap-x-4 gap-y-4 lg:grid-cols-2">
+      <div class="grid grid-cols-1 gap-x-4 gap-y-4 lg:grid-cols-2">
         <UFormField
           label="Nama tamu"
           required
@@ -1002,7 +1006,7 @@ async function hapus() {
         </p>
 
         <!-- Table picker -->
-        <div class="col-span-full">
+        <div class="col-span-full min-w-0">
           <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
             <span class="text-sm font-semibold text-highlighted">
               Posisi duduk / meja <span class="text-error">*</span>
@@ -1041,7 +1045,7 @@ async function hapus() {
           <DenahPeta
             v-if="denah"
             :layout="denah"
-            fit
+            :fit="desktopDenah"
             :reservasi="sekitar ?? []"
             :tanggal="form.date"
             :jam="normTime(form.time)"

@@ -99,8 +99,8 @@ export interface PermintaanTumpang {
 const emit = defineEmits<{
   /** A table was clicked while picking. */
   pilih: [meja: string]
-  /** A table with a booking on it was clicked: open that booking. */
-  buka: [resId: string]
+  /** A table with a booking on it was clicked: open that booking (and which table it was). */
+  buka: [resId: string, meja: string]
   /** A locked table was clicked: the caller shows `pesan` and answers. */
   tumpang: [p: PermintaanTumpang]
   /**
@@ -478,8 +478,8 @@ function klik(mejaId: string) {
   //   booked later        -> choose: open the booker, or a walk-in for a while
   //   free                -> walk-in (or the waiting list)
   if (stat.state === 'sharing') return emit('sharing', mejaId)
-  if (stat.list.length) return emit('buka', stat.list[0]!.id)
-  if (stat.next && stat.state === 'mepet') return emit('buka', stat.next.id)
+  if (stat.list.length) return emit('buka', stat.list[0]!.id, mejaId)
+  if (stat.next && stat.state === 'mepet') return emit('buka', stat.next.id, mejaId)
   if (props.saringAktif) return
   if (stat.next) return emit('dipesan', { meja: mejaId, res: stat.next, lain: stat.lain })
   emit('pilih', mejaId)
