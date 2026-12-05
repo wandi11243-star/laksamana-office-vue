@@ -90,6 +90,11 @@ export default {
           'Meja yang sedang dipakai tampil terpilih. Lepas satu meja dengan mengkliknya lagi, atau pilih meja lain di denah (Lantai 1 maupun Lantai 2, termasuk untuk walk-in).',
           'Simpan. Nomor meja tampil besar di judul detail reservasi.',
         ] },
+        { t: 'langkah', judul: 'Menyelesaikan 1 meja dari rombongan banyak meja', isi: [
+          'Klik meja yang tamunya sudah pulang di denah. Ini untuk tamu yang sudah datang dan memakai lebih dari 1 meja, misalnya event.',
+          'Di detail reservasi, bagian *Selesaikan 1 meja saja*, tekan tombol meja itu. Tombol meja yang tadi diklik ada paling depan.',
+          'Meja itu langsung kosong dan bisa dipakai tamu lain. Rombongannya tetap duduk di meja sisanya. Kalau semuanya sudah pulang, pakai *Selesai semua meja*.',
+        ] },
         { t: 'teks', isi: 'Di akhir malam, *Tandai semua pulang* menandai sekaligus tamu yang sudah selesai. Dashboard juga menampilkan jadwal penutupan, dan reservasi VIP dari Marketing mengunci jam di modul ini.' },
         { t: 'catatan', nada: 'info', judul: 'Membatalkan bukan menghapus',
           isi: 'Reservasi yang dibatalkan tetap tersimpan dan tetap terlihat di riwayat. Itu '
