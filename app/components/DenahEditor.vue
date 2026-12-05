@@ -43,14 +43,28 @@ const emit = defineEmits<{
 const lebar = useMediaQuery('(min-width: 1024px)')
 const bolehUbah = computed(() => props.bisaUbah && lebar.value)
 
-const data = ref<LayoutDenah>(structuredClone(toRaw(props.layout)))
+/** A copy of the plan with numeric coordinates: older saves hold some sizes as
+ *  strings ("90"), and dragging would then concatenate instead of add. Saving
+ *  writes the numbers back, which repairs the stored plan. */
+function salinDenah(l: LayoutDenah): LayoutDenah {
+  const c = structuredClone(toRaw(l))
+  for (const o of [...(c.tables ?? []), ...(c.fixed ?? [])]) {
+    o.x = Number(o.x) || 0
+    o.y = Number(o.y) || 0
+    o.w = Number(o.w) || 0
+    o.h = Number(o.h) || 0
+  }
+  return c
+}
+
+const data = ref<LayoutDenah>(salinDenah(props.layout))
 const sel = ref<number | null>(null)
 const selF = ref<number | null>(null)
 const kotor = ref(false)
 const pita = ref<HTMLDivElement | null>(null)
 
 watch(() => props.layout, (l) => {
-  data.value = structuredClone(toRaw(l))
+  data.value = salinDenah(l)
   sel.value = null
   selF.value = null
   kotor.value = false
@@ -225,10 +239,11 @@ function set(prop: 'id' | 'cap' | 'zone' | 'w' | 'h', v: string) {
   const t = terpilih.value
   if (!t) return
   catatLangkah(`t:${sel.value}:${prop}`)
-  if (prop === 'w' || prop === 'h') v = String(Math.max(20, Math.min(prop === 'w' ? SEAT_W : SEAT_H, Number(v) || 20)))
   // Assigning through the selected object keeps its identity, so the table on
-  // the plan moves with the number typed into the inspector.
-  ;(t as unknown as Record<string, string>)[prop] = v
+  // the plan moves with the number typed into the inspector. The size is saved
+  // as a NUMBER: a string "90" made the map add "553" + "90" (Dec 2026).
+  if (prop === 'w' || prop === 'h') t[prop] = Math.max(20, Math.min(prop === 'w' ? SEAT_W : SEAT_H, Number(v) || 20))
+  else (t as unknown as Record<string, string>)[prop] = v
   kotor.value = true
 }
 

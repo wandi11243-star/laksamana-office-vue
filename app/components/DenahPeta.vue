@@ -27,7 +27,7 @@ import { SEAT_W, SEAT_H, capMax, cariMeja } from '~/utils/venue-layouts'
 import { normStatus } from '~/utils/riwayat'
 import {
   absMin, arrivedPax, canAddArrival, fmtMenit, harihOccupancy, hhmm, isSeated,
-  menitMenuju, occupiedMap, remainingPax, roomText, sedangDialihkan, statusMeja, toMin,
+  lewatJadwalMin, menitMenuju, occupiedMap, remainingPax, roomText, sedangDialihkan, statusMeja, toMin,
 } from '~/utils/kunci-meja'
 
 const props = withDefaults(defineProps<{
@@ -117,9 +117,16 @@ const rows = computed(() => props.reservasi.filter(r => r.date && r.time))
 const dineEst = computed(() => (Number(props.master?.dineEstMin) > 0 ? Number(props.master?.dineEstMin) : 180))
 
 /** A plan is never "no tables": if it is, the crew is looking at the wrong thing. */
-const meja = computed(() => props.layout?.tables ?? [])
+/**
+ * Coordinates as numbers. A saved plan can hold them as strings ("553"); then
+ * `y + h + 3` concatenates to "553903" and the note under that table landed
+ * ~480,000px down, stretching the dashboard into an endless blank scroll
+ * (owner, Dec 2026).
+ */
+const angka = (v: unknown) => Number(v) || 0
+const meja = computed(() => (props.layout?.tables ?? []).map(t => ({ ...t, x: angka(t.x), y: angka(t.y), w: angka(t.w), h: angka(t.h) })))
 /** Background blocks switched off in the editor (`hidden`) are kept in the data but never drawn. */
-const fix = computed(() => (props.layout?.fixed ?? []).filter(f => !f.hidden))
+const fix = computed(() => (props.layout?.fixed ?? []).filter(f => !f.hidden).map(f => ({ ...f, x: angka(f.x), y: angka(f.y), w: angka(f.w), h: angka(f.h) })))
 
 const peta = computed(() => {
   if (props.mode === 'pilih') {
@@ -311,6 +318,18 @@ function fuT(stat: ReturnType<typeof statusMeja>): 'telat' | 'fu' | '' {
   return m <= 10 ? 'fu' : ''
 }
 
+/**
+ * Seated past the seat-until time set in the booking form (owner, Dec 2026):
+ * "lewat 15 m". Its own badge and ring, not the dashed "past the estimate" edge.
+ */
+function lewatT(stat: ReturnType<typeof statusMeja>): string {
+  if (props.mode !== 'tampil' || stat.state === 'sharing') return ''
+  const r = stat.list[0]
+  if (!r) return ''
+  const m = lewatJadwalMin(r, now.value)
+  return m > 0 ? `lewat ${fmtMenit(m)}` : ''
+}
+
 /** Bookings still to come on a booked table: the ones after the first, plus those booked later (old `lain`). */
 function lainT(id: string, stat: ReturnType<typeof statusMeja>): number {
   if (!stat.list.length || stat.state === 'sharing') return stat.lain
@@ -354,7 +373,8 @@ function kelasT(s: ReturnType<typeof statusMeja>) {
     if (s.state === 'mepet' && s.next && normStatus(s.next.status) === 'Pending') k.push('st-mepet-pending')
   }
   if (s.dipaksa) k.push('st-dipaksa')
-  if (s.over) k.push('seat-duduk')
+  if (lewatT(s)) k.push('st-lewat')
+  else if (s.over) k.push('seat-duduk')
   if (alihT(s)) k.push('st-alih')
   const fu = fuT(s)
   if (fu) k.push(`st-fu-${fu}`)
@@ -407,7 +427,7 @@ function judul(stat: ReturnType<typeof statusMeja>, cap: string) {
   if (stat.list.length) {
     const r = stat.list[0]!
     baris.push(isSeated(r)
-      ? `${r.name}, sedang duduk sejak ${jamSitting(r.checkinAt || 0)} (${arrivedPax(r)} dari ${r.pax} pax)`
+      ? `${r.name}, sedang duduk sejak ${jamSitting(r.checkinAt || 0)} (${arrivedPax(r)} dari ${r.pax} pax)${r.timeEnd && !r.vip ? `, duduk sampai ${r.timeEnd}` : ''}`
       : `${r.name}, ${jamR(r)}, ${r.status}, ${r.pax} pax`)
   }
   if (stat.fill.sisaMax > 0) baris.push(`Kursi: terisi ${stat.fill.terisi} dari ${cap} pax, masih muat ${roomText(stat.fill)} orang lagi.`)
@@ -433,7 +453,8 @@ function judul(stat: ReturnType<typeof statusMeja>, cap: string) {
         : 'Masih boleh dipakai walk-in / duduk sementara. Klik untuk buka reservasi pemesan atau isi walk-in.')
   }
   if (nebengT(stat)) baris.push(`Dialihkan sementara dari meja ${stat.list[0]!.tableAsli} — kembalikan ke sana kalau sudah bebas.`)
-  if (stat.over) baris.push('Sudah duduk melewati estimasi — meja tetap terisi sampai ditandai Selesai.')
+  if (lewatT(stat)) baris.push(`Sudah ${lewatT(stat)} dari jam selesai duduk (${stat.list[0]!.timeEnd}) — ingatkan tamu atau tandai Selesai.`)
+  else if (stat.over) baris.push('Sudah duduk melewati estimasi — meja tetap terisi sampai ditandai Selesai.')
   if (stat.alih.length) baris.push(`${stat.alih.map(x => `${x.name} jam ${x.time}`).join(', ')} sudah dekat — meja masih terisi, alihkan sementara ke meja lain.`)
   return baris.join('\n')
 }
@@ -547,6 +568,10 @@ function klik(mejaId: string) {
             v-else-if="fuT(states.get(String(t.id))!) === 'fu'"
             class="telat telat-fu"
           >follow up</span>
+          <span
+            v-else-if="lewatT(states.get(String(t.id))!)"
+            class="telat telat-lewat"
+          >{{ lewatT(states.get(String(t.id))!) }}</span>
           <span
             v-if="lainT(String(t.id), states.get(String(t.id))!)"
             class="multi"
@@ -1009,6 +1034,30 @@ function klik(mejaId: string) {
 .telat-fu {
   background: var(--color-meja-pending);
   color: var(--color-meja-pending-ink);
+}
+
+/* Seated past the seat-until time from the form: a dark tag and a blinking dark ring. */
+.telat-lewat {
+  background: var(--color-meja-lewat);
+  color: white;
+}
+
+.seat.st-lewat {
+  z-index: 5;
+  outline: 3px solid var(--color-meja-lewat);
+  outline-offset: 2px;
+  animation: lewat-denyut 1.4s ease-in-out infinite;
+}
+
+@keyframes lewat-denyut {
+  0%, 100% { outline-color: var(--color-meja-lewat); }
+  50% { outline-color: transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seat.st-lewat {
+    animation: none;
+  }
 }
 
 /*

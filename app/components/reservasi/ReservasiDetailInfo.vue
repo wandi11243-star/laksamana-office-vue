@@ -226,7 +226,13 @@ async function lihatBukti(dataRef: string | undefined, nama: string | undefined)
           />Jam
         </p>
         <p class="text-base text-default">
-          {{ r.time }} WIB
+          {{ r.time }}{{ r.timeEnd ? ` – ${r.timeEnd}` : '' }} WIB
+        </p>
+        <p
+          v-if="r.timeEnd && !r.vip"
+          class="text-xs text-muted"
+        >
+          Duduk sampai {{ r.timeEnd }}
         </p>
       </div>
       <div class="sorot">
