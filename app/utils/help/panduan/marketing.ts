@@ -68,6 +68,22 @@ export default {
     },
 
     {
+      id: 'info-security', judul: 'Kirim Info Event ke Grup Security',
+      isi: [
+        { t: 'langkah', isi: [
+          'Buka *Sales Pipeline & Event*, tekan *Info Security*.',
+          'Semua event yang akan datang tampil, dikelompokkan per tanggal. Centang event mana saja yang mau dikabarkan — boleh dari tanggal berbeda. Event *Deal* untuk besok sudah tercentang.',
+          'Periksa *Pratinjau pesan*: event dikelompokkan per tanggal, loading masuk di tanggal loading-nya. Teksnya boleh diubah dulu.',
+          'Tekan *Buka WhatsApp*, lalu pilih grup Security. Atau *Salin teks* dan tempel di grup.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Isinya dari data event',
+          isi: 'Jam setup, jam event, pax, area, parkir VIP, *Security Note*, dan jadwal loading (dekor, in, out) '
+            + 'diambil dari data event. Kalau ada yang kosong atau salah, perbaiki di detail event-nya, bukan di teks WhatsApp, '
+            + 'supaya kiriman otomatis jam 16.00 juga ikut benar.' },
+      ],
+    },
+
+    {
       id: 'brief', judul: 'Detail Event & Event Brief',
       isi: [
         { t: 'daftar', isi: [
