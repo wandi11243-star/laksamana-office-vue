@@ -200,7 +200,19 @@ export default {
           ['Galeri foto', 'Sampai 6 foto berdampingan dalam satu slide', '*Slide Lain* → Galeri foto, lalu Edit → Tambah foto'],
           ['Tabel', 'Tabel kapasitas meja, ukuran, atau spesifikasi sound', '*Slide Lain* → Tabel, lalu Edit → tempel sel dari spreadsheet'],
           ['Teks', 'Slide judul atau pembatas bagian', '*Slide Lain* → Slide judul / teks'],
+          ['Desain bebas', 'Teks, gambar, dan bentuk yang diatur sendiri seperti di Canva', '*Desain Slide*'],
         ] },
+        { t: 'langkah', judul: 'Mendesain slide sendiri (seperti Canva)', isi: [
+          'Buka presentasinya, tekan *Desain Slide*. Pilih *Template* sebagai awal, atau mulai dari *Kosong*.',
+          'Tab *Tambah*: tambahkan judul, subjudul, isi teks, gambar (boleh beberapa), atau bentuk (kotak, lingkaran, garis).',
+          'Seret elemen untuk memindahkan. Tarik titik di sudut untuk mengubah ukuran, tombol bulat di bawahnya untuk memutar. Garis merah muncul saat elemen pas di tengah atau sejajar elemen lain.',
+          'Klik 2× teks untuk mengetik langsung; klik 2× kotak gambar untuk memilih/mengganti gambarnya.',
+          'Atur huruf, ukuran, warna, tebal/miring, rata, transparansi, dan lapisan di panel kanan (di HP: tab *Atur*). Tab *Latar* untuk warna atau gambar latar.',
+          'Tekan *Simpan*. Slide desain bisa dibuka lagi lewat *Edit*.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Slide gambar lama bisa diubah jadi desain',
+          isi: 'Di *Edit* slide gambar atau teks ada tombol *Buka Editor Desain*: gambarnya jadi latar penuh, judulnya jadi teks yang bisa diatur. '
+            + 'Pintasan di komputer: Del hapus, Ctrl+D duplikat, Ctrl+Z / Ctrl+Y urungkan/ulangi, panah untuk geser sedikit, Ctrl+S simpan.' },
         { t: 'langkah', judul: 'Memindahkan desain Canva ke Katalog', isi: [
           'Di Canva: *Bagikan → Unduh*, pilih PNG atau JPG, centang semua halaman, lalu unduh dan ekstrak zip-nya.',
           'Buka presentasinya di Katalog, tekan *Tambah Gambar*, pilih semua file sekaligus.',
