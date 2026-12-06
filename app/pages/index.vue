@@ -9,6 +9,7 @@
 import type { Modul } from '~/utils/modul'
 import { isAdminOf } from '~/composables/useMe'
 import { namaDivisiJadwal } from '~/utils/jadwal'
+import PushAjak from '~/widgets/push/PushAjak.vue'
 
 const me = useMe()
 const { mine } = useModulNav()
@@ -57,6 +58,7 @@ const greeting = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 18 ? 'Sore' :
       narrow
     >
       <AppPasang class="print:hidden" />
+      <PushAjak class="print:hidden" />
       <div
         v-if="tim.length || kepala.length || me?.keterangan"
         class="-mt-2 mb-6 flex flex-wrap items-center gap-2"

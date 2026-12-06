@@ -37,6 +37,11 @@ export default {
             'Baris barang: nama, jumlah, satuan, catatan.',
             'Tombol kirim, yang memunculkan rekap lebih dulu.',
           ] },
+        { t: 'catatan', judul: 'Notifikasi HP untuk head divisi',
+          isi: 'Begitu anggota Kitchen/Bar/Floor mengirim order belanja yang perlu ACC, head divisinya mendapat '
+            + 'notifikasi di HP. Tekan notifikasinya, *Approval Order* langsung terbuka. Purchasing baru diberi '
+            + 'tahu sesudah head menyetujui. Aktifkan sekali lewat tombol *Aktifkan* di *Beranda* '
+            + '(di iPhone, buka Office dari ikon di layar utama).' },
       ],
     },
 

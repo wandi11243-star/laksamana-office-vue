@@ -30,6 +30,10 @@ export default {
             ['Rekap Per Bulan', 'Ringkasan pembelian sebulan.'],
             ['Database & Vendor', 'Master barang dan daftar kontak vendor.'],
           ] },
+        { t: 'catatan', judul: 'Notifikasi HP order baru',
+          isi: 'Setiap order baru (Order belanja, Gudang Bar, Central Kitchen) dikirim sebagai notifikasi ke semua '
+            + 'pemegang akses Purchasing. Order yang perlu ACC head baru dikirim sesudah head menyetujuinya. '
+            + 'Aktifkan sekali lewat tombol *Aktifkan* di *Beranda* (di iPhone, buka Office dari ikon di layar utama).' },
       ],
     },
 

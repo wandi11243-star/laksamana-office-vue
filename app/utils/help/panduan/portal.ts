@@ -34,6 +34,10 @@ export default {
             'Kelompok kartu: Operasional, Tim & Kru, Marketing & Event, Bisnis & Target.',
             'Satu kartu sama dengan satu modul. Menekannya membuka modul itu.',
           ] },
+        { t: 'catatan', nada: 'info', judul: 'Notifikasi di HP',
+          isi: 'Di HP, Beranda menampilkan ajakan *Aktifkan notifikasi di HP ini*. Tekan *Aktifkan* sekali, lalu '
+            + 'izinkan. Sesudah itu order Stock, approval order, task, dan agenda yang menyangkut kamu muncul '
+            + 'sebagai notifikasi. Di iPhone, pasang Office ke layar utama dulu dan buka dari ikon itu.' },
       ],
     },
 
