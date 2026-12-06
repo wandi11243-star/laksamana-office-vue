@@ -51,9 +51,14 @@ export default {
           'Tekan *Masuk*. Kalau berhasil, kartu modul langsung muncul.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'PIN awal',
-          isi: 'Akun baru, akun yang PIN-nya direset admin, dan akun yang PIN-nya masih *1111* '
+          isi: 'Akun baru, akun yang PIN-nya direset admin, dan akun yang PIN-nya masih *1111* atau '
+            + 'terlalu mudah ditebak (angka kembar seperti 0000, berurutan seperti 1234 atau 9876) '
             + 'langsung diminta membuat PIN sendiri begitu masuk, sebelum bisa membuka modul apa pun. '
-            + 'PIN 1111 tidak bisa dipilih sebagai PIN baru.' },
+            + 'PIN seperti itu juga tidak bisa dipilih sebagai PIN baru.' },
+        { t: 'catatan', nada: 'awas', judul: 'Ganti dalam 7 hari',
+          isi: 'Akun yang masih memakai PIN 1111 atau PIN mudah ditebak 7 hari setelah diminta ganti '
+            + 'akan *dikunci*. Datanya tetap aman, tetapi akun tidak bisa dipakai sampai HRD memberi PIN baru. '
+            + 'Salah PIN 10 kali dalam 15 menit juga membuat login ditahan sementara.' },
         { t: 'catatan', nada: 'info', judul: 'Berapa lama tidak perlu login lagi',
           isi: 'Sesi bertahan *24 jam* di peramban yang sama. Sesudah itu Office akan meminta nama '
             + 'dan PIN sekali lagi. Menutup tab tidak membuat kamu keluar. Kalau PIN diganti atau '
@@ -96,6 +101,12 @@ export default {
             ['Diminta login lagi padahal tadi sudah masuk',
               'Sesi 24 jam kamu sudah habis, PIN akunmu baru diganti, atau kamu membukanya dari peramban lain.',
               'Masuk sekali lagi dengan nama dan PIN yang sama.'],
+            ['"Akun kamu dikunci karena PIN tidak diganti dalam 7 hari"',
+              'PIN lamamu 1111 atau mudah ditebak dan tidak diganti dalam 7 hari.',
+              'Minta PIN baru ke HRD, masuk dengan PIN itu, lalu buat PIN sendiri.'],
+            ['"Terlalu banyak percobaan yang salah"',
+              'PIN salah 10 kali dalam 15 menit, jadi login ditahan sementara.',
+              'Tunggu 15 menit, lalu masuk dengan PIN yang benar.'],
             ['"Nama pengguna atau PIN salah" padahal yakin benar',
               'Bisa berarti nama yang diketik bukan nama yang terdaftar.',
               'Coba nama lengkap, lalu nama panggilan. Kalau tetap, hubungi admin.'],

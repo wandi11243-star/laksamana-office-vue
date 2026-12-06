@@ -57,6 +57,12 @@ export function useApi() {
         useMe().value = null
         void keLoginBersih()
       }
+      // LM-SEC-006: the server only lets this login change its PIN; go there (auth.global keeps it there)
+      if (response.status === 403 && (response._data as ApiErrorBody | undefined)?.error?.code === 'pin_wajib_ganti') {
+        const me = useMe()
+        if (me.value) me.value = { ...me.value, harusGantiPin: true }
+        if (route.value.path !== '/ganti-pin') void navigateTo({ path: '/ganti-pin', query: { next: route.value.fullPath } })
+      }
     },
   })
 
