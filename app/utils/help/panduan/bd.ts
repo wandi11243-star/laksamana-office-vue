@@ -43,7 +43,7 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Urutan task dan kirim ke WhatsApp',
           isi: 'Urutan task dalam daftar diatur dengan drag, dan kartu Kanban bisa dinaikkan atau diturunkan. Tombol *WhatsApp* membuat rekap per orang dengan pratinjau yang bisa disalin atau dikirim ke grup yang dipilih.' },
         { t: 'catatan', nada: 'info', judul: 'Undangan & Notifikasi',
-          isi: 'Undangan agenda, review, dan kabar tentang task-mu ada di *Undangan & Notifikasi*. Notifikasi push juga sampai ke aplikasi terpasang di iPhone, dan membukanya langsung menuju agenda atau task terkait.' },
+          isi: 'Undangan agenda, review, dan kabar tentang task-mu ada di *Undangan & Notifikasi*. Notifikasi push juga sampai ke aplikasi terpasang di HP (aktifkan sekali lewat tombol *Aktifkan* di *Beranda*), dan membukanya langsung menuju agenda atau task terkait.' },
         { t: 'catatan', nada: 'info', judul: 'Kru dan divisi',
           isi: 'Daftar kru diambil dari user Office dan divisinya diisi otomatis dari Tim di Office. Kru yang belum terdaftar hanya melihat taskmu sendiri, bukan task semua orang.' },
         { t: 'catatan', nada: 'info', judul: 'Melihat task anggota tim',
