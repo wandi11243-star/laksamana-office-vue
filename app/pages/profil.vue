@@ -51,12 +51,8 @@ async function saveContact() {
 
 async function savePin() {
   pinError.value = ''
-  if (!/^\d{4,8}$/.test(pin.newPin)) {
-    pinError.value = 'PIN baru harus 4–8 angka.'
-    return
-  }
-  if (pin.newPin === '1111') {
-    pinError.value = 'PIN 1111 adalah PIN bawaan. Pilih angka lain.'
+  pinError.value = cekPinBaru(pin.newPin)
+  if (pinError.value) {
     return
   }
   pinSaving.value = true
@@ -67,8 +63,7 @@ async function savePin() {
     toast.add({ title: 'PIN diganti', color: 'success' })
   }
   catch (e) {
-    const kode = apiErrorCode(e)
-    pinError.value = kode === 'invalid_credentials' ? 'PIN lama salah.' : kode === 'same_pin' ? 'PIN baru tidak boleh sama dengan PIN lama.' : kode === 'default_pin' ? 'PIN 1111 adalah PIN bawaan. Pilih angka lain.' : apiErrorMessage(e)
+    pinError.value = pesanGantiPin(e)
   }
   finally {
     pinSaving.value = false

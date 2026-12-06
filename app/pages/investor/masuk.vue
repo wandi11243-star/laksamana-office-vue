@@ -42,9 +42,7 @@ async function submit() {
     await navigateTo('/investor')
   }
   catch (e) {
-    error.value = apiErrorCode(e) === 'invalid_credentials'
-      ? 'Nama atau PIN salah.'
-      : apiErrorMessage(e, 'Tidak bisa masuk. Coba lagi sebentar lagi.')
+    error.value = pesanLogin(e, 'Nama atau PIN salah.')
   }
   finally {
     loading.value = false

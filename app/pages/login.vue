@@ -30,9 +30,7 @@ async function submit() {
     await navigateTo(typeof route.query.next === 'string' ? route.query.next : '/')
   }
   catch (e) {
-    error.value = apiErrorCode(e) === 'invalid_credentials'
-      ? 'Nama atau PIN salah, atau akun belum aktif.'
-      : apiErrorMessage(e)
+    error.value = pesanLogin(e)
   }
   finally {
     loading.value = false

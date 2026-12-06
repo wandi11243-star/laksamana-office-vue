@@ -4,6 +4,9 @@
   (owner, Des 2026) — lands here right after login
   (auth.global: me.harusGantiPin) and cannot open anything else until it picks
   its own PIN. PUT /me/pin clears the mark on the server.
+  Since LM-SEC-006 (Des 2026) the server enforces it too: any other call answers
+  403 pin_wajib_ganti (useApi sends the user back here), no weak PIN is accepted,
+  and an account that keeps a weak PIN for 7 days is locked.
 -->
 <script setup lang="ts">
 definePageMeta({ layout: false })
@@ -19,18 +22,8 @@ if (me.value && !me.value.harusGantiPin) await navigateTo('/')
 
 async function submit() {
   error.value = ''
-  if (!/^\d{4,8}$/.test(form.newPin)) {
-    error.value = 'PIN baru harus 4–8 angka.'
-    return
-  }
-  if (form.newPin === '1111') {
-    error.value = 'PIN 1111 adalah PIN bawaan. Pilih angka lain.'
-    return
-  }
-  if (form.newPin !== form.ulang) {
-    error.value = 'Ulangi PIN baru dengan angka yang sama.'
-    return
-  }
+  error.value = cekPinBaru(form.newPin, form.ulang)
+  if (error.value) return
   loading.value = true
   try {
     await useApi()('/me/pin', { method: 'PUT', body: { currentPin: form.currentPin, newPin: form.newPin } })
@@ -39,8 +32,7 @@ async function submit() {
     await navigateTo(typeof route.query.next === 'string' ? route.query.next : '/')
   }
   catch (e) {
-    const kode = apiErrorCode(e)
-    error.value = kode === 'invalid_credentials' ? 'PIN sementara salah.' : kode === 'same_pin' ? 'PIN baru tidak boleh sama dengan PIN sementara.' : kode === 'default_pin' ? 'PIN 1111 adalah PIN bawaan. Pilih angka lain.' : apiErrorMessage(e)
+    error.value = pesanGantiPin(e, 'PIN yang dipakai masuk')
   }
   finally {
     loading.value = false
@@ -61,7 +53,10 @@ async function submit() {
           Buat PIN baru
         </h1>
         <p class="mt-2 text-sm text-muted">
-          Halo {{ me?.name }}. PIN kamu masih PIN sementara dari admin atau PIN bawaan 1111. Buat PIN sendiri dulu sebelum lanjut.
+          Halo {{ me?.name }}. PIN kamu masih PIN sementara dari admin, PIN bawaan 1111, atau PIN yang terlalu mudah ditebak. Buat PIN sendiri dulu sebelum lanjut.
+        </p>
+        <p class="mt-2 text-sm font-medium text-warning">
+          Akun yang tidak mengganti PIN dalam 7 hari akan dikunci, dan harus meminta PIN baru ke HRD.
         </p>
       </div>
 
@@ -70,7 +65,7 @@ async function submit() {
         @submit.prevent="submit"
       >
         <UFormField
-          label="PIN sementara (yang dipakai untuk masuk tadi)"
+          label="PIN yang dipakai untuk masuk tadi"
           name="currentPin"
         >
           <UInput
@@ -86,6 +81,7 @@ async function submit() {
         <UFormField
           label="PIN baru (4–8 angka)"
           name="newPin"
+          help="Hindari angka kembar (0000), berurutan (1234, 9876), atau tanggal lahir."
         >
           <UInput
             v-model="form.newPin"
