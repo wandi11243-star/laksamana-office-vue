@@ -12,6 +12,12 @@
   read-only. A deal (Marketing Deal/Confirmed, EMS Upcoming/Today) gets only a
   green dot — cards keep the colour of their source.
 
+  An account with module Event but not Marketing / Reservasi still sees both
+  bands, through two narrow calendar reads (`/marketing/calendar-range`,
+  `/reservasi/calendar-range`): Marketing as Deal / Event Done cards without client
+  or popup, Reservasi as per-day totals without the guest list. The full detail
+  opens only for a holder of that module.
+
   Interaction: a click on an empty day opens "Rencana baru" with that day at
   19:00 (planning access); an EMS event can be dragged to another day (events
   access) — only start/end move, time and length stay; Done/Finished/Cancelled
@@ -78,9 +84,16 @@ const dalamBulan = (tgl: string) => tgl >= bulanDari.value && tgl <= bulanSampai
 // ---- cross-module sources (read-only, each may fail on its own) ----
 interface MktEvent { id: string, title?: string, nama?: string, tanggal?: string, tanggalSelesai?: string, date?: string, status?: string, pax?: number | string, client?: string, clientId?: string }
 interface RsvRow { id: string, name: string, date: string, time?: string, pax: number, status: string, table?: string, vip?: boolean }
+interface RsvHari { tanggal: string, jumlah: number, pax: number }
+
+// What this account may open: the Marketing popup and the Reservasi guest list
+// belong to those modules; the calendar bands themselves belong to Event.
+const mktPenuh = ref(false)
+const bolehRincianRsv = computed(() => hasAccess(me.value, ['reservasi', 'service_excellent', 'cashier', 'finance']))
 
 const mkt = ref<MktEvent[]>([])
-const rsv = ref<RsvRow[]>([])
+const rsv = ref<RsvHari[]>([])
+const rsvRinci = ref<RsvRow[]>([])
 const mktGagal = ref(false)
 const rsvGagal = ref(false)
 let seqSilang = 0
@@ -91,21 +104,21 @@ async function muatSilang() {
   rsvGagal.value = false
   const api = useApi()
   try {
-    // One page is 100 rows by default — a whole month needs the max page.
-    // `from` filters on the START date, so look 31 days back for multi-day events running into this month.
-    const r = await api<Envelope<MktEvent[]>>('/marketing/events', { query: { from: geserStempelHari(bulanDari.value, -31), to: bulanSampai.value, perPage: 1000 } })
+    // Calendar fields only; the server looks back for multi-day events running into this month.
+    const r = await api<Envelope<{ items: MktEvent[], penuh: boolean }>>('/marketing/calendar-range', { query: { dari: bulanDari.value, sampai: bulanSampai.value } })
     if (n !== seqSilang) return
-    mkt.value = r.data ?? []
+    mkt.value = r.data?.items ?? []
+    mktPenuh.value = !!r.data?.penuh
   }
   catch {
     if (n !== seqSilang) return
     mktGagal.value = true
   }
   try {
-    const r = await api<Envelope<RsvRow[]>>('/reservasi/reservations', { query: { from: bulanDari.value, to: bulanSampai.value } })
+    // Per-day totals; cancelled / no-show are already left out by the server.
+    const r = await api<Envelope<RsvHari[]>>('/reservasi/calendar-range', { query: { dari: bulanDari.value, sampai: bulanSampai.value } })
     if (n !== seqSilang) return
-    // Cancelled/no-show come in several spellings — none of them will be seated.
-    rsv.value = (r.data ?? []).filter(r => !['cancelled', 'no-show', 'noshow', 'batal'].includes(String(r.status ?? '').toLowerCase()))
+    rsv.value = r.data ?? []
   }
   catch {
     if (n !== seqSilang) return
@@ -113,6 +126,22 @@ async function muatSilang() {
   }
 }
 watch([bulanDari, bulanSampai], muatSilang, { immediate: true })
+
+/** The guest list of one day: only for a holder of Reservasi (the totals are open to Event). */
+async function bukaRsv(tgl: string) {
+  rsvTgl.value = tgl
+  rsvRinci.value = []
+  if (!bolehRincianRsv.value) return
+  try {
+    const r = await useApi()<Envelope<RsvRow[]>>('/reservasi/reservations', { query: { from: tgl, to: tgl } })
+    if (rsvTgl.value !== tgl) return
+    // Cancelled/no-show come in several spellings — none of them will be seated.
+    rsvRinci.value = (r.data ?? []).filter(x => !['cancelled', 'no-show', 'noshow', 'batal'].includes(String(x.status ?? '').toLowerCase()))
+  }
+  catch (err) {
+    toast.add({ title: apiErrorMessage(err), color: 'error' })
+  }
+}
 
 // ---- what each day holds ----
 const TERKUNCI = ['Event Done', 'Finished', 'Cancelled']
@@ -184,12 +213,10 @@ const extraHari = (tgl: string) => (s.value?.calendarExtra ?? []).filter((x) => 
   if (x.date !== tgl || tipe === 'reservation') return false
   return tampil(tipe === 'birthday' ? 'ulangtahun' : 'libur')
 })
-const rsvHari = (tgl: string) => tampil('reservasi')
-  ? rsv.value.filter(r => r.date === tgl).sort((a, b) => String(a.time ?? '').localeCompare(String(b.time ?? '')))
-  : []
+const rsvHari = (tgl: string) => rsvRinci.value.filter(r => r.date === tgl).sort((a, b) => String(a.time ?? '').localeCompare(String(b.time ?? '')))
 const ringkasRsv = (tgl: string) => {
-  const rows = rsvHari(tgl)
-  return { n: rows.length, pax: rows.reduce((a, r) => a + (Number(r.pax) || 0), 0) }
+  const h = tampil('reservasi') ? rsv.value.find(x => x.tanggal === tgl) : null
+  return { n: h?.jumlah ?? 0, pax: h?.pax ?? 0 }
 }
 
 // "N pax bulan ini" (`:11047`): follows the filters, like the old total.
@@ -201,7 +228,7 @@ const paxBulan = computed(() => {
   const mktPax = mkt.value
     .filter(e => mktLolos(e) && String(e.tanggal ?? e.date ?? '').slice(0, 7) === bulan.value)
     .reduce((a, e) => a + (Number(e.pax) || 0), 0)
-  const rsvPax = tampil('reservasi') ? rsv.value.reduce((a, r) => a + (Number(r.pax) || 0), 0) : 0
+  const rsvPax = tampil('reservasi') ? rsv.value.reduce((a, h) => a + (Number(h.pax) || 0), 0) : 0
   return { ems, mkt: mktPax, rsv: rsvPax, total: ems + mktPax + rsvPax }
 })
 
@@ -209,7 +236,7 @@ const paxBulan = computed(() => {
 // the old legend counts every schedule on record, not just this month's
 const hitungJadwal = computed(() => (s.value?.schedules ?? []).length)
 const hitungMkt = computed(() => mkt.value.filter(e => String(e.tanggal ?? e.date ?? '').slice(0, 7) === bulan.value).length)
-const hitungHariRsv = computed(() => new Set(rsv.value.map(r => r.date)).size)
+const hitungHariRsv = computed(() => rsv.value.length)
 
 // ---- rich popups (`:11229-11285`, `:11047-11065`) ----
 const kelas = computed(() => s.value?.ticketClasses ?? [])
@@ -382,6 +409,7 @@ async function lepasDi({ id, dari, ke }: { id: string, dari: string, ke: string 
               :deal="adalahDeal('marketing', k.mkt.status)"
               :kanan="Number(k.mkt.pax) ? `${angka(Number(k.mkt.pax))} pax` : ''"
               :title="judulMkt(k.mkt)"
+              :statis="!mktPenuh"
               @klik="detail = { tgl, mkt: k.mkt }"
             />
           </template>
@@ -412,8 +440,9 @@ async function lepasDi({ id, dari, ke }: { id: string, dari: string, ke: string 
           <KalenderKartu
             v-if="ringkasRsv(tgl).n"
             sumber="reservasi"
-            :title="`${ringkasRsv(tgl).n} reservasi · ${ringkasRsv(tgl).pax} pax — klik untuk rinciannya`"
-            @klik="rsvTgl = tgl"
+            :title="`${ringkasRsv(tgl).n} reservasi · ${ringkasRsv(tgl).pax} pax${bolehRincianRsv ? ' — klik untuk rinciannya' : ''}`"
+            :statis="!bolehRincianRsv"
+            @klik="bukaRsv(tgl)"
           >
             {{ ringkasRsv(tgl).n }} reservasi<span class="hidden lg:inline">{{ ringkasRsv(tgl).pax ? ` · ${angka(ringkasRsv(tgl).pax)} pax` : '' }}</span>
           </KalenderKartu>
