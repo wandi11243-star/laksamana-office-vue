@@ -370,9 +370,20 @@ async function kirim() {
                 aria-label="Pilih bahan dari kategori"
                 @click="bukaPemilih(b.k)"
               />
+              <UButton
+                icon="i-lucide-trash-2"
+                variant="ghost"
+                color="error"
+                square
+                class="size-10 shrink-0 justify-center lg:size-8"
+                aria-label="Hapus baris"
+                @click="hapusBaris(b.k)"
+              />
             </div>
           </UFormField>
-          <div class="mt-2 flex flex-wrap items-end gap-2">
+          <!-- Phone: stepper + Satuan on one line, Catatan under them at full width.
+               From lg up it is the old single wrapping line. -->
+          <div class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-end gap-2 lg:flex lg:flex-wrap">
             <div
               class="flex items-center gap-1.5"
               role="group"
@@ -405,7 +416,7 @@ async function kirim() {
             </div>
             <UFormField
               label="Satuan"
-              class="min-w-28 flex-1"
+              class="min-w-0 lg:min-w-28 lg:flex-1"
             >
               <USelect
                 v-model="b.unit"
@@ -415,7 +426,7 @@ async function kirim() {
             </UFormField>
             <UFormField
               label="Catatan (opsional)"
-              class="min-w-40 flex-[2]"
+              class="col-span-2 min-w-0 lg:col-span-1 lg:min-w-40 lg:flex-[2]"
             >
               <UInput
                 v-model="b.note"
@@ -423,15 +434,6 @@ async function kirim() {
                 class="w-full"
               />
             </UFormField>
-            <UButton
-              icon="i-lucide-trash-2"
-              variant="ghost"
-              color="error"
-              square
-              class="size-10 justify-center lg:size-8"
-              aria-label="Hapus baris"
-              @click="hapusBaris(b.k)"
-            />
           </div>
         </div>
       </div>
@@ -620,13 +622,13 @@ async function kirim() {
             <li
               v-for="b in siap"
               :key="b.k"
-              class="flex items-center gap-3 rounded-lg bg-default px-3 py-2 shadow-panel"
+              class="flex items-start gap-3 rounded-lg bg-default px-3 py-2 shadow-panel"
             >
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-sm font-semibold text-highlighted">{{ b.item.trim() }}</span>
+                <span class="block break-words text-sm font-semibold text-highlighted">{{ b.item.trim() }}</span>
                 <span
                   v-if="b.note.trim()"
-                  class="block truncate text-xs text-muted"
+                  class="block break-words text-xs text-muted"
                 >{{ b.note.trim() }}</span>
               </span>
               <span class="shrink-0 rounded-md bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold-deep num">
