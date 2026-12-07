@@ -42,6 +42,26 @@ const bahanQ = useAsyncData('hpp-resep-bahan', getHppIngredients, { default: () 
 const resepQ = useAsyncData('hpp-resep', hppRecipes, {
   default: () => ({ rows: [] as ResepHppTulis[], versions: {} as Record<string, Versi> }),
 })
+/**
+ * Recipe line names are picked from Bahan & Harga (or from the recipes when the
+ * line is "Dari resep"); typing a new name is still allowed. Picking fills the
+ * unit when the line has none yet.
+ */
+const namaBahanPilih = computed(() => [...new Set((bahanQ.data.value?.rows ?? []).map(b => String(b.nama ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')))
+const namaResepPilih = computed(() => [...new Set((resepQ.data.value?.rows ?? []).map(r => String(r.nama ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')))
+function pilihNamaBaris(b: { nama: string, satuan: string, ref: string }, nama: string) {
+  b.nama = nama
+  if (b.satuan.trim()) return
+  const kunci = nama.trim().toLowerCase()
+  if (b.ref === 'resep') {
+    const r = (resepQ.data.value?.rows ?? []).find(x => String(x.nama ?? '').trim().toLowerCase() === kunci)
+    if (r?.yield_unit) b.satuan = String(r.yield_unit)
+  }
+  else {
+    const x = (bahanQ.data.value?.rows ?? []).find(y => String(y.nama ?? '').trim().toLowerCase() === kunci)
+    if (x?.satuan) b.satuan = String(x.satuan)
+  }
+}
 const versiResep = computed(() => resepQ.data.value?.versions ?? {})
 const setQ = useAsyncData('hpp-resep-set', hppSettings, { default: () => ({ data: SET_DEFAULT, versi: undefined }) })
 const set = computed(() => ({ ...SET_DEFAULT, ...(setQ.data.value?.data ?? {}) }))
@@ -675,9 +695,14 @@ async function impor(e: Event) {
               class="grid grid-cols-2 gap-2 rounded-panel bg-muted p-3 lg:grid-cols-[2fr_1.6fr_1fr_0.8fr_1.2fr_auto]"
             >
               <UFormField label="Nama">
-                <UInput
-                  v-model="b.nama"
+                <UInputMenu
+                  :model-value="b.nama || undefined"
+                  :items="b.ref === 'resep' ? namaResepPilih : namaBahanPilih"
+                  create-item
+                  :placeholder="b.ref === 'resep' ? 'Pilih resep base' : 'Pilih bahan'"
                   class="w-full"
+                  @update:model-value="(v: unknown) => pilihNamaBaris(b, String(v ?? ''))"
+                  @create="(v: string) => pilihNamaBaris(b, v)"
                 />
               </UFormField>
               <UFormField label="Catatan tahap">
