@@ -17,8 +17,9 @@ import type { TableColumn } from '@nuxt/ui'
 import type { CkMutasi, CkSaldo, Gudang } from '~/composables/useStock'
 import { GUDANG_INFO, bolehUbahOrdering, catatLog, ckBalance, ckMovements, createBatch, deleteDelivery, deliverToCk, patchDelivery, saringMutasiGudang, saringSaldoGudang, useProdukStock } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
+import { isAdminOf } from '~/composables/useMe'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
-import { SATUAN_TERSEDIA, satuanTerbesar, ckKeDasar, fmtQty, opsiSatuanKirimCk, tampilStokCk, unduhCsvStock } from '~/utils/stock-catat'
+import { SATUAN_TERSEDIA, bahanUntukPemesan, satuanTerbesar, ckKeDasar, fmtQty, opsiSatuanKirimCk, tampilStokCk, unduhCsvStock } from '~/utils/stock-catat'
 import type { TampilStok } from '~/utils/stock-catat'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
 
@@ -219,7 +220,9 @@ function hapusBaris(ke: 'minta' | 'kirim', k: number) {
 const sisaOf = (nama: string) => (saldo.value.some(s => s.item === nama) ? stokTampil.value[nama]?.utama : undefined)
 
 // --- picking goods (like Form Order: search grouped by category, or tiles) ---
-const daftarDari = (ke: 'minta' | 'kirim') => (ke === 'minta' ? produkGudang.value : produkOutlet.value)
+// Only this account's division items (+ shared ones); Ordering admins / Office see all (owner, Dec 2026).
+const untukAkun = <T extends { area?: unknown }>(rows: T[]) => bahanUntukPemesan(rows, { keterangan: me.value?.keterangan, semua: isAdminOf(me.value, 'ordering') })
+const daftarDari = (ke: 'minta' | 'kirim') => untukAkun(ke === 'minta' ? produkGudang.value : produkOutlet.value)
 function opsiGrup(ke: 'minta' | 'kirim') {
   const grup = new Map<string, string[]>()
   for (const p of daftarDari(ke)) {

@@ -198,6 +198,7 @@ function bukaProduk(p?: ProdukStock) {
         aktif: p.aktif !== false,
       }
     : { nama: '', sumber: 'vendor', satuanDasar: '', ...muatPack(), satuanTampil: '', diOutlet: false, utama: '', cadangan: [], satuan: [], isi: {}, kategori: '', area: [], caraBeli: 'antar', aktif: true }
+  tebakRef()
   sheetProduk.value = true
 }
 const namaVendorSemua = computed(() => (vendorQ.data.value?.rows ?? []).map(v => v.nama))
@@ -238,8 +239,8 @@ const opsiTampil = computed(() => {
   return [{ value: KOSONG, label: 'Otomatis' }, ...ada.map(u => ({ value: u, label: u }))]
 })
 /**
- * "Ukuran satuan": how much base unit one bigger unit holds (1 Botol = 750 ML,
- * 1 Dus = 12 Botol is entered as 1 Dus = 9000 ML). Listed for every checked
+ * "Ukuran satuan": how much base unit one bigger unit holds (1 Botol = 750 ML;
+ * 1 Dus = 12 Botol is stored as 1 Dus = 9000 ML, see tebakRef). Listed for every checked
  * unit except the base unit and Pack (Pack has its own size above); units the
  * system already converts (Kg↔Gram, Liter↔ML) show as automatic.
  */
@@ -256,11 +257,93 @@ const barisUkuran = computed(() => {
       return { unit: u, otomatis }
     })
 })
+/**
+ * Multi-level sizes (owner, Dec 2026): a unit can be sized in another unit
+ * (1 Dus = 24 Botol, 1 Botol = 1000 ML). Storage stays "base units per unit"
+ * (Dus = 24000 ML) because stock, order and the API read it that way; the
+ * reference unit only lives in the editor. On open it is guessed: the biggest
+ * other sized unit that divides this one evenly.
+ */
+const ukuranRef = ref<Record<string, string>>({})
+const ukuranN = ref<Record<string, number>>({})
+function basisOf(u: string): number {
+  const dasar = dasarUkuran.value
+  if (!u || u.toLowerCase() === dasar.toLowerCase()) return 1
+  const oto = ckKeDasar(1, u, { satuanDasar: dasar, isi: {} })
+  if (oto !== null) return oto
+  return Number(fp.value.isi?.[u]) || 0
+}
+function tebakRef() {
+  const dasar = dasarUkuran.value
+  const ref_: Record<string, string> = {}
+  const n_: Record<string, number> = {}
+  for (const { unit } of barisUkuran.value) {
+    const total = Number(fp.value.isi?.[unit]) || 0
+    let pilih = dasar
+    let best = 1
+    for (const o of fp.value.satuan) {
+      if (o === unit || o.toLowerCase() === 'pack') continue
+      const b = basisOf(o)
+      if (b > best && b < total && Math.abs(total / b - Math.round(total / b)) < 1e-9) {
+        pilih = o
+        best = b
+      }
+    }
+    ref_[unit] = pilih
+    n_[unit] = total ? Number((total / best).toFixed(3)) : 0
+  }
+  ukuranRef.value = ref_
+  ukuranN.value = n_
+}
+function tulisIsi(unit: string, n: number) {
+  const isi = Object.fromEntries(Object.entries(fp.value.isi ?? {}).filter(([k]) => k !== unit))
+  const total = n * basisOf(ukuranRef.value[unit] || dasarUkuran.value)
+  if (n > 0 && total > 0) isi[unit] = Number(total.toFixed(6))
+  fp.value.isi = isi
+}
 function setUkuran(unit: string, v: string) {
   const n = Number(v) || 0
-  const isi = Object.fromEntries(Object.entries(fp.value.isi ?? {}).filter(([k]) => k !== unit))
-  if (n > 0) isi[unit] = n
-  fp.value.isi = isi
+  ukuranN.value = { ...ukuranN.value, [unit]: n }
+  tulisIsi(unit, n)
+  // Units sized in this one follow along (Dus = 24 Botol keeps 24 when Botol changes).
+  for (const [u, r] of Object.entries(ukuranRef.value)) {
+    if (r === unit && u !== unit) tulisIsi(u, ukuranN.value[u] || 0)
+  }
+}
+function setRef(unit: string, r: string) {
+  ukuranRef.value = { ...ukuranRef.value, [unit]: r }
+  tulisIsi(unit, ukuranN.value[unit] || 0)
+}
+/** Reference choices for one row: the base unit plus other sized units (not itself, not one sized in it). */
+function opsiRef(unit: string) {
+  const dasar = dasarUkuran.value
+  return [dasar, ...barisUkuran.value.map(b => b.unit).filter(u => u !== unit && ukuranRef.value[u] !== unit)]
+}
+/** "= 24.000 ML" hint when the row is sized in another unit. */
+function setaraDasar(unit: string) {
+  const r = ukuranRef.value[unit]
+  const isi = Number(fp.value.isi?.[unit]) || 0
+  return r && r !== dasarUkuran.value && isi ? `= ${tulisAngka(isi, 3)} ${dasarUkuran.value}` : ''
+}
+/**
+ * Aktif / Nonaktif straight from the list (owner, Dec 2026), no editor. The
+ * server keeps every other field when its key is absent — except the vendors,
+ * which it always rewrites, so those go along unchanged.
+ */
+const gantiAktif = ref('')
+async function ubahAktif(p: ProdukStock, aktif: boolean) {
+  gantiAktif.value = p.nama
+  try {
+    await patchProduk(p.nama, { nama: p.nama, utama: p.utama ?? '', cadangan: p.cadangan ?? [], aktif }, versiProduk.value[p.nama])
+    await produkQ.refresh()
+    toast.add({ title: `${p.nama} ${aktif ? 'diaktifkan' : 'dinonaktifkan'}`, color: 'success' })
+  }
+  catch (e) {
+    if (!(await tanganiKonflik(e, () => produkQ.refresh()))) toast.add({ title: 'Gagal mengubah status', description: apiErrorMessage(e), color: 'error' })
+  }
+  finally {
+    gantiAktif.value = ''
+  }
 }
 const simpanProduk = ref(false)
 async function simpanP() {
@@ -733,7 +816,17 @@ async function simpanTemplate() {
                 <span class="num whitespace-nowrap text-sm">{{ packOf(row.original) || '—' }}</span>
               </template>
               <template #aktif-cell="{ row }">
+                <USwitch
+                  v-if="bisaUbah"
+                  :model-value="row.original.aktif !== false"
+                  :loading="gantiAktif === row.original.nama"
+                  :disabled="!!gantiAktif"
+                  :label="row.original.aktif === false ? 'Nonaktif' : 'Aktif'"
+                  size="sm"
+                  @update:model-value="(v: boolean) => ubahAktif(row.original, v)"
+                />
                 <AppStatus
+                  v-else
                   :color="row.original.aktif === false ? 'neutral' : 'success'"
                   size="sm"
                 >
@@ -776,8 +869,18 @@ async function simpanTemplate() {
                   {{ p.utama || 'tanpa vendor' }} · {{ labelCara(String(p.caraBeli || '')) }}
                 </p>
                 <p class="text-xs text-dimmed">
-                  {{ [p.kategori, daftarOf(p, 'area').join('/') || 'Umum', daftarOf(p, 'satuan').join(', '), packOf(p), p.aktif === false ? 'Nonaktif' : ''].filter(Boolean).join(' · ') }}
+                  {{ [p.kategori, daftarOf(p, 'area').join('/') || 'Umum', daftarOf(p, 'satuan').join(', '), packOf(p), !bisaUbah && p.aktif === false ? 'Nonaktif' : ''].filter(Boolean).join(' · ') }}
                 </p>
+                <USwitch
+                  v-if="bisaUbah"
+                  class="mt-2"
+                  :model-value="p.aktif !== false"
+                  :loading="gantiAktif === p.nama"
+                  :disabled="!!gantiAktif"
+                  :label="p.aktif === false ? 'Nonaktif' : 'Aktif'"
+                  size="sm"
+                  @update:model-value="(v: boolean) => ubahAktif(p, v)"
+                />
               </div>
               <div class="flex gap-1">
                 <UButton
@@ -1083,7 +1186,7 @@ async function simpanTemplate() {
               Ukuran satuan besar
             </p>
             <p class="mb-3 mt-0.5 text-xs text-muted">
-              Isi berapa {{ dasarUkuran }} dalam satu satuan besar, supaya stok dan order bisa memakai satuan itu (mis. 1 Botol = 750 {{ dasarUkuran }}). Kosongkan kalau satuannya tidak dipakai.
+              Isi berapa banyak dalam satu satuan besar, boleh memakai satuan lain (mis. 1 Botol = 1000 ML, 1 Dus = 24 Botol). Kosongkan kalau satuannya tidak dipakai.
             </p>
             <div class="flex flex-col gap-2">
               <div
@@ -1100,14 +1203,24 @@ async function simpanTemplate() {
                 </span>
                 <template v-else>
                   <AppAngka
-                    :model-value="fp.isi?.[b.unit] || ''"
+                    :model-value="ukuranN[b.unit] || ''"
                     :desimal="3"
                     placeholder="0"
-                    :aria-label="`Isi satu ${b.unit} dalam ${dasarUkuran}`"
-                    class="w-32 num"
+                    :aria-label="`Isi satu ${b.unit}`"
+                    class="w-28 num"
                     @update:model-value="(v: string) => setUkuran(b.unit, v)"
                   />
-                  <span class="text-sm text-muted">{{ dasarUkuran }}</span>
+                  <USelect
+                    :model-value="ukuranRef[b.unit] || dasarUkuran"
+                    :items="opsiRef(b.unit)"
+                    :aria-label="`Satuan isi ${b.unit}`"
+                    class="w-28"
+                    @update:model-value="(v: string) => setRef(b.unit, v)"
+                  />
+                  <span
+                    v-if="setaraDasar(b.unit)"
+                    class="text-xs text-muted num"
+                  >{{ setaraDasar(b.unit) }}</span>
                 </template>
               </div>
             </div>

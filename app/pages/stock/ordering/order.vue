@@ -12,8 +12,9 @@
 import { NAMA_DIVISI_ACC, bolehUbahOrdering, catatLog, createBatch, gudangDariBatch, joinableBatches, useProdukStock } from '~/composables/useStock'
 import { judulBatch, namaOtomatis, pilihanBatch } from '~/utils/batch-stock'
 import { apiErrorMessage } from '~/composables/useApi'
+import { isAdminOf } from '~/composables/useMe'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
-import { SATUAN_TERSEDIA, satuanTerbesar } from '~/utils/stock-catat'
+import { SATUAN_TERSEDIA, bahanUntukPemesan, satuanTerbesar } from '~/utils/stock-catat'
 
 definePageMeta({ access: ['ordering'] })
 
@@ -27,6 +28,8 @@ const divisi = computed(() => (me.value?.tim ?? []).map(t => t.label).join(', ')
 
 const produkQ = useProdukStock()
 const produk = computed(() => produkQ.data.value?.rows ?? [])
+// What this account may order: its division's items + shared ones; Ordering admins / Office see all.
+const produkPilih = computed(() => bahanUntukPemesan(produk.value, { keterangan: me.value?.keterangan, semua: isAdminOf(me.value, 'ordering') }))
 const daftarNama = computed(() => produk.value.map(p => p.nama))
 const satuanOf = (nama: string) => {
   const p = produk.value.find(x => x.nama === nama)
@@ -41,7 +44,7 @@ function satuanBawaan(nama: string) {
 // Row search: one list grouped under category labels (empty category → Lainnya).
 const opsiBahan = computed(() => {
   const grup = new Map<string, string[]>()
-  for (const p of produk.value) {
+  for (const p of produkPilih.value) {
     if (p.aktif === false) continue
     const k = (p.kategori || '').trim() || 'Lainnya'
     grup.set(k, [...(grup.get(k) ?? []), p.nama])
@@ -487,7 +490,7 @@ async function kirim() {
 
     <StockPilihBahan
       v-model:open="pemilih.open"
-      :produk="produk"
+      :produk="produkPilih"
       :awal="namaDiForm"
       :tunggal="pemilih.k !== null"
       @pakai="pakaiPilihan"

@@ -165,6 +165,16 @@ function bukaTambah() {
   f.value = { nama: '', jenis: 'food', tipe: tab.value === 'base' ? 'base' : 'dish', seksi: tab.value === 'pras' ? 'PRASMANAN' : '', kode: '', yield_qty: 1, yield_unit: 'Porsi', harga_baru: 0, modal_manual: 0, aktif: true, catatan: '', bahan: [{ nama: '', qty: 1, satuan: '', ref: 'bahan', catatan: '' }] }
   sheet.value = true
 }
+/** `?buka=<id>`: opened from "Dipakai di resep" on Bahan & Harga — straight into that recipe's editor. */
+const route = useRoute()
+watch(() => [route.query.buka, resepQ.data.value?.rows.length] as const, ([id]) => {
+  if (!id) return
+  const r = (resepQ.data.value?.rows ?? []).find(x => String(x.id) === String(id))
+  if (!r) return
+  bukaUbah(r)
+  navigateTo({ query: { ...route.query, buka: undefined } }, { replace: true })
+}, { immediate: true })
+
 function bukaUbah(r: ResepHppTulis) {
   editing.value = r
   f.value = {

@@ -95,6 +95,8 @@ export default {
           'Di *Daftar Resep*, *Bahan & Harga*, *Barang Floor*, dan *Pemakaian & Selisih*, kotak angka memakai titik ribuan (*15.000*, *1.250,5*) dan kolom uang diawali *Rp*. Cukup ketik angkanya.',
           'Form detail (resep, bahan, floor, pemakaian) dibuat lebih lebar; di layar lebar tiap bahan dalam resep menjadi satu baris.',
           'Di *Pemakaian & Selisih*, angka desimal ditampilkan apa adanya (tidak dibulatkan) dan selisih boleh minus.',
+          'Di *Bahan & Harga*, kolom *Dipakai* menunjukkan berapa resep memakai bahan itu. Tekan angkanya untuk melihat resep mana saja, takarannya, nilainya di resep, dan porsi modalnya (urut dari yang paling besar). Dari sana bisa langsung *Ubah resep* atau *Ubah harga bahan ini*.',
+          'Data bahan (nama, kategori, vendor, catatan) hanya bisa dilihat di HPP — ubahnya di *Database & Vendor*. Saat *Ubah bahan* di HPP, pilih *Beli per* (mis. Botol atau Dus) — qty beli terhitung sendiri dari ukuran satuan di Database & Vendor, dan rantainya ditampilkan (1 Dus = 24 Botol = 24.000 ML, 1 Botol = 1.000 ML). Lalu isi *Harga beli* untuk jumlah itu dan *Sisi harga*. Bahan yang belum terdaftar di Database & Vendor: satuan & qty hanya tampil. Bahan yang belum berharga diberi label *Harga belum diisi*; tekan tombol dengan nama yang sama di atas tabel untuk menampilkan hanya bahan itu.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Harga berkoma jadi rupiah bulat bila diketik ulang',
           isi: 'Harga yang tidak kamu sentuh tidak berubah. Tetapi bila harga berkoma diketik ulang, hasilnya dibulatkan ke rupiah. Rumus HPP-nya sendiri tidak berubah.' },
