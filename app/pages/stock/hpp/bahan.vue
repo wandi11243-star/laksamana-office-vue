@@ -116,6 +116,7 @@ const resepHitung = computed(() => (resepQ.data.value?.rows ?? []).map(r => ({
   modal_manual: Number(r.modal_manual ?? 0),
   bahan: (r.bahan ?? []).map(b => ({ nama: b.nama, qty: Number(b.qty ?? 0), satuan: b.satuan, ref: b.ref, catatan: b.catatan })),
 })))
+// Database & Vendor unit sizes (produkQ) let a recipe line in Pcs/Dus convert to the HPP unit.
 const ctx = computed(() => buatKonteks(
   semua.value.map(b => ({
     nama: String(b.nama ?? ''),
@@ -126,6 +127,11 @@ const ctx = computed(() => buatKonteks(
     sisi_harga: String(b.sisi_harga ?? ''),
   })),
   resepHitung.value,
+  (produkQ.data.value?.rows ?? []).map(p => ({
+    nama: String(p.nama ?? ''),
+    satuanDasar: String((p as unknown as Record<string, unknown>).satuanDasar ?? ''),
+    isi: ((p as unknown as Record<string, unknown>).isi ?? {}) as Record<string, number>,
+  })),
 ))
 const sisiOf = (nama: string) => sisiHarga(ctx.value, { nama }) || '—'
 const dipakai = (nama: string) => dipakaiOleh(

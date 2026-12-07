@@ -8,7 +8,7 @@
 -->
 <script setup lang="ts">
 import type { BahanHpp, ResepHpp } from '~/utils/pohon-resep'
-import { getHppBundle } from '~/composables/useStock'
+import { getHppBundle, useProdukStock } from '~/composables/useStock'
 import { angka, persen, rupiah } from '~/utils/format'
 import {
   ambangOf,
@@ -29,6 +29,8 @@ const resepQ = { data: computed(() => ({ rows: hppQ.data.value?.resep ?? [] })),
 const setQ = { data: computed(() => ({ data: hppQ.data.value?.setting ?? SET_DEFAULT, versi: hppQ.data.value?.settingVersi })), refresh: hppQ.refresh }
 
 const set = computed(() => ({ ...SET_DEFAULT, ...(setQ.data.value?.data ?? {}) }))
+/** Database & Vendor unit sizes, so a recipe line in Pcs/Dus converts to the HPP unit. */
+const produkUkurQ = useProdukStock()
 const ctx = computed<KonteksHpp>(() => buatKonteks(
   (bahanQ.data.value?.rows ?? []).map(b => ({
     nama: String(b.nama ?? ''),
@@ -49,6 +51,11 @@ const ctx = computed<KonteksHpp>(() => buatKonteks(
     harga_baru: Number(r.harga_baru ?? 0),
     modal_manual: Number(r.modal_manual ?? 0),
     bahan: (r.bahan ?? []).map(b => ({ nama: b.nama, qty: Number(b.qty ?? 0), satuan: b.satuan, ref: b.ref, catatan: b.catatan })),
+  })),
+  (produkUkurQ.data.value?.rows ?? []).map(p => ({
+    nama: String(p.nama ?? ''),
+    satuanDasar: String((p as unknown as Record<string, unknown>).satuanDasar ?? ''),
+    isi: ((p as unknown as Record<string, unknown>).isi ?? {}) as Record<string, number>,
   })),
 ))
 
