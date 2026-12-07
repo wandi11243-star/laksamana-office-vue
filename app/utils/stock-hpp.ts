@@ -115,6 +115,17 @@ const SATUAN_FAM: Record<string, Fam> = {
 export const satFam = (u: unknown): Fam | undefined => SATUAN_FAM[String(u ?? '').trim().toLowerCase()]
 
 /**
+ * Units that always come together in a picker (owner, Dec 2026): Kg brings
+ * Gram and Gram brings Kg; Liter brings ML and back. They convert on their own.
+ */
+export function satuanSekeluarga(u: unknown): string[] {
+  const f = satFam(u)?.[0]
+  if (f === 'berat') return ['Kg', 'Gram']
+  if (f === 'volume') return ['Liter', 'ML']
+  return []
+}
+
+/**
  * Convert qty from one unit to another. Returns the number, or null when the
  * units are incomparable (packaging vs measure, count vs weight — except the
  * deliberate weight↔volume allowance, 1 Gram = 1 ML, stock.md F.12 note).

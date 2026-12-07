@@ -23,7 +23,7 @@ import { apiErrorMessage } from '~/composables/useApi'
 import { bacaBerkasTabel } from '~/utils/xlsx-baca'
 import { barisBerkolom } from '~/utils/stock-impor'
 import { angka, persen, rupiah } from '~/utils/format'
-import { SET_DEFAULT, biayaBaris, buatKonteks, dipakaiOleh, low, modalMenu, numHpp, per1, sisiHarga } from '~/utils/stock-hpp'
+import { SET_DEFAULT, satuanSekeluarga, biayaBaris, buatKonteks, dipakaiOleh, low, modalMenu, numHpp, per1, sisiHarga } from '~/utils/stock-hpp'
 import { ckKeDasar, unduhCsvStock } from '~/utils/stock-catat'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
 
@@ -216,6 +216,9 @@ const satuanPasangan = computed(() => {
   }
   tambah(p.satuanDasar)
   ;((p.satuan as string[] | undefined) ?? []).forEach(tambah)
+  tambah(f.value.satuan)
+  // Kg ↔ Gram, Liter ↔ ML always listed together.
+  ;[...daftar].forEach(u => satuanSekeluarga(u).forEach(tambah))
   return daftar
 })
 /** How many `satuan` one `unit` holds, through the base unit; null when not convertible. */
