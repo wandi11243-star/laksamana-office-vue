@@ -29,6 +29,7 @@ import {
   porsiYield,
   seksiTanpaPras,
   SET_DEFAULT,
+  satuanSekeluarga,
   type KonteksHpp,
 } from '~/utils/stock-hpp'
 import { unduhCsvStock } from '~/utils/stock-catat'
@@ -76,6 +77,8 @@ function opsiSatuanBaris(b: { nama: string, satuan: string, ref: string }): stri
     ;((p?.satuan as string[] | undefined) ?? []).forEach(tambah)
   }
   tambah(b.satuan)
+  // Kg ↔ Gram, Liter ↔ ML always listed together.
+  ;[...hasil].forEach(u => satuanSekeluarga(u).forEach(tambah))
   return hasil
 }
 function pilihNamaBaris(b: { nama: string, satuan: string, ref: string }, nama: string) {
