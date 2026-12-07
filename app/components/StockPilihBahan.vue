@@ -111,7 +111,7 @@ function pakai() {
           label="Kategori"
           @click="kat = null; cari = ''"
         />
-        <b class="truncate text-highlighted">{{ kat }}</b>
+        <b class="min-w-0 break-words text-highlighted">{{ kat }}</b>
       </div>
       <UInput
         v-model="cari"
@@ -138,7 +138,7 @@ function pakai() {
               name="i-lucide-folder"
               class="size-4 shrink-0 text-gold-deep"
             />
-            <span class="truncate">{{ k.nama }}</span>
+            <span class="min-w-0 break-words">{{ k.nama }}</span>
           </span>
           <span class="mt-1 block text-xs text-muted">{{ angka(k.jml) }} bahan</span>
         </button>
@@ -165,7 +165,7 @@ function pakai() {
             @click="tandai(p.nama, true)"
           >
             <span class="min-w-0 flex-1">
-              <span class="block truncate font-medium text-highlighted">{{ p.nama }}</span>
+              <span class="block break-words font-medium text-highlighted">{{ p.nama }}</span>
               <span class="block text-xs text-muted">{{ kat ? (p.satuan as string[] | undefined)?.join(' · ') || '—' : katOf(p) }}</span>
             </span>
             <UIcon
@@ -182,7 +182,7 @@ function pakai() {
               @update:model-value="tandai(p.nama, !!$event)"
             />
             <span class="min-w-0 flex-1">
-              <span class="block truncate font-medium text-highlighted">{{ p.nama }}</span>
+              <span class="block break-words font-medium text-highlighted">{{ p.nama }}</span>
               <span class="block text-xs text-muted">{{ kat ? (p.satuan as string[] | undefined)?.join(' · ') || '—' : katOf(p) }}</span>
             </span>
           </label>
