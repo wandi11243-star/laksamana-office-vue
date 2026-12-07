@@ -12,6 +12,7 @@ import {
   createRecipe,
   deleteRecipe,
   hppSettings,
+  useProdukStock,
   importRecipes,
   patchRecipe,
 } from '~/composables/useStock'
@@ -49,6 +50,34 @@ const resepQ = useAsyncData('hpp-resep', hppRecipes, {
  */
 const namaBahanPilih = computed(() => [...new Set((bahanQ.data.value?.rows ?? []).map(b => String(b.nama ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')))
 const namaResepPilih = computed(() => [...new Set((resepQ.data.value?.rows ?? []).map(r => String(r.nama ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')))
+/**
+ * Unit choices for a recipe line: the units ticked for that ingredient in
+ * Database & Vendor plus its HPP unit; a "Dari resep" line offers the recipe's
+ * yield unit. The line's current unit stays listed.
+ */
+const produkQ = useProdukStock()
+const produkPeta = computed(() => new Map((produkQ.data.value?.rows ?? []).map(p => [String(p.nama ?? '').trim().toLowerCase(), p])))
+function opsiSatuanBaris(b: { nama: string, satuan: string, ref: string }): string[] {
+  const hasil: string[] = []
+  const tambah = (x: unknown) => {
+    const u = String(x ?? '').trim()
+    if (u && !hasil.some(y => y.toLowerCase() === u.toLowerCase())) hasil.push(u)
+  }
+  const kunci = b.nama.trim().toLowerCase()
+  if (b.ref === 'resep') {
+    tambah((resepQ.data.value?.rows ?? []).find(x => String(x.nama ?? '').trim().toLowerCase() === kunci)?.yield_unit)
+  }
+  else {
+    const h = (bahanQ.data.value?.rows ?? []).find(y => String(y.nama ?? '').trim().toLowerCase() === kunci)
+    const produk = String(h?.produk ?? '').trim()
+    const p = (produk && produk !== '-' ? produkPeta.value.get(produk.toLowerCase()) : undefined) ?? produkPeta.value.get(kunci)
+    tambah(h?.satuan)
+    tambah(p?.satuanDasar)
+    ;((p?.satuan as string[] | undefined) ?? []).forEach(tambah)
+  }
+  tambah(b.satuan)
+  return hasil
+}
 function pilihNamaBaris(b: { nama: string, satuan: string, ref: string }, nama: string) {
   b.nama = nama
   if (b.satuan.trim()) return
@@ -66,6 +95,7 @@ const versiResep = computed(() => resepQ.data.value?.versions ?? {})
 const setQ = useAsyncData('hpp-resep-set', hppSettings, { default: () => ({ data: SET_DEFAULT, versi: undefined }) })
 const set = computed(() => ({ ...SET_DEFAULT, ...(setQ.data.value?.data ?? {}) }))
 
+// Database & Vendor unit sizes (produkQ) let a recipe line in Pcs/Dus convert to the HPP unit.
 const ctx = computed<KonteksHpp>(() => buatKonteks(
   (bahanQ.data.value?.rows ?? []).map(b => ({
     nama: String(b.nama ?? ''),
@@ -86,6 +116,11 @@ const ctx = computed<KonteksHpp>(() => buatKonteks(
     harga_baru: Number(r.harga_baru ?? 0),
     modal_manual: Number(r.modal_manual ?? 0),
     bahan: (r.bahan ?? []).map(b => ({ nama: b.nama, qty: Number(b.qty ?? 0), satuan: b.satuan, ref: b.ref, catatan: b.catatan })),
+  })),
+  (produkQ.data.value?.rows ?? []).map(p => ({
+    nama: String(p.nama ?? ''),
+    satuanDasar: String((p as unknown as Record<string, unknown>).satuanDasar ?? ''),
+    isi: ((p as unknown as Record<string, unknown>).isi ?? {}) as Record<string, number>,
   })),
 ))
 
@@ -721,9 +756,14 @@ async function impor(e: Event) {
                 />
               </UFormField>
               <UFormField label="Satuan">
-                <UInput
-                  v-model="b.satuan"
+                <UInputMenu
+                  :model-value="b.satuan || undefined"
+                  :items="opsiSatuanBaris(b)"
+                  create-item
+                  placeholder="Pilih"
                   class="w-full"
+                  @update:model-value="(v: unknown) => { b.satuan = String(v ?? '') }"
+                  @create="(v: string) => { b.satuan = v }"
                 />
               </UFormField>
               <UFormField label="Dari resep?">

@@ -96,6 +96,7 @@ export default {
           'Form detail (resep, bahan, floor, pemakaian) dibuat lebih lebar; di layar lebar tiap bahan dalam resep menjadi satu baris.',
           'Di *Pemakaian & Selisih*, angka desimal ditampilkan apa adanya (tidak dibulatkan) dan selisih boleh minus.',
           'Di *Bahan & Harga*, kolom *Dipakai* menunjukkan berapa resep memakai bahan itu. Tekan angkanya untuk melihat resep mana saja, takarannya, nilainya di resep, dan porsi modalnya (urut dari yang paling besar). Dari sana bisa langsung *Ubah resep* atau *Ubah harga bahan ini*.',
+          'Saat mengisi baris bahan resep, *Nama* dipilih dari Bahan & Harga (atau daftar resep untuk baris *Dari resep*), dan *Satuan* dipilih dari satuan bahan itu di Database & Vendor. Satuan seperti Pcs atau Dus dihitung ke satuan HPP memakai ukuran satuan di Database & Vendor.',
           'Data bahan (nama, kategori, vendor, catatan) hanya bisa dilihat di HPP — ubahnya di *Database & Vendor*. Saat *Ubah bahan* di HPP, pilih *Beli per* (mis. Botol atau Dus) — qty beli terhitung sendiri dari ukuran satuan di Database & Vendor, dan rantainya ditampilkan (1 Dus = 24 Botol = 24.000 ML, 1 Botol = 1.000 ML). Lalu isi *Harga beli* untuk jumlah itu dan *Sisi harga*. Bahan yang belum terdaftar di Database & Vendor: satuan & qty hanya tampil. Bahan yang belum berharga diberi label *Harga belum diisi*; tekan tombol dengan nama yang sama di atas tabel untuk menampilkan hanya bahan itu.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Harga berkoma jadi rupiah bulat bila diketik ulang',
