@@ -44,8 +44,10 @@ export default {
         { t: 'daftar', isi: [
           'Angka memakai pemisah titik gaya Indonesia: *15.000*, *1.250,5*. Ketik angka biasa; titiknya muncul sendiri.',
           'Nomor WA dan nomor rekening hanya menerima angka.',
+          'Bahan yang tidak dipakai lagi cukup dimatikan lewat tombol *Aktif* langsung di daftar, tanpa membuka form. Bahan nonaktif tidak muncul lagi di form order.',
+          '*Area* (Kitchen, Bar, Floor) menentukan divisi mana yang melihat bahan itu di form order. Kosongkan Area kalau bahan dipakai semua divisi.',
           'Barang yang disimpan di gudang (Central Kitchen atau Gudang Bar) punya isian *Satuan simpan stok gudang* dan pilihan *Dipack* atau *Curah*. Barang *Dipack* wajib diisi jumlah per pack, dan satuan "Pack" tidak boleh dipilih sebagai isi pack.',
-          'Bila satu barang punya lebih dari dua satuan (mis. ML, Botol, Dus), pilih satuan terkecilnya di *Satuan terkecil*, centang semua satuan yang dipakai, lalu isi *Ukuran satuan besar*: berapa satuan terkecil dalam satu Botol atau Dus (mis. 1 Botol = 750 ML). Kg-Gram dan Liter-ML dihitung otomatis. Dengan itu order dan stok bisa memakai satuan besar tanpa salah hitung.',
+          'Bila satu barang punya lebih dari dua satuan (mis. ML, Botol, Dus), pilih satuan terkecilnya di *Satuan terkecil*, centang semua satuan yang dipakai, lalu isi *Ukuran satuan besar*: isinya dalam satu Botol atau Dus. Satuan isinya boleh dipilih: 1 Botol = 1000 ML, lalu 1 Dus = 24 Botol (sistem menghitung sendiri 1 Dus = 24.000 ML; kalau isi Botol diubah, Dus ikut menyesuaikan). Kg-Gram dan Liter-ML dihitung otomatis. Dengan itu order dan stok bisa memakai satuan besar tanpa salah hitung.',
         ] },
         { t: 'catatan', nada: 'awas', judul: 'Cek isi pack sesudah mengubahnya',
           isi: 'Isi pack menentukan stok gudang. Setelah mengubahnya, buka lagi bahannya dan pastikan angkanya tetap. Perubahan "1 pack" yang dulu dibuat lewat Office versi baru sebelum Desember 2026 tidak tersimpan, jadi periksa ulang barang gudang yang pernah diubah.' },

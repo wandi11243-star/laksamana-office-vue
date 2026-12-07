@@ -57,6 +57,11 @@ export default {
           'Konfirmasi.',
         ] },
         { t: 'teks', isi: 'Di langkah konfirmasi kamu bisa memilih *Batch baru* atau *Gabung batch*. Yang bisa digabungi hanya batch yang masih terbuka: belum diproses dan belum diarsip, dan batch yang sudah diarsip tidak muncul. Batch ditampilkan dengan *judul* (misalnya "Belanja Kitchen · datang Kam, 3 Des · 5 barang"), bukan kode. Bila belum ada batch terbuka, pilihannya otomatis *Batch baru* dan kotak *Nama batch* boleh diisi judul sendiri, mis. "Belanja pasar Kamis". Order juga otomatis bergabung ke batch belanja hari ini.' },
+        { t: 'catatan', judul: 'Bahan yang muncul mengikuti divisimu',
+          isi: 'Form Order Belanja, Gudang Bar, dan Central Kitchen hanya menampilkan bahan yang *Area*-nya '
+            + 'sesuai divisimu (Kitchen, Bar, atau Floor), ditambah bahan yang Area-nya kosong (dipakai semua '
+            + 'divisi). Admin Ordering dan akun Office melihat semua bahan. Kalau ada bahan yang tidak muncul, '
+            + 'minta Purchasing mencentang Area divisimu di *Database & Vendor*.' },
         { t: 'catatan', nada: 'awas', judul: 'Rekap muncul SEBELUM terkirim, bukan sesudah',
           isi: 'Itu satu-satunya kesempatan memeriksa sebelum ordernya berangkat. Bacalah '
             + 'jumlahnya, bukan cuma nama barangnya — salah ketik jumlah baru ketahuan saat '

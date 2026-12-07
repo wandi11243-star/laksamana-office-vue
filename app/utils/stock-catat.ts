@@ -63,6 +63,25 @@ export function timDariKeterangan(keterangan?: string | null): string[] {
   return TIM_OPSI.filter(t => ket.includes(t.toLowerCase()))
 }
 
+/**
+ * Items an ORDER form offers this account (owner, Dec 2026): only what its
+ * division (Kitchen / Bar / Floor in `keterangan`) is set for in Database ›
+ * Area, plus items with no Area at all (shared by every division). Ordering
+ * admins and "Office" accounts see everything, as does an account with no
+ * division (Kasir, Host…) — it has nothing to narrow by.
+ */
+export function bahanUntukPemesan<T extends { area?: unknown }>(rows: T[], akun?: { keterangan?: string | null, semua?: boolean } | null): T[] {
+  const ket = String(akun?.keterangan || '')
+  if (akun?.semua || ket.toLowerCase().split(/[,;/]/).some(x => x.trim() === 'office')) return rows
+  const tim = timDariKeterangan(ket)
+  if (!tim.length) return rows
+  return rows.filter((p) => {
+    const v = p.area
+    const daftar = (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map(x => String(x || '').trim().toLowerCase()).filter(Boolean)
+    return !daftar.length || tim.some(t => daftar.includes(t.toLowerCase()))
+  })
+}
+
 /** The form's team options: own teams when the account has any, otherwise all three. */
 export function opsiTimCatat(keterangan?: string | null): { value: string, label: string }[] {
   const punya = timDariKeterangan(keterangan)
