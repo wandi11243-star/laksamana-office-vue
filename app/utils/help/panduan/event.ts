@@ -44,6 +44,11 @@ export default {
           isi: 'Tab *Performa* di *Report & Analytics* menilai jalannya acara: talent, tiket, dan kehadiran. '
             + '*Performa Omset & Bonus* menilai uangnya: omset yang diakui dan bonus yang dihitung '
             + 'dari situ. Keduanya sengaja dipertahankan karena menjawab pertanyaan yang berbeda.' },
+        { t: 'catatan', nada: 'info', judul: 'Kalender menampilkan Marketing dan Reservasi, tapi tidak membukakan aksesnya',
+          isi: 'Akun yang hanya punya akses Event tetap melihat acara Marketing dan reservasi di *Kalender*. '
+            + 'Acara Marketing tampil hanya yang berstatus Deal atau Event Done, tanpa nama klien, dan kartunya tidak bisa dibuka. '
+            + 'Reservasi tampil sebagai jumlah dan pax per hari, tanpa daftar tamu. '
+            + 'Daftar tamu dan rincian acara Marketing hanya terbuka bagi akun yang punya akses Reservasi atau Marketing.' },
       ],
     },
 
