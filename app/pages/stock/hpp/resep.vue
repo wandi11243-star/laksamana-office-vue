@@ -21,6 +21,7 @@ import { bacaBerkasTabel } from '~/utils/xlsx-baca'
 import { barisBerkolom } from '~/utils/stock-impor'
 import { persen, rupiah } from '~/utils/format'
 import {
+  biayaBaris,
   buatKonteks,
   cogsOf,
   csvResep,
@@ -218,6 +219,33 @@ const f = ref({
   yield_qty: 1, yield_unit: 'Porsi', harga_baru: 0, modal_manual: 0, aktif: true, catatan: '',
   bahan: [] as { nama: string, qty: number, satuan: string, ref: string, catatan: string }[],
 })
+/**
+ * Live cost while typing (old editor, owner Dec 2026): a subtotal on every line
+ * and the recipe's cost under the list — spare only on finished menus.
+ */
+const formHitung = computed(() => ({
+  id: String(editing.value?.id ?? ''),
+  nama: f.value.nama,
+  jenis: f.value.jenis,
+  tipe: f.value.tipe,
+  seksi: f.value.seksi,
+  yield_qty: Number(f.value.yield_qty) || 1,
+  yield_unit: f.value.yield_unit,
+  harga_baru: Number(f.value.harga_baru) || 0,
+  modal_manual: 0,
+  bahan: f.value.bahan.filter(b => b.nama.trim()).map(b => ({ nama: b.nama.trim(), qty: Number(b.qty) || 0, satuan: b.satuan, ref: b.ref, catatan: b.catatan })),
+}))
+function subtotalBaris(b: { nama: string, qty: number, satuan: string, ref: string, catatan: string }) {
+  if (!b.nama.trim()) return null
+  return biayaBaris(ctx.value, { nama: b.nama.trim(), qty: Number(b.qty) || 0, satuan: b.satuan, ref: b.ref, catatan: b.catatan }, f.value.jenis)
+}
+const formModal = computed(() => modalMenu(ctx.value, formHitung.value, set.value.buffer))
+const formCogs = computed(() => {
+  const jual = Number(f.value.harga_baru) || 0
+  const per = formModal.value.total / (Number(f.value.yield_qty) || 1)
+  return jual > 0 ? per / jual : null
+})
+const rpDesimal = (n: number) => `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(n)}`
 function bukaTambah() {
   editing.value = null
   f.value = { nama: '', jenis: 'food', tipe: tab.value === 'base' ? 'base' : 'dish', seksi: tab.value === 'pras' ? 'PRASMANAN' : '', kode: '', yield_qty: 1, yield_unit: 'Porsi', harga_baru: 0, modal_manual: 0, aktif: true, catatan: '', bahan: [{ nama: '', qty: 1, satuan: '', ref: 'bahan', catatan: '' }] }
@@ -253,15 +281,30 @@ function bukaUbah(r: ResepHppTulis) {
   sheet.value = true
 }
 const menyimpan = ref(false)
+/** Recipes with a "Dari resep" line pointing at this name (other than the one being edited). */
+function pemakaiResep(nama: string) {
+  const k = nama.trim().toLowerCase()
+  return (resepQ.data.value?.rows ?? []).filter(r => String(r.id) !== String(editing.value?.id)
+    && (r.bahan ?? []).some(b => b.ref === 'resep' && String(b.nama ?? '').trim().toLowerCase() === k))
+}
 async function simpan() {
   if (!f.value.nama.trim()) {
     toast.add({ title: 'Nama resep wajib diisi', color: 'warning' })
     return
   }
+  // Renaming a recipe that other recipes use "Dari resep" (by name): say so, then carry them along.
+  const namaLama = String(editing.value?.nama ?? '').trim()
+  const namaBaru = f.value.nama.trim()
+  const ganti = !!editing.value && !!namaLama && namaLama.toLowerCase() !== namaBaru.toLowerCase()
+  const pemakai = ganti ? pemakaiResep(namaLama) : []
+  if (pemakai.length && !await konfirm({
+    judul: 'Ganti nama resep?',
+    isi: `"${namaLama}" dipakai di ${pemakai.length} resep lain (${pemakai.slice(0, 3).map(r => r.nama).join(', ')}${pemakai.length > 3 ? ', …' : ''}). Baris di resep-resep itu ikut diganti menjadi "${namaBaru}".`,
+  })) return
   menyimpan.value = true
   try {
     const body: Record<string, unknown> = {
-      nama: f.value.nama.trim(),
+      nama: namaBaru,
       jenis: f.value.jenis,
       tipe: f.value.tipe,
       seksi: f.value.seksi.trim(),
@@ -282,6 +325,18 @@ async function simpan() {
     }
     if (editing.value?.id != null) {
       await patchRecipe(String(editing.value.id), body, versiResep.value[String(editing.value.id)])
+      let gagal = 0
+      for (const r of pemakai) {
+        try {
+          await patchRecipe(String(r.id), {
+            bahan: (r.bahan ?? []).map(b => (b.ref === 'resep' && String(b.nama ?? '').trim().toLowerCase() === namaLama.toLowerCase() ? { ...b, nama: namaBaru } : b)),
+          }, versiResep.value[String(r.id)])
+        }
+        catch {
+          gagal++
+        }
+      }
+      if (gagal) toast.add({ title: `${gagal} resep pemakai belum ikut berganti nama`, description: `Ganti baris "${namaLama}" di resep itu secara manual.`, color: 'warning' })
     }
     else {
       await createRecipe(body as { nama: string })
@@ -653,7 +708,6 @@ async function impor(e: Event) {
             >
               <UInput
                 v-model="f.nama"
-                :disabled="!!editing"
                 class="w-full"
               />
             </UFormField>
@@ -730,7 +784,7 @@ async function impor(e: Event) {
             <div
               v-for="(b, i) in f.bahan"
               :key="i"
-              class="grid grid-cols-2 gap-2 rounded-panel bg-muted p-3 lg:grid-cols-[2fr_1.6fr_1fr_0.8fr_1.2fr_auto]"
+              class="grid grid-cols-2 gap-2 rounded-panel bg-muted p-3 lg:grid-cols-[2fr_1.4fr_0.9fr_0.9fr_1.1fr_1fr_auto]"
             >
               <UFormField label="Nama">
                 <UInputMenu
@@ -776,6 +830,16 @@ async function impor(e: Event) {
                   class="w-full"
                 />
               </UFormField>
+              <div class="flex flex-col justify-end">
+                <span class="mb-1 text-xs text-muted">Subtotal</span>
+                <span
+                  class="num flex h-8 items-center text-sm"
+                  :class="subtotalBaris(b)?.hilang ? 'text-error' : subtotalBaris(b)?.campur ? 'text-warning' : 'text-highlighted'"
+                  :title="subtotalBaris(b)?.hilang ? 'Belum ada harga / bahan tidak ditemukan' : subtotalBaris(b)?.campur ? 'Satuan tidak bisa dikonversi' : undefined"
+                >
+                  {{ subtotalBaris(b) ? (subtotalBaris(b)!.hilang ? 'Belum ada harga' : rpDesimal(subtotalBaris(b)!.biaya)) : '—' }}
+                </span>
+              </div>
               <div class="flex items-end justify-end">
                 <UButton
                   icon="i-lucide-trash-2"
@@ -794,6 +858,20 @@ async function impor(e: Event) {
             class="mt-3"
             @click="f.bahan.push({ nama: '', qty: 1, satuan: '', ref: 'bahan', catatan: '' })"
           />
+          <p class="mt-3 rounded-panel bg-muted p-3 text-sm text-toned">
+            <template v-if="formModal.rate > 0">
+              Modal bahan <b class="num">{{ rupiah(formModal.bahan) }}</b>
+              + spare {{ persen(formModal.rate) }} <b class="num">{{ rupiah(formModal.spare) }}</b>
+              → Modal <b class="num text-highlighted">{{ rupiah(formModal.total) }}</b>
+            </template>
+            <template v-else>
+              Modal <b class="num text-highlighted">{{ rupiah(formModal.total) }}</b>
+            </template>
+            · per {{ f.yield_unit || 'porsi' }} <b class="num">{{ rpDesimal(formModal.total / (Number(f.yield_qty) || 1)) }}</b>
+            <template v-if="formCogs !== null">
+              · harga jual <b class="num">{{ rupiah(Number(f.harga_baru)) }}</b> → COGS <b class="num text-highlighted">{{ persen(formCogs) }}</b>
+            </template>
+          </p>
         </section>
       </div>
       <template #footer>
