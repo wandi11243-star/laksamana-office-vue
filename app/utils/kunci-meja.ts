@@ -718,6 +718,9 @@ export function statusMeja(t: { id?: string, cap?: string }, o: {
   // One sign for both trains the crew to stop telling "5 hours away" from
   // "10 minutes away" — and only the tight one decides whether a guest may sit.
   const nx = nextBookingAt(later ?? new Map(), id)
+  // The form's plan: booked later the same day, outside the ±3h window — drawn
+  // booked, picked after a question, never locked.
+  if (nx && mode === 'pilih') return { ...base, state: 'dipesan', kunci: false, next: nx.res, lain: nx.lebih }
   if (nx) {
     const m = menitMenuju(nx.res, now)
     return { ...base, state: mepetKah(m) ? 'mepet' : 'dipesan', kunci: mepetKah(m), next: nx.res, lain: nx.lebih }

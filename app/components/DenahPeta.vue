@@ -131,10 +131,20 @@ const fix = computed(() => (props.layout?.fixed ?? []).filter(f => !f.hidden).ma
 
 const peta = computed(() => {
   if (props.mode === 'pilih') {
-    return {
-      occ: occupiedMap(rows.value, { date: props.tanggal, time: props.jam, exceptId: props.kecualiId, dineEst: dineEst.value }),
-      later: new Map<string, Reservasi[]>(),
+    const occ = occupiedMap(rows.value, { date: props.tanggal, time: props.jam, exceptId: props.kecualiId, dineEst: dineEst.value })
+    // The day's LATER bookings (owner, Dec 2026: the form's plan must match the
+    // dashboard's, "takutnya double"). Beyond the ±3h window they do not lock
+    // the table, but it is drawn booked with their time, and picking it asks
+    // first. An earlier one has long left by then, so it is not drawn.
+    const later = new Map<string, Reservasi[]>()
+    if (props.jam) {
+      const t = absMin(props.tanggal, props.jam)
+      for (const [id, list] of occupiedMap(rows.value, { date: props.tanggal, exceptId: props.kecualiId, dineEst: dineEst.value })) {
+        const hari = list.filter(r => r.date === props.tanggal && absMin(r.date, r.time) > t && !occ.get(id)?.includes(r))
+        if (hari.length) later.set(id, hari)
+      }
     }
+    return { occ, later }
   }
   return harihOccupancy(rows.value, { date: props.tanggal, hariIni: props.hariIni, dineEst: dineEst.value })
 })
@@ -493,7 +503,10 @@ function rincian(stat: ReturnType<typeof statusMeja>, cap: string, id: string): 
   else if (stat.lain) {
     tambah('i-lucide-layers', `Ada ${stat.lain} reservasi lain di meja ini.`)
   }
-  if (stat.next) {
+  if (stat.next && props.mode === 'pilih') {
+    tambah('i-lucide-calendar-clock', `Dipesan ${stat.next.name} jam ${jamR(stat.next)}, ${stat.next.status}, ${stat.next.pax} pax — di luar ±3 jam dari jam yang dipilih.`)
+  }
+  else if (stat.next) {
     const m = menitMenuju(stat.next, now.value)
     tambah('i-lucide-calendar-clock', `Kosong sekarang. Dipesan ${stat.next.name} jam ${jamR(stat.next)} — ${m > 0 ? `${fmtMenit(m)} lagi` : `jamnya sudah lewat ${fmtMenit(-m)}`}, ${stat.next.pax} pax.`)
   }
@@ -596,6 +609,18 @@ function klik(mejaId: string) {
               ? `Meja ${mejaId} sedang diduduki ${r0.name} — tandai "Selesai" dulu kalau tamunya sudah pulang.`
               : `Meja ${mejaId} terkunci — ${r0.name} jam ${r0.time}, tinggal ${fmtMenit(beda)} lagi.`)
           : `Meja ${mejaId} sudah dipesan ${r0.name} jam ${r0.time}. Kalau tetap dipakai, kamu yang memastikan mejanya kosong tepat waktu.`,
+      })
+    }
+    if (stat.next) {
+      const r1 = stat.next
+      return emit('tumpang', {
+        meja: mejaId,
+        tanggal: props.tanggal,
+        jam: props.jam ?? '',
+        lawan: r1,
+        kunci: false,
+        mepet: false,
+        pesan: `Meja ${mejaId} juga dipesan ${r1.name} jam ${r1.time} di tanggal ini (lebih dari 3 jam dari jam yang kamu pilih). Kalau tetap dipakai, pastikan mejanya sudah kosong sebelum jam itu.`,
       })
     }
     return emit('pilih', mejaId)

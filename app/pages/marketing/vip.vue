@@ -14,7 +14,7 @@ import type { KolomMkt, VipMkt } from '~/utils/marketing'
 import type { Reservasi } from '~/composables/useReservasi'
 import type { JenisVipMkt, PeriodeVipMkt } from '~/utils/marketing-vip'
 import {
-  bentrokJamVipMkt, jamAtau00Mkt, mejaTerpakaiVipMkt, penggunaDariNamaMkt, vipBelumNominalMkt, vipCocokJenisMkt, vipStatusBayarMkt, vipStatusPulihMkt,
+  jamAtau00Mkt, mejaTerpakaiVipMkt, penggunaDariNamaMkt, vipBelumNominalMkt, vipCocokJenisMkt, vipStatusBayarMkt, vipStatusPulihMkt,
   rekapVipMkt, saringVipMkt, vipDariReservasiMkt, vipDpTotalMkt,
   vipNominalMkt, vipPaxMkt, vipPerusahaanMkt, vipResBatalMkt, vipYatimMkt,
 } from '~/utils/marketing-vip'
@@ -137,11 +137,9 @@ async function simpanForm(v: VipMkt) {
   const lama = st.value.vip.find(x => x.id === v.id)
   const terkunci = !!lama?.resId && !lama.batalAt
   const gabung: VipMkt = { ...(lama ?? {}), ...v }
-  const jamBentrok = bentrokJamVipMkt(st.value.vip, gabung)
-  if (jamBentrok) {
-    toast.add({ title: 'Jam sudah dibooking VIP lain', description: `${jamBentrok.nama || 'Tamu VIP'} sudah booking ${[jamBentrok.jamMulai, jamBentrok.jamSelesai].filter(Boolean).join(' – ')} di tanggal ini. Pilih jam lain.`, color: 'error' })
-    return
-  }
+  // Two VIP bookings may share an hour (owner, Dec 2026: "padahal meja lain
+  // masih ada"): only their TABLES may not clash, checked below and by the
+  // table lock.
   // A locked booking moving to another date or hour must not land on a table
   // another guest holds then: checked BEFORE anything is saved.
   if (terkunci && lama && (lama.tanggal !== gabung.tanggal || lama.jamMulai !== gabung.jamMulai)) {
