@@ -117,6 +117,10 @@ export default {
             + 'jamnya masih kosong, denahnya dihitung dari jam 00:00 — jadi meja yang sebenarnya '
             + 'sudah dipesan tamu jam 20:00 akan tampil BEBAS. Pita peringatannya muncul selama '
             + 'jamnya belum diisi; jangan diabaikan.' },
+        { t: 'catatan', nada: 'info', judul: 'Dua VIP boleh di jam yang sama',
+          isi: 'Yang dikunci adalah mejanya, bukan jamnya. Dua reservasi VIP, atau VIP dan tamu biasa, '
+            + 'boleh di tanggal dan jam yang sama selama mejanya berbeda. Yang ditolak hanya meja '
+            + 'yang sudah dipesan tamu lain di jam itu.' },
         { t: 'catatan', nada: 'info', judul: 'Denah bawaan yang ditawarkan mengikuti harinya',
           isi: 'Susunan meja hari kerja dan akhir pekan memang berbeda, jadi yang ditawarkan cuma '
             + 'yang berlaku pada tanggal itu. Denah khusus satu tanggal yang dibuat kru Reservasi '

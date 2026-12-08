@@ -56,7 +56,7 @@ export default {
           'Isi *tanggal* dan *jam kedatangan*. Jam menentukan meja mana yang masih bebas, jadi jangan dikosongkan.',
           'Kalau tamu hanya boleh duduk sampai jam tertentu, nyalakan *Jam selesai duduk* lalu pilih jamnya. Mejanya dipegang sampai jam itu, bukan sesuai estimasi lama duduk, jadi bisa dipesan tamu lain sesudahnya.',
           'Isi *jumlah tamu (pax)*.',
-          'Pilih *meja* dari denah. Meja yang sudah dipesan tamu lain pada jam itu tampil pudar dan tidak bisa dipilih.',
+          'Pilih *meja* dari denah. Meja yang sudah dipesan tamu lain pada jam itu tampil pudar dan tidak bisa dipilih. Meja yang dipesan lebih dari 3 jam sesudahnya pada tanggal yang sama bertanda gembok terbuka dengan jam pesanannya, sama seperti di dashboard, dan baru bisa dipakai sesudah kamu mengonfirmasinya.',
           'Kalau tamu membayar DP, isi nominalnya *dan unggah foto bukti transfernya*.',
           'Tulis *catatan* bila ada permintaan khusus: dekorasi, alergi, susunan meja.',
           'Tekan *Simpan*.',
@@ -96,7 +96,7 @@ export default {
           'Di detail reservasi, bagian *Selesaikan 1 meja saja*, tekan tombol meja itu. Tombol meja yang tadi diklik ada paling depan.',
           'Meja itu langsung kosong dan bisa dipakai tamu lain. Rombongannya tetap duduk di meja sisanya. Kalau semuanya sudah pulang, pakai *Selesai semua meja*.',
         ] },
-        { t: 'teks', isi: 'Di akhir malam, *Tandai semua pulang* menandai sekaligus tamu yang sudah selesai. Dashboard juga menampilkan jadwal penutupan, dan reservasi VIP dari Marketing mengunci jam di modul ini.' },
+        { t: 'teks', isi: 'Di akhir malam, *Tandai semua pulang* menandai sekaligus tamu yang sudah selesai. Dashboard juga menampilkan jadwal penutupan, dan reservasi VIP dari Marketing mengunci mejanya di modul ini. Yang dikunci hanya meja VIP-nya, bukan jamnya: meja lain tetap bisa dipesan tamu lain di jam yang sama.' },
         { t: 'catatan', nada: 'info', judul: 'Membatalkan bukan menghapus',
           isi: 'Reservasi yang dibatalkan tetap tersimpan dan tetap terlihat di riwayat. Itu '
             + 'disengaja: DP yang terlanjur masuk dan catatan tamunya masih perlu bisa ditelusuri.' },

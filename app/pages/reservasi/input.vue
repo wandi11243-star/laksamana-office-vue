@@ -17,7 +17,7 @@
 <script setup lang="ts">
 import type { Reservasi, ReservasiArrival } from '~/composables/useReservasi'
 import {
-  createReservation, deleteReservation, getReservation, listReservations,
+  SECTION_LAYOUT, createReservation, deleteReservation, getReservation, listReservations,
   patchReservation, useDaftarReservasi, useDenah, useRingkasanTamu, useSection,
 } from '~/composables/useReservasi'
 import type { LayoutDenah } from '~/utils/venue-layouts'
@@ -50,7 +50,13 @@ const picType = computed(() => (roleReservasi(me.value) === 'marketing' ? 'Marke
 const bolehHapus = computed(() => bolehAksi('deleteReservation', roleReservasi(me.value)))
 
 // --- the plan and its saved overrides ---------------------------------------
-const { master } = useDenah()
+const denahSeksi = useDenah()
+const { master } = denahSeksi
+// The plan as the dashboard has it NOW: the sections are cached app-wide, so a
+// table moved on the dashboard (maybe by someone else) is read again here.
+onMounted(() => {
+  void Promise.all(SECTION_LAYOUT.map(k => denahSeksi[k].refresh()))
+})
 const { data: categories } = useSection<string[]>('categories')
 const { data: dpMethods } = useSection<string[]>('dpMethods')
 const { data: infoSources } = useSection<string[]>('infoSources')
@@ -504,23 +510,18 @@ const tutupAktif = computed(() => {
   const jadwal = Array.isArray(penutupan.value) ? penutupan.value : []
   return jadwal.filter(j => slot >= j.from && slot < j.to).sort((a, b) => b.to.localeCompare(a.to))[0]
 })
-/** VIP bookings on the chosen date: shown as a note, and their hours are closed to other bookings. */
+/**
+ * VIP bookings on the chosen date, shown as a note with their tables. Their
+ * hours are NOT closed to other guests any more (owner, Dec 2026: "padahal
+ * meja lain masih ada"): only their tables are held, through the plan below.
+ */
 const vipHariIni = computed(() => (sekitar.value ?? []).filter(r => r.vip && r.date === form.date && r.id !== id.value
   && r.status !== 'Cancelled' && r.status !== 'No-show' && rentangVipMkt(r.time, r.timeEnd)))
 const fmtVip = (r: Reservasi) => r.name + ' · ' + [normTime(r.time), normTime(r.timeEnd)].filter(Boolean).join(' – ') + ' WIB'
-const vipBentrok = computed(() => {
-  const m = rentangVipMkt(form.time, '')
-  if (!m || lama.value?.vip) return undefined
-  return vipHariIni.value.find((r) => {
-    const g = rentangVipMkt(r.time, r.timeEnd)!
-    return (m[0] >= g[0] && m[0] < g[1]) || (m[0] + 1440 >= g[0] && m[0] + 1440 < g[1])
-  })
-})
-const pesanTutup = computed(() => vipBentrok.value
-  ? 'Jam ini sudah dibooking Reservasi VIP (' + fmtVip(vipBentrok.value) + '). Pilih jam di luar rentang itu.'
-  : tutupAktif.value
-    ? 'Reservasi umum ditutup untuk jam ini. Pilih jam mulai ' + tutupAktif.value.to.replace('T', ' ') + ' WIB atau sesudahnya.'
-    : '')
+  + (r.table ? ' (meja ' + r.table + ')' : '')
+const pesanTutup = computed(() => tutupAktif.value
+  ? 'Reservasi umum ditutup untuk jam ini. Pilih jam mulai ' + tutupAktif.value.to.replace('T', ' ') + ' WIB atau sesudahnya.'
+  : '')
 
 const WAJIB: [string, string][] = [['name', 'Nama Tamu'], ['phone', 'No. HP'], ['date', 'Tanggal'], ['time', 'Jam Datang'], ['pax', 'Jumlah Pax']]
 
@@ -882,7 +883,7 @@ async function hapus() {
     </p>
 
     <UAlert
-      v-if="vipHariIni.length && !vipBentrok"
+      v-if="vipHariIni.length"
       :title="'Ada Reservasi VIP di tanggal ini: ' + vipHariIni.map(fmtVip).join('; ')"
       icon="i-lucide-crown"
       color="info"

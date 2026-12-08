@@ -472,14 +472,3 @@ export function rentangVipMkt(mulai: unknown, selesai: unknown): [number, number
   if (b <= a) b += 1440
   return [a, b]
 }
-
-/** Another live VIP booking on the same date whose hours overlap `v`'s. */
-export function bentrokJamVipMkt(semua: VipMkt[], v: VipMkt): VipMkt | undefined {
-  const r = rentangVipMkt(v.jamMulai, v.jamSelesai)
-  if (!r || !v.tanggal) return undefined
-  return semua.find((x) => {
-    if (x.id === v.id || x.batalAt || x.tanggal !== v.tanggal) return false
-    const s = rentangVipMkt(x.jamMulai, x.jamSelesai)
-    return !!s && s[0] < r[1] && r[0] < s[1]
-  })
-}
