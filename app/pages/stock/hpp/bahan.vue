@@ -231,27 +231,32 @@ function isiDalam(unit: string, satuan: string): number | null {
 /** Up to 4 decimals, Indonesian style (0,15 · 24.000) — sizes like 1 Pcs = 0,15 Kg must not round to 0. */
 const tulisN = (n: number) => new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(n)
 /**
- * "1 Dus = 24 Botol = 24.000 ML": each unit in the next smaller one that fits
- * it a whole number of times, then in HPP's own unit.
+ * "1 Dus = 24 Botol = 24.000 ML": each unit written down to the smallest unit
+ * set in Database & Vendor, through the next packaging unit that fits it a
+ * whole number of times. Written in HPP's own unit before (owner, Dec 2026:
+ * Virgin Oil kept in Botol showed "1 ML = 0,002 Botol", "1 Liter = 2 Botol").
+ * A measure unit (Kg, Liter) goes straight to the base: "1 Liter = 1.000 ML".
  */
 function rantaiOf(u: string): string {
-  const sat = f.value.satuan.trim()
-  const total = isiDalam(u, sat)
-  if (!total) return `1 ${u}`
+  const dasar = infoPasangan.value?.satuanDasar.trim() || f.value.satuan.trim()
+  const total = isiDalam(u, dasar)
+  if (!total || low(u) === low(dasar)) return `1 ${u}`
   let tengah = ''
-  let best = 1
-  for (const v of satuanPasangan.value) {
-    if (low(v) === low(u) || low(v) === low(sat)) continue
-    const nv = isiDalam(v, sat)
-    if (nv && nv > best && nv < total && Math.abs(total / nv - Math.round(total / nv)) < 1e-9) {
-      best = nv
-      tengah = ` = ${tulisN(total / nv)} ${v}`
+  if (!satuanSekeluarga(u).length) {
+    let best = 1
+    for (const v of satuanPasangan.value) {
+      if (low(v) === low(u) || low(v) === low(dasar) || satuanSekeluarga(v).length) continue
+      const nv = isiDalam(v, dasar)
+      if (nv && nv > best && nv < total && Math.abs(total / nv - Math.round(total / nv)) < 1e-9) {
+        best = nv
+        tengah = ` = ${tulisN(total / nv)} ${v}`
+      }
     }
   }
-  return low(u) === low(sat) ? `1 ${sat}` : `1 ${u}${tengah} = ${tulisN(total)} ${sat}`
+  return `1 ${u}${tengah} = ${tulisN(total)} ${dasar}`
 }
 const rantaiUkuran = computed(() => satuanPasangan.value
-  .filter(u => low(u) !== low(f.value.satuan.trim()) && isiDalam(u, f.value.satuan.trim()))
+  .filter(u => low(u) !== low(infoPasangan.value?.satuanDasar.trim() || f.value.satuan.trim()) && isiDalam(u, f.value.satuan.trim()))
   .sort((x, y) => (isiDalam(x, f.value.satuan) ?? 0) - (isiDalam(y, f.value.satuan) ?? 0))
   .map(rantaiOf))
 /**
