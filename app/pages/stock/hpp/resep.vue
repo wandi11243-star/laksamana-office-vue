@@ -59,6 +59,10 @@ const namaResepPilih = computed(() => [...new Set((resepQ.data.value?.rows ?? []
  */
 const produkQ = useProdukStock()
 const produkPeta = computed(() => new Map((produkQ.data.value?.rows ?? []).map(p => [String(p.nama ?? '').trim().toLowerCase(), p])))
+// Name → row maps, built once per load: the per-line lookups below ran a
+// linear find over every ingredient on each render of the editor.
+const bahanPeta = computed(() => new Map((bahanQ.data.value?.rows ?? []).map(b => [String(b.nama ?? '').trim().toLowerCase(), b])))
+const resepPeta = computed(() => new Map((resepQ.data.value?.rows ?? []).map(x => [String(x.nama ?? '').trim().toLowerCase(), x])))
 function opsiSatuanBaris(b: { nama: string, satuan: string, ref: string }): string[] {
   const hasil: string[] = []
   const tambah = (x: unknown) => {
@@ -67,10 +71,10 @@ function opsiSatuanBaris(b: { nama: string, satuan: string, ref: string }): stri
   }
   const kunci = b.nama.trim().toLowerCase()
   if (b.ref === 'resep') {
-    tambah((resepQ.data.value?.rows ?? []).find(x => String(x.nama ?? '').trim().toLowerCase() === kunci)?.yield_unit)
+    tambah(resepPeta.value.get(kunci)?.yield_unit)
   }
   else {
-    const h = (bahanQ.data.value?.rows ?? []).find(y => String(y.nama ?? '').trim().toLowerCase() === kunci)
+    const h = bahanPeta.value.get(kunci)
     const produk = String(h?.produk ?? '').trim()
     const p = (produk && produk !== '-' ? produkPeta.value.get(produk.toLowerCase()) : undefined) ?? produkPeta.value.get(kunci)
     tambah(h?.satuan)
@@ -87,11 +91,11 @@ function pilihNamaBaris(b: { nama: string, satuan: string, ref: string }, nama: 
   if (b.satuan.trim()) return
   const kunci = nama.trim().toLowerCase()
   if (b.ref === 'resep') {
-    const r = (resepQ.data.value?.rows ?? []).find(x => String(x.nama ?? '').trim().toLowerCase() === kunci)
+    const r = resepPeta.value.get(kunci)
     if (r?.yield_unit) b.satuan = String(r.yield_unit)
   }
   else {
-    const x = (bahanQ.data.value?.rows ?? []).find(y => String(y.nama ?? '').trim().toLowerCase() === kunci)
+    const x = bahanPeta.value.get(kunci)
     if (x?.satuan) b.satuan = String(x.satuan)
   }
 }
@@ -166,7 +170,17 @@ const opsiJenis = computed(() => [
 const aktifOf = (r: ResepHppTulis) => r.aktif !== 0 && r.aktif !== false
 const nBahan = (r: ResepHppTulis) => (r.bahan ?? []).filter(b => (b.nama || '').trim()).length
 const totalHal = computed(() => Math.max(1, Math.ceil(saring.value.length / per)))
-const tampil = computed(() => saring.value.slice((hal.value - 1) * per, hal.value * per))
+const urut = useUrutTabel<ResepHppTulis>(() => kolom, {
+  bahan: r => nBahan(r),
+  modal: r => modalOf(r),
+  perunit: r => modalOf(r) / porsiYield({ nama: '', yield_qty: Number(r.yield_qty ?? 1) }),
+  cogs: r => cogs(r),
+  aktif: r => aktifOf(r),
+})
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const tampil = computed(() => urut.terapkan(saring.value).slice((hal.value - 1) * per, hal.value * per))
 
 const keHitung = (r: ResepHppTulis) => ctx.value.PR.get(lowKey(r)) ?? null
 const lowKey = (r: ResepHppTulis) => `${String(r.jenis ?? '').toLowerCase()}|${String(r.nama ?? '').toLowerCase()}`
@@ -239,6 +253,12 @@ function subtotalBaris(b: { nama: string, qty: number, satuan: string, ref: stri
   if (!b.nama.trim()) return null
   return biayaBaris(ctx.value, { nama: b.nama.trim(), qty: Number(b.qty) || 0, satuan: b.satuan, ref: b.ref, catatan: b.catatan }, f.value.jenis)
 }
+/**
+ * Per editor line, computed once per change: unit choices and subtotal. The
+ * template used to call opsiSatuanBaris once and subtotalBaris up to five times
+ * per line on every render, so picking a name or unit lagged on long recipes.
+ */
+const infoBaris = computed(() => f.value.bahan.map(b => ({ opsi: opsiSatuanBaris(b), sub: subtotalBaris(b) })))
 const formModal = computed(() => modalMenu(ctx.value, formHitung.value, set.value.buffer))
 const formCogs = computed(() => {
   const jual = Number(f.value.harga_baru) || 0
@@ -535,6 +555,7 @@ async function impor(e: Event) {
         <UTable
           :columns="kolom"
           :data="tampil"
+          @urut-kolom="urut.tangkap"
         >
           <template #nama-cell="{ row }">
             <b class="text-highlighted">{{ row.original.nama }}</b>
@@ -815,7 +836,7 @@ async function impor(e: Event) {
               <UFormField label="Satuan">
                 <UInputMenu
                   :model-value="b.satuan || undefined"
-                  :items="opsiSatuanBaris(b)"
+                  :items="infoBaris[i]?.opsi ?? []"
                   create-item
                   placeholder="Pilih"
                   class="w-full"
@@ -834,10 +855,10 @@ async function impor(e: Event) {
                 <span class="mb-1 text-xs text-muted">Subtotal</span>
                 <span
                   class="num flex h-8 items-center text-sm"
-                  :class="subtotalBaris(b)?.hilang ? 'text-error' : subtotalBaris(b)?.campur ? 'text-warning' : 'text-highlighted'"
-                  :title="subtotalBaris(b)?.hilang ? 'Belum ada harga / bahan tidak ditemukan' : subtotalBaris(b)?.campur ? 'Satuan tidak bisa dikonversi' : undefined"
+                  :class="infoBaris[i]?.sub?.hilang ? 'text-error' : infoBaris[i]?.sub?.campur ? 'text-warning' : 'text-highlighted'"
+                  :title="infoBaris[i]?.sub?.hilang ? 'Belum ada harga / bahan tidak ditemukan' : infoBaris[i]?.sub?.campur ? 'Satuan tidak bisa dikonversi' : undefined"
                 >
-                  {{ subtotalBaris(b) ? (subtotalBaris(b)!.hilang ? 'Belum ada harga' : rpDesimal(subtotalBaris(b)!.biaya)) : '—' }}
+                  {{ infoBaris[i]?.sub ? (infoBaris[i]!.sub!.hilang ? 'Belum ada harga' : rpDesimal(infoBaris[i]!.sub!.biaya)) : '—' }}
                 </span>
               </div>
               <div class="flex items-end justify-end">

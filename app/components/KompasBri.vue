@@ -104,7 +104,11 @@ const usulan = computed(() => cbUsulan(rows.value.filter(belumCocok), bulanDps.v
 const usulanPasti = computed(() => Object.keys(usulan.value).filter(i => usulan.value[i]!.babak.pasti))
 const usulanKira = computed(() => Object.keys(usulan.value).filter(i => !usulan.value[i]!.babak.pasti))
 const tampil = computed(() => filterBarisGab(gab.value, tapis.value, cari.value))
-const halaman = computed(() => ({ rows: tampil.value.slice((hal.value - 1) * perHal.value, hal.value * perHal.value) }))
+const urut = useUrutTabel<(typeof tampil.value)[number]>([], { 'Tanggal': r => `${r.tgl ?? ''} ${r.jam ?? ''}`.trim(), 'Jam (WIB)': r => r.jam, 'Nominal': r => r.nominal })
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const halaman = computed(() => ({ rows: urut.terapkan(tampil.value).slice((hal.value - 1) * perHal.value, hal.value * perHal.value) }))
 const belumRows = computed(() => belum.value.slice((halBelum.value - 1) * perBelum.value, halBelum.value * perBelum.value))
 const luarRows = computed(() => luar.value.slice((halLuar.value - 1) * perLuar.value, halLuar.value * perLuar.value))
 const tab = computed(() => [
@@ -596,7 +600,10 @@ const dpTgl = (d: DpBri) => (d.tfTgl ? cbTglID(d.tfTgl) : d.resTgl ? cbTglID(d.r
         />
       </div>
 
-      <table class="hidden w-full text-sm lg:table">
+      <table
+        class="hidden w-full text-sm lg:table"
+        @urut-kolom="urut.tangkap"
+      >
         <thead class="bg-table-head text-table-head-text">
           <tr>
             <th class="px-3 py-2 text-start text-xs font-bold uppercase tracking-wider">

@@ -441,7 +441,11 @@ const barisOrder = computed(() => [...daftarOrder.value.rows]
   .filter(o => o.event_id === id.value)
   .sort((a, b) => String(b.created ?? '').localeCompare(String(a.created ?? ''))))
 const maxHalSales = computed(() => Math.max(1, Math.ceil(barisOrder.value.length / SALES_PER_HAL)))
-const orderTampil = computed(() => barisOrder.value.slice((halSales.value - 1) * SALES_PER_HAL, halSales.value * SALES_PER_HAL))
+const urut = useUrutTabel<(typeof barisOrder.value)[number]>(['buyer_name', 'phone', r => tiketOrder(r.id).length, r => kursiOrder(tiketOrder(r.id)).join(', '), r => Number(r.total) || 0, 'payment_status', r => String(refundOrder(r.id)?.status ?? ''), null])
+watch(urut.versi, () => {
+  halSales.value = 1
+})
+const orderTampil = computed(() => urut.terapkan(barisOrder.value).slice((halSales.value - 1) * SALES_PER_HAL, halSales.value * SALES_PER_HAL))
 watch(barisOrder, () => {
   halSales.value = Math.min(halSales.value, maxHalSales.value)
 })
@@ -940,6 +944,7 @@ function labelKursiTiket(sid?: string) {
             :data="orderTampil"
             class="hidden lg:block"
             :ui="{ th: 'px-2.5 whitespace-normal leading-tight', td: 'px-2.5 py-2 text-[13px]' }"
+            @urut-kolom="urut.tangkap"
           >
             <template #nama-cell="{ row }">
               <b class="text-highlighted">{{ String(row.original.buyer_name ?? '—') }}</b>

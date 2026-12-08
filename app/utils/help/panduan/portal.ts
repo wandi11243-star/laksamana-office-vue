@@ -38,6 +38,11 @@ export default {
           isi: 'Di HP, Beranda menampilkan ajakan *Aktifkan notifikasi di HP ini*. Tekan *Aktifkan* sekali, lalu '
             + 'izinkan. Sesudah itu order Stock, approval order, task, dan agenda yang menyangkut kamu muncul '
             + 'sebagai notifikasi. Di iPhone, pasang Office ke layar utama dulu dan buka dari ikon itu.' },
+        { t: 'catatan', nada: 'info', judul: 'Mengurutkan tabel',
+          isi: 'Di semua modul, judul kolom tabel yang bertanda panah bisa ditekan untuk mengurutkan: tekan sekali '
+            + 'untuk naik (A–Z, kecil ke besar, tanggal lama ke baru), sekali lagi untuk turun, dan sekali lagi untuk '
+            + 'kembali ke urutan semula. Tabel berhalaman umumnya diurutkan seluruh datanya lalu kembali ke halaman 1; '
+            + 'tabel yang datanya dimuat per halaman dari server (mis. Log Purchasing) hanya mengurutkan halaman yang tampil.' },
       ],
     },
 

@@ -56,7 +56,19 @@ const listK = computed(() => saringKol(kols.value, fk.value))
 watch(fk, () => {
   halK.value = 1
 }, { deep: true })
-const halamanK = computed(() => listK.value.slice((halK.value - 1) * perK.value, halK.value * perK.value))
+const urutK = useUrutTabel<KolKonten>(() => kolomK, {
+  nama: r => r.name,
+  tipe: r => kolType(r),
+  wa: r => r.whatsapp,
+  ig: r => r.instagram,
+  tt: r => r.tiktok,
+  harga: r => r.rateValue,
+  niche: r => kolCats(r).join(', '),
+})
+watch(urutK.versi, () => {
+  halK.value = 1
+})
+const halamanK = computed(() => urutK.terapkan(listK.value).slice((halK.value - 1) * perK.value, halK.value * perK.value))
 const nKol = computed(() => kols.value.filter(k => kolType(k) === 'KOL').length)
 const nMp = computed(() => kols.value.filter(k => kolType(k) === 'Media Partner').length)
 const fTipe = pilihan(() => fk.value, 'type')
@@ -137,7 +149,17 @@ const listV = computed(() => saringVisit(saringBrand(visits.value, brand.value),
 watch([fv, brand], () => {
   halV.value = 1
 }, { deep: true })
-const halamanV = computed(() => listV.value.slice((halV.value - 1) * perV.value, halV.value * perV.value))
+const urutV = useUrutTabel<VisitPenuh>(() => kolomV, {
+  event: r => r.title,
+  brand: r => namaBrand(r.brand),
+  tgl: r => `${r.date ?? ''} ${r.time ?? ''}`.trim(),
+  pic: r => (r.pic ? namaUser(r.pic) : ''),
+  status: r => r.status || 'planned',
+})
+watch(urutV.versi, () => {
+  halV.value = 1
+})
+const halamanV = computed(() => urutV.terapkan(listV.value).slice((halV.value - 1) * perV.value, halV.value * perV.value))
 const fStatus = pilihan(() => fv.value, 'status')
 const fKol = pilihan(() => fv.value, 'kol')
 const opsiStatusV = Object.entries(VISIT_STATUS).map(([value, s]) => ({ value, label: s.label }))
@@ -309,6 +331,7 @@ const kolomV: TableColumn<VisitPenuh>[] = [
               :data="halamanK"
               :columns="kolomK"
               :ui="{ th: 'px-2.5 whitespace-normal leading-tight', td: 'px-2.5 py-2 text-[13px]' }"
+              @urut-kolom="urutK.tangkap"
             >
               <template #nama-cell="{ row }">
                 <button
@@ -571,6 +594,7 @@ const kolomV: TableColumn<VisitPenuh>[] = [
               :data="halamanV"
               :columns="kolomV"
               :ui="{ th: 'px-2.5 whitespace-normal leading-tight', td: 'px-2.5 py-2 text-[13px]' }"
+              @urut-kolom="urutV.tangkap"
             >
               <template #event-cell="{ row }">
                 <button

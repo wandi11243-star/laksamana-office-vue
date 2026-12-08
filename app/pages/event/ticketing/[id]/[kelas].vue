@@ -90,7 +90,11 @@ const total = computed(() => ringkas.value.pembeli.length)
 const maxHal = computed(() => Math.max(1, Math.ceil(total.value / PER_HAL)))
 const kini = computed(() => Math.min(hal.value, maxHal.value))
 const mulai = computed(() => (kini.value - 1) * PER_HAL)
-const halaman = computed(() => ringkas.value.pembeli.slice(mulai.value, mulai.value + PER_HAL))
+const urut = useUrutTabel<(typeof ringkas.value.pembeli)[number]>(['nama', 'hp', 'jml', r => [...r.kursi.keys()].join(', '), 'rp', 'masuk'])
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const halaman = computed(() => urut.terapkan(ringkas.value.pembeli).slice(mulai.value, mulai.value + PER_HAL))
 </script>
 
 <template>
@@ -181,6 +185,7 @@ const halaman = computed(() => ringkas.value.pembeli.slice(mulai.value, mulai.va
             :columns="[{ id: 'pembeli', header: 'Pembeli' }, { id: 'kontak', header: 'Kontak' }, { id: 'tiket', header: 'Tiket' }, { id: 'tempat', header: 'Tempat' }, { id: 'nilai', header: 'Nilai' }, { id: 'ci', header: 'Check-in' }]"
             :data="halaman"
             class="hidden lg:block"
+            @urut-kolom="urut.tangkap"
           >
             <template #pembeli-cell="{ row }">
               <b class="text-highlighted">{{ row.original.nama }}</b>

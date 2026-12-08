@@ -117,7 +117,11 @@ const yatimTotal = computed(() => yatim.value.reduce((s, x) => s + x.amount, 0))
 const totalHal = computed(() => Math.max(1, Math.ceil(baris.value.length / PER_HAL_PFO_MKT)))
 const kini = computed(() => Math.min(Math.max(1, hal.value), totalHal.value))
 const mulai = computed(() => (kini.value - 1) * PER_HAL_PFO_MKT)
-const halaman = computed(() => baris.value.slice(mulai.value, mulai.value + PER_HAL_PFO_MKT))
+const urut = useUrutTabel<BarisPfoMkt>([], { 'Tanggal': r => r.date, 'Nama event': r => r.name, 'Nominal': r => r.nominal, 'Omset': r => r.bd?.amount, 'Tax': r => r.bd?.tax, 'Service': r => r.bd?.service, 'Diakui': r => r.bd?.porsi, 'Kontribusi hari itu': r => kontribusi(r) })
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const halaman = computed(() => urut.terapkan(baris.value).slice(mulai.value, mulai.value + PER_HAL_PFO_MKT))
 // Date → omset that day, from the RAW payload (two events one day must not double it).
 const omsetHari = computed(() => new Map((kompas.value?.days ?? []).map(d => [d.date, Number(d.omsetHari) || 0])))
 const kontribusi = (r: BarisPfoMkt) => (r.bd ? kontribusiPfoMkt(r.bd, omsetHari.value.get(r.date)) : undefined)
@@ -267,7 +271,10 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
             </template>
           </p>
 
-          <table class="mt-3 hidden w-full text-base lg:table">
+          <table
+            class="mt-3 hidden w-full text-base lg:table"
+            @urut-kolom="urut.tangkap"
+          >
             <thead class="bg-table-head text-left text-sm font-bold uppercase tracking-wide text-table-head-text">
               <tr>
                 <th class="px-3 py-2">

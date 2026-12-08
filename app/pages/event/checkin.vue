@@ -170,7 +170,17 @@ const daftar = computed(() => {
     && (!q || `${namaTamu(t)} ${nomorTiket(t)} ${tempat(t)} ${hpTamu(t)}`.toLowerCase().includes(q)))
 })
 const maxHal = computed(() => Math.max(1, Math.ceil(daftar.value.length / PER_HAL)))
-const halaman = computed(() => daftar.value.slice((hal.value - 1) * PER_HAL, hal.value * PER_HAL))
+const urut = useUrutTabel<Tiket>(() => kolom, {
+  tamu: r => namaTamu(r),
+  tiket: r => nomorTiket(r),
+  tempat: r => tempat(r),
+  kelas: r => namaKelas(r),
+  status: r => idCheckin.value.has(r.id),
+})
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const halaman = computed(() => urut.terapkan(daftar.value).slice((hal.value - 1) * PER_HAL, hal.value * PER_HAL))
 watch([chip, fKelas, cari], () => {
   hal.value = 1
 })
@@ -661,6 +671,7 @@ onBeforeUnmount(matikanKamera)
             :data="halaman"
             :loading="status === 'pending'"
             class="mt-3 hidden lg:block"
+            @urut-kolom="urut.tangkap"
           >
             <template #tamu-cell="{ row }">
               <b class="block text-highlighted">{{ namaTamu(row.original) }}</b>

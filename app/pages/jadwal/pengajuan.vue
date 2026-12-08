@@ -59,7 +59,14 @@ const sumber = computed(() => (tab.value === 'riwayat' ? sudah.value : tab.value
 const q = computed(() => cari.value.trim().toLowerCase())
 const tersaring = computed(() => (q.value ? sumber.value.filter(a => nama(a).toLowerCase().includes(q.value)) : sumber.value))
 const halKini = computed(() => Math.min(hal.value, Math.max(1, Math.ceil(tersaring.value.length / PER))))
-const daftar = computed(() => tersaring.value.slice((halKini.value - 1) * PER, halKini.value * PER))
+const urutKol = useUrutTabel<PengajuanJadwal>(() => kolom, {
+  nama: r => nama(r),
+  tanggal: r => r.dari,
+})
+watch(urutKol.versi, () => {
+  hal.value = 1
+})
+const daftar = computed(() => urutKol.terapkan(tersaring.value).slice((halKini.value - 1) * PER, halKini.value * PER))
 
 const bisaHead = (a: PengajuanJadwal) => bisaPutusHead(peran.value, a, div(a))
 const bisaHRD = (a: PengajuanJadwal) => bisaPutusHRD(peran.value, a)
@@ -265,6 +272,7 @@ const form = ref(false)
         :loading="status === 'pending'"
         :empty="kosongTeks"
         :meta="{ class: { tr: (row: { original: PengajuanJadwal }) => (ajuBerjalan(row.original) ? 'bg-warning/8' : '') } }"
+        @urut-kolom="urutKol.tangkap"
       >
         <template #jenis-cell="{ row }">
           <AppStatus
