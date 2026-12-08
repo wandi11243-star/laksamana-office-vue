@@ -219,10 +219,14 @@ const rinciComp = (c: ComplimentKasir) => (c.subTotal != null || c.tax != null |
   ? `sub ${fmtRp(Number(c.subTotal) || 0)} + tax ${fmtRp(Number(c.tax) || 0)} + svc ${fmtRp(Number(c.service) || 0)}`
   : c.alasan || '—')
 const totalHal = computed(() => Math.max(1, Math.ceil(histUrut.value.length / PER_HAL)))
+const urut = useUrutTabel<(typeof histUrut.value)[number]>([], { 'Tanggal': h => h.date, 'Omset diakui': h => h.real, 'Status': h => (h.extra ? 'Compliment' : h.off ? 'OFF' : 'Masuk') })
+watch(urut.versi, () => {
+  hal.value = 1
+})
 const halaman = computed(() => {
   const p = Math.min(Math.max(1, hal.value), totalHal.value)
   const mulai = (p - 1) * PER_HAL
-  return { p, mulai, akhir: Math.min(mulai + PER_HAL, histUrut.value.length), rows: histUrut.value.slice(mulai, mulai + PER_HAL) }
+  return { p, mulai, akhir: Math.min(mulai + PER_HAL, histUrut.value.length), rows: urut.terapkan(histUrut.value).slice(mulai, mulai + PER_HAL) }
 })
 watch([pilihan, mode, period, tanggal], () => {
   hal.value = 1
@@ -390,7 +394,10 @@ const hariBelum = computed(() => days.value.filter(d => !syncKasirBerlaku(d.date
             title="Riwayat"
             :description="`${aktif.masuk} hari masuk, ${aktif.off} hari OFF · angka per hari sudah final, jumlahnya tepat sama dengan Omset Diakui di atas`"
           >
-            <table class="hidden w-full text-sm lg:table">
+            <table
+              class="hidden w-full text-sm lg:table"
+              @urut-kolom="urut.tangkap"
+            >
               <thead class="bg-table-head text-table-head-text">
                 <tr>
                   <th class="px-3 py-2 text-start text-xs font-bold uppercase tracking-wider">

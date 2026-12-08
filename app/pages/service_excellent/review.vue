@@ -156,7 +156,11 @@ const daftarTampil = computed(() => dasarDaftar.value
 const halDaftar = ref(1)
 const perHal = ref(10)
 const maxHalDaftar = computed(() => Math.max(1, Math.ceil(daftarTampil.value.length / perHal.value)))
-const halamanDaftar = computed(() => daftarTampil.value.slice((halDaftar.value - 1) * perHal.value, halDaftar.value * perHal.value))
+const urutDaftar = useUrutTabel(() => kolomDaftar.value)
+watch(urutDaftar.versi, () => {
+  halDaftar.value = 1
+})
+const halamanDaftar = computed(() => urutDaftar.terapkan(daftarTampil.value).slice((halDaftar.value - 1) * perHal.value, halDaftar.value * perHal.value))
 watch([daftarTampil, perHal], () => {
   halDaftar.value = Math.min(halDaftar.value, maxHalDaftar.value)
 })
@@ -168,7 +172,11 @@ watch([saring, cariDaftar], () => {
 const halBelum = ref(1)
 const perBelum = ref(10)
 const maxHalBelum = computed(() => Math.max(1, Math.ceil(belumTampil.value.length / perBelum.value)))
-const halamanBelum = computed(() => belumTampil.value.slice((halBelum.value - 1) * perBelum.value, halBelum.value * perBelum.value))
+const urutBelum = useUrutTabel(() => kolomBelum.value)
+watch(urutBelum.versi, () => {
+  halBelum.value = 1
+})
+const halamanBelum = computed(() => urutBelum.terapkan(belumTampil.value).slice((halBelum.value - 1) * perBelum.value, halBelum.value * perBelum.value))
 watch([belumTampil, perBelum], () => {
   halBelum.value = Math.min(halBelum.value, maxHalBelum.value)
 })
@@ -611,6 +619,7 @@ async function hapusGo() {
               :columns="kolomBelum"
               :ui="TABEL_PANEL_UI"
               empty="Semua tamu yang datang sudah diminta review."
+              @urut-kolom="urutBelum.tangkap"
             >
               <template #date-cell="{ row }">
                 {{ tglPendek(row.original.date) }}
@@ -764,6 +773,7 @@ async function hapusGo() {
             :columns="kolomDaftar"
             :ui="{ ...TABEL_PANEL_UI, td: `${TABEL_PANEL_UI.td} align-top` }"
             empty="Belum ada catatan review."
+            @urut-kolom="urutDaftar.tangkap"
           >
             <template #name-cell="{ row }">
               <div class="max-w-44 whitespace-normal">

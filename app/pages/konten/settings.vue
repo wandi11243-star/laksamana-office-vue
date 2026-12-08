@@ -70,7 +70,14 @@ const list = computed(() => saringKru(st.value.users, fk.value))
 watch(fk, () => {
   hal.value = 1
 }, { deep: true })
-const halaman = computed(() => list.value.slice((hal.value - 1) * per.value, hal.value * per.value))
+const urut = useUrutTabel<UserKonten>(() => kolomKru, {
+  kru: r => r.name,
+  divisi: r => r.division,
+})
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const halaman = computed(() => urut.terapkan(list.value).slice((hal.value - 1) * per.value, hal.value * per.value))
 const rangkap = computed(() => st.value.users.filter(u => rolesKru(u).length > 1).length)
 const SEMUA = '__semua'
 const fRole = computed({
@@ -295,6 +302,7 @@ const katalog = computed(() => ROLE_KEYS_KONTEN.map(r => ({
             :data="halaman"
             :columns="kolomKru"
             :ui="{ th: 'px-2.5 whitespace-normal leading-tight', td: 'px-2.5 py-2 text-[13px]' }"
+            @urut-kolom="urut.tangkap"
           >
             <template #kru-cell="{ row }">
               <b>{{ row.original.name }}</b>

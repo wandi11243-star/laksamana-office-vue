@@ -76,7 +76,16 @@ function pilihPil(v: string | null | undefined) {
 const hal = ref(1)
 const perHal = ref(10)
 const maxHal = computed(() => Math.max(1, Math.ceil(rows.value.length / perHal.value)))
-const halaman = computed(() => rows.value.slice((hal.value - 1) * perHal.value, hal.value * perHal.value))
+const urut = useUrutTabel<AbsensiHari>(() => kolom.value, {
+  nama: r => r.nama || r.uid,
+  masuk: r => r.masuk?.jam,
+  pulang: r => r.pulang?.jam,
+  durasi: r => (r.hitung.lengkap ? r.hitung.durasi : null),
+})
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const halaman = computed(() => urut.terapkan(rows.value).slice((hal.value - 1) * perHal.value, hal.value * perHal.value))
 watch([rows, perHal], () => {
   hal.value = Math.min(hal.value, maxHal.value)
 })
@@ -174,6 +183,7 @@ const kolom = computed<TableColumn<AbsensiHari>[]>(() => [
         :columns="kolom"
         :loading="status === 'pending'"
         empty="Belum ada absensi pada rentang ini."
+        @urut-kolom="urut.tangkap"
       >
         <template #status-cell="{ row }">
           <div class="flex flex-wrap gap-1">

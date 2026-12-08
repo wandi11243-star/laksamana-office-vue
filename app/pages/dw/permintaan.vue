@@ -42,7 +42,14 @@ const antri = computed(() => semua.value.filter(x => x.status === 'MENUNGGU').so
 const riwayat = computed(() => semua.value.filter(x => x.status !== 'MENUNGGU').sort((a, b) => (b.putusAt || 0) - (a.putusAt || 0)))
 const sumber = computed(() => (tab.value === 'riwayat' ? riwayat.value : antri.value))
 const halKini = computed(() => Math.min(hal.value, Math.max(1, Math.ceil(sumber.value.length / PER))))
-const daftar = computed(() => sumber.value.slice((halKini.value - 1) * PER, halKini.value * PER))
+const urut = useUrutTabel<PermintaanDw>(() => kolom, {
+  divisi: r => namaDivisiJadwal(r.divisi),
+  jam: r => r.m,
+})
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const daftar = computed(() => urut.terapkan(sumber.value).slice((halKini.value - 1) * PER, halKini.value * PER))
 
 const opsiTab = computed(() => [
   { value: 'antri' as const, label: `Menunggu ${antri.value.length}` },
@@ -179,6 +186,7 @@ async function jalanHapus() {
           :columns="kolom"
           :loading="!permintaan.length"
           :empty="tab === 'antri' ? 'Tidak ada permintaan yang menunggu.' : 'Belum ada permintaan yang diputuskan.'"
+          @urut-kolom="urut.tangkap"
         >
           <template #tgl-cell="{ row }">
             <span class="num">{{ fTglP(row.original.tgl) }}</span>

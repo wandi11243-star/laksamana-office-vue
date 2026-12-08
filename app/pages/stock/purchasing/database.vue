@@ -241,7 +241,7 @@ const opsiTampil = computed(() => {
 /**
  * "Ukuran satuan": how much base unit one bigger unit holds (1 Botol = 750 ML;
  * 1 Dus = 12 Botol is stored as 1 Dus = 9000 ML, see tebakRef). Listed for every checked
- * unit except the base unit and Pack (Pack has its own size above); units the
+ * unit except the base unit (and Pack of a packed warehouse item, sized above); units the
  * system already converts (Kg↔Gram, Liter↔ML) show as automatic.
  */
 const dasarUkuran = computed(() => String(fp.value.satuanDasar || '').trim())
@@ -251,7 +251,9 @@ const barisUkuran = computed(() => {
   // Only checked units: unchecking a unit drops its row (and its size on save).
   const daftar = [...new Set(fp.value.satuan)]
   return daftar
-    .filter(u => u.toLowerCase() !== dasar.toLowerCase() && u.toLowerCase() !== 'pack')
+    // Pack is sized in the warehouse block ("1 Pack = …") only for a packed
+    // warehouse item; anywhere else (Blue Cheese from a vendor) it is a row here.
+    .filter(u => u.toLowerCase() !== dasar.toLowerCase() && (u.toLowerCase() !== 'pack' || !(gudang.value && fp.value.dipack)))
     .map((u) => {
       const otomatis = ckKeDasar(1, u, { satuanDasar: dasar, isi: {} })
       return { unit: u, otomatis }

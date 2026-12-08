@@ -88,7 +88,11 @@ const tampil = computed(() => {
 const hal = ref(1)
 const perHal = ref(10)
 const maxHal = computed(() => Math.max(1, Math.ceil(tampil.value.length / perHal.value)))
-const halaman = computed(() => tampil.value.slice((hal.value - 1) * perHal.value, hal.value * perHal.value))
+const urut = useUrutTabel(() => kolom.value)
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const halaman = computed(() => urut.terapkan(tampil.value).slice((hal.value - 1) * perHal.value, hal.value * perHal.value))
 watch([tampil, perHal], () => {
   hal.value = Math.min(hal.value, maxHal.value)
 })
@@ -463,6 +467,7 @@ async function lihatBukti(fb: Feedback) {
             :columns="kolom"
             :ui="{ ...TABEL_PANEL_UI, td: `${TABEL_PANEL_UI.td} align-top` }"
             empty="Belum ada feedback."
+            @urut-kolom="urut.tangkap"
           >
             <template #name-cell="{ row }">
               <div class="font-semibold">

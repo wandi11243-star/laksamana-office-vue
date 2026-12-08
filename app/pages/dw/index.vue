@@ -56,7 +56,16 @@ const lebih = computed(() => DIVISI.filter(d => tampak.value.includes(d.k)).map(
 const panduan = computed(() => !pekerja.value.length && !!peran.value.hrd)
 
 const maksHal = computed(() => Math.max(1, Math.ceil(setuju.value.length / PER)))
-const baris = computed(() => setuju.value.slice((Math.min(hal.value, maksHal.value) - 1) * PER, Math.min(hal.value, maksHal.value) * PER))
+const urut = useUrutTabel<AjuanDw>(() => kolomTabel.value, {
+  nama: r => namaDw(pekerja.value, r.dwId),
+  divisi: r => namaDivisiJadwal(r.divisi),
+  jam: r => r.m,
+  durasi: r => durasiJamDw(r.m, r.s),
+})
+watch(urut.versi, () => {
+  hal.value = 1
+})
+const baris = computed(() => urut.terapkan(setuju.value).slice((Math.min(hal.value, maksHal.value) - 1) * PER, Math.min(hal.value, maksHal.value) * PER))
 
 const kolom: TableColumn<AjuanDw>[] = [
   { id: 'no', header: 'No.' },
@@ -303,6 +312,7 @@ function chat(a: AjuanDw) {
         :columns="kolomTabel"
         :loading="!setuju.length && !ajuan.length"
         empty="Belum ada daily worker yang disetujui untuk tanggal ini."
+        @urut-kolom="urut.tangkap"
       >
         <template #no-cell="{ row }">
           <span class="text-muted num">{{ (Math.min(hal, maksHal) - 1) * PER + row.index + 1 }}</span>

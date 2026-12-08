@@ -59,10 +59,14 @@ const eventsTampil = computed(() => {
   return evs.slice().sort((a, b) => (a.date < b.date ? 1 : -1))
 })
 const totalHal = computed(() => Math.max(1, Math.ceil(eventsTampil.value.length / PER_HAL)))
+const urut = useUrutTabel<(typeof eventsTampil.value)[number]>([], { 'Tanggal': e => e.date, 'Nama event': e => e.name, 'Omset': e => e.amount, 'Nilai event': e => e.amount, 'Tax': e => (e as { tax?: number }).tax, 'Service': e => (e as { service?: number }).service, 'Diakui': e => e.porsi })
+watch(urut.versi, () => {
+  hal.value = 1
+})
 const halaman = computed(() => {
   const p = Math.min(Math.max(1, hal.value), totalHal.value)
   const mulai = (p - 1) * PER_HAL
-  return { p, mulai, akhir: Math.min(mulai + PER_HAL, eventsTampil.value.length), rows: eventsTampil.value.slice(mulai, mulai + PER_HAL) }
+  return { p, mulai, akhir: Math.min(mulai + PER_HAL, eventsTampil.value.length), rows: urut.terapkan(eventsTampil.value).slice(mulai, mulai + PER_HAL) }
 })
 watch([pilihan, periode, mode, tanggal], () => {
   hal.value = 1
@@ -254,7 +258,10 @@ const cetak = () => cetakPdf(namaBerkas(judul.value, labelPeriode.value))
           :description="`${eventsTampil.length} event · diakui ${divisi === 'marketing' ? 'omset + tax + service + open bill' : '50%, kasir tidak dipotong'}`"
           flush
         >
-          <table class="w-full text-sm print:hidden">
+          <table
+            class="w-full text-sm print:hidden"
+            @urut-kolom="urut.tangkap"
+          >
             <thead class="bg-table-head text-xs font-bold uppercase tracking-wider text-table-head-text">
               <tr>
                 <th class="px-3 py-2.5 text-start">
