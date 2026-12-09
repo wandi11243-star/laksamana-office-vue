@@ -28,7 +28,7 @@ import { eventFinance, rincianPenawaran } from '~/utils/marketing-uang'
 export interface FieldEventMkt {
   k: string
   l: string
-  t: 'text' | 'ta' | 'num' | 'cur' | 'date' | 'time' | 'timerange' | 'sel' | 'multi' | 'yn' | 'ynnote' | 'tog' | 'mirror' | 'head' | 'files' | 'rundown' | 'menutbl' | 'barangtbl' | 'itemtbl' | 'mejalock' | 'salinlayout' | 'client'
+  t: 'text' | 'ta' | 'num' | 'cur' | 'date' | 'time' | 'timerange' | 'sel' | 'multi' | 'yn' | 'ynnote' | 'tog' | 'mirror' | 'head' | 'files' | 'rundown' | 'menutbl' | 'barangtbl' | 'itemtbl' | 'billtbl' | 'mejalock' | 'salinlayout' | 'client'
   req?: boolean
   /** Select options (static) or a marker for a dynamic list. */
   o?: string[] | 'fb'
@@ -41,6 +41,8 @@ export interface FieldEventMkt {
   desc?: string
   /** `files` only: images only, shown inline (no PDF). */
   img?: boolean
+  /** Counts as filled when this other key is filled (rundown ↔ its free-text note). */
+  atau?: string
 }
 
 export interface SeksiEventMkt {
@@ -75,7 +77,8 @@ const D1: FieldEventMkt[] = [
   { k: 'area', l: 'Lantai / Area', t: 'sel', o: ['Lantai 1', 'Lantai 2', 'Outdoor', 'VIP Area', 'Seluruh Area', 'Lainnya'], req: true },
   { k: 'areaLain', l: 'Lantai / Area — tulis sendiri', t: 'text', cond: { k: 'area', v: 'Lainnya' } },
   { k: 'highlight', l: 'Poin Penting', t: 'ta', full: true },
-  { k: 'rundown', l: 'Rundown Acara', t: 'rundown', help: 'Isi per baris: jam mulai, durasi & kegiatan. Ketik durasi → jam selesai terhitung sendiri.', req: true, full: true },
+  { k: 'rundown', l: 'Rundown Acara', t: 'rundown', help: 'Isi per baris: jam mulai, durasi & kegiatan. Ketik durasi → jam selesai terhitung sendiri. Tidak ada jamnya? Cukup isi Catatan Rundown di bawah.', req: true, full: true, atau: 'rundownCatatan' },
+  { k: 'rundownCatatan', l: 'Catatan Rundown', t: 'ta', full: true, help: 'Rundown tanpa jam, atau keterangan tambahan untuk rundown di atas. Boleh pakai bullet & penomoran.' },
   { k: 'rundownFiles', l: 'Lampiran Rundown', t: 'files', img: true, full: true, help: 'Unggah gambar rundown (PNG, JPG, WEBP). Langsung tampil di halaman, tidak perlu diunduh.' },
   { k: '_hLoading', l: 'Jadwal Loading', t: 'head', desc: 'Kapan dekorasi & barang masuk-keluar. Dipakai juga oleh Security (D.5).', full: true },
   { k: 'loadDekorTgl', l: 'Loading Dekorasi — Tanggal', t: 'date' },
@@ -132,7 +135,7 @@ const D2: FieldEventMkt[] = [
 
 const D3: FieldEventMkt[] = [
   { k: 'barKomponen', l: 'Komponen Bar', t: 'multi', o: ['Beverage', 'Dessert', 'Fruit'] },
-  { k: 'barMenu', l: 'Daftar Menu Bar', t: 'menutbl', bar: true, full: true, help: 'Satu daftar minuman. Jam & jumlah di judul mengisi semua barisnya, dan tiap baris masih bisa diubah sendiri.' },
+  { k: 'barMenu', l: 'Daftar Menu Bar', t: 'menutbl', src: 'barKomponen', bar: true, full: true, help: 'Tabelnya ikut komponen bar yang dicentang di atas. Jam & jumlah di judul mengisi semua barisnya, dan tiap baris masih bisa diubah sendiri.' },
   { k: 'barJam', l: 'Jam Operasional Bar', t: 'timerange', req: true },
   { k: 'plating', l: 'Standar Plating / Presentasi', t: 'sel', o: ['Dikotakin', 'Dipiringin', 'Lainnya'] },
   { k: 'platingLain', l: 'Standar Plating — tulis sendiri', t: 'text', cond: { k: 'plating', v: 'Lainnya' } },
@@ -211,23 +214,19 @@ const D7: FieldEventMkt[] = [
   { k: 'boothCP', l: 'Contact Person Booth', t: 'text', cond: { k: 'boothAda', v: true } },
 ]
 
+/**
+ * D.8 — what the cashier needs on the day (revisi Des 2026): the estimate, deal
+ * price, payment system, deposit, discount, extra items and order hours were
+ * the same money asked twice — it all lives in the Rincian Tagihan table and
+ * Ketentuan below. Old answers stay in detail (fbPax/fbHargaPax still read
+ * estimasiOTS/dealPax for events without a Rincian table); they are just no
+ * longer asked.
+ */
 const D8: FieldEventMkt[] = [
-  { k: 'estimasiOTS', l: 'Estimasi Tamu + Penambahan OTS', t: 'text', req: true },
-  { k: 'dealPax', l: 'Deal per Pax', t: 'cur', help: 'Harga yang disepakati per orang.' },
-  { k: 'sistemBayar', l: 'Sistem Pembayaran', t: 'sel', o: ['Full di Awal', 'DP', 'Setelah Event Selesai'], req: true },
-  { k: 'depositNama', l: 'Deposit — Keterangan', t: 'text', cond: { k: 'sistemBayar', v: 'DP' } },
-  { k: 'depositNominal', l: 'Deposit — Nominal', t: 'cur', cond: { k: 'sistemBayar', v: 'DP' } },
-  { k: 'depositVia', l: 'Deposit — Via', t: 'sel', o: ['QRIS BRI', 'Transfer UOB', 'QRIS MANDIRI', 'Transfer BRI', 'Debit', 'Cash'], cond: { k: 'sistemBayar', v: 'DP' } },
-  { k: 'ketentuanBill', l: 'Ketentuan Bill', t: 'sel', o: ['Open Bill', 'Close Bill'] },
-  { k: 'limitAnggaran', l: 'Limit Anggaran Client', t: 'text', cond: { k: 'ketentuanBill', v: 'Open Bill' } },
-  { k: 'diskonKasir', l: 'Penyesuaian Harga / Diskon (%)', t: 'text', help: 'Lihat aturan approval Modul I.' },
-  { k: 'voucher', l: 'Voucher / Kupon', t: 'ta' },
+  { k: 'billKetentuan', l: 'Ketentuan Bill', t: 'billtbl', full: true, help: 'Siapa yang masuk Open Bill dan siapa yang Close Bill, mis. Open Bill: VIP yang duduk di meja utama, MC & band boleh order · Close Bill: karyawan, supir.' },
   { k: 'voucherImgs', l: 'Gambar Voucher / Kupon', t: 'files', full: true, help: 'Boleh lebih dari satu. Gambar langsung tampil di bawah.' },
-  { k: 'itemTambah', l: 'Item Tambahan / Pesanan Khusus', t: 'itemtbl', full: true, help: 'Entertainment charge, dekor tambahan, dsb. Nama item & nominalnya ikut muncul di Finance sebagai Lain-lain.' },
-  { k: 'm_refundPIC', l: 'PIC Pembayaran + No. WA (dari D.11)', t: 'mirror', from: 'refundPIC' },
-  { k: 'jamOrder', l: 'Jam Operasional & Mulai Boleh Order', t: 'timerange', req: true },
-  { k: 'kasirTambah', l: 'Request Tambahan Kasir', t: 'ta', help: 'Struk rangkap, laporan harian, invoicing spesial.' },
-  { k: 'noteInvoice', l: 'Note Invoice', t: 'ta', full: true },
+  { k: 'kasirTambah', l: 'Catatan untuk Kasir', t: 'ta', full: true, help: 'Struk rangkap, laporan harian, invoicing spesial, dsb.' },
+  { k: 'noteInvoice', l: 'Catatan Invoice', t: 'ta', full: true },
 ]
 
 /** D.9 is drawn by hand (finance tab), not by the schema renderer. */
@@ -268,7 +267,7 @@ export const SEKSI_EVENT_MKT: SeksiEventMkt[] = [
   { id: 'security', n: 'D.5', title: 'Security, Safety & Akses Parkir', div: ['Security'], desc: 'Butuh tambahan security & medical stand-by? Bagaimana jadwal loading barang dan pengaturan parkirnya?', fields: D5 },
   { id: 'brief', n: 'D.6', title: 'Briefing & Rehearsal', div: ['Event'], desc: 'Kapan briefing/rehearsal dilakukan dan siapa saja yang wajib hadir?', fields: D6 },
   { id: 'design', n: 'D.7', title: 'Design & Marketing Content', div: ['Design'], desc: 'Materi desain apa yang dibutuhkan, dan sejauh mana izin publikasi & konten hari-H-nya?', fields: D7 },
-  { id: 'cashier', n: 'D.8', title: 'Kasir / Cashier Operasional', div: ['Floor'], desc: 'Bagaimana sistem & metode pembayaran, serta operasional kasir di hari-H?', fields: D8 },
+  { id: 'cashier', n: 'D.8', title: 'Kasir / Cashier Operasional', div: ['Floor'], desc: 'Siapa yang Open Bill & Close Bill, voucher apa yang berlaku, dan apa catatan untuk kasir & invoice di hari-H?', fields: D8 },
   { id: 'finance', n: 'D.9', title: 'Finance & Ketentuan Pembayaran', div: [], fin: true, desc: 'Berapa rincian biaya & DP-nya, dan bagaimana ketentuan pembayarannya? (khusus Finance/Marketing)', fields: D9 },
   { id: 'attach', n: 'D.10', title: 'Attachment & Internal Note', div: ['all'], desc: 'Dokumen pendukung apa yang dilampirkan, dan catatan internal apa yang perlu dicatat?', fields: D10 },
   { id: 'pic', n: 'D.11', title: 'Matriks PIC Hari-H', div: ['all'], desc: 'Satu-satunya tempat mengisi PIC — dibaca tiap seksi di Overview.', fields: D11 },
@@ -359,6 +358,11 @@ export function tabTerlihatMkt(divUser?: string, role?: string): TabEventMkt[] {
 }
 
 /** Section progress isi/total over its answerable, visible fields (secProgress: uploads don't count, the table lock does). */
+/** A field with `atau` is answered by its partner field too (rundown ↔ Catatan Rundown). */
+function terisiLewatMkt(f: FieldEventMkt, ev: EventMkt): boolean {
+  return !!f.atau && !kosongNilaiMkt('ta', nilaiFieldMkt(ev, f.atau))
+}
+
 export function progresSeksiMkt(ev: EventMkt, seksi: SeksiEventMkt): { isi: number, total: number } {
   let isi = 0
   let total = 0
@@ -366,7 +370,7 @@ export function progresSeksiMkt(ev: EventMkt, seksi: SeksiEventMkt): { isi: numb
     if (f.t === 'head' || f.t === 'files' || f.t === 'mirror' || f.t === 'salinlayout') continue
     if (!condTerpenuhiMkt(f, ev)) continue
     total++
-    if (!kosongNilaiMkt(f.t, nilaiMentahMkt(ev, f.k) ?? nilaiFieldMkt(ev, f.k))) isi++
+    if (!kosongNilaiMkt(f.t, nilaiMentahMkt(ev, f.k) ?? nilaiFieldMkt(ev, f.k)) || terisiLewatMkt(f, ev)) isi++
   }
   return { isi, total }
 }
@@ -378,7 +382,7 @@ export function kurangWajibMkt(ev: EventMkt, seksi: SeksiEventMkt[]): string[] {
     for (const f of s.fields) {
       if (!f.req || f.t === 'head' || f.t === 'mirror') continue
       if (!condTerpenuhiMkt(f, ev)) continue
-      if (kosongNilaiMkt(f.t, nilaiFieldMkt(ev, f.k))) kurang.push(`${s.n} — ${f.l}`)
+      if (kosongNilaiMkt(f.t, nilaiFieldMkt(ev, f.k)) && !terisiLewatMkt(f, ev)) kurang.push(`${s.n} — ${f.l}`)
     }
   }
   return kurang
@@ -571,6 +575,10 @@ export function ringkasNilaiMkt(t: FieldEventMkt['t'], v: unknown): string | nul
       const note = typeof o.note === 'string' && o.note.trim() ? ` — ${o.note.trim()}` : ''
       return yn ? `${yn}${note}` : (note ? note.trim().replace(/^— /, '') : null)
     }
+    if (t === 'billtbl') {
+      const b = barisBillMkt(o).filter(r => r.ket.trim())
+      return b.length ? b.map(r => `${r.label}: ${r.ket.trim()}`).join('\n') : null
+    }
     if (t === 'menutbl' || t === 'barangtbl' || t === 'itemtbl' || t === 'rundown') {
       const rows = menubarisMkt(v)
       if (!rows.length) return null
@@ -580,6 +588,13 @@ export function ringkasNilaiMkt(t: FieldEventMkt['t'], v: unknown): string | nul
     return kosong ? null : Object.values(o).filter(x => x !== '' && x !== undefined).map(String).join(', ')
   }
   return null
+}
+
+/** Ketentuan Bill rows (D.8): always Open Bill then Close Bill, from {open, close}. */
+export const BARIS_BILL_MKT = [{ k: 'open', label: 'Open Bill' }, { k: 'close', label: 'Close Bill' }] as const
+export function barisBillMkt(v: unknown): { k: 'open' | 'close', label: string, ket: string }[] {
+  const o = (v && typeof v === 'object' && !Array.isArray(v) ? v : {}) as Detail
+  return BARIS_BILL_MKT.map(b => ({ k: b.k, label: b.label, ket: String(o[b.k] ?? '') }))
 }
 
 /** Table-ish values → row objects for mirrors and the brief. */
@@ -726,7 +741,7 @@ const escHtml = (s: unknown) => String(s ?? '').replace(/&/g, '&amp;').replace(/
  */
 export const KUNCI_CLIENT_MKT: ReadonlySet<string> = new Set([
   // Informasi dasar
-  'nama', 'jenis', 'tanggal', 'tamuDatang', 'selesai', 'pax', 'area', 'rundown',
+  'nama', 'jenis', 'tanggal', 'tamuDatang', 'selesai', 'pax', 'area', 'rundown', 'rundownCatatan',
   'decorJenis', 'decorJenisLain', 'entJenis', 'entDok',
   // Food & beverage, bar
   'fbFormat', 'fbFormatLain', 'menuFinal', 'dietary', 'komponen', 'barMenu', 'barJam',
@@ -787,7 +802,9 @@ export function buildBriefDocMkt(ev: EventMkt, namaClient: string, st: SettingsM
     if (pics.length) h.push(`<p>PIC: ${escHtml(pics.map(String).join(' · '))}</p>`)
   }
   else {
-    h.push(`<h2>Ketentuan Pembayaran</h2><p>Sistem: ${escHtml(String(d.sistemBayar ?? ''))} · DP: ${rp(f.dp)} · Sisa: ${rp(f.remaining)}</p><p>${escHtml(KETENTUAN_BAYAR_CLIENT_MKT)}</p>`)
+    // Sistem Pembayaran is no longer asked (D.8, Des 2026): only older events still carry one.
+    const sistem = String(d.sistemBayar ?? '').trim()
+    h.push(`<h2>Ketentuan Pembayaran</h2><p>${sistem ? `Sistem: ${escHtml(sistem)} · ` : ''}DP: ${rp(f.dp)} · Sisa: ${rp(f.remaining)}</p><p>${escHtml(KETENTUAN_BAYAR_CLIENT_MKT)}</p>`)
   }
   return h.join('\n')
 }

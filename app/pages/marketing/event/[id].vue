@@ -86,10 +86,18 @@ const drafBersih = ref('')
 const tandaiBersih = () => {
   drafBersih.value = JSON.stringify(draf.value)
 }
+// The draft an autosave just sent: the reload that follows must not write the
+// server's copy back over it — the API trims strings, so the space just typed
+// at the end of a note vanished mid-sentence.
+let barusanDisimpan = ''
 watch(() => ev.value?.updatedAt, () => {
   const e = ev.value
   if (!e) return
   if (drafBersih.value !== '' && JSON.stringify(draf.value) !== drafBersih.value) return
+  if (barusanDisimpan && barusanDisimpan === drafBersih.value) {
+    barusanDisimpan = ''
+    return
+  }
   const atas: Record<string, unknown> = {}
   for (const k of KUNCI_ATAS_EVENT_MKT) atas[k] = (e as unknown as Record<string, unknown>)[k]
   draf.value = { atas, detail: { ...(e.detail ?? {}) }, payments: [...(e.payments ?? [])] }
@@ -126,6 +134,7 @@ async function simpanOtomatis() {
   try {
     await tambalMkt<EventMkt>('events', e.id, { ...kirim.atas, detail: kirim.detail, payments: kirim.payments }, e.updatedAt)
     drafBersih.value = JSON.stringify(kirim)
+    barusanDisimpan = drafBersih.value
     autoState.value = 'bersih'
     autoWaktu.value = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
     await refreshNuxtData('marketing-state')
@@ -149,6 +158,12 @@ async function simpan(tabId: string, lanjut?: string) {
   try {
     const patch: Record<string, unknown> = { ...draf.value.atas, detail: draf.value.detail, payments: draf.value.payments }
     if (tabId === 'finance') {
+      // Rincian rows added but never filled are not billed lines: drop them.
+      const rinci = draf.value.detail.rincianItem
+      if (Array.isArray(rinci)) {
+        draf.value.detail.rincianItem = rinci.filter((r: { desc?: unknown, harga?: unknown }) => String(r?.desc ?? '').trim() || +(r?.harga as number ?? 0))
+        patch.detail = draf.value.detail
+      }
       const centang = !!draf.value.detail.dpPaid
       const s = sinkronDpMkt({ ...e, detail: draf.value.detail, payments: draf.value.payments } as EventMkt, centang, noKwitansiMkt(st.value.settings), saya.value?.user.name ?? '')
       patch.payments = s.payments
@@ -796,8 +811,11 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
             v-else
             key="form"
           >
+            <!-- Keyed by tab only: a key with updatedAt remounted the whole form on
+                 every autosave, so the page jumped up and down, the field being typed
+                 in lost focus and the next space scrolled the page (revisi Des 2026). -->
             <MarketingEventForm
-              :key="`${tabKini.id}-${ev.updatedAt}`"
+              :key="tabKini.id"
               v-model:draft="draf"
               :ev="ev"
               :seksi="seksiTab(tabKini.id)"

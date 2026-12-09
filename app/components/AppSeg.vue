@@ -2,12 +2,15 @@
   Segmented tabs in a rounded track (the old Tabel / Kalender / Denah meja /
   Waiting list, Harian / Bulanan, Weekday / Weekend / Lantai 2). The chosen
   segment is a white tile with deep-gold words (DESIGN.md › Komponen).
+  `bisa-kosong`: a second click on the chosen segment clears it (Ya / Tidak undo).
 -->
 <script setup lang="ts" generic="T extends string | number | boolean">
-defineProps<{
+const props = defineProps<{
   /** `badge` = red attention pill; `jumlah` = a quiet count after the label (old `opacity:.6` span). */
   options: { value: T, label: string, icon?: string, badge?: number, jumlah?: number, title?: string }[]
   size?: 'sm' | 'md'
+  /** A second click on the chosen segment clears it again (Ya / Tidak answers can be undone). */
+  bisaKosong?: boolean
 }>()
 const model = defineModel<T>()
 </script>
@@ -31,7 +34,7 @@ const model = defineModel<T>()
           ? 'bg-default text-gold-deep shadow-sm ring-1 ring-default'
           : 'text-muted hover:text-highlighted',
       ]"
-      @click="model = o.value"
+      @click="model = (props.bisaKosong && model === o.value ? undefined : o.value)"
     >
       <UIcon
         v-if="o.icon"

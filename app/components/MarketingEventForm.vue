@@ -11,7 +11,7 @@
 import type { EventMkt } from '~/utils/marketing'
 import type { DrafEventMkt, FieldEventMkt, SeksiEventMkt } from '~/utils/marketing-event'
 import {
-  KUNCI_ATAS_EVENT_MKT, MAKS_BERKAS_MKT, berkasGambarOv, condTerpenuhiMkt, progresSeksiMkt, ringkasNilaiMkt,
+  KUNCI_ATAS_EVENT_MKT, MAKS_BERKAS_MKT, barisBillMkt, berkasGambarOv, condTerpenuhiMkt, progresSeksiMkt, ringkasNilaiMkt,
 } from '~/utils/marketing-event'
 import { bukaBerkasMkt, unggahBertahapMkt } from '~/composables/useMarketing'
 import { ynBool } from '~/utils/marketing-uang'
@@ -139,11 +139,27 @@ const ynnoteV = (f: FieldEventMkt): boolean | undefined => {
   return v?.v
 }
 const ynnoteN = (f: FieldEventMkt) => String((baca(f.k) as { note?: string } | undefined)?.note ?? '')
-function ynnoteSet(f: FieldEventMkt, v: boolean | undefined, note: string) {
+/** `dariJawab`: the Ya/Tidak itself was clicked — an undo stays empty even with a note. */
+function ynnoteSet(f: FieldEventMkt, v: boolean | undefined, note: string, dariJawab = false) {
   const n = note.trim()
   if (v === undefined && !n) tulis(f.k, undefined)
-  else tulis(f.k, { v: v ?? (n ? true : undefined), note: n })
+  // The note is kept as typed: trimming it on every key ate the space just typed.
+  else tulis(f.k, { v: dariJawab ? v : v ?? (n ? true : undefined), note })
 }
+
+// ---- billtbl: Ketentuan Bill {open, close} ----
+function billSet(f: FieldEventMkt, k: 'open' | 'close', v: string) {
+  const lama = baca(f.k)
+  const o = { ...((lama && typeof lama === 'object' && !Array.isArray(lama)) ? lama as Record<string, unknown> : {}), [k]: v }
+  tulis(f.k, Object.values(o).some(x => String(x ?? '').trim()) ? o : undefined)
+}
+/** The old single "Ketentuan Bill" pick + limit, shown until the table is filled. */
+const billLama = computed(() => {
+  const d = draft.value.detail
+  const k = String(d.ketentuanBill ?? '').trim()
+  const l = String(d.limitAnggaran ?? '').trim()
+  return k ? `${k}${l ? ` · limit anggaran ${l}` : ''}` : ''
+})
 
 // ---- timerange ----
 const rentang = (f: FieldEventMkt) => String(baca(f.k) ?? '').split('-').map(s => s.trim())
@@ -373,8 +389,10 @@ function rentangSet(f: FieldEventMkt, i: number, v: string) {
                   :model-value="ynnoteV(f)"
                   :options="[{ value: true, label: 'Ya' }, { value: false, label: 'Tidak' }]"
                   size="sm"
+                  bisa-kosong
+                  title="Klik lagi jawaban yang terpilih untuk membatalkannya"
                   :class="['shrink-0', bisaUbah ? '' : 'pointer-events-none opacity-70']"
-                  @update:model-value="ynnoteSet(f, $event as boolean | undefined, ynnoteN(f))"
+                  @update:model-value="ynnoteSet(f, $event as boolean | undefined, ynnoteN(f), true)"
                 />
                 <AppCatatan
                   size="lg"
@@ -406,9 +424,43 @@ function rentangSet(f: FieldEventMkt, i: number, v: string) {
                 v-else-if="f.t === 'menutbl'"
                 v-model="draft.detail[f.k] as never"
                 kind="menu"
-                :groups="f.src === 'komponen' ? ((draft.detail.komponen as string[]) ?? []) : undefined"
+                :groups="f.src ? ((draft.detail[f.src] as string[] | undefined) ?? []) : undefined"
                 :bar="!!f.bar"
               />
+              <div
+                v-else-if="f.t === 'billtbl'"
+                class="grid w-full gap-1.5"
+              >
+                <div class="overflow-hidden rounded-xl border border-default bg-default">
+                  <div class="hidden grid-cols-[11rem_minmax(0,1fr)] gap-3 border-b border-default bg-muted/50 px-3 py-2 text-xs font-bold uppercase tracking-wide text-muted sm:grid">
+                    <span>Ketentuan Bill</span><span>Keterangan</span>
+                  </div>
+                  <div
+                    v-for="b in barisBillMkt(baca(f.k))"
+                    :key="b.k"
+                    class="grid grid-cols-1 gap-1.5 border-b border-default px-3 py-2.5 last:border-0 sm:grid-cols-[11rem_minmax(0,1fr)] sm:items-start sm:gap-3"
+                  >
+                    <span class="text-sm font-semibold uppercase text-highlighted sm:pt-2.5">{{ b.label }}</span>
+                    <AppCatatan
+                      size="lg"
+                      :model-value="b.ket"
+                      :placeholder="b.k === 'open' ? 'mis. VIP yang duduk di meja utama, MC & band boleh order' : 'mis. karyawan, supir'"
+                      :aria-label="`Keterangan ${b.label}`"
+                      :disabled="!bisaUbah"
+                      :rows="1"
+                      autoresize
+                      class="w-full"
+                      @update:model-value="billSet(f, b.k, String($event))"
+                    />
+                  </div>
+                </div>
+                <p
+                  v-if="billLama && !barisBillMkt(baca(f.k)).some(b => b.ket.trim())"
+                  class="text-xs text-muted"
+                >
+                  Isian lama: <b>{{ billLama }}</b>. Tulis ulang di tabel ini.
+                </p>
+              </div>
               <div
                 v-else-if="f.t === 'files'"
                 class="grid grid-cols-1 gap-2"

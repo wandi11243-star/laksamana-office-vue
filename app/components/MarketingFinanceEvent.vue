@@ -46,8 +46,11 @@ const kelebihan = computed(() => Math.max(0, uang.value.paid - uang.value.grand)
 
 type BarisRinci = { desc?: string, jumlah?: number | string, harga?: number | string, jenis?: string }
 const rinci = computed<BarisRinci[]>(() => (Array.isArray(draft.value.detail.rincianItem) ? draft.value.detail.rincianItem : []) as BarisRinci[])
+// Blank rows stay while being filled in — filtering them here threw a fresh
+// "Tambah baris" row away at once, so the button seemed dead. The page drops
+// rows still blank when Finance is saved.
 function setRinci(rows: BarisRinci[]) {
-  draft.value.detail.rincianItem = rows.filter(r => String(r.desc ?? '').trim() || +(r.harga ?? 0))
+  draft.value.detail.rincianItem = rows
 }
 function tambahRinci() {
   setRinci([...rinci.value, { desc: '', jumlah: '', harga: '', jenis: 'bayar' }])
@@ -687,6 +690,7 @@ async function simpanInvUbah() {
                 :model-value="draft.detail.materai === undefined ? undefined : !!draft.detail.materai"
                 :options="[{ value: true, label: 'Ya' }, { value: false, label: 'Tidak' }]"
                 name="materai"
+                bisa-kosong
                 @update:model-value="draft.detail.materai = $event"
               />
             </UFormField>

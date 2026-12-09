@@ -315,6 +315,7 @@ const nominal = (v: unknown) => {
         <template v-if="jamBuka[g] || grup[g]?.jam || grup[g]?.qty">
           <AppJam
             class="w-36"
+            bebas
             :model-value="String(grup[g]?.jam ?? '')"
             placeholder="jam kelompok"
             @update:model-value="setGrup(g, { ...(grup[g] ?? {}), jam: String($event) })"
@@ -403,9 +404,10 @@ const nominal = (v: unknown) => {
           @update:model-value="ubahMenu(g, i, 'qty', String($event))"
         />
         <AppJam
+          bebas
           :model-value="String(r.jam ?? '')"
           :placeholder="String(grup[g]?.jam || 'ikut jam kelompok')"
-          title="Kosongkan untuk ikut jam kelompok"
+          title="Pilih jam, atau ketik catatan (mis. ikut CO kasir). Kosongkan untuk ikut jam kelompok"
           data-kolom="jam"
           class="col-start-2 md:col-start-auto"
           @update:model-value="ubahMenu(g, i, 'jam', String($event))"
@@ -434,7 +436,7 @@ const nominal = (v: unknown) => {
           label="Tambah baris"
           @click="tambahMenu(g)"
         />
-        <span class="text-xs text-muted">Enter di baris terakhir menambah baris. Seret ⠿ untuk mengubah urutan.</span>
+        <span class="text-xs text-muted">Enter di baris terakhir menambah baris. Seret ⠿ untuk mengubah urutan. Kolom Jam juga bisa diketik catatan, mis. "ikut CO kasir".</span>
       </div>
     </div>
   </div>
