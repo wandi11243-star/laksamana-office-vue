@@ -33,6 +33,8 @@ export interface BarisBreakdown {
   obAmount?: number | string
   obTax?: number | string
   obService?: number | string
+  /** Rupiah of `obAmount` that came from Marketing (API, `obMarketing`); 0 when Finance entered it. */
+  obMarketing?: number | string
   tiket?: boolean
   srcId?: string
   srcJenis?: string
@@ -123,6 +125,8 @@ export interface EventDiakui {
   tax: number
   service: number
   ob: number
+  /** Part of `ob` that came from Marketing's open bill (the API folds it in while Finance has not ticked one). */
+  obMkt?: number
   porsi: number
   tiket: boolean
   /** `mkt:` / `vip:` / `evt:` id of the source event; empty for manual finance rows. */
@@ -178,6 +182,8 @@ export function pbAgregasi(
           tax: pbNum(r.tax),
           service: pbNum(r.service),
           ob: pbObTotal(r),
+          // Only when present: the old engine had no such field (parity test).
+          ...(pbNum(r.obMarketing) ? { obMkt: pbNum(r.obMarketing) } : {}),
           porsi,
           tiket: !!r.tiket,
           srcId: String(r.srcId || ''),

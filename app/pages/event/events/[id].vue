@@ -401,7 +401,7 @@ const cetak = () => window.print()
           </div>
         </AppPanel>
 
-        <div class="sticky top-[52px] z-[5] -mx-4 mb-5 flex flex-wrap items-center gap-2 bg-default/95 px-4 py-2 backdrop-blur-sm lg:-mx-6 lg:top-[60px] lg:px-6 2xl:-mx-10 2xl:px-10 print:hidden">
+        <div class="sticky top-[52px] z-[5] -mx-4 mb-5 flex flex-wrap items-center gap-2 bg-muted/90 px-4 py-2 backdrop-blur-sm lg:-mx-8 lg:top-[60px] lg:px-8 2xl:-mx-10 2xl:px-10 print:hidden">
           <AppSeg
             v-model="tab"
             :options="TAB_RINCI"

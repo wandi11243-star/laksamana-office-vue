@@ -94,7 +94,7 @@ export default {
           'Unggah berkas diperkecil otomatis dan menampilkan tahap serta persentasenya; *Lampiran Rundown* tampil sebagai gambar.',
           'Rundown tanpa jam cukup ditulis di *Catatan Rundown*; isian ini sudah memenuhi Rundown Acara yang wajib.',
           'Jawaban *Ya* / *Tidak* bisa dibatalkan: klik lagi jawaban yang terpilih.',
-          'Tabel *Daftar Menu Bar* muncul per komponen bar yang dicentang (Beverage, Dessert, Fruit). Kolom *Jam* di tabel menu Kitchen dan Bar boleh diketik catatan, mis. "ikut CO kasir" atau "tunggu konfirmasi".',
+          'Tabel *Daftar Menu Bar* muncul per komponen bar yang dicentang (Beverage, Dessert, Fruit). Di sebelah kolom *Jam* ada kolom *Catatan* untuk keterangan jam keluar makanan, mis. "ikut CO kasir" atau "tunggu MC". Catatan ini ikut tampil di Overview dan Radar.',
           'Di tab Finance, *Kasir* hanya berisi tabel *Ketentuan Bill* (Open Bill / Close Bill beserta keterangannya), gambar voucher, *Catatan untuk Kasir*, dan *Catatan Invoice*. Harga, pax, dan sistem pembayaran cukup ditulis di *Rincian Tagihan* dan Ketentuan.',
           'Mencetak *Event Brief* hanya mencetak dokumennya (tanpa judul halaman, tombol, atau label mode uji), dan bagian boleh bersambung antarhalaman.',
         ] },
@@ -160,6 +160,12 @@ export default {
             + 'Breakdown Sumber yang diisi finance, bukan dari nominal yang kamu ketik di sini. '
             + 'Kolom nominal di sana ada sebagai pembanding: kalau keduanya berselisih, itu yang '
             + 'perlu dibicarakan dengan finance.' },
+        { t: 'catatan', nada: 'info', judul: 'Open bill hari-H',
+          isi: 'Kolom *Open Bill* menampilkan open bill yang ikut diakui. Tekan *+ Open bill* di baris event untuk '
+            + 'mencatat pesanan tambahan hari-H (sama dengan Tambahan Open Bill di Invoice & Payment). Open bill '
+            + 'dari Marketing langsung ikut Diakui dan bonus PIC begitu event-nya sudah diinput finance di '
+            + 'Breakdown Sumber, dan ditandai "dari Marketing". Kalau finance sudah mencentang open bill sendiri '
+            + 'untuk event itu, angka finance yang dipakai supaya tidak terhitung dua kali.' },
         { t: 'catatan', nada: 'awas', judul: 'Yang berbunyi "belum diinput finance" bukan berarti nol',
           isi: 'Itu berarti barisnya belum dibuat di Breakdown Sumber, bukan bahwa acaranya tidak '
             + 'membawa omset. Dua hal itu sengaja dibedakan supaya tidak ada yang menyimpulkan '

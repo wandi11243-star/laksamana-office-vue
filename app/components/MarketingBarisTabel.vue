@@ -20,7 +20,8 @@ const props = defineProps<{
   bar?: boolean
 }>()
 
-export interface BarisMenuMkt { kat?: string, menu?: string, qty?: string, jam?: string }
+/** `catatan`: a note beside the time, e.g. when the food goes out (owner, Dec 2026). */
+export interface BarisMenuMkt { kat?: string, menu?: string, qty?: string, jam?: string, catatan?: string }
 export interface GrupMenuMkt { jam?: string, qty?: string, rows?: BarisMenuMkt[] }
 export type NilaiTabelMkt = Record<string, unknown>[] | Record<string, GrupMenuMkt>
 
@@ -76,7 +77,7 @@ function setGrup(nama: string, g: GrupMenuMkt) {
 }
 function tambahMenu(nama: string) {
   const g = grup.value[nama] ?? {}
-  setGrup(nama, { ...g, rows: [...(g.rows ?? []), { menu: '', qty: '', jam: '', kat: '' }] })
+  setGrup(nama, { ...g, rows: [...(g.rows ?? []), { menu: '', qty: '', jam: '', catatan: '', kat: '' }] })
 }
 function hapusMenu(nama: string, i: number) {
   const g = grup.value[nama] ?? {}
@@ -119,8 +120,8 @@ const uidDl = useId()
 
 // ---- menu table helpers (old menuPasangBaris) ----
 const kolomMenu = computed(() => props.bar
-  ? 'md:grid-cols-[1.5rem_minmax(0,1fr)_6.5rem_9rem_2.25rem]'
-  : 'md:grid-cols-[1.5rem_11rem_minmax(0,1fr)_6.5rem_9rem_2.25rem]')
+  ? 'md:grid-cols-[1.5rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_2.25rem]'
+  : 'md:grid-cols-[1.5rem_11rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_2.25rem]')
 const jamBuka = ref<Record<string, boolean>>({})
 const seret = ref<{ g: string, dari: number, atas: number } | null>(null)
 function ubahMenu(g: string, i: number, k: keyof BarisMenuMkt, v: string) {
@@ -350,7 +351,7 @@ const nominal = (v: unknown) => {
         class="hidden gap-2 border-b border-default px-3 py-2 text-xs font-semibold text-muted md:grid"
         :class="kolomMenu"
       >
-        <span /><span v-if="!bar">Jenis</span><span>Menu</span><span>Jumlah</span><span>Jam</span><span />
+        <span /><span v-if="!bar">Jenis</span><span>Menu</span><span>Jumlah</span><span>Jam</span><span>Catatan</span><span />
       </div>
       <div
         v-for="(r, i) in (grup[g]?.rows ?? [])"
@@ -367,7 +368,7 @@ const nominal = (v: unknown) => {
         @keydown.enter.prevent="enterMenu(g, i, $event)"
       >
         <span
-          class="row-span-4 cursor-grab select-none self-center text-center text-muted md:row-span-1"
+          class="row-span-5 cursor-grab select-none self-center text-center text-muted md:row-span-1"
           title="Seret untuk mengubah urutan"
           aria-hidden="true"
         >⠿</span>
@@ -407,10 +408,20 @@ const nominal = (v: unknown) => {
           bebas
           :model-value="String(r.jam ?? '')"
           :placeholder="String(grup[g]?.jam || 'ikut jam kelompok')"
-          title="Pilih jam, atau ketik catatan (mis. ikut CO kasir). Kosongkan untuk ikut jam kelompok"
+          title="Pilih jam. Kosongkan untuk ikut jam kelompok"
           data-kolom="jam"
           class="col-start-2 md:col-start-auto"
           @update:model-value="ubahMenu(g, i, 'jam', String($event))"
+        />
+        <UInput
+          size="lg"
+          :model-value="String(r.catatan ?? '')"
+          placeholder="catatan jam keluar"
+          title="Catatan jam keluar makanan, mis. ikut CO kasir, tunggu MC"
+          aria-label="Catatan"
+          data-kolom="catatan"
+          class="col-start-2 md:col-start-auto"
+          @update:model-value="ubahMenu(g, i, 'catatan', String($event))"
         />
         <datalist :id="`${uidDl}-${grupAktif.indexOf(g)}-${i}`">
           <option
@@ -436,7 +447,7 @@ const nominal = (v: unknown) => {
           label="Tambah baris"
           @click="tambahMenu(g)"
         />
-        <span class="text-xs text-muted">Enter di baris terakhir menambah baris. Seret ⠿ untuk mengubah urutan. Kolom Jam juga bisa diketik catatan, mis. "ikut CO kasir".</span>
+        <span class="text-xs text-muted">Enter di baris terakhir menambah baris. Seret ⠿ untuk mengubah urutan. Kolom Catatan untuk keterangan jam keluar, mis. "ikut CO kasir".</span>
       </div>
     </div>
   </div>
