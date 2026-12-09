@@ -10,6 +10,9 @@
   rows by srcId, so events Finance has not entered yet still show ("belum
   diinput finance"). Nominal belongs to this module and is editable here
   (event → `nominalDiakui`, VIP → `nominal`); Diakui stays Finance's.
+  Open Bill (owner, Dec 2026): its own column, and an event's open-bill
+  extras can be added here (the Invoice & Payment sheet). The API folds them
+  into Diakui while Finance has not ticked an open bill for that event.
 
   Who sees whom: Head (whole word in Office Tim/Keterangan) or module admin see
   every PIC; others see "Semua" + themselves. The gate sits in `tampil`, not in
@@ -27,6 +30,7 @@ import {
 import { apiErrorMessage } from '~/composables/useApi'
 import { useRoster } from '~/composables/useRoster'
 import { angka, hariIni, rupiah, tglPendek } from '~/utils/format'
+import { tambahanOpenBillMkt } from '~/utils/marketing-uang'
 
 definePageMeta({ access: ['marketing'] })
 
@@ -117,7 +121,7 @@ const yatimTotal = computed(() => yatim.value.reduce((s, x) => s + x.amount, 0))
 const totalHal = computed(() => Math.max(1, Math.ceil(baris.value.length / PER_HAL_PFO_MKT)))
 const kini = computed(() => Math.min(Math.max(1, hal.value), totalHal.value))
 const mulai = computed(() => (kini.value - 1) * PER_HAL_PFO_MKT)
-const urut = useUrutTabel<BarisPfoMkt>([], { 'Tanggal': r => r.date, 'Nama event': r => r.name, 'Nominal': r => r.nominal, 'Omset': r => r.bd?.amount, 'Tax': r => r.bd?.tax, 'Service': r => r.bd?.service, 'Diakui': r => r.bd?.porsi, 'Kontribusi hari itu': r => kontribusi(r) })
+const urut = useUrutTabel<BarisPfoMkt>([], { 'Tanggal': r => r.date, 'Nama event': r => r.name, 'Nominal': r => r.nominal, 'Omset': r => r.bd?.amount, 'Tax': r => r.bd?.tax, 'Service': r => r.bd?.service, 'Open Bill': r => r.bd?.ob ?? obCatat(r), 'Diakui': r => r.bd?.porsi, 'Kontribusi hari itu': r => kontribusi(r) })
 watch(urut.versi, () => {
   hal.value = 1
 })
@@ -125,6 +129,24 @@ const halaman = computed(() => urut.terapkan(baris.value).slice(mulai.value, mul
 // Date → omset that day, from the RAW payload (two events one day must not double it).
 const omsetHari = computed(() => new Map((kompas.value?.days ?? []).map(d => [d.date, Number(d.omsetHari) || 0])))
 const kontribusi = (r: BarisPfoMkt) => (r.bd ? kontribusiPfoMkt(r.bd, omsetHari.value.get(r.date)) : undefined)
+
+// ---- Open Bill: what Marketing recorded on the event, added from here too.
+const evDari = (r: BarisPfoMkt) => (r.sumber === 'mkt' ? st.value.events.find(x => `mkt:${x.id}` === r.srcId) ?? null : null)
+const obCatat = (r: BarisPfoMkt) => {
+  const e = evDari(r)
+  return e ? tambahanOpenBillMkt(e).reduce((a, t) => a + (Number(t.nominal) || 0), 0) : 0
+}
+const obEvId = ref<string | null>(null)
+const obEv = computed(() => st.value.events.find(e => e.id === obEvId.value) ?? null)
+const namaClient = (id?: string) => st.value.clients.find(c => c.id === id)?.nama ?? '—'
+function bukaOb(r: BarisPfoMkt) {
+  obEvId.value = evDari(r)?.id ?? null
+}
+// The sheet saves into Marketing; Diakui comes back from the API, so it is read again on close.
+function tutupOb() {
+  obEvId.value = null
+  void refresh()
+}
 
 // ---- editing Nominal (pfoSetNominal): permission follows the source data.
 const bisaUbah = (r: BarisPfoMkt) => !r.hanyaBd && (r.sumber === 'vip' ? can('edit_vip') : can('edit_event'))
@@ -296,6 +318,9 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
                   Service
                 </th>
                 <th class="px-3 py-2 text-right">
+                  Open Bill
+                </th>
+                <th class="px-3 py-2 text-right">
                   Diakui
                 </th>
                 <th class="px-3 py-2 text-right">
@@ -364,6 +389,31 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
                 </td>
                 <td class="px-3 py-2 text-right num">
                   <template v-if="r.bd">
+                    {{ rupiah(r.bd.ob) }}
+                    <span
+                      v-if="r.bd.obMkt"
+                      class="block text-sm text-muted"
+                    >dari Marketing</span>
+                  </template>
+                  <template v-else>
+                    {{ obCatat(r) ? rupiah(obCatat(r)) : '—' }}
+                    <span
+                      v-if="obCatat(r)"
+                      class="block text-sm text-muted"
+                    >masuk Diakui setelah diinput finance</span>
+                  </template>
+                  <UButton
+                    v-if="r.sumber === 'mkt' && bisaUbah(r)"
+                    icon="i-lucide-plus"
+                    variant="link"
+                    size="xs"
+                    class="p-0"
+                    label="Open bill"
+                    @click="bukaOb(r)"
+                  />
+                </td>
+                <td class="px-3 py-2 text-right num">
+                  <template v-if="r.bd">
                     {{ rupiah(r.bd.porsi) }}
                     <span
                       v-if="bedaDiakuiPfoMkt(r) === 0"
@@ -395,7 +445,7 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
               </tr>
               <tr v-if="!halaman.length">
                 <td
-                  colspan="8"
+                  colspan="9"
                   class="px-3 py-8 text-center text-dimmed"
                 >
                   Belum ada acara bulan ini.
@@ -452,6 +502,15 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
                   loading-auto
                   @click="setNominal(r, '')"
                 />
+                <UButton
+                  v-if="r.sumber === 'mkt' && bisaUbah(r)"
+                  icon="i-lucide-plus"
+                  variant="link"
+                  size="xs"
+                  class="ml-auto"
+                  label="Open bill"
+                  @click="bukaOb(r)"
+                />
               </div>
               <p class="text-sm text-muted">
                 <template v-if="r.hanyaBd">
@@ -459,6 +518,9 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
                 </template>
                 <template v-if="r.bd">
                   omset {{ rupiah(r.bd.amount) }} · tax {{ rupiah(r.bd.tax) }} · service {{ rupiah(r.bd.service) }}
+                  <template v-if="r.bd.ob">
+                    · open bill {{ rupiah(r.bd.ob) }}{{ r.bd.obMkt ? ' (dari Marketing)' : '' }}
+                  </template>
                   <template v-if="bedaDiakuiPfoMkt(r) === 0">
                     · cocok
                   </template>
@@ -511,6 +573,15 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
           :list="list"
         />
       </template>
+      <MarketingBayarSheet
+        :ev="obEv"
+        mode="tambahan"
+        :nama-client="obEv ? namaClient(obEv.clientId) : ''"
+        :settings="st.settings"
+        :bisa-verif="can('verify_payment') || saya?.user.role === 'super_admin'"
+        :saya-nama="saya?.user.name ?? ''"
+        @tutup="tutupOb"
+      />
     </MarketingGerbang>
   </AppPage>
 </template>

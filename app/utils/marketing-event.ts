@@ -615,7 +615,7 @@ export function menubarisMkt(v: unknown): Record<string, string>[] {
         out.push({
           menu: `${g}: ${String(r.menu ?? '')}`,
           jumlah: String(r.qty ?? ''),
-          jam: String(r.jam ?? ''),
+          jam: [String(r.jam ?? ''), String(r.catatan ?? '')].filter(Boolean).join(' · '),
           harga: '',
         })
       }
@@ -655,17 +655,18 @@ export function berkasGambarOv(name: string): boolean {
   return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name)
 }
 
-export interface GrupMenuOv { nama: string, jam: string, qty: string, rows: { kat: string, menu: string, qty: string, jam: string }[] }
+export interface GrupMenuOv { nama: string, jam: string, qty: string, rows: { kat: string, menu: string, qty: string, jam: string, catatan: string }[] }
 
 /** Menu groups worth drawing (old ovMenu tables per kelompok). */
 export function grupMenuOv(v: unknown): GrupMenuOv[] {
   const out: GrupMenuOv[] = []
   const baris = (r: Detail) => ({
     kat: String(r.kat ?? ''), menu: String(r.menu ?? ''), qty: String(r.qty ?? ''), jam: String(r.jam ?? ''),
+    catatan: String(r.catatan ?? ''),
   })
   if (Array.isArray(v)) {
     const rows = (v as Detail[]).filter(r => r && typeof r === 'object').map(baris)
-      .filter(r => r.kat || r.menu || r.qty || r.jam)
+      .filter(r => r.kat || r.menu || r.qty || r.jam || r.catatan)
     if (rows.length) out.push({ nama: '', jam: '', qty: '', rows })
     return out
   }
@@ -674,7 +675,7 @@ export function grupMenuOv(v: unknown): GrupMenuOv[] {
       if (g === '_teks' || !gd || typeof gd !== 'object') continue
       const gg = gd as Detail & { jam?: string, qty?: string, rows?: Detail[] }
       const rows = (gg.rows ?? []).filter(r => r && typeof r === 'object').map(baris)
-        .filter(r => r.kat || r.menu || r.qty || r.jam)
+        .filter(r => r.kat || r.menu || r.qty || r.jam || r.catatan)
       if (rows.length || String(gg.jam ?? '') || String(gg.qty ?? '')) {
         out.push({ nama: g, jam: String(gg.jam ?? ''), qty: String(gg.qty ?? ''), rows })
       }

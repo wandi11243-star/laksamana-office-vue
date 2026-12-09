@@ -1,7 +1,7 @@
 <!--
   Radar › Menu Final / Menu Bar as the grouped table of the Marketing event
   Overview (MarketingOverviewIsi): one table per component, columns Jenis,
-  Menu, Jumlah, Jam. The group's time fills rows that have none.
+  Menu, Jumlah, Jam (and Catatan when a row has one). The group's time fills rows that have none.
 -->
 <script setup lang="ts">
 import { grupMenuOv } from '~/utils/marketing-event'
@@ -18,6 +18,8 @@ const catatan = computed(() => {
 const judul = (g: { nama: string, jam: string, qty: string }) =>
   [g.nama === '__grup__' ? '' : g.nama, g.jam, g.qty].filter(Boolean).join(' · ')
 const KOLOM = ['Jenis', 'Menu', 'Jumlah', 'Jam']
+const adaCatatan = (g: { rows: { catatan: string }[] }) => g.rows.some(r => r.catatan)
+const kolom = (g: { rows: { catatan: string }[] }) => (adaCatatan(g) ? [...KOLOM, 'Catatan'] : KOLOM)
 </script>
 
 <template>
@@ -46,7 +48,7 @@ const KOLOM = ['Jenis', 'Menu', 'Jumlah', 'Jam']
         <thead>
           <tr class="bg-muted text-left text-xs text-muted">
             <th
-              v-for="k in KOLOM"
+              v-for="k in kolom(g)"
               :key="k"
               class="border-b border-default px-2 py-1.5 print:border print:border-default"
             >
@@ -71,6 +73,12 @@ const KOLOM = ['Jenis', 'Menu', 'Jumlah', 'Jam']
             </td>
             <td class="break-words px-2 py-1.5 print:border print:border-default">
               {{ r.jam || g.jam }}
+            </td>
+            <td
+              v-if="adaCatatan(g)"
+              class="break-words px-2 py-1.5 print:border print:border-default"
+            >
+              {{ r.catatan }}
             </td>
           </tr>
         </tbody>

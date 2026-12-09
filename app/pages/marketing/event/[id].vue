@@ -705,7 +705,7 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
         </div>
       </AppPanel>
 
-      <div class="sticky top-[52px] z-[5] -mx-4 mb-5 bg-default/95 px-4 py-2 backdrop-blur-sm lg:-mx-6 lg:top-[60px] lg:px-6 2xl:-mx-10 2xl:px-10">
+      <div class="sticky top-[52px] z-[5] -mx-4 mb-5 bg-muted/90 px-4 py-2 backdrop-blur-sm lg:-mx-8 lg:top-[60px] lg:px-8 2xl:-mx-10 2xl:px-10">
         <AppSeg
           v-model="tab"
           :options="tabs.map(t => ({ value: t.id, label: `${t.n}. ${t.title}` }))"

@@ -167,6 +167,12 @@ const grand = computed(() => eventFinance(props.ev, props.settings).grand)
                   <th class="border-b border-default px-2 py-1.5 print:border print:border-default">
                     Jam
                   </th>
+                  <th
+                    v-if="g.rows.some(r => r.catatan)"
+                    class="border-b border-default px-2 py-1.5 print:border print:border-default"
+                  >
+                    Catatan
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -186,6 +192,12 @@ const grand = computed(() => eventFinance(props.ev, props.settings).grand)
                   </td>
                   <td class="break-words px-2 py-1.5 print:border print:border-default">
                     {{ r.jam || g.jam }}
+                  </td>
+                  <td
+                    v-if="g.rows.some(x => x.catatan)"
+                    class="break-words px-2 py-1.5 print:border print:border-default"
+                  >
+                    {{ r.catatan }}
                   </td>
                 </tr>
               </tbody>
