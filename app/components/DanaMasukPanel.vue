@@ -1373,7 +1373,8 @@ const kolomEv = computed<TableColumn<DpEvent>[]>(() => [
           />
         </template>
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :ui="{ th: 'px-2.5 whitespace-normal leading-tight', td: 'px-2.5 text-[13px] whitespace-normal' }"
             :data="halaman"
             :columns="kolom"
@@ -1571,7 +1572,7 @@ const kolomEv = computed<TableColumn<DpEvent>[]>(() => [
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
 
         <!-- Phone: the same rows, tapped open into Cek / Edit. -->
@@ -1787,7 +1788,7 @@ const kolomEv = computed<TableColumn<DpEvent>[]>(() => [
         </div>
 
         <div class="mb-7 hidden overflow-hidden rounded-panel border border-default bg-default shadow-panel lg:block">
-          <UTable
+          <AppTabel
             :data="barisEv"
             :columns="kolomEv"
             :loading="dpev.memuat"
@@ -1851,7 +1852,7 @@ const kolomEv = computed<TableColumn<DpEvent>[]>(() => [
                 tanpa bukti
               </AppStatus>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
 
         <AppList

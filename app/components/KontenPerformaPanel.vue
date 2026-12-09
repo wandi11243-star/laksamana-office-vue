@@ -308,7 +308,7 @@ const rasio = (a: AggPk) => [
           Belum ada catatan per platform pada periode ini.
         </p>
         <template v-else>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="perPlat"
             :columns="kolomPlat"
@@ -343,7 +343,7 @@ const rasio = (a: AggPk) => [
             <template #follow-cell="{ row }">
               <span class="num">+{{ angka(row.original.a.follow) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="p in perPlat"
@@ -372,7 +372,7 @@ const rasio = (a: AggPk) => [
         description="Pillar mana yang benar-benar menggerakkan orang, bukan cuma yang paling sering dibuat. Rasionya dihitung dengan menjumlahkan dulu lalu dibagi — bukan merata-rata persen tiap konten, yang akan memberi bobot sama kepada konten ber-reach 50 dan ber-reach 500.000."
         flush
       >
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="perPil"
           :columns="kolomPil"
@@ -405,7 +405,7 @@ const rasio = (a: AggPk) => [
             <b class="num">{{ pct(pkAggCTR(row.original.a)) }}</b>
             <span class="block text-[11px] text-muted">{{ dari(pkAggCTR(row.original.a), row.original.a) }}</span>
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="p in perPil"
@@ -462,7 +462,7 @@ const rasio = (a: AggPk) => [
           {{ st.cari ? `Tidak ada konten yang cocok dengan "${st.cari}".` : 'Belum ada konten tayang yang performanya sudah diisi pada periode ini.' }}
         </p>
         <template v-else>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="top"
             :columns="kolomTop"
@@ -517,7 +517,7 @@ const rasio = (a: AggPk) => [
               <b class="num">{{ pct(pkAggCTR(row.original.agg)) }}</b>
               <span class="block text-[11px] text-muted">{{ dari(pkAggCTR(row.original.agg), row.original.agg) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="(x, i) in top"

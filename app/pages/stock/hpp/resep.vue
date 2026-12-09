@@ -12,7 +12,10 @@ import {
   createRecipe,
   deleteRecipe,
   hppSettings,
-  useProdukStock,
+  getHppIngredients,
+  getProducts,
+  hppRecipes,
+  hppResepHalaman,
   importRecipes,
   patchRecipe,
 } from '~/composables/useStock'
@@ -23,11 +26,9 @@ import { persen, rupiah } from '~/utils/format'
 import {
   biayaBaris,
   buatKonteks,
-  cogsOf,
   csvResep,
   kategoriResep,
   modalMenu,
-  porsiYield,
   seksiTanpaPras,
   SET_DEFAULT,
   satuanSekeluarga,
@@ -35,34 +36,114 @@ import {
 } from '~/utils/stock-hpp'
 import { unduhCsvStock } from '~/utils/stock-catat'
 import { tulisAngka } from '~/utils/angka'
-import { tanganiKonflik, type Versi } from '~/utils/versi'
+import { tanganiKonflik } from '~/utils/versi'
 
 definePageMeta({ access: ['hpp'] })
 
 const toast = useToast()
 
-const bahanQ = useAsyncData('hpp-resep-bahan', getHppIngredients, { default: () => ({ rows: [] }) })
-const resepQ = useAsyncData('hpp-resep', hppRecipes, {
-  default: () => ({ rows: [] as ResepHppTulis[], versions: {} as Record<string, Versi> }),
+// --- list: ONLY the open page comes from the API -----------------------------------
+// `GET /stock/hpp/recipes?page=&per_page=&tab=…` answers the page already costed
+// (modal, per unit, COGS: StockHppCosting, the same rules as utils/stock-hpp),
+// with the stat-card and chip counts. Sorting by a cost sorts the whole list there.
+const tab = ref<'dish' | 'base' | 'pras'>('dish')
+const jenisTab = ref<'semua' | 'food' | 'drink'>('semua')
+const statusTab = ref<'semua' | 'aktif' | 'nonaktif'>('semua')
+const cari = ref('')
+const cariTunda = ref('')
+let tundaCari: ReturnType<typeof setTimeout> | undefined
+watch(cari, (v) => {
+  clearTimeout(tundaCari)
+  tundaCari = setTimeout(() => {
+    cariTunda.value = v.trim()
+  }, 300)
 })
+
+// Columns of the old Daftar Resep (owner request, Nov 2026), without Kode POS.
+const kolom: TableColumn<ResepHppTulis>[] = [
+  { accessorKey: 'nama', header: 'Nama' },
+  { accessorKey: 'jenis', header: 'Jenis' },
+  { accessorKey: 'seksi', header: 'Seksi' },
+  { accessorKey: 'yield_qty', header: 'Yield' },
+  { id: 'bahan', header: 'Bahan', meta: { class: { th: 'text-right', td: 'text-right' } } },
+  { id: 'modal', header: 'Modal', meta: { class: { th: 'text-right', td: 'text-right' } } },
+  { id: 'perunit', header: 'Per unit', meta: { class: { th: 'text-right', td: 'text-right' } } },
+  { accessorKey: 'harga_baru', header: 'Harga jual', meta: { class: { th: 'text-right', td: 'text-right' } } },
+  { id: 'cogs', header: 'COGS%' },
+  { accessorKey: 'aktif', header: 'Aktif' },
+  { id: 'aksi', header: '' },
+]
+
+const pg = useHalamanServer('hpp-resep-hal', p => hppResepHalaman({
+  ...p,
+  tab: tab.value,
+  jenis: jenisTab.value,
+  status: statusTab.value,
+  q: cariTunda.value,
+}), {
+  kolom,
+  urutKunci: { bahan: 'bahan', modal: 'modal', perunit: 'perunit', cogs: 'cogs' },
+  pantau: [tab, jenisTab, statusTab, cariTunda],
+})
+const tampil = computed(() => pg.rows.value as ResepHppTulis[])
+const ringkas = computed(() => pg.data.value?.ringkas ?? null)
+const jumlah = computed(() => pg.data.value?.jumlah ?? null)
+const hitungOf = (r: ResepHppTulis) => pg.data.value?.hitung?.[String(r.id)]
+const modalOf = (r: ResepHppTulis) => hitungOf(r)?.modal ?? 0
+const perUnitOf = (r: ResepHppTulis) => hitungOf(r)?.perunit ?? 0
+const cogs = (r: ResepHppTulis) => hitungOf(r)?.cogs ?? null
+const nBahan = (r: ResepHppTulis) => hitungOf(r)?.bahan ?? (r.bahan ?? []).filter(b => (b.nama || '').trim()).length
+const aktifOf = (r: ResepHppTulis) => r.aktif !== 0 && r.aktif !== false
+const versiHal = computed(() => pg.data.value?.versions ?? {})
+
+const angkaChip = (n?: number) => (n == null ? '' : ` (${n})`)
+const opsiJenis = computed(() => [
+  { value: 'semua' as const, label: `Semua${angkaChip(jumlah.value?.jenis.semua)}` },
+  { value: 'food' as const, label: `Makanan${angkaChip(jumlah.value?.jenis.food)}`, icon: 'i-lucide-utensils' },
+  { value: 'drink' as const, label: `Minuman${angkaChip(jumlah.value?.jenis.drink)}`, icon: 'i-lucide-cup-soda' },
+])
+const opsiStatus = computed(() => [
+  { value: 'semua' as const, label: `Semua status${angkaChip(jumlah.value?.status.semua)}` },
+  { value: 'aktif' as const, label: `Aktif${angkaChip(jumlah.value?.status.aktif)}`, icon: 'i-lucide-circle-check' },
+  { value: 'nonaktif' as const, label: `Nonaktif${angkaChip(jumlah.value?.status.nonaktif)}`, icon: 'i-lucide-circle-pause' },
+])
+
+// --- editor masters: loaded the first time the editor opens, not with the list ----
+// Name pickers, unit choices and the live cost while typing need every
+// ingredient, recipe and Purchasing product; the list itself does not.
+const masterQ = useAsyncData('hpp-resep-master', async () => {
+  const [resep, bahan, setelan, produk] = await Promise.all([hppRecipes(), getHppIngredients(), hppSettings(), getProducts()])
+  return { resep, bahan: bahan.rows, setelan: setelan.data, produk: produk.rows }
+}, { immediate: false, default: () => null })
+const masterMemuat = computed(() => masterQ.status.value === 'pending')
+function muatMaster() {
+  if (!masterQ.data.value && masterQ.status.value !== 'pending') return masterQ.refresh()
+}
+const semuaResep = computed(() => masterQ.data.value?.resep.rows ?? [])
+const semuaBahan = computed(() => masterQ.data.value?.bahan ?? [])
+/** Fresh list read + drop the editor masters so the next edit re-reads them. */
+async function muatUlang() {
+  masterQ.data.value = null
+  clearNuxtData('hpp-bahan')
+  await pg.refresh()
+}
+
 /**
  * Recipe line names are picked from Bahan & Harga (or from the recipes when the
  * line is "Dari resep"); typing a new name is still allowed. Picking fills the
  * unit when the line has none yet.
  */
-const namaBahanPilih = computed(() => [...new Set((bahanQ.data.value?.rows ?? []).map(b => String(b.nama ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')))
-const namaResepPilih = computed(() => [...new Set((resepQ.data.value?.rows ?? []).map(r => String(r.nama ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')))
+const namaBahanPilih = computed(() => [...new Set(semuaBahan.value.map(b => String(b.nama ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')))
+const namaResepPilih = computed(() => [...new Set(semuaResep.value.map(r => String(r.nama ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')))
 /**
  * Unit choices for a recipe line: the units ticked for that ingredient in
  * Database & Vendor plus its HPP unit; a "Dari resep" line offers the recipe's
  * yield unit. The line's current unit stays listed.
  */
-const produkQ = useProdukStock()
-const produkPeta = computed(() => new Map((produkQ.data.value?.rows ?? []).map(p => [String(p.nama ?? '').trim().toLowerCase(), p])))
-// Name → row maps, built once per load: the per-line lookups below ran a
-// linear find over every ingredient on each render of the editor.
-const bahanPeta = computed(() => new Map((bahanQ.data.value?.rows ?? []).map(b => [String(b.nama ?? '').trim().toLowerCase(), b])))
-const resepPeta = computed(() => new Map((resepQ.data.value?.rows ?? []).map(x => [String(x.nama ?? '').trim().toLowerCase(), x])))
+const produkPeta = computed(() => new Map((masterQ.data.value?.produk ?? []).map(p => [String(p.nama ?? '').trim().toLowerCase(), p])))
+// Name → row maps, built once per load.
+const bahanPeta = computed(() => new Map(semuaBahan.value.map(b => [String(b.nama ?? '').trim().toLowerCase(), b])))
+const resepPeta = computed(() => new Map(semuaResep.value.map(x => [String(x.nama ?? '').trim().toLowerCase(), x])))
 function opsiSatuanBaris(b: { nama: string, satuan: string, ref: string }): string[] {
   const hasil: string[] = []
   const tambah = (x: unknown) => {
@@ -99,13 +180,13 @@ function pilihNamaBaris(b: { nama: string, satuan: string, ref: string }, nama: 
     if (x?.satuan) b.satuan = String(x.satuan)
   }
 }
-const versiResep = computed(() => resepQ.data.value?.versions ?? {})
-const setQ = useAsyncData('hpp-resep-set', hppSettings, { default: () => ({ data: SET_DEFAULT, versi: undefined }) })
-const set = computed(() => ({ ...SET_DEFAULT, ...(setQ.data.value?.data ?? {}) }))
+/** The list page's versions win: it is the fresher read of the rows shown. */
+const versiResep = computed(() => ({ ...(masterQ.data.value?.resep.versions ?? {}), ...versiHal.value }))
+const set = computed(() => ({ ...SET_DEFAULT, ...(masterQ.data.value?.setelan ?? {}) }))
 
-// Database & Vendor unit sizes (produkQ) let a recipe line in Pcs/Dus convert to the HPP unit.
+// Database & Vendor unit sizes let a recipe line in Pcs/Dus convert to the HPP unit.
 const ctx = computed<KonteksHpp>(() => buatKonteks(
-  (bahanQ.data.value?.rows ?? []).map(b => ({
+  semuaBahan.value.map(b => ({
     nama: String(b.nama ?? ''),
     satuan: String(b.satuan ?? ''),
     qty_beli: Number(b.qty_beli ?? 0),
@@ -113,7 +194,7 @@ const ctx = computed<KonteksHpp>(() => buatKonteks(
     produk: String(b.produk ?? ''),
     sisi_harga: String(b.sisi_harga ?? ''),
   })),
-  (resepQ.data.value?.rows ?? []).map(r => ({
+  semuaResep.value.map(r => ({
     id: String(r.id ?? ''),
     nama: String(r.nama ?? ''),
     jenis: String(r.jenis ?? ''),
@@ -125,88 +206,12 @@ const ctx = computed<KonteksHpp>(() => buatKonteks(
     modal_manual: Number(r.modal_manual ?? 0),
     bahan: (r.bahan ?? []).map(b => ({ nama: b.nama, qty: Number(b.qty ?? 0), satuan: b.satuan, ref: b.ref, catatan: b.catatan })),
   })),
-  (produkQ.data.value?.rows ?? []).map(p => ({
+  (masterQ.data.value?.produk ?? []).map(p => ({
     nama: String(p.nama ?? ''),
     satuanDasar: String((p as unknown as Record<string, unknown>).satuanDasar ?? ''),
     isi: ((p as unknown as Record<string, unknown>).isi ?? {}) as Record<string, number>,
   })),
 ))
-
-const tab = ref<'dish' | 'base' | 'pras'>('dish')
-const jenisTab = ref<'semua' | 'food' | 'drink'>('semua')
-const statusTab = ref<'semua' | 'aktif' | 'nonaktif'>('semua')
-const cari = ref('')
-const hal = ref(1)
-const per = 25
-watch([tab, jenisTab, statusTab, cari], () => {
-  hal.value = 1
-})
-
-/** Recipes of the active tab matching the search, before the Makanan/Minuman filter (feeds its counts). */
-const saringTab = computed(() => {
-  const q = cari.value.trim().toLowerCase()
-  return (resepQ.data.value?.rows ?? []).filter((r) => {
-    if (kategoriResep({ nama: String(r.nama), tipe: String(r.tipe), seksi: String(r.seksi) }) !== tab.value) return false
-    return !q || [r.nama, r.seksi].some(v => String(v ?? '').toLowerCase().includes(q))
-  }).sort((a, b) => String(a.nama ?? '').localeCompare(String(b.nama ?? ''), 'id'))
-})
-const cocokJenis = (r: ResepHppTulis) => jenisTab.value === 'semua' || String(r.jenis ?? 'food') === jenisTab.value
-const cocokStatus = (r: ResepHppTulis) => statusTab.value === 'semua' || aktifOf(r) === (statusTab.value === 'aktif')
-const saring = computed(() => saringTab.value.filter(r => cocokJenis(r) && cocokStatus(r)))
-const opsiStatus = computed(() => {
-  const rows = saringTab.value.filter(cocokJenis)
-  const nAktif = rows.filter(aktifOf).length
-  return [
-    { value: 'semua' as const, label: `Semua status (${rows.length})` },
-    { value: 'aktif' as const, label: `Aktif (${nAktif})`, icon: 'i-lucide-circle-check' },
-    { value: 'nonaktif' as const, label: `Nonaktif (${rows.length - nAktif})`, icon: 'i-lucide-circle-pause' },
-  ]
-})
-const opsiJenis = computed(() => [
-  { value: 'semua' as const, label: `Semua (${saringTab.value.length})` },
-  { value: 'food' as const, label: `Makanan (${saringTab.value.filter(r => String(r.jenis ?? 'food') === 'food').length})`, icon: 'i-lucide-utensils' },
-  { value: 'drink' as const, label: `Minuman (${saringTab.value.filter(r => String(r.jenis) === 'drink').length})`, icon: 'i-lucide-cup-soda' },
-])
-const aktifOf = (r: ResepHppTulis) => r.aktif !== 0 && r.aktif !== false
-const nBahan = (r: ResepHppTulis) => (r.bahan ?? []).filter(b => (b.nama || '').trim()).length
-const totalHal = computed(() => Math.max(1, Math.ceil(saring.value.length / per)))
-const urut = useUrutTabel<ResepHppTulis>(() => kolom, {
-  bahan: r => nBahan(r),
-  modal: r => modalOf(r),
-  perunit: r => modalOf(r) / porsiYield({ nama: '', yield_qty: Number(r.yield_qty ?? 1) }),
-  cogs: r => cogs(r),
-  aktif: r => aktifOf(r),
-})
-watch(urut.versi, () => {
-  hal.value = 1
-})
-const tampil = computed(() => urut.terapkan(saring.value).slice((hal.value - 1) * per, hal.value * per))
-
-const keHitung = (r: ResepHppTulis) => ctx.value.PR.get(lowKey(r)) ?? null
-const lowKey = (r: ResepHppTulis) => `${String(r.jenis ?? '').toLowerCase()}|${String(r.nama ?? '').toLowerCase()}`
-const modalOf = (r: ResepHppTulis) => {
-  const h = keHitung(r)
-  return h ? modalMenu(ctx.value, h, set.value.buffer).total : 0
-}
-const cogs = (r: ResepHppTulis) => {
-  const h = keHitung(r)
-  return h ? cogsOf(ctx.value, h, set.value.buffer) : null
-}
-
-// Columns of the old Daftar Resep (owner request, Nov 2026), without Kode POS.
-const kolom: TableColumn<ResepHppTulis>[] = [
-  { accessorKey: 'nama', header: 'Nama' },
-  { accessorKey: 'jenis', header: 'Jenis' },
-  { accessorKey: 'seksi', header: 'Seksi' },
-  { accessorKey: 'yield_qty', header: 'Yield' },
-  { id: 'bahan', header: 'Bahan', meta: { class: { th: 'text-right', td: 'text-right' } } },
-  { id: 'modal', header: 'Modal', meta: { class: { th: 'text-right', td: 'text-right' } } },
-  { id: 'perunit', header: 'Per unit', meta: { class: { th: 'text-right', td: 'text-right' } } },
-  { accessorKey: 'harga_baru', header: 'Harga jual', meta: { class: { th: 'text-right', td: 'text-right' } } },
-  { id: 'cogs', header: 'COGS%' },
-  { accessorKey: 'aktif', header: 'Aktif' },
-  { id: 'aksi', header: '' },
-]
 
 /** Flip Aktif straight from the list (partial PATCH, only `aktif` changes). */
 const mengubahAktif = ref<string | null>(null)
@@ -215,10 +220,10 @@ async function ubahAktif(r: ResepHppTulis, aktif: boolean) {
   mengubahAktif.value = id
   try {
     await patchRecipe(id, { aktif: aktif ? 1 : 0 }, versiResep.value[id])
-    await resepQ.refresh()
+    await muatUlang()
   }
   catch (e) {
-    if (!(await tanganiKonflik(e, () => resepQ.refresh()))) toast.add({ title: 'Gagal mengubah status', description: apiErrorMessage(e), color: 'error' })
+    if (!(await tanganiKonflik(e, () => muatUlang()))) toast.add({ title: 'Gagal mengubah status', description: apiErrorMessage(e), color: 'error' })
   }
   finally {
     mengubahAktif.value = null
@@ -268,20 +273,23 @@ const formCogs = computed(() => {
 const rpDesimal = (n: number) => `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(n)}`
 function bukaTambah() {
   editing.value = null
+  void muatMaster()
   f.value = { nama: '', jenis: 'food', tipe: tab.value === 'base' ? 'base' : 'dish', seksi: tab.value === 'pras' ? 'PRASMANAN' : '', kode: '', yield_qty: 1, yield_unit: 'Porsi', harga_baru: 0, modal_manual: 0, aktif: true, catatan: '', bahan: [{ nama: '', qty: 1, satuan: '', ref: 'bahan', catatan: '' }] }
   sheet.value = true
 }
 /** `?buka=<id>`: opened from "Dipakai di resep" on Bahan & Harga — straight into that recipe's editor. */
 const route = useRoute()
-watch(() => [route.query.buka, resepQ.data.value?.rows.length] as const, ([id]) => {
+watch(() => [route.query.buka, semuaResep.value.length] as const, ([id]) => {
   if (!id) return
-  const r = (resepQ.data.value?.rows ?? []).find(x => String(x.id) === String(id))
+  void muatMaster()
+  const r = semuaResep.value.find(x => String(x.id) === String(id))
   if (!r) return
   bukaUbah(r)
   navigateTo({ query: { ...route.query, buka: undefined } }, { replace: true })
 }, { immediate: true })
 
 function bukaUbah(r: ResepHppTulis) {
+  void muatMaster()
   editing.value = r
   f.value = {
     nama: String(r.nama ?? ''),
@@ -304,7 +312,7 @@ const menyimpan = ref(false)
 /** Recipes with a "Dari resep" line pointing at this name (other than the one being edited). */
 function pemakaiResep(nama: string) {
   const k = nama.trim().toLowerCase()
-  return (resepQ.data.value?.rows ?? []).filter(r => String(r.id) !== String(editing.value?.id)
+  return semuaResep.value.filter(r => String(r.id) !== String(editing.value?.id)
     && (r.bahan ?? []).some(b => b.ref === 'resep' && String(b.nama ?? '').trim().toLowerCase() === k))
 }
 async function simpan() {
@@ -312,6 +320,7 @@ async function simpan() {
     toast.add({ title: 'Nama resep wajib diisi', color: 'warning' })
     return
   }
+  if (!masterQ.data.value) await masterQ.refresh()
   // Renaming a recipe that other recipes use "Dari resep" (by name): say so, then carry them along.
   const namaLama = String(editing.value?.nama ?? '').trim()
   const namaBaru = f.value.nama.trim()
@@ -362,11 +371,11 @@ async function simpan() {
       await createRecipe(body as { nama: string })
     }
     sheet.value = false
-    await resepQ.refresh()
+    await muatUlang()
     toast.add({ title: 'Resep tersimpan', color: 'success' })
   }
   catch (e) {
-    if (!(await tanganiKonflik(e, () => resepQ.refresh()))) toast.add({ title: 'Gagal menyimpan', description: apiErrorMessage(e), color: 'error' })
+    if (!(await tanganiKonflik(e, () => muatUlang()))) toast.add({ title: 'Gagal menyimpan', description: apiErrorMessage(e), color: 'error' })
   }
   finally {
     menyimpan.value = false
@@ -376,18 +385,38 @@ async function hapus(r: ResepHppTulis) {
   if (!await konfirm({ judul: 'Hapus resep?', isi: `Resep "${String((r as { nama?: string }).nama ?? r.id)}" dihapus. Tidak bisa dibatalkan.` })) return
   try {
     await deleteRecipe(String(r.id), versiResep.value[String(r.id)])
-    await resepQ.refresh()
+    await muatUlang()
     toast.add({ title: 'Resep dihapus', color: 'success' })
   }
   catch (e) {
-    if (!(await tanganiKonflik(e, () => resepQ.refresh()))) toast.add({ title: 'Gagal menghapus', description: apiErrorMessage(e), color: 'error' })
+    if (!(await tanganiKonflik(e, () => muatUlang()))) toast.add({ title: 'Gagal menghapus', description: apiErrorMessage(e), color: 'error' })
   }
 }
 // --- import / export ----------------------------------------------------------------
-function unduhCsv() {
+/** The export is the one place that needs every recipe of the tab, so it reads them on click. */
+const mengunduh = ref(false)
+async function unduhCsv() {
+  mengunduh.value = true
+  let semua: ResepHppTulis[]
+  try {
+    semua = (await hppRecipes()).rows
+  }
+  catch (e) {
+    toast.add({ title: 'Gagal mengunduh', description: apiErrorMessage(e), color: 'error' })
+    return
+  }
+  finally {
+    mengunduh.value = false
+  }
+  const q = cari.value.trim().toLowerCase()
+  const saring = semua.filter(r => kategoriResep({ nama: String(r.nama), tipe: String(r.tipe), seksi: String(r.seksi) }) === tab.value
+    && (!q || [r.nama, r.seksi].some(v => String(v ?? '').toLowerCase().includes(q)))
+    && (jenisTab.value === 'semua' || String(r.jenis ?? 'food') === jenisTab.value)
+    && (statusTab.value === 'semua' || aktifOf(r) === (statusTab.value === 'aktif')))
+    .sort((a, b) => String(a.nama ?? '').localeCompare(String(b.nama ?? ''), 'id'))
   unduhCsvStock(
     `resep-${tab.value}.csv`,
-    csvResep(saring.value.map(r => ({
+    csvResep(saring.map(r => ({
       nama: String(r.nama ?? ''),
       jenis: String(r.jenis ?? ''),
       tipe: String(r.tipe ?? ''),
@@ -448,7 +477,7 @@ async function impor(e: Event) {
       }
     }
     const hasil = await importRecipes([...grup.values()])
-    await resepQ.refresh()
+    await muatUlang()
     toast.add({ title: 'Impor selesai', description: `${hasil.baru} baru, ${hasil.diubah} diubah, ${hasil.lewat} lewat.`, color: 'success' })
   }
   catch (err) {
@@ -476,6 +505,7 @@ async function impor(e: Event) {
         label="Unduh CSV"
         icon="i-lucide-download"
         variant="outline"
+        :loading="mengunduh"
         @click="unduhCsv"
       />
       <UButton
@@ -497,21 +527,21 @@ async function impor(e: Event) {
     <AppStatGrid>
       <AppStat
         label="Menu jadi"
-        :value="String((resepQ.data.value?.rows ?? []).filter(r => String(r.tipe) === 'dish').length)"
+        :value="ringkas ? String(ringkas.dish) : '…'"
         satuan="resep"
         icon="i-lucide-utensils"
         tone="gold"
       />
       <AppStat
         label="Base & olahan"
-        :value="String((resepQ.data.value?.rows ?? []).filter(r => String(r.tipe) === 'base').length)"
+        :value="ringkas ? String(ringkas.base) : '…'"
         satuan="resep"
         icon="i-lucide-cooking-pot"
         tone="info"
       />
       <AppStat
         label="Prasmanan"
-        :value="String((resepQ.data.value?.rows ?? []).filter(r => kategoriResep({ nama: String(r.nama), tipe: String(r.tipe), seksi: String(r.seksi) }) === 'pras').length)"
+        :value="ringkas ? String(ringkas.pras) : '…'"
         satuan="resep"
         icon="i-lucide-concierge-bell"
         tone="vip"
@@ -552,10 +582,12 @@ async function impor(e: Event) {
         />
       </div>
       <div class="hidden lg:block">
-        <UTable
+        <AppTabel
+          :halaman="false"
           :columns="kolom"
           :data="tampil"
-          @urut-kolom="urut.tangkap"
+          :loading="pg.pending.value"
+          @urut-kolom="pg.tangkap"
         >
           <template #nama-cell="{ row }">
             <b class="text-highlighted">{{ row.original.nama }}</b>
@@ -584,7 +616,7 @@ async function impor(e: Event) {
             <span class="num whitespace-nowrap">{{ rupiah(Math.round(modalOf(row.original))) }}</span>
           </template>
           <template #perunit-cell="{ row }">
-            <span class="num whitespace-nowrap">{{ rupiah(Math.round(modalOf(row.original) / porsiYield({ nama: '', yield_qty: Number(row.original.yield_qty ?? 1) }))) }}</span>
+            <span class="num whitespace-nowrap">{{ rupiah(Math.round(perUnitOf(row.original))) }}</span>
           </template>
           <template #aktif-cell="{ row }">
             <USwitch
@@ -628,7 +660,7 @@ async function impor(e: Event) {
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
       </div>
       <div class="flex flex-col gap-2 lg:hidden">
         <div
@@ -690,33 +722,18 @@ async function impor(e: Event) {
           Tidak ada resep di tab ini.
         </p>
       </div>
-      <div class="flex items-center justify-between p-3 text-sm text-muted">
-        <span>{{ saring.length ? `${(hal - 1) * per + 1}–${Math.min(hal * per, saring.length)} dari ${saring.length}` : '0 dari 0' }} · 25 / hal</span>
-        <div class="flex gap-1">
-          <UButton
-            icon="i-lucide-chevron-left"
-            variant="outline"
-            size="sm"
-            aria-label="Halaman sebelumnya"
-            :disabled="hal <= 1"
-            @click="hal--"
-          />
-          <UButton
-            icon="i-lucide-chevron-right"
-            variant="outline"
-            size="sm"
-            aria-label="Halaman berikut"
-            :disabled="hal >= totalHal"
-            @click="hal++"
-          />
-        </div>
-      </div>
+      <AppPager
+        v-model:page="pg.hal.value"
+        v-model:per="pg.per.value"
+        :total="pg.total.value"
+        satuan="resep"
+      />
     </AppPanel>
 
     <ResponsiveSheet
       v-model:open="sheet"
       :title="editing ? 'Ubah resep' : 'Tambah resep'"
-      :description="editing ? String(editing.nama ?? '') : undefined"
+      :description="masterMemuat ? 'Memuat daftar bahan & resep…' : editing ? String(editing.nama ?? '') : undefined"
       :lebar="true"
     >
       <div class="flex flex-col gap-6">
@@ -904,7 +921,7 @@ async function impor(e: Event) {
           />
           <UButton
             label="Simpan"
-            :loading="menyimpan"
+            :loading="menyimpan || masterMemuat"
             @click="simpan"
           />
         </div>

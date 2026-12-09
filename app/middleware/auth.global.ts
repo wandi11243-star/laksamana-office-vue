@@ -3,10 +3,8 @@
 // users without any of those keys get a 403 page. The API enforces the same
 // rule again, so this is only about not showing a screen that would fail.
 import type { BdSettings } from '~/composables/useBd'
-import { getBdSettings, layarTersembunyiBd } from '~/composables/useBd'
-import { layarTersembunyiCashier, muatAksesCashier } from '~/composables/useCashier'
-import { LAYAR_BD } from '~/utils/layar/bd'
-import { LAYAR_CASHIER } from '~/utils/layar/cashier'
+// Cashier / Task Management screen rules load only on their own routes, so
+// every other page skips their code (dynamic imports below).
 
 export default defineNuxtRouteMiddleware(async (to) => {
   if (to.meta.public) return
@@ -74,6 +72,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   // Cashier: same rule — a screen its admin closed in Kelola Akses stays closed by URL.
   if (to.path.startsWith('/cashier/') && me.value && !isAdminOf(me.value, 'cashier')) {
+    const [{ LAYAR_CASHIER }, { layarTersembunyiCashier, muatAksesCashier }] = await Promise.all([
+      import('~/utils/layar/cashier'),
+      import('~/composables/useCashier'),
+    ])
     const layar = LAYAR_CASHIER.find(l => to.path === l.to)
     if (layar?.key === 'akses') {
       throw createError({ statusCode: 403, statusMessage: 'Kelola Akses hanya untuk admin modul Cashier.' })
@@ -90,6 +92,10 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // Akses) stays closed by URL too, not only in the menu. Detail pages follow
   // their list (a project → Projects, a PR sheet → Purchasing).
   if (to.path.startsWith('/bd/') && me.value && !isAdminOf(me.value, 'bd')) {
+    const [{ LAYAR_BD }, { getBdSettings, layarTersembunyiBd }] = await Promise.all([
+      import('~/utils/layar/bd'),
+      import('~/composables/useBd'),
+    ])
     const layar = LAYAR_BD.find(l => l.key !== 'dashboard' && (to.path === l.to || to.path.startsWith(`${l.to}/`) || to.path.startsWith(`${l.to}-`)))
     if (layar?.key === 'tim') {
       throw createError({ statusCode: 403, statusMessage: 'Kelola Akses hanya untuk admin Task Management.' })

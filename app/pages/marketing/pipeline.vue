@@ -509,7 +509,8 @@ const kosong = computed(() => {
               {{ kosong.d }}
             </div>
             <template v-else>
-              <UTable
+              <AppTabel
+                :halaman="false"
                 :data="hal"
                 :columns="kolomTabel"
                 class="hidden lg:block"
@@ -596,7 +597,7 @@ const kosong = computed(() => {
                     class="size-4 text-muted"
                   />
                 </template>
-              </UTable>
+              </AppTabel>
               <ul class="divide-y divide-default lg:hidden">
                 <li
                   v-for="e in hal"

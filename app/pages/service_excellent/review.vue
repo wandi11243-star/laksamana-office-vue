@@ -614,7 +614,8 @@ async function hapusGo() {
             />
           </div>
           <div class="hidden border-t border-default lg:block">
-            <UTable
+            <AppTabel
+              :halaman="false"
               :data="halamanBelum"
               :columns="kolomBelum"
               :ui="TABEL_PANEL_UI"
@@ -645,7 +646,7 @@ async function hapusGo() {
                   class="text-xs text-dimmed"
                 >—</span>
               </template>
-            </UTable>
+            </AppTabel>
           </div>
           <div class="divide-y divide-default border-t border-default lg:hidden">
             <AppListRow
@@ -768,7 +769,8 @@ async function hapusGo() {
           />
         </div>
         <div class="hidden border-t border-default lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :data="halamanDaftar"
             :columns="kolomDaftar"
             :ui="{ ...TABEL_PANEL_UI, td: `${TABEL_PANEL_UI.td} align-top` }"
@@ -871,7 +873,7 @@ async function hapusGo() {
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="divide-y divide-default border-t border-default lg:hidden">
           <button

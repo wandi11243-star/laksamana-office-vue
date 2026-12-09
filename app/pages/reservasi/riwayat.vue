@@ -297,7 +297,8 @@ const kolom = computed<TableColumn<Reservasi>[]>(() => [
           />
         </template>
 
-        <UTable
+        <AppTabel
+          :halaman="false"
           class="hidden lg:block"
           :data="halaman"
           :columns="kolom"
@@ -383,7 +384,7 @@ const kolom = computed<TableColumn<Reservasi>[]>(() => [
               {{ row.original.status }}
             </AppStatus>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <button

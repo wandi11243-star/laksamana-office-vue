@@ -303,7 +303,8 @@ const warnaStatus = (r: RequestDesainMkt) => {
           <b class="block text-base text-highlighted">Tidak ada request di sini</b>
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             :data="hal"
             :columns="[
               { id: 'judul', header: tbl.kepala('judul', 'Permintaan'), meta: { class: { th: 'min-w-[170px]', td: 'min-w-[170px] max-w-[240px]' } } },
@@ -436,7 +437,7 @@ const warnaStatus = (r: RequestDesainMkt) => {
                 </UTooltip>
               </div>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="r in hal"

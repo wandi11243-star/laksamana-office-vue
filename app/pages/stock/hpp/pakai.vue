@@ -68,6 +68,8 @@ const LABEL_EDIT: Record<(typeof KOLOM_EDIT)[number], string> = {
 /** "1.250,5" for a stored quantity; empty counts as 0. */
 const jumlah = (v: unknown) => tulisAngka(Number(v ?? 0) || 0)
 const bertanda = (n: number) => (n > 0 ? '+' : '') + jumlah(n)
+// Pages of 25, sorted over the whole list (owner request, Dec 2026).
+const pg = useHalamanTabel(() => saring.value, () => kolom)
 const kolom: TableColumn<BarisPakai>[] = [
   { accessorKey: 'bahan', header: 'Bahan' },
   { accessorKey: 'sa', header: 'Stok awal' },
@@ -220,9 +222,11 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
         />
       </template>
       <div class="hidden lg:block">
-        <UTable
+        <AppTabel
+          :halaman="false"
           :columns="kolom"
-          :data="saring"
+          :data="pg.rows.value"
+          @urut-kolom="pg.tangkap"
         >
           <template #sa-cell="{ row }">
             {{ jumlah(row.original.sa) }}
@@ -265,11 +269,11 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
       </div>
       <div class="flex flex-col gap-2 lg:hidden">
         <div
-          v-for="b in saring.slice(0, 80)"
+          v-for="b in pg.rows.value"
           :key="b.bahan"
           class="flex items-center justify-between gap-2 rounded-xl border border-default p-3"
         >
@@ -301,6 +305,12 @@ const daftarBulan = computed(() => dataQ.data.value?.data.daftarBulan ?? [])
           Belum ada baris bulan ini.
         </p>
       </div>
+      <AppPager
+        v-model:page="pg.hal.value"
+        v-model:per="pg.per.value"
+        :total="pg.total.value"
+        satuan="bahan"
+      />
     </AppPanel>
 
     <ResponsiveSheet

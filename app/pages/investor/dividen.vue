@@ -191,7 +191,7 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
         description="Tekan Lihat riwayat untuk melihat pembagian tiap investor · terlihat oleh peran dengan Lihat semua investor aktif · sumber: Brankas Finance"
         flush
       >
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="barisPer"
           :columns="kolomPer"
@@ -243,7 +243,7 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
               class="text-sm text-muted"
             >Belum ditautkan</span>
           </template>
-        </UTable>
+        </AppTabel>
         <div class="divide-y divide-default lg:hidden">
           <div
             v-for="(p, i) in barisPer"
@@ -369,7 +369,7 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
             @click="dipilih = ''"
           />
         </template>
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="riwayatTampil"
           :columns="kolom"
@@ -384,7 +384,7 @@ const kolomPer = computed<TableColumn<BarisPer>[]>(() => [
           <template #nominal-cell="{ row }">
             <span class="num">{{ rupiah(row.original.nominal) }}</span>
           </template>
-        </UTable>
+        </AppTabel>
         <div class="divide-y divide-default lg:hidden">
           <div
             v-for="(r, i) in riwayatTampil"

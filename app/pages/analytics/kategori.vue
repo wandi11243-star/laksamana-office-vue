@@ -234,7 +234,7 @@ const menuKat = computed(() => {
           >
             Tapis kelompok menyaring <b>tabel ini saja</b> — ketiga kartu di atas tetap menghitung seluruh kelompok.
           </p>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="daftar"
             :columns="kolom"
@@ -277,7 +277,7 @@ const menuKat = computed(() => {
             <template #persen-cell="{ row }">
               <b class="num">{{ tot ? (row.original.nilai / tot * 100).toFixed(1) : '0.0' }}%</b>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in daftar"

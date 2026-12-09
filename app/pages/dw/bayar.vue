@@ -285,7 +285,7 @@ function cetak() {
       </div>
 
       <div v-if="tampilan === 'tujuan'">
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="grup"
           :columns="kolomGrup"
@@ -344,7 +344,7 @@ function cetak() {
               class="text-dimmed"
             >{{ bayarSudahDw(set, senin, row.original.kunci) ? '✓ sudah' : '—' }}</span>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <article
@@ -386,7 +386,7 @@ function cetak() {
       </div>
 
       <div v-else>
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="baris"
           :columns="kolomOrang"
@@ -441,7 +441,7 @@ function cetak() {
               class="text-dimmed"
             >{{ bayarSudahDw(set, senin, kunciBayarDw(row.original.p, row.original.id)) ? '✓ sudah' : '—' }}</span>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <article

@@ -43,6 +43,10 @@ export default {
             + 'untuk naik (A–Z, kecil ke besar, tanggal lama ke baru), sekali lagi untuk turun, dan sekali lagi untuk '
             + 'kembali ke urutan semula. Tabel berhalaman umumnya diurutkan seluruh datanya lalu kembali ke halaman 1; '
             + 'tabel yang datanya dimuat per halaman dari server (mis. Log Purchasing) hanya mengurutkan halaman yang tampil.' },
+        { t: 'catatan', nada: 'info', judul: 'Tabel berhalaman',
+          isi: 'Di semua modul, tabel yang isinya lebih dari 25 baris ditampilkan per halaman. Di bawah tabel ada bilah '
+            + '"Menampilkan 1–25 dari …": tekan nomor halaman atau panah untuk pindah, dan pilih *Per halaman* 25, 50 '
+            + 'atau 100 untuk menampilkan lebih banyak baris sekaligus. Mengurutkan kolom kembali ke halaman 1.' },
       ],
     },
 

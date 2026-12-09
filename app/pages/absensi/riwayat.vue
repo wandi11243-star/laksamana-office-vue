@@ -177,7 +177,8 @@ const kolom = computed<TableColumn<AbsensiHari>[]>(() => [
       :description="`${tglPendek(dari)} – ${tglPendek(sampai)}`"
       flush
     >
-      <UTable
+      <AppTabel
+        :halaman="false"
         class="hidden lg:block"
         :data="halaman"
         :columns="kolom"
@@ -198,7 +199,7 @@ const kolom = computed<TableColumn<AbsensiHari>[]>(() => [
             </AppStatus>
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="divide-y divide-default lg:hidden">
         <div

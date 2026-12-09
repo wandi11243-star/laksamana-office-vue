@@ -34,7 +34,7 @@ const kolom: TableColumn<BarisPk>[] = [
     description="Angka per platform, diisi di halaman Input Performa."
     flush
   >
-    <UTable
+    <AppTabel
       class="hidden sm:block"
       :data="baris"
       :columns="kolom"
@@ -65,7 +65,7 @@ const kolom: TableColumn<BarisPk>[] = [
       <template #cta-cell="{ row }">
         {{ pct(pkCTR(row.original.m)) }}
       </template>
-    </UTable>
+    </AppTabel>
     <ul class="divide-y divide-default sm:hidden">
       <li
         v-for="r in baris"

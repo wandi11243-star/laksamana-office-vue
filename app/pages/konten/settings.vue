@@ -297,7 +297,8 @@ const katalog = computed(() => ROLE_KEYS_KONTEN.map(r => ({
           Tidak ada kru yang cocok. Ubah kata kunci atau pilihan role, atau tekan Reset.
         </p>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             class="hidden md:block"
             :data="halaman"
             :columns="kolomKru"
@@ -350,7 +351,7 @@ const katalog = computed(() => ROLE_KEYS_KONTEN.map(r => ({
                 @click="kelola(row.original)"
               />
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default md:hidden">
             <li
               v-for="u in halaman"

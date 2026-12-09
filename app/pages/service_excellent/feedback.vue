@@ -462,7 +462,8 @@ async function lihatBukti(fb: Feedback) {
         </div>
 
         <div class="hidden border-t border-default lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :data="halaman"
             :columns="kolom"
             :ui="{ ...TABEL_PANEL_UI, td: `${TABEL_PANEL_UI.td} align-top` }"
@@ -578,7 +579,7 @@ async function lihatBukti(fb: Feedback) {
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
 
         <div class="divide-y divide-default border-t border-default lg:hidden">

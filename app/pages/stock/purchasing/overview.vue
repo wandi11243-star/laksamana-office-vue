@@ -408,6 +408,8 @@ const penggerak = computed(() => {
   return top && top.selisih > 0 ? top : null
 })
 
+// Pages of 25, sorted over the whole list (owner request, Dec 2026).
+const pg = useHalamanTabel(() => rekap.value, () => kolom)
 const kolom: TableColumn<BarisRekap>[] = [
   { accessorKey: 'item', header: 'Bahan' },
   { accessorKey: 'freq', header: 'Frek' },
@@ -766,9 +768,11 @@ const kolom: TableColumn<BarisRekap>[] = [
         </template>
 
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="kolom"
-            :data="rekap"
+            :data="pg.rows.value"
+            @urut-kolom="pg.tangkap"
           >
             <template #freq-cell="{ row }">
               <span class="font-semibold text-muted">{{ row.original.freq }}x</span>
@@ -821,7 +825,7 @@ const kolom: TableColumn<BarisRekap>[] = [
                 menunggu data prakiraan
               </AppStatus>
             </template>
-          </UTable>
+          </AppTabel>
           <p
             v-if="!rekap.length"
             class="py-10 text-center text-sm font-medium text-dimmed italic"
@@ -832,7 +836,7 @@ const kolom: TableColumn<BarisRekap>[] = [
 
         <div class="flex flex-col gap-2 p-3 lg:hidden">
           <div
-            v-for="r in rekap.slice(0, 60)"
+            v-for="r in pg.rows.value"
             :key="r.item"
             class="flex items-center justify-between gap-2 rounded-xl border border-default p-3"
           >
@@ -888,6 +892,12 @@ const kolom: TableColumn<BarisRekap>[] = [
             Tidak ada data order pada bulan ini.
           </p>
         </div>
+        <AppPager
+          v-model:page="pg.hal.value"
+          v-model:per="pg.per.value"
+          :total="pg.total.value"
+          satuan="bahan"
+        />
       </AppPanel>
     </template>
   </AppPage>

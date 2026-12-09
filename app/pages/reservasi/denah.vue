@@ -983,7 +983,7 @@ const kolom: TableColumn<BarisMeja>[] = [
             placeholder="Cari meja…"
             class="mb-3 w-full sm:w-64"
           />
-          <UTable
+          <AppTabel
             v-if="desktop"
             :data="baris"
             :columns="kolom"
@@ -1022,7 +1022,7 @@ const kolom: TableColumn<BarisMeja>[] = [
                 :title="row.original.denah.join(', ')"
               >{{ row.original.denah.join(', ') }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div
             v-else
             class="flex flex-col gap-2"

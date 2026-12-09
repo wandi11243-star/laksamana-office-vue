@@ -123,7 +123,7 @@ const waLink = (wa: string) => `https://wa.me/${wa.replace(/\D/g, '').replace(/^
           />
           <span class="ml-auto text-sm text-muted num">{{ daftar.length }} mitra</span>
         </div>
-        <UTable
+        <AppTabel
           :columns="kolom"
           :data="daftar"
           :loading="status === 'pending'"
@@ -168,7 +168,7 @@ const waLink = (wa: string) => `https://wa.me/${wa.replace(/\D/g, '').replace(/^
               @click.stop="hapusId = row.original.id"
             />
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="m in daftar"

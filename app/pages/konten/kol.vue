@@ -326,7 +326,8 @@ const kolomV: TableColumn<VisitPenuh>[] = [
             </p>
           </div>
           <template v-else>
-            <UTable
+            <AppTabel
+              :halaman="false"
               class="hidden lg:block"
               :data="halamanK"
               :columns="kolomK"
@@ -485,7 +486,7 @@ const kolomV: TableColumn<VisitPenuh>[] = [
                   @click="bukaKol(row.original)"
                 />
               </template>
-            </UTable>
+            </AppTabel>
             <ul class="divide-y divide-default lg:hidden">
               <li
                 v-for="k in halamanK"
@@ -589,7 +590,8 @@ const kolomV: TableColumn<VisitPenuh>[] = [
             </p>
           </div>
           <template v-else>
-            <UTable
+            <AppTabel
+              :halaman="false"
               class="hidden lg:block"
               :data="halamanV"
               :columns="kolomV"
@@ -654,7 +656,7 @@ const kolomV: TableColumn<VisitPenuh>[] = [
                   />
                 </span>
               </template>
-            </UTable>
+            </AppTabel>
             <ul class="divide-y divide-default lg:hidden">
               <li
                 v-for="v in halamanV"

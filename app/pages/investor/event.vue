@@ -256,7 +256,7 @@ function buka(e: InvestorAgendaEvent) {
           >
             Acara bulan ini belum terbaca. Coba ganti bulan atau muat ulang halaman.
           </p>
-          <UTable
+          <AppTabel
             v-else
             class="hidden lg:block"
             :data="baris"
@@ -279,7 +279,7 @@ function buka(e: InvestorAgendaEvent) {
             <template #jenis-cell="{ row }">
               {{ row.original.jenis || '—' }}{{ row.original.pax ? ` · ${row.original.pax} pax` : '' }}
             </template>
-          </UTable>
+          </AppTabel>
           <div
             v-if="!(rentang === 'bulan' && (tblStatus === 'pending' || tblGagal))"
             class="divide-y divide-default lg:hidden"

@@ -171,7 +171,7 @@ async function hapus() {
         class="hidden lg:block"
         flush
       >
-        <UTable
+        <AppTabel
           :data="state.routines"
           :columns="kolom"
           :meta="{ class: { tr: 'cursor-pointer' } }"
@@ -236,7 +236,7 @@ async function hapus() {
               @click.stop="routineHapus = row.original"
             />
           </template>
-        </UTable>
+        </AppTabel>
       </AppPanel>
     </template>
 

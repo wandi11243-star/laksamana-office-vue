@@ -187,7 +187,7 @@ const angka = (v: number | null | undefined, digit = 1) => (v == null ? '—' : 
           title="Daftar skor"
           icon="i-lucide-table"
         />
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="[...rows, ...noData]"
           :columns="kolom"
@@ -278,7 +278,7 @@ const angka = (v: number | null | undefined, digit = 1) => (v == null ? '—' : 
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="space-y-2 lg:hidden">
           <article

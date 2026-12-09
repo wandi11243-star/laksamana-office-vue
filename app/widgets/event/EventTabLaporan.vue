@@ -269,7 +269,7 @@ const fmtTgl = (iso: string) => {
         >
           Belum ada event pada periode ini.
         </p>
-        <UTable
+        <AppTabel
           v-else
           :columns="[{ id: 'nama', header: 'Kategori' }, { id: 'n', header: 'Event' }, { id: 'v', header: 'Omzet' }]"
           :data="perKategori"
@@ -285,7 +285,7 @@ const fmtTgl = (iso: string) => {
           <template #v-cell="{ row }">
             <b class="num">{{ rupiah(row.original.v) }}</b>
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="k in perKategori"
@@ -309,7 +309,7 @@ const fmtTgl = (iso: string) => {
         >
           Belum ada event pada periode ini.
         </p>
-        <UTable
+        <AppTabel
           v-else
           :columns="kolomRincian"
           :data="rincian"
@@ -348,7 +348,7 @@ const fmtTgl = (iso: string) => {
           <template #omzet-cell="{ row }">
             <b class="num">{{ rupiah(row.original.omzet) }}</b>
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="r in rincian"

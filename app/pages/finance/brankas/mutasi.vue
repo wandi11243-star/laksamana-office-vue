@@ -348,7 +348,7 @@ const opsiWallet = computed(() => SEMUA_WADAH.map(k => ({ label: namaWallet(k), 
         flush
       >
         <template v-if="semua.length">
-          <UTable
+          <AppTabel
             :columns="kolomRiwayat"
             :data="semua"
             class="hidden lg:block"
@@ -435,7 +435,7 @@ const opsiWallet = computed(() => SEMUA_WADAH.map(k => ({ label: namaWallet(k), 
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="m in semua"

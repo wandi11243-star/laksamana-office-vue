@@ -38,7 +38,8 @@ const kolom = computed<TableColumn<RadarReservasi>[]>(() => [
 
 <template>
   <div>
-    <UTable
+    <AppTabel
+      :halaman="false"
       class="hidden lg:block"
       :data="halaman"
       :columns="kolom"
@@ -96,7 +97,7 @@ const kolom = computed<TableColumn<RadarReservasi>[]>(() => [
           {{ row.original.status || '—' }}
         </AppStatus>
       </template>
-    </UTable>
+    </AppTabel>
 
     <div class="divide-y divide-default lg:hidden">
       <button

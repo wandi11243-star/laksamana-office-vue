@@ -57,7 +57,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="min-h-dvh transition-[grid-template-columns] duration-200 lg:grid print:block print:min-h-0"
+    class="min-h-dvh lg:grid print:block print:min-h-0"
     :class="beranda ? 'lg:grid-cols-[1fr]' : sembunyi ? 'lg:grid-cols-[76px_1fr]' : 'lg:grid-cols-[248px_1fr]'"
   >
     <aside

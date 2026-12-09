@@ -234,7 +234,7 @@ async function jalanSinkron() {
         :count="daftar.length"
         flush
       >
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="daftar"
           :columns="kolom"
@@ -322,7 +322,7 @@ async function jalanSinkron() {
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <article

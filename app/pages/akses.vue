@@ -521,7 +521,7 @@ async function kirimImpor() {
         </div>
 
         <template v-else>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="tampil"
             :columns="kolom"
@@ -614,7 +614,7 @@ async function kirimImpor() {
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
 
           <div class="divide-y divide-default lg:hidden">
             <div
@@ -780,7 +780,7 @@ async function kirimImpor() {
         Belum ada modul terdaftar.
       </div>
       <template v-else>
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="daftarModul"
           :columns="kolomModul"
@@ -834,7 +834,7 @@ async function kirimImpor() {
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <div

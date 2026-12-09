@@ -214,7 +214,7 @@ const bobot = computed(() => s.value.settings.scoreWeights)
           </div>
         </div>
 
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="[...rows, ...unrank]"
           :columns="kolom"
@@ -282,7 +282,7 @@ const bobot = computed(() => s.value.settings.scoreWeights)
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="space-y-2 lg:hidden">
           <article

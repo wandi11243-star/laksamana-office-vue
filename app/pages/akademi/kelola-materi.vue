@@ -160,7 +160,7 @@ const divLabel = (m: MateriAkademi) => (Array.isArray(m.division) ? m.division :
         flush
       >
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
             :data="daftar"
             :columns="kolom"
           >
@@ -219,7 +219,7 @@ const divLabel = (m: MateriAkademi) => (Array.isArray(m.division) ? m.division :
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="divide-y divide-default lg:hidden">
           <div

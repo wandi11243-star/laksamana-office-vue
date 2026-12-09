@@ -618,7 +618,8 @@ function labelKursiTiket(sid?: string) {
               Kelas tiket baru
             </UButton>
           </template>
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="[{ id: 'nama', header: 'Kelas tiket' }, { id: 'harga', header: 'Harga' }, { id: 'kuota', header: 'Kuota' }, { id: 'laku', header: 'Terjual' }, { id: 'masa', header: 'Masa jual' }, { id: 'duduk', header: 'Tempat duduk' }, ...(bolehUbah ? [{ id: 'aksi', header: '' }] : [])]"
             :data="kelas"
             :loading="status === 'pending'"
@@ -682,7 +683,7 @@ function labelKursiTiket(sid?: string) {
                 />
               </span>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="k in kelas"
@@ -929,7 +930,8 @@ function labelKursiTiket(sid?: string) {
           icon="i-lucide-users"
           flush
         >
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="[
               { id: 'nama', header: 'Pembeli' },
               { id: 'kontak', header: 'Kontak' },
@@ -1071,7 +1073,7 @@ function labelKursiTiket(sid?: string) {
                 />
               </span>
             </template>
-          </UTable>
+          </AppTabel>
           <p
             v-if="!barisOrder.length"
             class="px-4 py-6 text-center text-sm text-dimmed"

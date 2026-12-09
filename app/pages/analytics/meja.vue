@@ -363,7 +363,7 @@ const zonaAgregat = computed(() => {
             Zona diambil dari <b>denah Reservasi</b>, bukan dari berkas POS. "Meja terpakai" dihitung dari meja yang benar-benar punya
             transaksi bulan ini. Baris <b>tanpa meja</b> (Quick Service) tidak ikut di tabel ini — ia tidak menempati zona mana pun.
           </template>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="zonaAgregat"
             :columns="[
@@ -400,7 +400,7 @@ const zonaAgregat = computed(() => {
             <template #perKursi-cell="{ row }">
               <span class="block text-end num">{{ row.original.kursi ? rupiah(row.original.g / row.original.kursi) : '—' }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="z in zonaAgregat"
@@ -430,7 +430,7 @@ const zonaAgregat = computed(() => {
               size="sm"
             />
           </div>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="daftar"
             :columns="kolom"
@@ -466,7 +466,7 @@ const zonaAgregat = computed(() => {
             <template #perOrang-cell="{ row }">
               <span class="num">{{ row.original.perOrang === null ? '—' : rupiah(row.original.perOrang) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in daftar"

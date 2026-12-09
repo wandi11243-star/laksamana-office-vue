@@ -121,7 +121,7 @@ const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Jul
           @click="lihat(r.iso)"
         />
       </div>
-      <UTable
+      <AppTabel
         :columns="kolomHarian"
         :data="baris"
         class="hidden lg:block"

@@ -278,7 +278,8 @@ watch(reqBuka, async (r) => {
         {{ semua.length ? 'Ubah / reset filter untuk melihat pekerjaan lain.' : `Belum ada pekerjaan ${p.label.toLowerCase()}. Tambahkan lewat konten atau tombol di atas.` }}
       </div>
       <template v-else>
-        <UTable
+        <AppTabel
+          :halaman="false"
           class="hidden lg:block"
           :data="halaman"
           :columns="kolom"
@@ -376,7 +377,7 @@ watch(reqBuka, async (r) => {
               @click="toggle(row.original)"
             />
           </template>
-        </UTable>
+        </AppTabel>
 
         <ul class="divide-y divide-default lg:hidden">
           <li

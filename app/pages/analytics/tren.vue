@@ -232,7 +232,7 @@ const pctBanding = (a: number, b: number) => b ? (a - b) / b * 100 : null
           description="Tiap bulan dibandingkan dengan bulan tepat sebelumnya."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="tabel"
             :columns="kolomTabel"
@@ -270,7 +270,7 @@ const pctBanding = (a: number, b: number) => b ? (a - b) / b * 100 : null
             <template #perHari-cell="{ row }">
               <span class="num">{{ rupiah(row.original.perHari) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in tabel"
@@ -320,7 +320,7 @@ const pctBanding = (a: number, b: number) => b ? (a - b) / b * 100 : null
             description="Selisihnya nol. Pilih bulan yang berbeda."
           />
           <template v-else-if="ra && rb">
-            <UTable
+            <AppTabel
               class="mt-3 hidden lg:block"
               :data="barisBanding"
               :columns="[{ accessorKey: 'uraian', header: '' }, { accessorKey: 'a', header: fmtBln(ra.b) }, { accessorKey: 'b', header: fmtBln(rb.b) }, { accessorKey: 's', header: 'Selisih' }, { accessorKey: 'p', header: '%' }]"
@@ -348,7 +348,7 @@ const pctBanding = (a: number, b: number) => b ? (a - b) / b * 100 : null
                   class="text-muted"
                 >—</span>
               </template>
-            </UTable>
+            </AppTabel>
             <div class="mt-3 divide-y divide-default rounded-panel border border-default lg:hidden">
               <div
                 v-for="r in barisBanding"

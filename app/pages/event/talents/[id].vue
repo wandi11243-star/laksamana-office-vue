@@ -560,7 +560,7 @@ const perBulan = computed(() => {
           flush
           class="mb-4"
         >
-          <UTable
+          <AppTabel
             :columns="[{ id: 'tgl', header: 'Tanggal' }, { id: 'show', header: 'Jenis show' }, { id: 'jam', header: 'Jam' }, { id: 'fee', header: 'Fee' }, { id: 'bayar', header: 'Status bayar' }]"
             :data="riwayat"
             class="hidden lg:block"
@@ -585,7 +585,7 @@ const perBulan = computed(() => {
                 {{ row.original.bayar }}
               </AppStatus>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="j in riwayat"
@@ -617,7 +617,7 @@ const perBulan = computed(() => {
           icon="i-lucide-wallet"
           flush
         >
-          <UTable
+          <AppTabel
             :columns="[{ id: 'bulan', header: 'Bulan' }, { id: 'show', header: 'Jumlah show' }, { id: 'fee', header: 'Total fee' }]"
             :data="perBulan"
             class="hidden lg:block"
@@ -631,7 +631,7 @@ const perBulan = computed(() => {
             <template #fee-cell="{ row }">
               <b class="text-highlighted num">{{ rupiah(row.original.fee) }}</b>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="b in perBulan"

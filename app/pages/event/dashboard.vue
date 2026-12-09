@@ -290,7 +290,7 @@ const grafik = computed(() => {
             Belum ada event dalam 7 hari ke depan.
           </p>
           <template v-else>
-            <UTable
+            <AppTabel
               :data="upcoming"
               :columns="kolom"
               class="hidden lg:block"
@@ -325,7 +325,7 @@ const grafik = computed(() => {
                   {{ row.original.status }}
                 </AppStatus>
               </template>
-            </UTable>
+            </AppTabel>
             <ul class="divide-y divide-default lg:hidden">
               <li
                 v-for="e in upcoming"

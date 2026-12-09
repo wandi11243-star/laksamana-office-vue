@@ -306,7 +306,8 @@ function chat(a: AjuanDw) {
       :description="tgl <= hariIni() ? 'Dasar pembayarannya: siapa yang benar-benar datang.' : 'Shift malam ini; kehadiran bisa dikonfirmasi sesudahnya.'"
       flush
     >
-      <UTable
+      <AppTabel
+        :halaman="false"
         class="hidden lg:block"
         :data="baris"
         :columns="kolomTabel"
@@ -396,7 +397,7 @@ function chat(a: AjuanDw) {
             </template>
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="divide-y divide-default lg:hidden">
         <article

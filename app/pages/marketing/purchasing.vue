@@ -277,7 +277,7 @@ const terkirim = computed(() => poMarketingMkt(daftar.value ?? []))
           Belum ada kebutuhan yang dikirim dari Marketing.
         </p>
         <template v-else-if="terkirim.length">
-          <UTable
+          <AppTabel
             :data="terkirim"
             :columns="[
               { accessorKey: 'item', header: 'Item' },
@@ -341,7 +341,7 @@ const terkirim = computed(() => poMarketingMkt(daftar.value ?? []))
                 PR {{ row.original.prId }}
               </p>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="p in terkirim"

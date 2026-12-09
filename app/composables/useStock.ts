@@ -829,6 +829,37 @@ const halamanDari = <T>(r: { data?: T[], meta?: Record<string, unknown> }, page:
   page: Number(r.meta?.page ?? page),
 })
 
+/** Sort + page arguments of a server-paged list (useHalamanServer). */
+export interface HalamanMinta { page: number, perPage: number, urut?: string, arah?: 'asc' | 'desc' }
+
+/**
+ * `GET /stock/products?page=&per_page=` — one page for Database & Vendor, filtered
+ * by name and source; `perSumber` counts every source after the search.
+ */
+export async function produkHalaman(f: HalamanMinta & { q?: string, sumber?: string }) {
+  const r = await useApi()<Envelope<ProdukStock[]>>('/stock/products', {
+    params: { q: f.q || undefined, sumber: f.sumber || undefined, page: f.page, per_page: Math.min(f.perPage, 100), urut: f.urut, arah: f.urut ? f.arah : undefined },
+  })
+  const h = halamanDari({ ...r, data: normalisasiProdukStock(r.data as ProdukStock[]) }, f.page)
+  return {
+    ...h,
+    versions: (r.meta?.versions ?? {}) as Record<string, Versi>,
+    perSumber: (r.meta?.per_sumber ?? {}) as Record<string, number>,
+  }
+}
+
+/** `GET /stock/vendors?page=&per_page=` — one page; `jumlahBahan` = products naming each vendor on it. */
+export async function vendorHalaman(f: HalamanMinta & { q?: string }) {
+  const r = await useApi()<Envelope<VendorStock[]>>('/stock/vendors', {
+    params: { q: f.q || undefined, page: f.page, per_page: Math.min(f.perPage, 100), urut: f.urut, arah: f.urut ? f.arah : undefined },
+  })
+  return {
+    ...halamanDari(r, f.page),
+    versions: (r.meta?.versions ?? {}) as Record<string, Versi>,
+    jumlahBahan: (r.meta?.jumlah_bahan ?? {}) as Record<string, number>,
+  }
+}
+
 /** `GET /stock/logs?page=&per_page=` — one page, newest first; `modul` lists every module in the log. */
 export async function listLogsHalaman(f: { dari?: string, ke?: string, modul?: string, q?: string, page: number, perPage: number }) {
   const r = await useApi()<Envelope<LogStock[]>>('/stock/logs', {
@@ -992,11 +1023,21 @@ export interface ResepHppTulis {
 }
 
 /** `GET /stock/hpp/ingredients?page=&per_page=` — one page; `q` = nama/vendor/kategori, `area: 'floor'` = Barang Floor. */
-export async function hppIngredientsHalaman(f: { q?: string, area?: 'floor', page: number, perPage: number }) {
+/** Whole-list counts the paged ingredient read carries (`meta.ringkas`). */
+export interface RingkasBahanHpp { semua: number, tanpa_harga: number, sisi_resep: number, tanpa_harga_cocok: number }
+/** Per-row facts of the paged ingredient read (`meta.info[nama]`), so the page needs no full lists. */
+export interface InfoBahanHpp { dipakai: number, sisi: string, kategori: string, vendor: string, pasangan: boolean }
+
+export async function hppIngredientsHalaman(f: { q?: string, area?: 'floor', tanpaHarga?: boolean, page: number, perPage: number }) {
   const r = await useApi()<Envelope<BahanHpp[]>>('/stock/hpp/ingredients', {
-    params: { q: f.q || undefined, area: f.area, page: f.page, per_page: Math.min(f.perPage, 100) },
+    params: { q: f.q || undefined, area: f.area, tanpa_harga: f.tanpaHarga ? 1 : undefined, page: f.page, per_page: Math.min(f.perPage, 100) },
   })
-  return { ...halamanDari(r, f.page), versions: (r.meta?.versions ?? {}) as Record<string, Versi> }
+  return {
+    ...halamanDari(r, f.page),
+    versions: (r.meta?.versions ?? {}) as Record<string, Versi>,
+    ringkas: (r.meta?.ringkas ?? null) as RingkasBahanHpp | null,
+    info: (r.meta?.info ?? {}) as Record<string, InfoBahanHpp>,
+  }
 }
 
 /** `GET /stock/hpp/ingredients` — with versions keyed by name. */
@@ -1063,6 +1104,35 @@ export async function hppRapikanBahan(aksi: 'pull-products' | 'remove-shadows' |
 export async function hppRecipes(): Promise<{ rows: ResepHppTulis[], versions: Record<string, Versi> }> {
   const { rows, versions } = await getHppRecipes()
   return { rows: rows as unknown as ResepHppTulis[], versions }
+}
+
+/** Costs of one Daftar Resep row, computed by the API (`meta.hitung[id]`). */
+export interface HitungResepHpp { modal: number, perunit: number, cogs: number | null, bahan: number }
+
+/**
+ * `GET /stock/hpp/recipes?page=&per_page=` — one page of Daftar Resep, costed on
+ * the server; `ringkas` = stat cards, `jumlah` = chip counts.
+ */
+export async function hppResepHalaman(f: HalamanMinta & { tab: string, jenis?: string, status?: string, q?: string }) {
+  const r = await useApi()<Envelope<ResepHppTulis[]>>('/stock/hpp/recipes', {
+    params: {
+      tab: f.tab,
+      jenis: f.jenis && f.jenis !== 'semua' ? f.jenis : undefined,
+      status: f.status && f.status !== 'semua' ? f.status : undefined,
+      q: f.q || undefined,
+      page: f.page,
+      per_page: Math.min(f.perPage, 100),
+      urut: f.urut,
+      arah: f.urut ? f.arah : undefined,
+    },
+  })
+  return {
+    ...halamanDari(r, f.page),
+    versions: (r.meta?.versions ?? {}) as Record<string, Versi>,
+    ringkas: (r.meta?.ringkas ?? null) as { dish: number, base: number, pras: number } | null,
+    jumlah: (r.meta?.jumlah ?? null) as { jenis: Record<'semua' | 'food' | 'drink', number>, status: Record<'semua' | 'aktif' | 'nonaktif', number> } | null,
+    hitung: (r.meta?.hitung ?? {}) as Record<string, HitungResepHpp>,
+  }
 }
 
 export async function createRecipe(body: Partial<ResepHppTulis> & { nama: string }) {

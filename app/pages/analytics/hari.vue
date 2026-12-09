@@ -265,7 +265,7 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
           description="Rata-rata menjawab hari mana yang lebih ramai — dan itu memang harus rata-rata, karena bulan yang punya lima Sabtu dan empat Senin akan selalu menunjukkan Sabtu lebih besar kalau yang dibandingkan jumlahnya. Kontribusi menjawab pertanyaan yang lain: dari mana omset bulan ini datang — dan itu dihitung dari JUMLAH, jadi hari yang kebetulan muncul lima kali ikut terangkat. Kolom Jumlah hari ada justru supaya keduanya terbaca bersama."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="dow"
             :columns="kolomDow"
@@ -294,7 +294,7 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in dow"
@@ -508,7 +508,7 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
           description="Sepanjang bulan, menurut jam bill dibuka. Kontribusi = berapa persen omset bulan ini masuk di jam itu."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="sebaran"
             :columns="kolomJam"
@@ -538,7 +538,7 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
             <template #rata-cell="{ row }">
               <span class="num">{{ rupiah(row.original.bill ? row.original.grand / row.original.bill : 0) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in sebaran"
@@ -565,7 +565,7 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
           title="Per Tanggal"
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="perTgl"
             :columns="kolomTgl"
@@ -585,7 +585,7 @@ const kolomTgl: TableColumn<BarisTgl>[] = [
             <template #rata-cell="{ row }">
               <span class="num">{{ rupiah(row.original.bill ? row.original.grand / row.original.bill : 0) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in perTgl"

@@ -256,7 +256,8 @@ const warnaLevel = (v: number) => (v === 2 ? 'success' : v === 1 ? 'info' : 'neu
           Daftar ini datang langsung dari database user Office dan ter-refresh sendiri. Kalau tetap kosong, berarti Office belum bisa dihubungi — lihat pita status di atas.
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             :data="halaman"
             :columns="[
               { id: 'nama', header: tbl.kepala('nama', 'Nama') },
@@ -336,7 +337,7 @@ const warnaLevel = (v: number) => (v === 2 ? 'success' : v === 1 ? 'info' : 'neu
                 >—</span>
               </div>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="u in halaman"

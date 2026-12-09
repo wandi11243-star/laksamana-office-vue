@@ -611,7 +611,7 @@ async function segarkan() {
           :description="`${ringkas.rekap.length} barang · ${teksTotal(ringkas.totQty)}`"
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="ringkas.rekap"
             :columns="kolomRekap"
@@ -622,7 +622,7 @@ async function segarkan() {
             <template #dipakai-cell="{ row }">
               <span class="num text-muted">{{ row.original.dipakai }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="b in ringkas.rekap"

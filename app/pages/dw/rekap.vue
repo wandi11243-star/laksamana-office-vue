@@ -356,7 +356,7 @@ function perTgl(tgl: string) {
             class="h-10 w-full"
           />
         </div>
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="list"
           :columns="kolom"
@@ -399,7 +399,7 @@ function perTgl(tgl: string) {
               "{{ row.original.putusNota }}"
             </p>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <article

@@ -351,7 +351,7 @@ async function toggle(row: EventWeb, tampil: boolean) {
         </ul>
 
         <!-- Desktop: the same rows as a table. -->
-        <UTable
+        <AppTabel
           :data="tersaring"
           :columns="kolom"
           class="hidden lg:block"
@@ -433,7 +433,7 @@ async function toggle(row: EventWeb, tampil: boolean) {
               </AppStatus>
             </div>
           </template>
-        </UTable>
+        </AppTabel>
       </AppPanel>
     </template>
   </AppPage>

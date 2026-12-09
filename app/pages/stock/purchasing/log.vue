@@ -182,7 +182,8 @@ function reset() {
         flush
       >
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="kolom"
             :data="daftar"
             :loading="daftarQ.status.value === 'pending'"
@@ -208,7 +209,7 @@ function reset() {
             <template #ringkas-cell="{ row }">
               <span class="whitespace-normal">{{ row.original.ringkas || '—' }}</span>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="flex flex-col gap-2 p-3 lg:hidden">
           <div

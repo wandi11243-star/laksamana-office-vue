@@ -398,7 +398,7 @@ const barisKirim = computed(() => kirim.value.map(e => ({ ...e, ...rekap(e) })))
         :count="kirim.length"
       >
         <template v-if="barisKirim.length">
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="barisKirim"
             :columns="[
@@ -430,7 +430,7 @@ const barisKirim = computed(() => kirim.value.map(e => ({ ...e, ...rekap(e) })))
             <template #belum-cell="{ row }">
               <span :class="row.original.belum ? 'font-bold text-warning' : ''">{{ row.original.belum || '0' }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="grid gap-2 lg:hidden">
             <button
               v-for="e in barisKirim"

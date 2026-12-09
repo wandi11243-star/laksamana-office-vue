@@ -280,7 +280,7 @@ async function jalanHapus() {
           </p>
         </div>
 
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="daftar"
           :columns="kolom"
@@ -371,7 +371,7 @@ async function jalanHapus() {
               </template>
             </div>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <div

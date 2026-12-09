@@ -167,7 +167,7 @@ const tanpaJabatan = computed(() => aktif.value.filter(k => !(k.title ?? '').tri
         flush
       >
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
             :data="aktif"
             :columns="kolom"
           >
@@ -199,7 +199,7 @@ const tanpaJabatan = computed(() => aktif.value.filter(k => !(k.title ?? '').tri
                 @click="bukaForm(row.original)"
               />
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="divide-y divide-default lg:hidden">
           <div

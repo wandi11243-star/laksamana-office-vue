@@ -97,7 +97,7 @@ function ekspor() {
           Belum ada event closing bulan ini.
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
             :data="[...lap.baris, { jenis: `TOTAL ${labelBulan.toUpperCase()}`, n: lap.n, total: lap.total }]"
             :columns="[
               { accessorKey: 'jenis', header: 'Kategori' },
@@ -112,7 +112,7 @@ function ekspor() {
             <template #total-cell="{ row }">
               <b class="num">{{ rupiah(row.original.total) }}</b>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="b in lap.baris"

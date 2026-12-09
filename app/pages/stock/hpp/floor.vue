@@ -143,7 +143,8 @@ async function hapus(b: BahanHpp) {
         />
       </template>
       <div class="hidden lg:block">
-        <UTable
+        <AppTabel
+          :halaman="false"
           :columns="kolom"
           :data="tampil"
           :loading="halQ.status.value === 'pending'"
@@ -175,7 +176,7 @@ async function hapus(b: BahanHpp) {
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
       </div>
       <div class="flex flex-col gap-2 lg:hidden">
         <div

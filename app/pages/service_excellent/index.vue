@@ -446,7 +446,7 @@ async function simpanTarget() {
           v-if="tangga.length"
           class="hidden overflow-x-auto lg:block"
         >
-          <UTable
+          <AppTabel
             :data="tangga"
             :columns="[{ accessorKey: 'rv', header: 'Tangga' }, { accessorKey: 'bonus', header: 'Bonus' }, { accessorKey: 'sampai', header: 'Sudah sampai' }, { accessorKey: 'menuju', header: 'Sedang menuju' }, { accessorKey: 'subtotal', header: 'Subtotal' }]"
           >
@@ -465,7 +465,7 @@ async function simpanTarget() {
             <template #subtotal-cell="{ row }">
               {{ row.original.sampai ? rupiah(row.original.sampai * row.original.bonus) : '—' }}
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <AppListRow
           v-for="t in tangga"
@@ -489,7 +489,7 @@ async function simpanTarget() {
 
       <AppList title="Perolehan per kru">
         <div class="hidden overflow-x-auto lg:block">
-          <UTable
+          <AppTabel
             :data="baris"
             :columns="[{ accessorKey: 'nama', header: 'Kru' }, { accessorKey: 'minta', header: 'Diminta' }, { accessorKey: 'klaim', header: 'Diklaim' }, { accessorKey: 'sah', header: 'Terverifikasi' }, { accessorKey: 'tolak', header: 'Ditolak' }, { accessorKey: 'fb', header: 'Feedback' }, { accessorKey: 'target', header: 'Target' }, { accessorKey: 'pct', header: 'Capaian' }, { accessorKey: 'reward', header: 'Reward' }]"
           >
@@ -540,7 +540,7 @@ async function simpanTarget() {
                 </div>
               </template>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <AppListRow
           v-for="o in baris"
@@ -577,7 +577,7 @@ async function simpanTarget() {
         :description="`Review terverifikasi per kru · ${riwayat.bulan.length} bulan terakhir`"
       >
         <div class="mb-4 hidden overflow-x-auto rounded-xl border border-default lg:block">
-          <UTable
+          <AppTabel
             :data="riwayat.baris"
             :columns="kolomRiwayat"
           >
@@ -585,7 +585,7 @@ async function simpanTarget() {
               <b v-if="row.original.tim">{{ row.original.nama }}</b>
               <span v-else>{{ row.original.nama }}</span>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="grid gap-2 lg:hidden">
           <div

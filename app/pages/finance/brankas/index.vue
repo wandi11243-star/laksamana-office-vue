@@ -184,7 +184,7 @@ function jatuhTempo(due?: string): string {
           description="Saldo berjalan tiap bank dan brankas fisik"
           flush
         >
-          <UTable
+          <AppTabel
             :columns="kolomPosisi"
             :data="barisPosisi"
             class="hidden lg:block"
@@ -195,7 +195,7 @@ function jatuhTempo(due?: string): string {
             <template #saldo-cell="{ row }">
               <b class="num text-highlighted">{{ fmtRp(row.original.saldo) }}</b>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="k in SEMUA_WADAH"
@@ -217,7 +217,7 @@ function jatuhTempo(due?: string): string {
           description="Enam kewajiban paling dekat"
           flush
         >
-          <UTable
+          <AppTabel
             v-if="dekat.length"
             :columns="kolomDekat"
             :data="dekat"
@@ -233,7 +233,7 @@ function jatuhTempo(due?: string): string {
             <template #amount-cell="{ row }">
               <span class="num">{{ fmtRp(num(row.original.amount)) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div
             v-if="dekat.length"
             class="divide-y divide-default lg:hidden"

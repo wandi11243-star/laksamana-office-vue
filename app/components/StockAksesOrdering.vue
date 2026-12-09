@@ -364,7 +364,7 @@ const kolom: TableColumn<KruStock>[] = [
         />
       </template>
       <div class="hidden lg:block">
-        <UTable
+        <AppTabel
           :columns="kolom"
           :data="semua"
         >
@@ -394,7 +394,7 @@ const kolom: TableColumn<KruStock>[] = [
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
       </div>
       <div class="flex flex-col gap-2 p-3 lg:hidden">
         <div

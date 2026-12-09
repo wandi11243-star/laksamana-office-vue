@@ -28,7 +28,7 @@ const jam = (r: R) => {
 </script>
 
 <template>
-  <UTable
+  <AppTabel
     class="hidden lg:block"
     :data="rows"
     :columns="columns"
@@ -61,7 +61,7 @@ const jam = (r: R) => {
     <template #jam-cell="{ row }">
       <span class="num">{{ jam(row.original) }}</span>
     </template>
-  </UTable>
+  </AppTabel>
 
   <div class="divide-y divide-default lg:hidden">
     <component

@@ -181,7 +181,7 @@ const halaman = computed(() => urut.terapkan(ringkas.value.pembeli).slice(mulai.
           Belum ada yang membeli kategori ini.
         </p>
         <template v-else>
-          <UTable
+          <AppTabel
             :columns="[{ id: 'pembeli', header: 'Pembeli' }, { id: 'kontak', header: 'Kontak' }, { id: 'tiket', header: 'Tiket' }, { id: 'tempat', header: 'Tempat' }, { id: 'nilai', header: 'Nilai' }, { id: 'ci', header: 'Check-in' }]"
             :data="halaman"
             class="hidden lg:block"
@@ -222,7 +222,7 @@ const halaman = computed(() => urut.terapkan(ringkas.value.pembeli).slice(mulai.
             <template #ci-cell="{ row }">
               <span class="text-xs text-muted num">{{ row.original.masuk ? `${row.original.masuk} / ${row.original.jml}` : '—' }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="b in halaman"

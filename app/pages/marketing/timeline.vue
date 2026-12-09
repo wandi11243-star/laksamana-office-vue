@@ -100,7 +100,8 @@ const kolom = [
           Belum ada aktivitas.
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             :data="daftar"
             :columns="kolom"
             :loading="logQ.status.value === 'pending'"
@@ -122,7 +123,7 @@ const kolom = [
             <template #ref-cell="{ row }">
               <span class="whitespace-normal text-muted">{{ namaRujuk(row.original) }}{{ namaRujuk(row.original) && row.original.detail ? ' — ' : '' }}{{ row.original.detail }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="a in daftar"

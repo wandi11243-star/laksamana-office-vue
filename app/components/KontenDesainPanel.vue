@@ -326,7 +326,7 @@ const kolomKat = computed<TableColumn<BarisKat>[]>(() => [
         Belum ada pekerjaan desain yang ditandai selesai pada periode ini.
       </p>
       <template v-else>
-        <UTable
+        <AppTabel
           :data="hasil.list"
           :columns="kolomKat"
         >
@@ -346,7 +346,7 @@ const kolomKat = computed<TableColumn<BarisKat>[]>(() => [
           <template #mandiri-cell="{ row }">
             <span class="num">{{ row.original.mandiri }}</span>
           </template>
-        </UTable>
+        </AppTabel>
         <p class="border-t border-default px-4 py-3 text-xs text-muted">
           Total baris tabel ini <b>{{ totalBaris }}</b> untuk <b>{{ rows.length }}</b> pekerjaan desain.
           <template v-if="hasil.ganda">

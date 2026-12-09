@@ -70,7 +70,7 @@ function batalkan(id: string): void {
       icon="i-lucide-receipt-text"
       :count="terbuka.length"
     >
-      <UTable
+      <AppTabel
         :columns="kolom"
         :data="baris"
         class="hidden lg:block"
