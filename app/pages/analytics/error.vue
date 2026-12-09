@@ -239,7 +239,7 @@ const kolom: TableColumn<ErrorBill>[] = [
           description="Diurut menurut waktu kejadiannya, bukan nilainya — yang dicari di sini urutan peristiwa, bukan mana yang terbesar. Tekan sebuah baris untuk melihat rinciannya."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="daftar"
             :columns="kolom"
@@ -285,7 +285,7 @@ const kolom: TableColumn<ErrorBill>[] = [
                 class="text-muted"
               >—</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="e in daftar"
@@ -348,7 +348,7 @@ const kolom: TableColumn<ErrorBill>[] = [
           description="Dari penanda yang benar-benar tertulis di berkas POS — bukan daftar tetap. Jenis yang tidak pernah dipakai bulan ini memang tidak muncul."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="perJenis"
             :columns="[{ id: 'no', header: '#' }, { accessorKey: 'k', header: 'Jenis Error' }, { accessorKey: 'n', header: 'Jumlah Bill' }, { accessorKey: 'pct', header: '% bill' }, { accessorKey: 'nilai', header: 'Nilai' }]"
@@ -368,7 +368,7 @@ const kolom: TableColumn<ErrorBill>[] = [
             <template #nilai-cell="{ row }">
               <span class="num">{{ rupiah(row.original.nilai) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="j in perJenis"

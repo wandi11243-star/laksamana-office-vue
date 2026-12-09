@@ -233,7 +233,8 @@ const namaDepan = computed(() => String(saya.value?.user.name ?? '').split(' ')[
             Belum ada event dekat. Event 7 hari ke depan akan tampil di sini.
           </p>
           <template v-else>
-            <UTable
+            <AppTabel
+              :halaman="false"
               :data="upHal"
               :columns="kolom"
               class="hidden lg:block"
@@ -262,7 +263,7 @@ const namaDepan = computed(() => String(saya.value?.user.name ?? '').split(' ')[
               <template #nilai-cell="{ row }">
                 <span class="num">{{ rupiah(grand(row.original)) }}</span>
               </template>
-            </UTable>
+            </AppTabel>
             <ul class="divide-y divide-default lg:hidden">
               <li
                 v-for="e in upHal"

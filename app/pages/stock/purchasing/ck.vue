@@ -200,6 +200,9 @@ const kolomStok: TableColumn<CkSaldo>[] = [
   { accessorKey: 'keluar', header: 'Keluar' },
   { accessorKey: 'terakhir', header: 'Terakhir' },
 ]
+// Pages of 25, sorted over the whole list (owner request, Dec 2026).
+const pgSaldo = useHalamanTabel(() => saldoTampil.value, () => kolomStok)
+const pgGerak = useHalamanTabel(() => gerak.value, () => kolomGerak)
 const kolomGerak: TableColumn<CkMutasi>[] = [
   { accessorKey: 'tanggal', header: 'Tanggal' },
   { accessorKey: 'item', header: 'Barang' },
@@ -288,10 +291,12 @@ const kolomGerak: TableColumn<CkMutasi>[] = [
           </p>
         </div>
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="kolomStok"
-            :data="saldoTampil"
+            :data="pgSaldo.rows.value"
             :empty="cariStok ? `Tidak ada barang yang cocok dengan “${cariStok}”.` : `Belum ada stok ${info.singkat}.`"
+            @urut-kolom="pgSaldo.tangkap"
           >
             <template #item-cell="{ row }">
               <div>
@@ -324,11 +329,11 @@ const kolomGerak: TableColumn<CkMutasi>[] = [
             <template #keluar-cell="{ row }">
               <span class="num">{{ tampil(row.original.item, row.original.keluar).utama }}</span>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="flex flex-col gap-2 lg:hidden">
           <div
-            v-for="s in saldoTampil"
+            v-for="s in pgSaldo.rows.value"
             :key="s.item"
             class="flex items-center justify-between gap-3 rounded-xl border border-default p-3"
           >
@@ -358,13 +363,21 @@ const kolomGerak: TableColumn<CkMutasi>[] = [
             {{ cariStok ? `Tidak ada barang yang cocok dengan “${cariStok}”.` : `Belum ada stok ${info.singkat}.` }}
           </p>
         </div>
+        <AppPager
+          v-model:page="pgSaldo.hal.value"
+          v-model:per="pgSaldo.per.value"
+          :total="pgSaldo.total.value"
+          satuan="barang"
+        />
       </div>
 
       <div v-if="sub === 'mutasi'">
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="kolomGerak"
-            :data="gerak"
+            :data="pgGerak.rows.value"
+            @urut-kolom="pgGerak.tangkap"
           >
             <template #tanggal-cell="{ row }">
               {{ tglPendek(row.original.tanggal) }}
@@ -402,11 +415,11 @@ const kolomGerak: TableColumn<CkMutasi>[] = [
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="flex flex-col gap-2 lg:hidden">
           <div
-            v-for="m in gerak.slice(0, 60)"
+            v-for="m in pgGerak.rows.value"
             :key="m.id"
             class="rounded-xl border border-default p-3"
           >
@@ -430,6 +443,12 @@ const kolomGerak: TableColumn<CkMutasi>[] = [
             Belum ada mutasi.
           </p>
         </div>
+        <AppPager
+          v-model:page="pgGerak.hal.value"
+          v-model:per="pgGerak.per.value"
+          :total="pgGerak.total.value"
+          satuan="mutasi"
+        />
       </div>
 
       <div

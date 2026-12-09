@@ -87,7 +87,7 @@ const kolom: TableColumn<ModulMember>[] = [
           Belum ada kru dengan akses modul Kompas. Beri akses lewat Kelola Akses di Office.
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="baris"
             :columns="kolom"
@@ -136,7 +136,7 @@ const kolom: TableColumn<ModulMember>[] = [
                 Operasional saja
               </AppStatus>
             </template>
-          </UTable>
+          </AppTabel>
 
           <div class="divide-y divide-default lg:hidden">
             <div

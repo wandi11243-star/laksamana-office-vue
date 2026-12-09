@@ -407,7 +407,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
               size="sm"
             />
           </div>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="malamTampil"
             :columns="kolomMalam"
@@ -443,7 +443,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
                 <span class="block text-xs text-muted">dari {{ rupiah(row.original.hariOmset) }} hari itu</span>
               </template>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in malamTampil"
@@ -472,7 +472,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
           description="Apakah omset naik karena ADA penampilnya, atau karena jamnya yang memang ramai? Yang dibandingkan jam yang sama, bukan rata-rata seluruh jam."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="olah.perJam.filter(p => p.adaN > 0)"
             :columns="[{ accessorKey: 'j', header: 'Jam' }, { accessorKey: 'adaN', header: 'Jam-hari ada penampil' }, { accessorKey: 'rA', header: 'Rp / jam saat ada' }, { accessorKey: 'takN', header: 'Jam-hari tanpa penampil' }, { accessorKey: 'rT', header: 'Rp / jam saat tanpa' }, { accessorKey: 'sel', header: 'Selisih' }]"
@@ -504,7 +504,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
                 class="text-xs text-muted"
               >tidak ada pembandingnya</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="p in olah.perJam.filter(q => q.adaN > 0)"
@@ -533,7 +533,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
           description="Jam di dalam satu kategori digabung, bukan dijumlahkan. Rp / jam yang paling adil dibandingkan: slot band tiga jam dan slot DJ satu setengah jam tidak bisa diadu lewat totalnya."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="olah.pas && olah.barisKat.length > 1 ? [...olah.barisKat, olah.pas] : olah.barisKat"
             :columns="[{ accessorKey: 'n', header: 'Kategori' }, { accessorKey: 'tampil', header: 'Penampilan' }, { accessorKey: 'orang', header: 'Orang' }, { accessorKey: 'jam', header: 'Jam' }, { accessorKey: 'omset', header: 'Omset di jamnya' }, { accessorKey: 'perJam', header: 'Rp / jam' }]"
@@ -560,7 +560,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
             <template #perJam-cell="{ row }">
               <span class="num">{{ row.original.perJam === null ? '—' : rupiah(row.original.perJam) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in (olah.pas && olah.barisKat.length > 1 ? [...olah.barisKat, olah.pas] : olah.barisKat)"
@@ -595,7 +595,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
               size="sm"
             />
           </div>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="orgTampil"
             :columns="[{ accessorKey: 'n', header: 'Penampil' }, { accessorKey: 'tampil', header: 'Tampil' }, { accessorKey: 'jam', header: 'Jam' }, { accessorKey: 'omset', header: 'Omset di jamnya' }, { accessorKey: 'pctMalam', header: '% malam itu' }]"
@@ -629,7 +629,7 @@ const kolomMalam: TableColumn<BarisMalam>[] = [
                 class="text-xs text-muted"
               >—</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in orgTampil"

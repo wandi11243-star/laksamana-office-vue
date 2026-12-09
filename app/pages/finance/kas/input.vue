@@ -338,7 +338,7 @@ async function simpanSemua() {
               />
             </template>
             <div class="max-h-72 overflow-auto">
-              <UTable
+              <AppTabel
                 :data="daftarPo"
                 :columns="[
                   { accessorKey: 'item', header: 'Item' },
@@ -388,7 +388,7 @@ async function simpanSemua() {
                     @click="pakaiPo(row.original)"
                   />
                 </template>
-              </UTable>
+              </AppTabel>
               <AppList class="lg:hidden">
                 <AppListRow
                   v-for="p in daftarPo"

@@ -84,7 +84,7 @@ const nadaStatus = (st: string): 'success' | 'info' | 'neutral' => (st === 'Sele
         jadi bahan coaching, bukan cuma hukuman.
       </p>
 
-      <UTable
+      <AppTabel
         class="hidden lg:block"
         :data="daftar"
         :columns="kolom"
@@ -139,7 +139,7 @@ const nadaStatus = (st: string): 'success' | 'info' | 'neutral' => (st === 'Sele
             />
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="divide-y divide-default lg:hidden">
         <article

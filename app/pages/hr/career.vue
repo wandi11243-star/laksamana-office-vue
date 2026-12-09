@@ -190,7 +190,7 @@ const nadaReadiness = (r: string): 'success' | 'gold' | 'info' => (r === 'Ready 
         />
       </template>
 
-      <UTable
+      <AppTabel
         class="hidden lg:block"
         :data="suksesi"
         :columns="kolom"
@@ -254,7 +254,7 @@ const nadaReadiness = (r: string): 'success' | 'gold' | 'info' => (r === 'Ready 
             />
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="divide-y divide-default lg:hidden">
         <article

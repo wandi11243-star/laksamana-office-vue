@@ -215,7 +215,7 @@ const kolomKuis: TableColumn<(typeof hasilKuis.value)[number]>[] = [
         flush
       >
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
             :data="hasilKuis"
             :columns="kolomKuis"
           >
@@ -231,7 +231,7 @@ const kolomKuis: TableColumn<(typeof hasilKuis.value)[number]>[] = [
             <template #rata-cell="{ row }">
               {{ row.original.rata != null ? `${row.original.rata}%` : '—' }}
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="divide-y divide-default lg:hidden">
           <div

@@ -93,7 +93,8 @@ const kolom = computed<TableColumn<AuditRow>[]>(() => [
       </div>
 
       <div class="mb-7 hidden overflow-hidden rounded-panel border border-default bg-default shadow-panel lg:block">
-        <UTable
+        <AppTabel
+          :halaman="false"
           :data="daftar"
           :columns="kolom"
           :loading="status === 'pending'"
@@ -121,7 +122,7 @@ const kolom = computed<TableColumn<AuditRow>[]>(() => [
           <template #detail-cell="{ row }">
             {{ row.original.detail }}
           </template>
-        </UTable>
+        </AppTabel>
       </div>
 
       <AppList

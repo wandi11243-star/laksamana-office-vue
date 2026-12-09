@@ -276,7 +276,8 @@ useSegarSenyap(refresh, () => buka.value)
         flush
         class="hidden lg:block"
       >
-        <UTable
+        <AppTabel
+          :halaman="false"
           :data="iris(list, hal)"
           :columns="kolom"
           :meta="{ class: { tr: 'cursor-pointer' } }"
@@ -333,7 +334,7 @@ useSegarSenyap(refresh, () => buka.value)
             </AppStatus>
             <span v-else>—</span>
           </template>
-        </UTable>
+        </AppTabel>
       </AppPanel>
       <RadarPager
         v-model="hal"

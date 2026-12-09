@@ -355,7 +355,7 @@ function segarkan() {
           description="Dijumlahkan dari kolom yang memang ada di berkasnya — tidak ada satu pun angka yang dihitung ulang di sini."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="susunan"
             :columns="kolomSusunan"
@@ -366,7 +366,7 @@ function segarkan() {
             <template #nilai-cell="{ row }">
               <span class="num font-medium">{{ rupiah(row.original.nilai) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="s in susunan"
@@ -449,7 +449,7 @@ function segarkan() {
               description="Selisih yang tersisa cuma pembulatan pecahan sen di berkas POS."
             />
             <template v-else>
-              <UTable
+              <AppTabel
                 class="hidden lg:block"
                 :data="selisihBeda.slice(0, 15)"
                 :columns="kolomSelisih"
@@ -483,7 +483,7 @@ function segarkan() {
                     class="text-xs text-muted"
                   >{{ row.original.letak || 'tidak bisa dipecah' }}</span>
                 </template>
-              </UTable>
+              </AppTabel>
               <div class="divide-y divide-default lg:hidden">
                 <div
                   v-for="x in selisihBeda.slice(0, 15)"
@@ -513,7 +513,7 @@ function segarkan() {
             :description="`Penjualan ${fmtBln(bulan)} berbunyi berbeda di tiga layar, dan itu bukan karena ada yang hilang — tiap layar menjawab pertanyaan yang berbeda. Yang benar-benar selisih cuma baris yang merah.`"
             flush
           >
-            <UTable
+            <AppTabel
               class="hidden lg:block"
               :data="jembatan"
               :columns="kolomJembatan"
@@ -534,7 +534,7 @@ function segarkan() {
               <template #ket-cell="{ row }">
                 <span class="text-xs text-muted">{{ row.original.ket }}</span>
               </template>
-            </UTable>
+            </AppTabel>
             <div class="divide-y divide-default lg:hidden">
               <div
                 v-for="j in jembatan"

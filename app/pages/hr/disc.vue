@@ -134,7 +134,7 @@ const bobotDenda = computed(() => s.value.settings.violationDeduct)
       :count="daftar.length"
       flush
     >
-      <UTable
+      <AppTabel
         class="hidden lg:block"
         :data="daftar"
         :columns="kolom"
@@ -196,7 +196,7 @@ const bobotDenda = computed(() => s.value.settings.violationDeduct)
             />
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="divide-y divide-default lg:hidden">
         <article

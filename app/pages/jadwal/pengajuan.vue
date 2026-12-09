@@ -265,7 +265,8 @@ const form = ref(false)
         </p>
       </div>
 
-      <UTable
+      <AppTabel
+        :halaman="false"
         class="hidden lg:block"
         :data="daftar"
         :columns="kolom"
@@ -370,7 +371,7 @@ const form = ref(false)
             >—</span>
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="divide-y divide-default lg:hidden">
         <article

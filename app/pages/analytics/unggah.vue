@@ -630,7 +630,7 @@ const kolom: TableColumn<BarisRiwayat>[] = [
           Belum ada laporan yang diunggah. Pilih berkas POS di atas — ringkasannya tersimpan per bulan.
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="riwayat"
             :columns="kolom"
@@ -665,7 +665,7 @@ const kolom: TableColumn<BarisRiwayat>[] = [
                 @click="hapus(row.original.bulan)"
               />
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="r in riwayat"

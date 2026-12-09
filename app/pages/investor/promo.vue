@@ -87,7 +87,7 @@ const periode = (p: InvestorAgendaPromo) => {
         </p>
 
         <template v-else>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="promo"
             :columns="kolom"
@@ -118,7 +118,7 @@ const periode = (p: InvestorAgendaPromo) => {
                 {{ row.original.status === 'running' ? 'Berjalan' : 'Akan datang' }}
               </AppStatus>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="(p, i) in promo"

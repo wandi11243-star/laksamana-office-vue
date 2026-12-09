@@ -321,7 +321,7 @@ const columns: TableColumn<Row>[] = [
         Tabel (desktop) · di HP, data yang sama tampil sebagai AppList
       </p>
       <div class="mb-7 overflow-hidden rounded-panel border border-default bg-default shadow-panel">
-        <UTable
+        <AppTabel
           :data="rows"
           :columns="columns"
         >
@@ -330,7 +330,7 @@ const columns: TableColumn<Row>[] = [
               {{ row.original.label }}
             </AppStatus>
           </template>
-        </UTable>
+        </AppTabel>
       </div>
 
       <ResponsiveSheet

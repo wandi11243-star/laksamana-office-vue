@@ -161,7 +161,7 @@ function garis(o: number | undefined, selalu = false): string {
         description="Saldo awal + aktual masuk + setoran − keluar"
         flush
       >
-        <UTable
+        <AppTabel
           :columns="kolomSaldo"
           :data="barisSaldo"
           class="hidden lg:block"
@@ -190,7 +190,7 @@ function garis(o: number | undefined, selalu = false): string {
           <template #saldo-cell="{ row }">
             <b class="num whitespace-nowrap text-highlighted">{{ fmtRp(row.original.saldo) }}</b>
           </template>
-        </UTable>
+        </AppTabel>
         <div class="divide-y divide-default lg:hidden">
           <div
             v-for="k in SEMUA_WADAH"
@@ -217,7 +217,7 @@ function garis(o: number | undefined, selalu = false): string {
         description="Seluruh hari yang tercatat di Rekap Penjualan, dijumlahkan — cocokkan dengan Rekap baris demi baris"
         flush
       >
-        <UTable
+        <AppTabel
           :columns="kolomGrup"
           :data="grup"
           class="hidden lg:block"
@@ -245,7 +245,7 @@ function garis(o: number | undefined, selalu = false): string {
           <template #aktual-cell="{ row }">
             <span class="num">{{ fmtRp(aktualGrup[row.original.k] ?? 0) }}</span>
           </template>
-        </UTable>
+        </AppTabel>
         <div class="divide-y divide-default lg:hidden">
           <div
             v-for="g in grup"
@@ -291,7 +291,7 @@ function garis(o: number | undefined, selalu = false): string {
             :title="`${setoranTakDikenal.length} setoran tujuannya tidak dikenali sebagai BRI / Mandiri / BCA / UOB, jadi uangnya keluar dari brankas fisik tapi tidak masuk ke bank mana pun. Betulkan tujuannya di Rekap Penjualan → Setoran Cash.`"
           />
         </div>
-        <UTable
+        <AppTabel
           v-if="setoran.length"
           :columns="kolomSetoran"
           :data="setoran"
@@ -318,7 +318,7 @@ function garis(o: number | undefined, selalu = false): string {
           <template #nominal-cell="{ row }">
             <span class="num">{{ fmtRp(num(row.original.nominal)) }}</span>
           </template>
-        </UTable>
+        </AppTabel>
         <div
           v-if="setoran.length"
           class="divide-y divide-default lg:hidden"

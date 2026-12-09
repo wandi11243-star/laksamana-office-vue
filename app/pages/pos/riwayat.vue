@@ -133,7 +133,7 @@ function cetakUlang(): void {
           />
         </div>
       </template>
-      <UTable
+      <AppTabel
         :columns="kolom"
         :data="baris"
         class="hidden lg:block"

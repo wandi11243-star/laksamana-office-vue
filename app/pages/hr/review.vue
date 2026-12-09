@@ -114,7 +114,7 @@ const bolehInput = computed(() => canHr('inputKpi', cu.value, officeAdmin.value)
         mengisi. Hasil review otomatis mengisi komponen Teamwork & Inisiatif di People Score.
       </p>
 
-      <UTable
+      <AppTabel
         class="hidden lg:block"
         :data="tampil"
         :columns="kolom"
@@ -201,7 +201,7 @@ const bolehInput = computed(() => canHr('inputKpi', cu.value, officeAdmin.value)
             />
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="space-y-2 lg:hidden">
         <article

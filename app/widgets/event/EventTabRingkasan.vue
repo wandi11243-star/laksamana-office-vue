@@ -490,7 +490,7 @@ const ringkas = computed(() => angkaEms(s.value?.events ?? [], kelas.value, tike
         icon="i-lucide-calendar-clock"
         flush
       >
-        <UTable
+        <AppTabel
           :columns="kolom"
           :data="terdekat"
           class="hidden lg:block"
@@ -524,7 +524,7 @@ const ringkas = computed(() => angkaEms(s.value?.events ?? [], kelas.value, tike
           <template #tiket-cell="{ row }">
             {{ row.original.is_ticketed ? `${angka(paxAcara(row.original, kelas))} terjual` : '—' }}
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="e in terdekat"

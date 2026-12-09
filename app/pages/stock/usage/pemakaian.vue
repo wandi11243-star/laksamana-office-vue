@@ -309,6 +309,8 @@ const kolomRekap = computed<TableColumn<RekapBahan>[]>(() => {
   return kol
 })
 
+// Pages of 25, sorted over the whole list (owner request, Dec 2026).
+const pgRekap = useHalamanTabel(() => rekap.value, () => kolomRekap.value)
 const kolomItem: TableColumn<BarisItemUsage>[] = [
   { accessorKey: 'item', header: 'Bahan' },
   { accessorKey: 'qty', header: 'Jumlah' },
@@ -740,10 +742,12 @@ async function segarkan() {
           :description="`${rekap.length} bahan`"
           flush
         >
-          <UTable
+          <AppTabel
+            :halaman="false"
             class="hidden lg:block"
-            :data="rekap"
+            :data="pgRekap.rows.value"
             :columns="kolomRekap"
+            @urut-kolom="pgRekap.tangkap"
           >
             <template #selesai-cell="{ row }">
               <span class="text-success num">{{ fmtQty(row.original.selesai) }} {{ row.original.unit }}</span>
@@ -757,10 +761,10 @@ async function segarkan() {
             <template #dipakai-cell="{ row }">
               <span class="num text-muted">{{ row.original.dipakai }} catatan</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
-              v-for="b in rekap"
+              v-for="b in pgRekap.rows.value"
               :key="b.item + b.unit"
               class="px-4 py-3"
             >
@@ -777,6 +781,13 @@ async function segarkan() {
               </p>
             </div>
           </div>
+          <AppPager
+            v-model:page="pgRekap.hal.value"
+            v-model:per="pgRekap.per.value"
+            :total="pgRekap.total.value"
+            satuan="bahan"
+            class="px-4"
+          />
           <p class="border-t border-default px-4 py-2.5 text-[11.5px] leading-relaxed text-dimmed">
             Dihitung dari catatan yang sedang tampil — ubah periode, jenis, atau pencarian di atas untuk mempersempitnya.
             Satuan sekeluarga (Gram+Kg, ML+Liter) digabung otomatis; satuan yang tak bisa dikonversi (Pcs, Dus, dll) tetap dipisah barisnya.
@@ -871,7 +882,7 @@ async function segarkan() {
                 {{ (r.items || []).length }} bahan <span class="text-dimmed group-open:hidden">— klik untuk melihat rinciannya</span>
               </summary>
               <div class="border-t border-default">
-                <UTable
+                <AppTabel
                   class="hidden lg:block"
                   :data="r.items || []"
                   :columns="kolomItem"
@@ -882,7 +893,7 @@ async function segarkan() {
                   <template #note-cell="{ row }">
                     <span class="text-muted">{{ row.original.note || '—' }}</span>
                   </template>
-                </UTable>
+                </AppTabel>
                 <div class="divide-y divide-default lg:hidden">
                   <div
                     v-for="(i, idx) in r.items || []"

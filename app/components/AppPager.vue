@@ -22,9 +22,11 @@ const akhir = computed(() => Math.min(page.value * per.value, props.total))
 </script>
 
 <template>
-  <div
+  <!-- A clear bar under the list (owner, Dec 2026: the old tiny row went unnoticed). -->
+  <nav
     v-if="total > (sizes[0] ?? 25)"
-    class="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted"
+    aria-label="Halaman tabel"
+    class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-field bg-muted px-3 py-2 text-sm text-toned"
   >
     <span>Menampilkan <b class="text-highlighted num">{{ mulai }}–{{ akhir }}</b> dari <b class="text-highlighted num">{{ total }}</b> {{ satuan }}</span>
     <div class="flex flex-wrap items-center gap-3">
@@ -33,21 +35,20 @@ const akhir = computed(() => Math.min(page.value * per.value, props.total))
         v-model:page="page"
         :total="total"
         :items-per-page="per"
-        size="xs"
+        size="sm"
         :sibling-count="1"
+        show-edges
       />
-      <div class="flex items-center gap-1">
-        <span class="me-1">Per halaman</span>
-        <UButton
-          v-for="n in sizes"
-          :key="n"
-          :label="String(n)"
-          size="xs"
-          :color="per === n ? 'primary' : 'neutral'"
-          :variant="per === n ? 'solid' : 'outline'"
-          @click="per = n; page = 1"
+      <label class="flex items-center gap-2">
+        <span class="text-muted">Per halaman</span>
+        <USelect
+          :model-value="per"
+          :items="sizes"
+          size="sm"
+          class="w-20"
+          @update:model-value="(n: number) => { per = n; page = 1 }"
         />
-      </div>
+      </label>
     </div>
-  </div>
+  </nav>
 </template>

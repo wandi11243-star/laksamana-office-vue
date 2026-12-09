@@ -228,7 +228,7 @@ const kolomDetail: TableColumn<VoidSimpan>[] = [
           description="Dari kolom Cancel / Void By di berkas POS. Diurut menurut jumlah baris item."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="orang"
             :columns="kolomOrang"
@@ -251,7 +251,7 @@ const kolomDetail: TableColumn<VoidSimpan>[] = [
             <template #total-cell="{ row }">
               <span class="num">{{ rupiah(row.original.total) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in orang"
@@ -282,7 +282,7 @@ const kolomDetail: TableColumn<VoidSimpan>[] = [
           description="Dari kolom Cancel Notes — teks bebas yang diketik saat membatalkan. Ejaan berbeda huruf besar-kecil digabung; yang tampil ejaan pertama."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="alasan"
             :columns="kolomOrang"
@@ -305,7 +305,7 @@ const kolomDetail: TableColumn<VoidSimpan>[] = [
             <template #total-cell="{ row }">
               <span class="num">{{ rupiah(row.original.total) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in alasan"
@@ -328,7 +328,7 @@ const kolomDetail: TableColumn<VoidSimpan>[] = [
           description="Dari kolom Cancel / Void Time, dibaca sebagai jam WIB apa adanya. Jam yang tidak pernah ada pembatalannya memang tidak digambar."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="perJam.jamAda"
             :columns="[{ accessorKey: 'j', header: 'Jam' }, { accessorKey: 'n', header: 'Baris' }, { accessorKey: 'pct', header: '% baris' }]"
@@ -348,7 +348,7 @@ const kolomDetail: TableColumn<VoidSimpan>[] = [
             <template #pct-cell="{ row }">
               <span class="num">{{ pct(perJam.m[row.original] ?? 0, baris.length) }}%</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="j in perJam.jamAda"
@@ -389,7 +389,7 @@ const kolomDetail: TableColumn<VoidSimpan>[] = [
           >
             Tidak ada baris yang cocok dengan “{{ cari }}”.
           </div>
-          <UTable
+          <AppTabel
             v-else
             class="hidden lg:block"
             :data="detail"
@@ -432,7 +432,7 @@ const kolomDetail: TableColumn<VoidSimpan>[] = [
             <template #nota-cell="{ row }">
               {{ row.original.nota || '—' }}
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in detail"

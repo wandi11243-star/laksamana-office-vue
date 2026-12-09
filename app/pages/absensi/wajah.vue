@@ -109,7 +109,7 @@ const kolom = computed<TableColumn<AbsensiWajah>[]>(() => [
         description="Siapa saja yang sudah punya sidik wajah."
         flush
       >
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="rows"
           :columns="kolom"
@@ -124,7 +124,7 @@ const kolom = computed<TableColumn<AbsensiWajah>[]>(() => [
               {{ adaTeks(row.original) }}
             </AppStatus>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <div

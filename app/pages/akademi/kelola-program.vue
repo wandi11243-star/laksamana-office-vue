@@ -243,7 +243,7 @@ const programBerjalan = computed(() => daftar.value.find(p => p.bulan === kunciB
         flush
       >
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
             :data="daftar"
             :columns="kolom"
           >
@@ -315,7 +315,7 @@ const programBerjalan = computed(() => daftar.value.find(p => p.bulan === kunciB
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="divide-y divide-default lg:hidden">
           <div

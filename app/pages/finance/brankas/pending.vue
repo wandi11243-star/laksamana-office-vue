@@ -146,7 +146,7 @@ const statMemuat = computed(() => !kompasData.value && (status.value === 'pendin
         flush
       >
         <template v-if="orang.length">
-          <UTable
+          <AppTabel
             :columns="kolomOrang"
             :data="orang"
             class="hidden lg:block"
@@ -171,7 +171,7 @@ const statMemuat = computed(() => !kompasData.value && (status.value === 'pendin
             <template #jml-cell="{ row }">
               <b class="num text-highlighted">{{ fmtRp(row.original.jml) }}</b>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="o in orang"
@@ -210,7 +210,7 @@ const statMemuat = computed(() => !kompasData.value && (status.value === 'pendin
         flush
       >
         <template v-if="rincian.length">
-          <UTable
+          <AppTabel
             :columns="kolomRincian"
             :data="rincian"
             class="hidden lg:block"
@@ -230,7 +230,7 @@ const statMemuat = computed(() => !kompasData.value && (status.value === 'pendin
             <template #nominal-cell="{ row }">
               <span class="num">{{ fmtRp(num(row.original.nominal)) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="(b, i) in rincian"

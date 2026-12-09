@@ -385,7 +385,7 @@ const namaHari = (tgl: string) => new Date(`${tgl}T00:00:00`).toLocaleDateString
         icon="i-lucide-banknote"
         flush
       >
-        <UTable
+        <AppTabel
           :columns="kolom"
           :data="rekap"
           :loading="status === 'pending'"
@@ -464,7 +464,7 @@ const namaHari = (tgl: string) => new Date(`${tgl}T00:00:00`).toLocaleDateString
               </UButton>
             </span>
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="b in rekap"

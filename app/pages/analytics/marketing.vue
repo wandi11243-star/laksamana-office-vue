@@ -287,7 +287,7 @@ const kolomHari: TableColumn<BarisHari>[] = [
             description="Isinya di panel Finance → Dashboard Omset → Breakdown Sumber."
           />
           <template v-else>
-            <UTable
+            <AppTabel
               class="hidden lg:block"
               :data="top3.top"
               :columns="[{ accessorKey: 'nama', header: 'Acara' }, { accessorKey: 'tgl', header: 'Tanggal' }, { accessorKey: 'omset', header: 'Omset event' }, { accessorKey: 'kon', header: 'Kontribusi' }]"
@@ -304,7 +304,7 @@ const kolomHari: TableColumn<BarisHari>[] = [
               <template #kon-cell="{ row }">
                 <b class="num">{{ pBulan(row.original.omset) }}</b>
               </template>
-            </UTable>
+            </AppTabel>
             <div class="divide-y divide-default lg:hidden">
               <div
                 v-for="(x, i) in top3.top"
@@ -353,7 +353,7 @@ const kolomHari: TableColumn<BarisHari>[] = [
           description="Tiap hari dibandingkan dengan rata-rata hari yang sama tanpa acara di bulan ini. Sabtu berevent dibandingkan dengan Sabtu biasa, bukan dengan rata-rata seluruh hari."
           flush
         >
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="barisHari"
             :columns="kolomHari"
@@ -398,7 +398,7 @@ const kolomHari: TableColumn<BarisHari>[] = [
                 class="text-xs text-muted"
               >tidak ada pembanding</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in barisHari"

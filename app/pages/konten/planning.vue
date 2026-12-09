@@ -237,7 +237,8 @@ const kolom: TableColumn<KontenItem>[] = [
           </p>
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             class="hidden lg:block"
             :data="list"
             :columns="kolom"
@@ -320,7 +321,7 @@ const kolom: TableColumn<KontenItem>[] = [
             <template #tayang-cell="{ row }">
               <span class="num text-xs">{{ row.original.publishDate ? fTglP(row.original.publishDate) : '-' }}</span>
             </template>
-          </UTable>
+          </AppTabel>
 
           <ul class="divide-y divide-default lg:hidden">
             <li

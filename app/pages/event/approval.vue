@@ -299,7 +299,7 @@ const kosong = computed(() => {
         flush
         class="mb-4"
       >
-        <UTable
+        <AppTabel
           :columns="[{ id: 'event', header: 'Event' }, { id: 'tanggal', header: 'Tanggal' }, { id: 'venue', header: 'Venue' }, { id: 'oleh', header: 'Diajukan' }, { id: 'status', header: 'Status' }, { id: 'aksi', header: manajemen && riwayat === 'antri' ? 'Aksi' : '' }]"
           :data="listRencana"
           class="hidden lg:block"
@@ -361,7 +361,7 @@ const kosong = computed(() => {
               Buka
             </UButton>
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="e in listRencana"
@@ -412,7 +412,7 @@ const kosong = computed(() => {
         :icon="tab === 'semua' ? 'i-lucide-undo-2' : undefined"
         flush
       >
-        <UTable
+        <AppTabel
           :columns="[{ id: 'pembeli', header: 'Pembeli' }, { id: 'event', header: 'Event' }, { id: 'nominal', header: 'Nominal' }, { id: 'alasan', header: 'Alasan' }, { id: 'oleh', header: 'Diajukan' }, { id: 'status', header: 'Status' }, { id: 'aksi', header: manajemen && riwayat === 'antri' ? 'Aksi' : '' }]"
           :data="listRefund"
           class="hidden lg:block"
@@ -505,7 +505,7 @@ const kosong = computed(() => {
               </UButton>
             </span>
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="r in listRefund"

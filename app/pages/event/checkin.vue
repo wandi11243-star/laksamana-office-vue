@@ -666,7 +666,8 @@ onBeforeUnmount(matikanKamera)
           {{ kosongDaftar }}
         </p>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="kolom"
             :data="halaman"
             :loading="status === 'pending'"
@@ -722,7 +723,7 @@ onBeforeUnmount(matikanKamera)
                 Batalkan
               </UButton>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="t in halaman"

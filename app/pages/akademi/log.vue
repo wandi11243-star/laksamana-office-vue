@@ -80,7 +80,7 @@ const kolom: TableColumn<AktivitasAkademi>[] = [
         flush
       >
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
             :data="barisTampil"
             :columns="kolom"
           >
@@ -99,7 +99,7 @@ const kolom: TableColumn<AktivitasAkademi>[] = [
                 {{ row.original.action }}
               </AppStatus>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="divide-y divide-default lg:hidden">
           <div

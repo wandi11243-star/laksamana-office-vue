@@ -44,9 +44,11 @@ export default {
         { t: 'daftar', isi: [
           'Angka memakai pemisah titik gaya Indonesia: *15.000*, *1.250,5*. Ketik angka biasa; titiknya muncul sendiri.',
           'Nomor WA dan nomor rekening hanya menerima angka.',
+          'Daftar bahan (per sumber) dan daftar vendor tampil 25 baris per halaman; pindah halaman atau ganti jadi 50/100 baris di bawah tabel. Mengurutkan kolom tetap mengurutkan seluruh daftar.',
           'Bahan yang tidak dipakai lagi cukup dimatikan lewat tombol *Aktif* langsung di daftar, tanpa membuka form. Bahan nonaktif tidak muncul lagi di form order.',
           '*Area* (Kitchen, Bar, Floor) menentukan divisi mana yang melihat bahan itu di form order. Kosongkan Area kalau bahan dipakai semua divisi.',
           'Barang yang disimpan di gudang (Central Kitchen atau Gudang Bar) punya isian *Satuan simpan stok gudang* dan pilihan *Dipack* atau *Curah*. Barang *Dipack* wajib diisi jumlah per pack, dan satuan "Pack" tidak boleh dipilih sebagai isi pack.',
+          'Tombol tambah dan ubah bahan membuka form *Bahan baku* — form yang sama dengan HPP › Bahan & Harga. Pemegang akses HPP juga melihat bagian *Harga (HPP)* (satuan HPP, beli per, harga beli, sisi harga) di form itu, jadi data bahan dan harganya diubah sekaligus dari halaman mana saja.',
           'Bila satu barang punya lebih dari dua satuan (mis. ML, Botol, Dus), pilih satuan terkecilnya di *Satuan terkecil*, centang semua satuan yang dipakai, lalu isi *Ukuran satuan besar*: isinya dalam satu Botol atau Dus. Satuan isinya boleh dipilih: 1 Botol = 1000 ML, lalu 1 Dus = 24 Botol (sistem menghitung sendiri 1 Dus = 24.000 ML; kalau isi Botol diubah, Dus ikut menyesuaikan). Kg-Gram dan Liter-ML dihitung otomatis. Satuan *Pack* juga diisi di sini (mis. 1 Pack = 500 Gram), kecuali untuk barang gudang yang *Dipack* — isinya sudah diatur di bagian gudang. Dengan itu order dan stok bisa memakai satuan besar tanpa salah hitung.',
         ] },
         { t: 'catatan', nada: 'awas', judul: 'Cek isi pack sesudah mengubahnya',

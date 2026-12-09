@@ -413,7 +413,7 @@ const namaTagihan = (b: BayarTagihan) => tagihanDari(b.tagihanId)?.nama ?? `(tag
           description="Diurut dari yang paling mendesak. Total dibayar = jumlah seluruh pembayaran yang dicatat (yang dibatalkan tidak ikut), memakai nominal saat dibayar — bukan harga sekarang dikali jumlah bulan."
           flush
         >
-          <UTable
+          <AppTabel
             :columns="kolomDaftar"
             :data="daftar"
             class="hidden lg:block"
@@ -501,7 +501,7 @@ const namaTagihan = (b: BayarTagihan) => tagihanDari(b.tagihanId)?.nama ?? `(tag
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
 
           <ul class="divide-y divide-default lg:hidden">
             <li
@@ -616,7 +616,7 @@ const namaTagihan = (b: BayarTagihan) => tagihanDari(b.tagihanId)?.nama ?? `(tag
           <p class="mb-2 text-sm text-muted">
             {{ riwayatSaring.length }} baris · total (tanpa yang dibatalkan) <b class="num text-highlighted">{{ fmtRp(totalBayar(riwayatSaring)) }}</b>
           </p>
-          <UTable
+          <AppTabel
             :columns="kolomRiwayat"
             :data="riwayatSaring"
             class="hidden lg:block"
@@ -662,7 +662,7 @@ const namaTagihan = (b: BayarTagihan) => tagihanDari(b.tagihanId)?.nama ?? `(tag
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="b in riwayatSaring"

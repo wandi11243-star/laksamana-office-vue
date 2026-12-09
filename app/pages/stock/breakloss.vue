@@ -1071,7 +1071,7 @@ async function segarkan() {
             :description="`${ringkas.rekap.length} barang`"
             flush
           >
-            <UTable
+            <AppTabel
               class="hidden lg:block"
               :data="ringkas.rekap"
               :columns="kolomRekap"
@@ -1091,7 +1091,7 @@ async function segarkan() {
               <template #stok-cell="{ row }">
                 <span class="num">{{ fmtBil(row.original.stok) }} {{ row.original.satuan }}</span>
               </template>
-            </UTable>
+            </AppTabel>
             <div class="divide-y divide-default lg:hidden">
               <div
                 v-for="r in ringkas.rekap"

@@ -169,7 +169,8 @@ const warnaAntri = (r: BarisApprovalMkt) => {
           <b class="block text-base text-highlighted">Tidak ada perkara di sini</b>
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             :data="hal"
             :columns="[
               { id: 'event', header: tbl.kepala('event', 'Event') },
@@ -244,7 +245,7 @@ const warnaAntri = (r: BarisApprovalMkt) => {
                 class="text-xs text-muted"
               >tanpa berkas</span>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="r in hal"

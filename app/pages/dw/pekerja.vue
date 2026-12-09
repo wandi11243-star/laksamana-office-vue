@@ -185,7 +185,7 @@ const pernahKerja = (p: PekerjaDw) => !!(p.terakhirKerja || st(p).total || st(p)
         />
       </div>
 
-      <UTable
+      <AppTabel
         class="hidden lg:block"
         :data="daftar"
         :columns="kolom"
@@ -265,7 +265,7 @@ const pernahKerja = (p: PekerjaDw) => !!(p.terakhirKerja || st(p).total || st(p)
             </template>
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="divide-y divide-default lg:hidden">
         <article

@@ -1864,7 +1864,8 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
       </div>
 
       <!-- Desktop: the old recap table -->
-      <UTable
+      <AppTabel
+        :halaman="false"
         class="hidden lg:block"
         :data="barisTampil"
         :columns="kolom"
@@ -2149,7 +2150,7 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
             </AppStatus>
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="flex flex-wrap items-center justify-between gap-3 border-t border-default px-4 py-3 text-sm text-muted">
         <div class="flex items-center gap-2">

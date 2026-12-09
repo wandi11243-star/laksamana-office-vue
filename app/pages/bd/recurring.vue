@@ -284,7 +284,7 @@ async function hentikan() {
         class="hidden lg:block"
         flush
       >
-        <UTable
+        <AppTabel
           :data="daftar"
           :columns="kolom"
           :meta="{ class: { tr: 'cursor-pointer' } }"
@@ -417,7 +417,7 @@ async function hentikan() {
               >sudah Done — buat task baru untuk mulai lagi</span>
             </span>
           </template>
-        </UTable>
+        </AppTabel>
       </AppPanel>
     </template>
 

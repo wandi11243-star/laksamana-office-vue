@@ -490,7 +490,7 @@ const cetak = () => window.print()
                 Vendor
               </UButton>
             </template>
-            <UTable
+            <AppTabel
               :columns="[{ id: 'nama', header: 'Vendor' }, { id: 'pic', header: 'PIC' }, { id: 'hp', header: 'Telepon' }, { id: 'biaya', header: 'Biaya' }, { id: 'st', header: 'Status' }, ...(bolehUbah && !terkunci ? [{ id: 'aksi', header: '' }] : [])]"
               :data="detail.vendors ?? []"
               class="hidden lg:block"
@@ -547,7 +547,7 @@ const cetak = () => window.print()
                   @click="hapusBaris('vendors', row.index)"
                 />
               </template>
-            </UTable>
+            </AppTabel>
             <ul class="divide-y divide-default lg:hidden">
               <li
                 v-for="(v, i) in (detail.vendors ?? [])"
@@ -601,7 +601,7 @@ const cetak = () => window.print()
                 :tone="statBudget.profit >= 0 ? 'success' : 'error'"
               />
             </AppStatGrid>
-            <UTable
+            <AppTabel
               :columns="[{ id: 'item', header: 'Item' }, { id: 'tipe', header: 'Tipe' }, { id: 'anggaran', header: 'Budget' }, { id: 'aktual', header: 'Actual' }, { id: 'var', header: 'Var' }, ...(bolehUbah && !terkunci ? [{ id: 'aksi', header: '' }] : [])]"
               :data="detail.budget ?? []"
               class="hidden lg:block"
@@ -656,7 +656,7 @@ const cetak = () => window.print()
                   @click="hapusBaris('budget', row.index)"
                 />
               </template>
-            </UTable>
+            </AppTabel>
             <ul class="divide-y divide-default lg:hidden">
               <li
                 v-for="(b, i) in (detail.budget ?? [])"
@@ -686,7 +686,7 @@ const cetak = () => window.print()
                 Sponsor
               </UButton>
             </template>
-            <UTable
+            <AppTabel
               :columns="[{ id: 'nama', header: 'Sponsor' }, { id: 'paket', header: 'Paket' }, { id: 'nom', header: 'Nominal' }, { id: 'agr', header: 'Agreement' }, { id: 'st', header: 'Status' }, ...(bolehUbah && !terkunci ? [{ id: 'aksi', header: '' }] : [])]"
               :data="detail.sponsors ?? []"
               class="hidden lg:block"
@@ -743,7 +743,7 @@ const cetak = () => window.print()
                   @click="hapusBaris('sponsors', row.index)"
                 />
               </template>
-            </UTable>
+            </AppTabel>
             <ul class="divide-y divide-default lg:hidden">
               <li
                 v-for="(sp, i) in (detail.sponsors ?? [])"

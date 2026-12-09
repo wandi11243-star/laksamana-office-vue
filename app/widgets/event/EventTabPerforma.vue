@@ -248,7 +248,7 @@ const fmtTgl = (iso: string) => {
           >
             Belum ada show berstatus Done pada periode ini.
           </p>
-          <UTable
+          <AppTabel
             v-else
             :columns="[{ id: 'nama', header: 'Talent' }, { id: 'n', header: 'Show' }, { id: 'fee', header: 'Total fee' }]"
             :data="talentAktif"
@@ -262,7 +262,7 @@ const fmtTgl = (iso: string) => {
             <template #fee-cell="{ row }">
               <span class="num">{{ rupiah(row.original.fee) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
         </AppPanel>
         <AppPanel
           title="Event omzet terbesar"
@@ -275,7 +275,7 @@ const fmtTgl = (iso: string) => {
           >
             Belum ada pesanan lunas pada periode ini.
           </p>
-          <UTable
+          <AppTabel
             v-else
             :columns="[{ id: 'nama', header: 'Event' }, { id: 'v', header: 'Omzet' }]"
             :data="eventTerbesar"
@@ -286,7 +286,7 @@ const fmtTgl = (iso: string) => {
             <template #v-cell="{ row }">
               <span class="num">{{ rupiah(row.original.v) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
         </AppPanel>
       </div>
 
@@ -301,7 +301,7 @@ const fmtTgl = (iso: string) => {
         >
           Belum ada event pada periode ini.
         </p>
-        <UTable
+        <AppTabel
           v-else
           :columns="kolomRincian"
           :data="rincian"
@@ -340,7 +340,7 @@ const fmtTgl = (iso: string) => {
           <template #omzet-cell="{ row }">
             <b class="num">{{ rupiah(row.original.omzet) }}</b>
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="r in rincian"

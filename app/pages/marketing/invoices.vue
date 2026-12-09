@@ -427,7 +427,8 @@ const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.val
           <span class="text-sm text-muted">{{ kosongTab }}</span>
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             :data="hal"
             :columns="[
               { id: 'nama', header: tbl.kepala('nama', 'Client / Event'), meta: { class: { th: 'min-w-[180px]', td: 'min-w-[180px] max-w-[260px]' } } },
@@ -572,7 +573,7 @@ const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.val
                 </UTooltip>
               </div>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="e in hal"

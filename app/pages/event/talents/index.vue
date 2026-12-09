@@ -261,7 +261,7 @@ async function hapus() {
       </AppPanel>
 
       <AppPanel flush>
-        <UTable
+        <AppTabel
           :columns="kolom"
           :data="list"
           :loading="status === 'pending'"
@@ -342,7 +342,7 @@ async function hapus() {
               />
             </span>
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="t in list"

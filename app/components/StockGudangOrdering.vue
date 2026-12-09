@@ -435,6 +435,10 @@ function ketUbah(m: CkMutasi) {
   return `diubah ${m.diubahOleh || '—'}${kapan}${kali}`
 }
 
+// Pages of 25, sorted over the whole list (owner request, Dec 2026).
+const pgSaldo = useHalamanTabel(() => saldoTampil.value, () => kolomStok)
+const pgKirim = useHalamanTabel(() => kiriman.value, () => kolomKirim)
+const pgRiwayat = useHalamanTabel(() => riwayatBatch.value, undefined, { per: 10 })
 const kolomKirim: TableColumn<CkMutasi>[] = [
   { accessorKey: 'tanggal', header: 'Tanggal' },
   { accessorKey: 'item', header: 'Barang' },
@@ -610,10 +614,12 @@ const opsiSub = computed(() => [
           </p>
         </div>
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="kolomStok"
-            :data="saldoTampil"
+            :data="pgSaldo.rows.value"
             :empty="cariStok ? `Tidak ada barang yang cocok dengan “${cariStok}”.` : `Belum ada stok ${info.singkat}.`"
+            @urut-kolom="pgSaldo.tangkap"
           >
             <template #item-cell="{ row }">
               <div>
@@ -655,11 +661,11 @@ const opsiSub = computed(() => [
             <template #keluar-cell="{ row }">
               <span class="num">{{ tampilStok(row.original.item, row.original.keluar).utama }}</span>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="flex flex-col gap-2 lg:hidden">
           <div
-            v-for="s in saldoTampil"
+            v-for="s in pgSaldo.rows.value"
             :key="s.item"
             class="flex items-center justify-between rounded-xl border border-default p-3"
           >
@@ -704,6 +710,12 @@ const opsiSub = computed(() => [
             {{ cariStok ? `Tidak ada barang yang cocok dengan “${cariStok}”.` : `Belum ada stok ${info.singkat}.` }}
           </p>
         </div>
+        <AppPager
+          v-model:page="pgSaldo.hal.value"
+          v-model:per="pgSaldo.per.value"
+          :total="pgSaldo.total.value"
+          satuan="barang"
+        />
       </div>
 
       <!-- Minta and Kirim each get their own tint (owner request, Nov 2026) so a
@@ -965,7 +977,7 @@ const opsiSub = computed(() => [
         class="flex flex-col gap-3"
       >
         <div
-          v-for="g in riwayatBatch"
+          v-for="g in pgRiwayat.rows.value"
           :key="g.kunci"
           class="rounded-xl border p-3"
           :class="g.jenis === 'ambil' ? 'border-info/25 bg-info/5' : 'border-success/25 bg-success/5'"
@@ -1038,6 +1050,13 @@ const opsiSub = computed(() => [
         >
           Pengambilan dan kiriman Gudang Bar akan muncul di sini.
         </p>
+        <AppPager
+          v-model:page="pgRiwayat.hal.value"
+          v-model:per="pgRiwayat.per.value"
+          :total="pgRiwayat.total.value"
+          :sizes="[10, 25, 50]"
+          satuan="batch"
+        />
       </div>
 
       <div v-if="sub === 'riwayat' && !bar">
@@ -1056,9 +1075,11 @@ const opsiSub = computed(() => [
           />
         </div>
         <div class="hidden lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="kolomKirim"
-            :data="kiriman"
+            :data="pgKirim.rows.value"
+            @urut-kolom="pgKirim.tangkap"
           >
             <template #item-cell="{ row }">
               <div>
@@ -1091,11 +1112,11 @@ const opsiSub = computed(() => [
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="flex flex-col gap-2 lg:hidden">
           <div
-            v-for="m in kiriman"
+            v-for="m in pgKirim.rows.value"
             :key="m.id"
             class="rounded-xl border border-default p-3"
           >
@@ -1135,6 +1156,12 @@ const opsiSub = computed(() => [
             Belum ada kiriman.
           </p>
         </div>
+        <AppPager
+          v-model:page="pgKirim.hal.value"
+          v-model:per="pgKirim.per.value"
+          :total="pgKirim.total.value"
+          satuan="kiriman"
+        />
       </div>
     </AppPanel>
 

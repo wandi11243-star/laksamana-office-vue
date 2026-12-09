@@ -183,7 +183,7 @@ const opsiPeran = ['staf', 'manajemen', 'viewer'].map(r => ({ value: r, label: R
             :key="o.value"
           ><b>{{ o.label }}</b>{{ o.value === 0 ? ' = tak terlihat' : o.value === 1 ? ' = membuka' : ' = membuka + mengisi' }}</span>
         </div>
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="LAYAR_ANALYTICS"
           :columns="[{ accessorKey: 'label', header: 'Halaman' }, { accessorKey: 'staf', header: 'Staf' }, { accessorKey: 'manajemen', header: 'Manajemen' }, { accessorKey: 'viewer', header: 'View Only' }, { accessorKey: 'admin', header: 'Admin Modul' }]"
@@ -231,7 +231,7 @@ const opsiPeran = ['staf', 'manajemen', 'viewer'].map(r => ({ value: r, label: R
               {{ AKS_HAL_ISI_ANALYTICS.includes(row.original.key) ? 'Ubah' : 'Lihat' }}
             </AppStatus>
           </template>
-        </UTable>
+        </AppTabel>
         <div class="divide-y divide-default lg:hidden">
           <div
             v-for="l in LAYAR_ANALYTICS"

@@ -120,7 +120,7 @@ const kolomDetail: TableColumn<MateriAkademi>[] = [
       flush
     >
       <div class="hidden lg:block">
-        <UTable
+        <AppTabel
           :data="scope"
           :columns="kolom"
         >
@@ -173,7 +173,7 @@ const kolomDetail: TableColumn<MateriAkademi>[] = [
               @click="detail(row.original)"
             />
           </template>
-        </UTable>
+        </AppTabel>
       </div>
       <div class="divide-y divide-default lg:hidden">
         <div
@@ -215,7 +215,7 @@ const kolomDetail: TableColumn<MateriAkademi>[] = [
       :description="dipilih ? `${dipilih.title || ''}${dipilih.title ? ', ' : ''}${namaDivisi(divisions, dipilih.division)}` : undefined"
     >
       <div class="hidden lg:block">
-        <UTable
+        <AppTabel
           :data="materiKru"
           :columns="kolomDetail"
         >
@@ -268,7 +268,7 @@ const kolomDetail: TableColumn<MateriAkademi>[] = [
           <template #waktu-cell="{ row }">
             {{ tanggalJamMs(progresKru(row.original)?.completedAt ?? progresKru(row.original)?.lastAt) }}
           </template>
-        </UTable>
+        </AppTabel>
       </div>
       <div class="divide-y divide-default lg:hidden">
         <div

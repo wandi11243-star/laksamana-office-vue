@@ -562,7 +562,7 @@ const sel = (v: unknown) => (v != null ? fmtRp(num(v)) : '—')
         Belum ada compliment pada tanggal ini.
       </p>
       <template v-else>
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="list"
           :columns="kolom"
@@ -643,7 +643,7 @@ const sel = (v: unknown) => (v != null ? fmtRp(num(v)) : '—')
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <div

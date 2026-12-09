@@ -211,7 +211,7 @@ function bersihkan(): void {
             @click="bukaMenu()"
           />
         </div>
-        <UTable
+        <AppTabel
           :columns="[
             { accessorKey: 'nama', header: 'Menu' },
             { accessorKey: 'kat', header: 'Kategori' },

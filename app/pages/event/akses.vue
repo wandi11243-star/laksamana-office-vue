@@ -61,7 +61,7 @@ function setIzin(halaman: string, p: PeranEvent, tingkat: 0 | 1 | 2) {
         <p class="px-4 pt-3 text-xs text-muted">
           Ditarik otomatis dari database user Office: isinya kru yang diberi akses modul Event. Perannya diturunkan dari kolom Tim / Keterangan di Office, dan admin modul Event selalu Manajemen — tidak ada lagi yang perlu diketik di sini. Kalau ada peran yang salah, yang dibetulkan adalah kolom Tim orang itu di Office → Kelola User.
         </p>
-        <UTable
+        <AppTabel
           :columns="[{ id: 'nama', header: 'Pengguna' }, { id: 'tim', header: 'Tim / keterangan' }, { id: 'status', header: 'Status' }, { id: 'peran', header: 'Peran EMS' }]"
           :data="daftarAnggota"
           :loading="status === 'pending'"
@@ -88,7 +88,7 @@ function setIzin(halaman: string, p: PeranEvent, tingkat: 0 | 1 | 2) {
           <template #peran-cell="{ row }">
             {{ PERAN_LABEL_EVENT[peranAnggota(row.original)] }}{{ row.original.isModuleAdmin ? ' (admin modul)' : '' }}
           </template>
-        </UTable>
+        </AppTabel>
         <ul class="divide-y divide-default lg:hidden">
           <li
             v-for="m in daftarAnggota"

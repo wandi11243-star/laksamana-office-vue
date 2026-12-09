@@ -11,26 +11,27 @@ import { isAdminOf } from '~/composables/useMe'
 import type { ProdukStock, VendorStock } from '~/composables/useStock'
 import {
   bolehUbahPurchasing,
-  createProduk,
   createVendor,
   deleteProduk,
   deleteVendor,
   getStockSettings,
   importProducts,
   importVendors,
-  useVendorStock,
+  getProducts,
+  listVendors,
+  produkHalaman,
+  vendorHalaman,
   patchProduk,
   patchVendor,
   putStockSettings,
-  useProdukStock,
 } from '~/composables/useStock'
 import { apiErrorCode, apiErrorMessage } from '~/composables/useApi'
 import { bacaBerkasTabel } from '~/utils/xlsx-baca'
 import { barisBerkolom, barisKeProduk, barisKeVendor } from '~/utils/stock-impor'
-import { SATUAN_TERSEDIA, ckKeDasar, unduhCsvStock } from '~/utils/stock-catat'
-import { tanganiKonflik } from '~/utils/versi'
+import { unduhCsvStock } from '~/utils/stock-catat'
+import { tanganiKonflik, type Versi } from '~/utils/versi'
+import { refDebounced } from '@vueuse/core'
 import { tulisAngka } from '~/utils/angka'
-import { adaDiGudang, kirimPack, muatPack, periksaPack, satuanPack } from '~/utils/pack-stock'
 import { warnaKategori } from '~/utils/kategori-warna'
 
 definePageMeta({ access: ['purchasing'] })
@@ -40,19 +41,21 @@ const toast = useToast()
 const bisaUbah = computed(() => bolehUbahPurchasing('database'))
 const sub = ref<'vendor' | 'bahan' | 'chat'>('vendor')
 
-const KATEGORI = ['DRY ITEM', 'CHILLER ITEM', 'FRESH', 'OPERATIONAL', 'STORE ITEM', 'Liquid/Syrup', 'Tea Section', 'Fresh Fruits', 'Cake', 'Kelapa', 'Buah Prep', 'Packaging', 'Powder', 'Powder Herbs']
 const BANK = ['BCA', 'Mandiri', 'BRI', 'BNI', 'UOB', 'CIMB Niaga', 'Permata', 'Danamon', 'BSI', 'Lainnya']
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
-const AREA = ['Kitchen', 'Bar', 'Floor']
 
 // ---------------------------------------------------------------- vendors
-const vendorQ = useVendorStock()
-const versiVendor = computed(() => vendorQ.data.value?.versions ?? {})
+// Paged on the server (owner, Dec 2026: "pemanggilan per page"): only the
+// visible page is fetched; search and column sorts run on the server.
 const cariVendor = ref('')
-const vendorTampil = computed(() => {
-  const q = cariVendor.value.trim().toLowerCase()
-  return (vendorQ.data.value?.rows ?? []).filter(v => !q || [v.nama, v.whatsapp, v.penerima].join(' ').toLowerCase().includes(q))
+const cariVendorQ = refDebounced(cariVendor, 300)
+const pgVendor = useHalamanServer('db-vendor', p => vendorHalaman({ ...p, q: cariVendorQ.value.trim() }), {
+  kolom: () => kolomVendor,
+  urutKunci: { jumlahBahan: 'jumlahBahan' },
+  pantau: [cariVendorQ],
 })
+const versiVendor = computed(() => pgVendor.data.value?.versions ?? {})
+const muatVendor = () => pgVendor.refresh()
 
 const sheetVendor = ref(false)
 const vendorEdit = ref<VendorStock | null>(null)
@@ -85,11 +88,11 @@ async function simpanV() {
     if (vendorEdit.value) await patchVendor(vendorEdit.value.nama, body, versiVendor.value[vendorEdit.value.nama])
     else await createVendor(body)
     sheetVendor.value = false
-    await vendorQ.refresh()
+    await muatVendor()
     toast.add({ title: 'Vendor tersimpan', color: 'success' })
   }
   catch (e) {
-    if (!(await tanganiKonflik(e, () => vendorQ.refresh()))) toast.add({ title: 'Gagal menyimpan', description: apiErrorMessage(e), color: 'error' })
+    if (!(await tanganiKonflik(e, () => muatVendor()))) toast.add({ title: 'Gagal menyimpan', description: apiErrorMessage(e), color: 'error' })
   }
   finally {
     simpanVendor.value = false
@@ -99,11 +102,11 @@ async function hapusV(v: VendorStock) {
   if (!await konfirm({ judul: 'Hapus vendor?', isi: `Vendor "${v.nama}" dihapus dari database. Tidak bisa dibatalkan.` })) return
   try {
     await deleteVendor(v.nama, versiVendor.value[v.nama])
-    await vendorQ.refresh()
+    await muatVendor()
     toast.add({ title: 'Vendor dihapus', color: 'success' })
   }
   catch (e) {
-    if (!(await tanganiKonflik(e, () => vendorQ.refresh()))) toast.add({ title: 'Gagal menghapus', description: apiErrorMessage(e), color: 'error' })
+    if (!(await tanganiKonflik(e, () => muatVendor()))) toast.add({ title: 'Gagal menghapus', description: apiErrorMessage(e), color: 'error' })
   }
 }
 
@@ -117,21 +120,12 @@ const kolomVendor: TableColumn<VendorStock>[] = [
   { id: 'jumlahBahan', header: 'Bahan' },
   { id: 'aksi', header: '' },
 ]
-/** How many products name this vendor as main or backup. */
-const bahanVendor = computed(() => {
-  const m = new Map<string, number>()
-  for (const p of produkQ.data.value?.rows ?? []) {
-    for (const v of new Set([p.utama, ...(((p as unknown as Record<string, unknown>).cadangan as string[] | undefined) ?? [])].filter(Boolean) as string[])) {
-      m.set(v, (m.get(v) ?? 0) + 1)
-    }
-  }
-  return m
-})
+/** How many products name this vendor as main or backup (counted by the server for the page). */
+const bahanVendor = computed(() => new Map(Object.entries(pgVendor.data.value?.jumlahBahan ?? {})))
 
 // ---------------------------------------------------------------- products
-const produkQ = useProdukStock()
-const versiProduk = computed(() => produkQ.data.value?.versions ?? {})
 const cariProduk = ref('')
+const cariProdukQ = refDebounced(cariProduk, 300)
 /* Where a product lives decides who handles it (owner request, Nov 2026): the
  *  list is split by `sumber`, each warehouse's goods under their own heading,
  *  with a chip filter per source. '' / unknown = bought from a vendor. */
@@ -144,188 +138,44 @@ const KELOMPOK_SUMBER: { key: SumberKey, label: string, icon: string, ket: strin
 ]
 const sumberKey = (p: ProdukStock): SumberKey => (['ck', 'both', 'bar'].includes(p.sumber ?? '') ? p.sumber as SumberKey : 'vendor')
 const filterSumber = ref<'semua' | SumberKey>('semua')
-const produkCari = computed(() => {
-  const q = cariProduk.value.trim().toLowerCase()
-  return (produkQ.data.value?.rows ?? []).filter(p => !q || p.nama.toLowerCase().includes(q))
+const tampilSumber = (k: SumberKey) => sub.value === 'bahan' && (filterSumber.value === 'semua' || filterSumber.value === k)
+/** One server-paged list per source section; a hidden section (other tab, chip filter) fetches nothing. */
+const pgSumber = (k: SumberKey) => useHalamanServer(`db-produk-${k}`, p => produkHalaman({ ...p, q: cariProdukQ.value.trim(), sumber: k }), {
+  kolom: () => kolomProduk,
+  pantau: [cariProdukQ],
+  aktif: () => tampilSumber(k),
 })
-const produkTampil = computed(() => produkCari.value.filter(p => filterSumber.value === 'semua' || sumberKey(p) === filterSumber.value))
+const pgProduk = { vendor: pgSumber('vendor'), ck: pgSumber('ck'), both: pgSumber('both'), bar: pgSumber('bar') }
+/** Counts per source after the search (any loaded section carries them). */
+const perSumber = computed<Record<string, number>>(() => {
+  for (const k of KELOMPOK_SUMBER) {
+    const d = pgProduk[k.key].data.value
+    if (d) return d.perSumber
+  }
+  return {}
+})
+const jumlahSemua = computed(() => KELOMPOK_SUMBER.reduce((a, k) => a + (perSumber.value[k.key] ?? 0), 0))
+const jumlahBahanTampil = computed(() => (filterSumber.value === 'semua' ? jumlahSemua.value : perSumber.value[filterSumber.value] ?? 0))
 const opsiFilterSumber = computed(() => [
-  { value: 'semua' as const, label: `Semua (${produkCari.value.length})` },
-  ...KELOMPOK_SUMBER.map(k => ({ value: k.key, label: `${k.label} (${produkCari.value.filter(p => sumberKey(p) === k.key).length})` })),
+  { value: 'semua' as const, label: `Semua (${jumlahSemua.value})` },
+  ...KELOMPOK_SUMBER.map(k => ({ value: k.key, label: `${k.label} (${perSumber.value[k.key] ?? 0})` })),
 ])
 const kelompokProduk = computed(() => KELOMPOK_SUMBER
-  .map(k => ({ ...k, rows: produkTampil.value.filter(p => sumberKey(p) === k.key) }))
-  .filter(k => k.rows.length))
+  .filter(k => tampilSumber(k.key) && pgProduk[k.key].total.value > 0)
+  .map(k => ({ ...k, total: pgProduk[k.key].total.value })))
+const memuatProduk = computed(() => KELOMPOK_SUMBER.some(k => pgProduk[k.key].pending.value))
+const versiProduk = computed<Record<string, Versi>>(() => Object.assign({}, ...KELOMPOK_SUMBER.map(k => pgProduk[k.key].data.value?.versions ?? {})))
+const muatProduk = () => Promise.all(KELOMPOK_SUMBER.filter(k => tampilSumber(k.key)).map(k => pgProduk[k.key].refresh()))
 
+/* Add / edit opens the shared bahan baku editor (StockBahanSheet): the same
+ *  form as HPP › Bahan & Harga, price included for HPP holders. */
 const sheetProduk = ref(false)
+const sheetPernah = ref(false)
 const produkEdit = ref<ProdukStock | null>(null)
-const fp = ref({
-  nama: '',
-  sumber: 'vendor',
-  satuanDasar: '',
-  packSatuan: '',
-  dipack: true,
-  packIsi: 0,
-  satuanTampil: '',
-  diOutlet: false,
-  utama: '',
-  cadangan: [] as string[],
-  satuan: [] as string[],
-  isi: {} as Record<string, number>,
-  kategori: '',
-  area: [] as string[],
-  caraBeli: 'antar',
-  aktif: true,
-})
 function bukaProduk(p?: ProdukStock) {
   produkEdit.value = p ?? null
-  cariCadangan.value = ''
-  fp.value = p
-    ? {
-        nama: p.nama,
-        sumber: (p.sumber as string) || 'vendor',
-        satuanDasar: (p.satuanDasar as string) || '',
-        ...muatPack(p),
-        satuanTampil: String((p as unknown as Record<string, unknown>).satuanTampil ?? ''),
-        diOutlet: !!((p as unknown as Record<string, unknown>).diOutlet),
-        utama: (p.utama as string) || '',
-        cadangan: [...((p.cadangan as string[]) ?? [])],
-        satuan: [...((p.satuan as string[]) ?? [])],
-        isi: { ...((p.isi as Record<string, number>) ?? {}) },
-        kategori: (p.kategori as string) || '',
-        area: [...((p.area as string[]) ?? [])],
-        caraBeli: (p.caraBeli as string) || 'antar',
-        aktif: p.aktif !== false,
-      }
-    : { nama: '', sumber: 'vendor', satuanDasar: '', ...muatPack(), satuanTampil: '', diOutlet: false, utama: '', cadangan: [], satuan: [], isi: {}, kategori: '', area: [], caraBeli: 'antar', aktif: true }
-  tebakRef()
+  sheetPernah.value = true
   sheetProduk.value = true
-}
-const namaVendorSemua = computed(() => (vendorQ.data.value?.rows ?? []).map(v => v.nama))
-/** Dozens of vendors: the backup list is searched and scrolls in its own box. */
-const cariCadangan = ref('')
-const cadanganTampil = computed(() => {
-  const q = cariCadangan.value.trim().toLowerCase()
-  return namaVendorSemua.value.filter(n => !q || n.toLowerCase().includes(q))
-})
-
-/** Old rule: choosing Pack as the storage unit moves the good to "Curah / Eceran". */
-const simpanPerPack = computed(() => satuanPack(fp.value.packSatuan))
-watch(simpanPerPack, (ya) => {
-  if (ya) fp.value.dipack = false
-})
-const gudang = computed(() => adaDiGudang(fp.value.sumber))
-/** The storage unit list keeps a saved unit that is not in the standard list. */
-const opsiPackSatuan = computed(() => [...new Set([...SATUAN_TERSEDIA, fp.value.packSatuan].filter(Boolean))])
-/**
- * "Satuan Tampilan Stok" options (CK goods only): Otomatis (`''`) plus every
- * unit the crew could mean — the checked units, Pack, the base unit, measured
- * sizes and the standard list. The display falls back to automatic when the
- * chosen unit does not convert, so offering broadly here is safe.
- */
-const opsiTampil = computed(() => {
-  const ada: string[] = []
-  const tambah = (x: unknown) => {
-    const s = String(x ?? '').trim()
-    if (s && !ada.some(y => y.toLowerCase() === s.toLowerCase())) ada.push(s)
-  }
-  fp.value.satuan.forEach(tambah)
-  if (fp.value.dipack && Number(fp.value.packIsi) > 0) tambah('Pack')
-  tambah(fp.value.packSatuan)
-  tambah(fp.value.satuanDasar)
-  Object.keys(fp.value.isi ?? {}).forEach(tambah)
-  tambah(fp.value.satuanTampil)
-  SATUAN_TERSEDIA.forEach(tambah)
-  return [{ value: KOSONG, label: 'Otomatis' }, ...ada.map(u => ({ value: u, label: u }))]
-})
-/**
- * "Ukuran satuan": how much base unit one bigger unit holds (1 Botol = 750 ML;
- * 1 Dus = 12 Botol is stored as 1 Dus = 9000 ML, see tebakRef). Listed for every checked
- * unit except the base unit (and Pack of a packed warehouse item, sized above); units the
- * system already converts (Kg↔Gram, Liter↔ML) show as automatic.
- */
-const dasarUkuran = computed(() => String(fp.value.satuanDasar || '').trim())
-const barisUkuran = computed(() => {
-  const dasar = dasarUkuran.value
-  if (!dasar || fp.value.sumber === 'ck') return []
-  // Only checked units: unchecking a unit drops its row (and its size on save).
-  const daftar = [...new Set(fp.value.satuan)]
-  return daftar
-    // Pack is sized in the warehouse block ("1 Pack = …") only for a packed
-    // warehouse item; anywhere else (Blue Cheese from a vendor) it is a row here.
-    .filter(u => u.toLowerCase() !== dasar.toLowerCase() && (u.toLowerCase() !== 'pack' || !(gudang.value && fp.value.dipack)))
-    .map((u) => {
-      const otomatis = ckKeDasar(1, u, { satuanDasar: dasar, isi: {} })
-      return { unit: u, otomatis }
-    })
-})
-/**
- * Multi-level sizes (owner, Dec 2026): a unit can be sized in another unit
- * (1 Dus = 24 Botol, 1 Botol = 1000 ML). Storage stays "base units per unit"
- * (Dus = 24000 ML) because stock, order and the API read it that way; the
- * reference unit only lives in the editor. On open it is guessed: the biggest
- * other sized unit that divides this one evenly.
- */
-const ukuranRef = ref<Record<string, string>>({})
-const ukuranN = ref<Record<string, number>>({})
-function basisOf(u: string): number {
-  const dasar = dasarUkuran.value
-  if (!u || u.toLowerCase() === dasar.toLowerCase()) return 1
-  const oto = ckKeDasar(1, u, { satuanDasar: dasar, isi: {} })
-  if (oto !== null) return oto
-  return Number(fp.value.isi?.[u]) || 0
-}
-function tebakRef() {
-  const dasar = dasarUkuran.value
-  const ref_: Record<string, string> = {}
-  const n_: Record<string, number> = {}
-  for (const { unit } of barisUkuran.value) {
-    const total = Number(fp.value.isi?.[unit]) || 0
-    let pilih = dasar
-    let best = 1
-    for (const o of fp.value.satuan) {
-      if (o === unit || o.toLowerCase() === 'pack') continue
-      const b = basisOf(o)
-      if (b > best && b < total && Math.abs(total / b - Math.round(total / b)) < 1e-9) {
-        pilih = o
-        best = b
-      }
-    }
-    ref_[unit] = pilih
-    n_[unit] = total ? Number((total / best).toFixed(3)) : 0
-  }
-  ukuranRef.value = ref_
-  ukuranN.value = n_
-}
-function tulisIsi(unit: string, n: number) {
-  const isi = Object.fromEntries(Object.entries(fp.value.isi ?? {}).filter(([k]) => k !== unit))
-  const total = n * basisOf(ukuranRef.value[unit] || dasarUkuran.value)
-  if (n > 0 && total > 0) isi[unit] = Number(total.toFixed(6))
-  fp.value.isi = isi
-}
-function setUkuran(unit: string, v: string) {
-  const n = Number(v) || 0
-  ukuranN.value = { ...ukuranN.value, [unit]: n }
-  tulisIsi(unit, n)
-  // Units sized in this one follow along (Dus = 24 Botol keeps 24 when Botol changes).
-  for (const [u, r] of Object.entries(ukuranRef.value)) {
-    if (r === unit && u !== unit) tulisIsi(u, ukuranN.value[u] || 0)
-  }
-}
-function setRef(unit: string, r: string) {
-  ukuranRef.value = { ...ukuranRef.value, [unit]: r }
-  tulisIsi(unit, ukuranN.value[unit] || 0)
-}
-/** Reference choices for one row: the base unit plus other sized units (not itself, not one sized in it). */
-function opsiRef(unit: string) {
-  const dasar = dasarUkuran.value
-  return [dasar, ...barisUkuran.value.map(b => b.unit).filter(u => u !== unit && ukuranRef.value[u] !== unit)]
-}
-/** "= 24.000 ML" hint when the row is sized in another unit. */
-function setaraDasar(unit: string) {
-  const r = ukuranRef.value[unit]
-  const isi = Number(fp.value.isi?.[unit]) || 0
-  return r && r !== dasarUkuran.value && isi ? `= ${tulisAngka(isi, 3)} ${dasarUkuran.value}` : ''
 }
 /**
  * Aktif / Nonaktif straight from the list (owner, Dec 2026), no editor. The
@@ -337,71 +187,25 @@ async function ubahAktif(p: ProdukStock, aktif: boolean) {
   gantiAktif.value = p.nama
   try {
     await patchProduk(p.nama, { nama: p.nama, utama: p.utama ?? '', cadangan: p.cadangan ?? [], aktif }, versiProduk.value[p.nama])
-    await produkQ.refresh()
+    await muatProduk()
     toast.add({ title: `${p.nama} ${aktif ? 'diaktifkan' : 'dinonaktifkan'}`, color: 'success' })
   }
   catch (e) {
-    if (!(await tanganiKonflik(e, () => produkQ.refresh()))) toast.add({ title: 'Gagal mengubah status', description: apiErrorMessage(e), color: 'error' })
+    if (!(await tanganiKonflik(e, () => muatProduk()))) toast.add({ title: 'Gagal mengubah status', description: apiErrorMessage(e), color: 'error' })
   }
   finally {
     gantiAktif.value = ''
-  }
-}
-const simpanProduk = ref(false)
-async function simpanP() {
-  if (!fp.value.nama.trim()) {
-    toast.add({ title: 'Nama bahan wajib diisi', color: 'warning' })
-    return
-  }
-  const salahPack = periksaPack(fp.value)
-  if (salahPack) {
-    toast.add({ title: salahPack.judul, description: salahPack.pesan, color: 'error' })
-    return
-  }
-  simpanProduk.value = true
-  try {
-    const body: Record<string, unknown> = {
-      nama: fp.value.nama.trim(),
-      sumber: fp.value.sumber === 'vendor' ? '' : fp.value.sumber,
-      satuanDasar: fp.value.satuanDasar,
-      isi: Object.fromEntries(Object.entries(fp.value.isi ?? {}).filter(([k]) => fp.value.satuan.some(s => s.toLowerCase() === k.toLowerCase()))),
-      // Without these two the server keeps the old values, so the form's
-      // pack size was silently dropped (fixed Dec 2026).
-      ...kirimPack(fp.value),
-      // `''` = automatic display (the server's preserve-if-null keeps the old
-      // value when the key is absent; sending `''` resets to automatic).
-      satuanTampil: fp.value.satuanTampil,
-      diOutlet: fp.value.diOutlet,
-      utama: fp.value.utama,
-      cadangan: fp.value.cadangan,
-      satuan: fp.value.satuan,
-      kategori: fp.value.kategori,
-      area: fp.value.area,
-      caraBeli: fp.value.caraBeli === 'antar' ? '' : fp.value.caraBeli,
-      aktif: fp.value.aktif,
-    }
-    if (produkEdit.value) await patchProduk(produkEdit.value.nama, body, versiProduk.value[produkEdit.value.nama])
-    else await createProduk(body as Partial<ProdukStock> & { nama: string })
-    sheetProduk.value = false
-    await produkQ.refresh()
-    toast.add({ title: 'Aturan tersimpan', color: 'success' })
-  }
-  catch (e) {
-    if (!(await tanganiKonflik(e, () => produkQ.refresh()))) toast.add({ title: 'Gagal menyimpan', description: apiErrorMessage(e), color: 'error' })
-  }
-  finally {
-    simpanProduk.value = false
   }
 }
 async function hapusP(p: ProdukStock) {
   if (!await konfirm({ judul: 'Hapus bahan?', isi: `Bahan "${p.nama}" dihapus dari database. Tidak bisa dibatalkan.` })) return
   try {
     await deleteProduk(p.nama, versiProduk.value[p.nama])
-    await produkQ.refresh()
+    await muatProduk()
     toast.add({ title: 'Bahan dihapus', color: 'success' })
   }
   catch (e) {
-    if (!(await tanganiKonflik(e, () => produkQ.refresh()))) toast.add({ title: 'Gagal menghapus', description: apiErrorMessage(e), color: 'error' })
+    if (!(await tanganiKonflik(e, () => muatProduk()))) toast.add({ title: 'Gagal menghapus', description: apiErrorMessage(e), color: 'error' })
   }
 }
 
@@ -440,18 +244,24 @@ const iconCara = (s: string) => (s === 'online' ? 'i-lucide-globe' : s === 'jemp
 
 // ---------------------------------------------------------------- import / export
 const sel = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
-function unduhVendor() {
+/** Exports read the whole list once, on click (the screen only holds one page). */
+async function unduhVendor() {
+  const q = cariVendor.value.trim().toLowerCase()
+  const semua = (await listVendors()).rows.filter(v => !q || [v.nama, v.whatsapp, v.penerima].join(' ').toLowerCase().includes(q))
   unduhCsvStock(
     'vendor.csv',
     ['Nama,WhatsApp,Perlu jadwal jemput,Penerima,Bank,No. rekening,Hari tutup',
-      ...vendorTampil.value.map(v => [v.nama, v.whatsapp || '', v.perluJadwalJemput ? 'Ya' : '', v.penerima || '', v.bank || '', v.norek || '', (v.tutupHari ?? []).join(' ')].map(sel).join(','))].join('\n'),
+      ...semua.map(v => [v.nama, v.whatsapp || '', v.perluJadwalJemput ? 'Ya' : '', v.penerima || '', v.bank || '', v.norek || '', (v.tutupHari ?? []).join(' ')].map(sel).join(','))].join('\n'),
   )
 }
-function unduhProduk() {
+async function unduhProduk() {
+  const q = cariProduk.value.trim().toLowerCase()
+  const semua = (await getProducts()).rows
+    .filter(p => (!q || p.nama.toLowerCase().includes(q)) && (filterSumber.value === 'semua' || sumberKey(p) === filterSumber.value))
   unduhCsvStock(
     'bahan.csv',
     ['Nama,Sumber,Vendor utama,Cara beli,Kategori,Aktif',
-      ...produkTampil.value.map(p => [p.nama, labelSumber(String(p.sumber || '')), String(p.utama || ''), labelCara(String(p.caraBeli || '')), String(p.kategori || ''), p.aktif === false ? 'Tidak' : 'Ya'].map(sel).join(','))].join('\n'),
+      ...semua.map(p => [p.nama, labelSumber(String(p.sumber || '')), String(p.utama || ''), labelCara(String(p.caraBeli || '')), String(p.kategori || ''), p.aktif === false ? 'Tidak' : 'Ya'].map(sel).join(','))].join('\n'),
   )
 }
 const imporSibuk = ref(false)
@@ -468,7 +278,7 @@ async function impor(e: Event, jenis: 'vendor' | 'produk') {
     const r = jenis === 'vendor'
       ? await importVendors(mapped.map(barisKeVendor).filter(x => x.nama))
       : await importProducts(mapped.map(barisKeProduk).filter(x => x.nama))
-    await (jenis === 'vendor' ? vendorQ.refresh() : produkQ.refresh())
+    await (jenis === 'vendor' ? muatVendor() : muatProduk())
     toast.add({ title: 'Impor selesai', description: `${r.baru} baru, ${r.diubah} diubah, ${r.dilewati} dilewati.`, color: 'success' })
   }
   catch (err) {
@@ -530,8 +340,8 @@ async function simpanTemplate() {
         <AppSeg
           v-model="sub"
           :options="[
-            { value: 'vendor', label: 'Vendor', badge: vendorTampil.length },
-            { value: 'bahan', label: 'Bahan baku', badge: produkTampil.length },
+            { value: 'vendor', label: 'Vendor', badge: pgVendor.total.value },
+            { value: 'bahan', label: 'Bahan baku', badge: pgProduk.vendor.data.value || pgProduk.ck.data.value || pgProduk.both.data.value || pgProduk.bar.data.value ? jumlahBahanTampil : undefined },
             { value: 'chat', label: 'Format chat' },
           ]"
         />
@@ -578,9 +388,11 @@ async function simpanTemplate() {
           </div>
         </AppFilterGrid>
         <div class="mt-4 hidden lg:block">
-          <UTable
+          <AppTabel
+            :halaman="false"
             :columns="kolomVendor"
-            :data="vendorTampil"
+            :data="pgVendor.rows.value"
+            @urut-kolom="pgVendor.tangkap"
           >
             <template #penerima-cell="{ row }">
               {{ row.original.penerima || '—' }}
@@ -622,11 +434,11 @@ async function simpanTemplate() {
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
         </div>
         <div class="flex flex-col gap-2 lg:hidden">
           <div
-            v-for="v in vendorTampil.slice(0, 60)"
+            v-for="v in pgVendor.rows.value"
             :key="v.nama"
             class="flex items-center justify-between gap-2 rounded-xl border border-default p-3"
           >
@@ -656,6 +468,12 @@ async function simpanTemplate() {
             </div>
           </div>
         </div>
+        <AppPager
+          v-model:page="pgVendor.hal.value"
+          v-model:per="pgVendor.per.value"
+          :total="pgVendor.total.value"
+          satuan="vendor"
+        />
       </div>
 
       <div v-if="sub === 'bahan'">
@@ -720,15 +538,17 @@ async function simpanTemplate() {
             <h3 class="text-sm font-bold text-highlighted">
               {{ k.label }}
             </h3>
-            <span class="rounded-full bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold-deep num">{{ k.rows.length }}</span>
+            <span class="rounded-full bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold-deep num">{{ k.total }}</span>
             <p class="w-full text-xs text-muted sm:w-auto sm:flex-1">
               {{ k.ket }}
             </p>
           </header>
           <div class="hidden bg-default lg:block">
-            <UTable
+            <AppTabel
+              :halaman="false"
               :columns="kolomProduk"
-              :data="k.rows"
+              :data="pgProduk[k.key]!.rows.value"
+              @urut-kolom="pgProduk[k.key]!.tangkap"
             >
               <template #nama-cell="{ row }">
                 <b class="text-highlighted">{{ row.original.nama }}</b>
@@ -857,11 +677,11 @@ async function simpanTemplate() {
                   />
                 </div>
               </template>
-            </UTable>
+            </AppTabel>
           </div>
           <div class="flex flex-col gap-2 p-3 pt-0 lg:hidden">
             <div
-              v-for="p in k.rows.slice(0, 60)"
+              v-for="p in pgProduk[k.key]!.rows.value"
               :key="p.nama"
               class="flex items-center justify-between gap-2 rounded-lg bg-default p-3 shadow-panel"
             >
@@ -904,12 +724,19 @@ async function simpanTemplate() {
               </div>
             </div>
           </div>
+          <AppPager
+            v-model:page="pgProduk[k.key]!.hal.value"
+            v-model:per="pgProduk[k.key]!.per.value"
+            :total="pgProduk[k.key]!.total.value"
+            satuan="bahan"
+            class="px-4 pb-3"
+          />
         </section>
         <p
           v-if="!kelompokProduk.length"
           class="mt-4 text-sm text-dimmed"
         >
-          Tidak ada bahan yang cocok.
+          {{ memuatProduk ? 'Memuat…' : 'Tidak ada bahan yang cocok.' }}
         </p>
       </div>
 
@@ -1044,297 +871,13 @@ async function simpanTemplate() {
       </template>
     </ResponsiveSheet>
 
-    <ResponsiveSheet
+    <!-- Mounted on first use: its full lists load only when someone edits. -->
+    <StockBahanSheet
+      v-if="sheetPernah"
       v-model:open="sheetProduk"
-      title="Atur distribusi produk"
-      :description="produkEdit?.nama ?? 'Bahan baku baru'"
-      :lebar="true"
-    >
-      <div class="flex flex-col gap-6">
-        <section>
-          <AppSectionTitle title="Identitas" />
-          <div class="flex flex-col gap-4">
-            <UFormField label="Nama bahan baku">
-              <UInput
-                v-model="fp.nama"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField label="Sumber barang">
-              <AppPilihan
-                v-model="fp.sumber"
-                name="produk-sumber"
-                class="max-sm:!grid-flow-row max-sm:grid-cols-2"
-                :options="[
-                  { value: 'vendor', label: 'Beli dari vendor' },
-                  { value: 'ck', label: 'Central Kitchen' },
-                  { value: 'both', label: 'Vendor & CK' },
-                  { value: 'bar', label: 'Vendor & Gudang Bar' },
-                ]"
-              />
-              <!-- Old `:1276-1286`: 'bar' is the 'both' of the second warehouse. -->
-              <p class="mt-1 text-xs text-muted">
-                <b>Vendor &amp; CK</b> = dibeli ke vendor, disimpan di Central Kitchen.
-                <b>Vendor &amp; Gudang Bar</b> = sama, tapi disimpan di Gudang Bar dan diminta tim bar.
-              </p>
-            </UFormField>
-            <UCheckbox
-              v-model="fp.aktif"
-              label="Bahan ini masih dipakai"
-            />
-          </div>
-        </section>
-
-        <section>
-          <AppSectionTitle title="Satuan" />
-          <div class="grid gap-4 sm:grid-cols-2">
-            <template v-if="gudang">
-              <UFormField label="Satuan simpan stok gudang">
-                <USelect
-                  v-model="fp.packSatuan"
-                  :items="opsiPackSatuan"
-                  placeholder="Pilih satuan"
-                  class="w-full"
-                />
-                <p class="mt-1 text-xs text-muted">
-                  Satuan yang dipakai menyimpan saldo stok barang ini (mis. Gram, ML, Pcs).
-                </p>
-              </UFormField>
-              <UFormField label="Bentuk simpanan">
-                <AppPilihan
-                  v-model="fp.dipack"
-                  name="produk-dipack"
-                  :options="[
-                    { value: true, label: 'Dipack', disabled: simpanPerPack },
-                    { value: false, label: 'Curah / Eceran' },
-                  ]"
-                />
-                <div
-                  v-if="fp.dipack"
-                  class="mt-2 flex items-center gap-2"
-                >
-                  <span class="shrink-0 text-sm font-semibold text-highlighted">1 Pack =</span>
-                  <AppAngka
-                    :model-value="fp.packIsi || ''"
-                    :desimal="3"
-                    placeholder="500"
-                    aria-label="Isi satu pack"
-                    class="w-32 num"
-                    @update:model-value="(v: string) => { fp.packIsi = Number(v) || 0 }"
-                  />
-                  <span class="text-sm text-muted">{{ fp.packSatuan }}</span>
-                </div>
-                <p class="mt-1 text-xs text-muted">
-                  <b>Dipack</b> = diambil dari gudang dalam pack utuh. <b>Curah</b> = ditakar bebas dalam satuan simpan.
-                </p>
-              </UFormField>
-            </template>
-            <UFormField
-              v-if="fp.sumber !== 'ck'"
-              label="Satuan terkecil (untuk ukuran satuan)"
-            >
-              <USelect
-                v-model="fp.satuanDasar"
-                :items="SATUAN_TERSEDIA"
-                placeholder="Pilih satuan"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField
-              v-if="fp.sumber === 'ck' || fp.sumber === 'both' || fp.sumber === 'bar'"
-              label="Satuan Tampilan Stok"
-            >
-              <USelect
-                :model-value="fp.satuanTampil || KOSONG"
-                :items="opsiTampil"
-                class="w-full"
-                @update:model-value="fp.satuanTampil = dariKosong($event)"
-              />
-              <p class="mt-1 text-xs text-muted">
-                Otomatis mengikuti bentuk simpanan; pilih satuan bila saldo harus selalu tampil dalam satuan itu.
-              </p>
-            </UFormField>
-            <UFormField
-              v-if="fp.sumber === 'ck'"
-              label="Disimpan di"
-            >
-              <AppPilihan
-                v-model="fp.diOutlet"
-                name="produk-outlet"
-                :options="[{ value: false, label: 'CK saja' }, { value: true, label: 'CK & outlet' }]"
-              />
-            </UFormField>
-            <UFormField
-              label="Satuan bahan ini"
-              class="sm:col-span-2"
-            >
-              <div class="grid grid-cols-3 gap-2 rounded-panel bg-muted p-3 sm:grid-cols-5">
-                <UCheckbox
-                  v-for="s in SATUAN_TERSEDIA"
-                  :id="`cb-database-963-${String(s).replace(/\s+/g, '-')}`"
-                  :key="s"
-                  :model-value="fp.satuan.includes(s)"
-                  :label="s"
-                  @update:model-value="fp.satuan = $event ? [...fp.satuan, s] : fp.satuan.filter(x => x !== s)"
-                />
-              </div>
-            </UFormField>
-          </div>
-          <div
-            v-if="barisUkuran.length"
-            class="mt-4 rounded-panel bg-muted p-3"
-          >
-            <p class="text-sm font-semibold text-highlighted">
-              Ukuran satuan besar
-            </p>
-            <p class="mb-3 mt-0.5 text-xs text-muted">
-              Isi berapa banyak dalam satu satuan besar, boleh memakai satuan lain (mis. 1 Botol = 1000 ML, 1 Dus = 24 Botol). Kosongkan kalau satuannya tidak dipakai.
-            </p>
-            <div class="flex flex-col gap-2">
-              <div
-                v-for="b in barisUkuran"
-                :key="b.unit"
-                class="flex flex-wrap items-center gap-2"
-              >
-                <span class="w-24 shrink-0 text-sm font-semibold text-highlighted">1 {{ b.unit }} =</span>
-                <span
-                  v-if="b.otomatis !== null"
-                  class="text-sm text-muted"
-                >
-                  <span class="num">{{ b.otomatis }}</span> {{ dasarUkuran }} (otomatis)
-                </span>
-                <template v-else>
-                  <AppAngka
-                    :model-value="ukuranN[b.unit] || ''"
-                    :desimal="3"
-                    placeholder="0"
-                    :aria-label="`Isi satu ${b.unit}`"
-                    class="w-28 num"
-                    @update:model-value="(v: string) => setUkuran(b.unit, v)"
-                  />
-                  <USelect
-                    :model-value="ukuranRef[b.unit] || dasarUkuran"
-                    :items="opsiRef(b.unit)"
-                    :aria-label="`Satuan isi ${b.unit}`"
-                    class="w-28"
-                    @update:model-value="(v: string) => setRef(b.unit, v)"
-                  />
-                  <span
-                    v-if="setaraDasar(b.unit)"
-                    class="text-xs text-muted num"
-                  >{{ setaraDasar(b.unit) }}</span>
-                </template>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section>
-          <AppSectionTitle title="Vendor & cara beli" />
-          <div class="grid gap-4 sm:grid-cols-2">
-            <UFormField label="Vendor utama">
-              <USelect
-                v-model="fp.utama"
-                :items="namaVendorSemua"
-                placeholder="Tanpa vendor"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField label="Cara beli">
-              <USelect
-                v-model="fp.caraBeli"
-                :items="[
-                  { value: 'antar', label: 'Diantar vendor' },
-                  { value: 'online', label: 'Online' },
-                  { value: 'jemput', label: 'Jemput' },
-                ]"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField
-              label="Vendor alternatif / cadangan"
-              class="sm:col-span-2"
-            >
-              <UInput
-                v-model="cariCadangan"
-                type="search"
-                icon="i-lucide-search"
-                placeholder="Cari vendor…"
-                class="w-full"
-              />
-              <p
-                v-if="fp.cadangan.length"
-                class="mt-2 text-xs text-muted"
-              >
-                Dipilih ({{ fp.cadangan.length }}): <b class="text-highlighted">{{ fp.cadangan.join(', ') }}</b>
-              </p>
-              <div class="mt-2 grid max-h-48 grid-cols-1 gap-2 overflow-y-auto rounded-panel bg-muted p-3 sm:grid-cols-3">
-                <UCheckbox
-                  v-for="n in cadanganTampil"
-                  :id="`cb-database-951-${String(n).replace(/\s+/g, '-')}`"
-                  :key="n"
-                  :model-value="fp.cadangan.includes(n)"
-                  :label="n"
-                  @update:model-value="fp.cadangan = $event ? [...fp.cadangan, n] : fp.cadangan.filter(x => x !== n)"
-                />
-                <p
-                  v-if="!cadanganTampil.length"
-                  class="text-sm text-muted"
-                >
-                  Tidak ada vendor yang cocok.
-                </p>
-              </div>
-            </UFormField>
-          </div>
-        </section>
-
-        <section>
-          <AppSectionTitle title="Daily SO" />
-          <div class="grid gap-4 sm:grid-cols-2">
-            <UFormField label="Kategori">
-              <UInput
-                v-model="fp.kategori"
-                list="stock-db-kategori"
-                class="w-full"
-              />
-              <datalist id="stock-db-kategori">
-                <option
-                  v-for="k in KATEGORI"
-                  :key="k"
-                  :value="k"
-                />
-              </datalist>
-            </UFormField>
-            <UFormField label="Area (kosong = umum)">
-              <div class="flex flex-wrap gap-4 rounded-panel bg-muted px-3 py-2">
-                <UCheckbox
-                  v-for="a in AREA"
-                  :id="`cb-database-988-${String(a).replace(/\s+/g, '-')}`"
-                  :key="a"
-                  :model-value="fp.area.includes(a)"
-                  :label="a"
-                  @update:model-value="fp.area = $event ? [...fp.area, a] : fp.area.filter(x => x !== a)"
-                />
-              </div>
-            </UFormField>
-          </div>
-        </section>
-      </div>
-      <template #footer>
-        <div class="flex w-full justify-end gap-2">
-          <UButton
-            label="Batal"
-            variant="outline"
-            @click="sheetProduk = false"
-          />
-          <UButton
-            v-if="bisaUbah"
-            label="Simpan"
-            :loading="simpanProduk"
-            @click="simpanP"
-          />
-        </div>
-      </template>
-    </ResponsiveSheet>
+      :produk="produkEdit"
+      :versi="produkEdit ? versiProduk[produkEdit.nama] : undefined"
+      @tersimpan="muatProduk()"
+    />
   </AppPage>
 </template>

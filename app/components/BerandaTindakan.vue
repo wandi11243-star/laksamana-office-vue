@@ -27,14 +27,26 @@ interface Sumber { modul: string, shell: ModulShell, hitung: Record<string, numb
 
 // Read at setup AND on every badges arrival: badge composables used to
 // register their own async data; now the counts come from the one endpoint.
-const sumber = computed<Sumber[]>(() => props.modul
+// Only modules with a count to show load their chrome (labels and links of
+// their screens); the rest of the modules' code is never downloaded here.
+const shells = shallowReactive<Record<string, ModulShell>>({})
+const adaHitung = computed(() => props.modul
   .flatMap(k => k === 'jadwal' ? ['jadwal', 'dw'] : [k])
-  .filter(boleh)
-  .flatMap((k) => {
-    const shell = MODUL_SHELL[k]
-    if (!shell?.lencana) return []
-    return [{ modul: k, shell, hitung: badges.value[k] ?? {} }]
-  }))
+  .filter(k => boleh(k) && Object.values(badges.value[k] ?? {}).some(n => Number(n) > 0)))
+watch(adaHitung, (ks) => {
+  for (const k of ks) {
+    if (!shells[k]) {
+      void muatShell(k).then((s) => {
+        if (s) shells[k] = s
+      })
+    }
+  }
+}, { immediate: true })
+const sumber = computed<Sumber[]>(() => adaHitung.value.flatMap((k) => {
+  const shell = shells[k]
+  if (!shell?.lencana) return []
+  return [{ modul: k, shell, hitung: badges.value[k] ?? {} }]
+}))
 
 const baris = computed(() => sumber.value.flatMap(({ modul, shell, hitung }) => {
   const ada = Object.entries(hitung).filter(([, n]) => n > 0)

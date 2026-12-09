@@ -130,7 +130,7 @@ const berikutnya = computed(() => matsWajib.value.find(m => kru.value && !selesa
     >
       <!-- Desktop table -->
       <div class="hidden lg:block">
-        <UTable
+        <AppTabel
           :data="matsWajib"
           :columns="kolom"
         >
@@ -161,7 +161,7 @@ const berikutnya = computed(() => matsWajib.value.find(m => kru.value && !selesa
           <template #selesai-cell="{ row }">
             {{ tanggalMs(progresMateri(row.original)?.completedAt) }}
           </template>
-        </UTable>
+        </AppTabel>
       </div>
       <!-- Phone cards -->
       <div class="divide-y divide-default lg:hidden">

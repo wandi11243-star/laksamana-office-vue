@@ -221,7 +221,7 @@ async function selesaiGanti(pesan: string) {
         :count="hariItu.length"
         flush
       >
-        <UTable
+        <AppTabel
           class="hidden lg:block"
           :data="hariItu"
           :columns="kolom"
@@ -324,7 +324,7 @@ async function selesaiGanti(pesan: string) {
               />
             </div>
           </template>
-        </UTable>
+        </AppTabel>
 
         <div class="divide-y divide-default lg:hidden">
           <article

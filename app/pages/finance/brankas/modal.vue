@@ -607,7 +607,7 @@ async function akLepas(i: InvestorBrankas) {
         title="Daftar investor"
         flush
       >
-        <UTable
+        <AppTabel
           :columns="kolomInvestor"
           :data="barisDaftar"
           :ui="{ tr: 'cursor-pointer hover:bg-muted', th: 'text-sm', td: 'text-base' }"
@@ -637,7 +637,7 @@ async function akLepas(i: InvestorBrankas) {
           <template #sisa-cell="{ row }">
             <span class="num whitespace-nowrap">{{ isFee(row.original) ? '-' : fmtRp(sisaOf(row.original)) }}</span>
           </template>
-        </UTable>
+        </AppTabel>
         <div class="divide-y divide-default lg:hidden">
           <p
             v-if="statMemuat"
@@ -772,7 +772,7 @@ async function akLepas(i: InvestorBrankas) {
           v-if="tmUrut(i).length"
           class="mt-4 overflow-hidden rounded-xl border border-default"
         >
-          <UTable
+          <AppTabel
             :columns="kolomTambahan(i)"
             :ui="{ th: 'text-sm', td: 'text-base' }"
             :data="tmUrut(i)"
@@ -812,7 +812,7 @@ async function akLepas(i: InvestorBrankas) {
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="t in tmUrut(i)"
@@ -905,7 +905,7 @@ async function akLepas(i: InvestorBrankas) {
           v-if="retUrut(i).length"
           class="mt-4 overflow-hidden rounded-xl border border-default"
         >
-          <UTable
+          <AppTabel
             :columns="kolomKembali"
             :ui="{ th: 'text-sm', td: 'text-base' }"
             :data="retUrut(i)"
@@ -955,7 +955,7 @@ async function akLepas(i: InvestorBrankas) {
                 />
               </div>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="(r, ix) in retUrut(i)"

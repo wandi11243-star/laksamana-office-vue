@@ -396,7 +396,8 @@ async function terapkan() {
           Ubah filter atau tambah client baru.
         </p>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             :data="hal"
             :columns="kolom"
             class="hidden lg:block"
@@ -504,7 +505,7 @@ async function terapkan() {
                 class="size-4 text-muted"
               />
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="c in hal"

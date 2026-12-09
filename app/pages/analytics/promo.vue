@@ -226,7 +226,7 @@ const kolomPromo: TableColumn<BarisPromo>[] = [
               :options="[{ value: 'bill', label: 'Transaksi' }, { value: 'qty', label: 'Jumlah item' }, { value: 'nilai', label: 'Nilai' }]"
             />
           </div>
-          <UTable
+          <AppTabel
             class="hidden lg:block"
             :data="daftar"
             :columns="kolomPromo"
@@ -258,7 +258,7 @@ const kolomPromo: TableColumn<BarisPromo>[] = [
             <template #nilai-cell="{ row }">
               <span class="num">{{ rupiah(row.original.nilai) }}</span>
             </template>
-          </UTable>
+          </AppTabel>
           <div class="divide-y divide-default lg:hidden">
             <div
               v-for="x in daftar"
@@ -303,7 +303,7 @@ const kolomPromo: TableColumn<BarisPromo>[] = [
             description="Promotion Report tidak punya kolom jam, jadi jamnya diturunkan dari nomor bill — dan nomor bill di berkas ini bukan stempel waktu. Angka jam yang ditebak akan terisi rapi dan sepenuhnya karangan, jadi lebih baik tidak ditampilkan sama sekali."
           />
           <template v-else>
-            <UTable
+            <AppTabel
               class="hidden lg:block"
               :data="jam.map((x, j) => ({ ...x, j })).filter(x => x.bill)"
               :columns="[{ accessorKey: 'j', header: 'Jam' }, { accessorKey: 'bill', header: 'Transaksi' }, { accessorKey: 'pct', header: '% klaim' }, { accessorKey: 'baris', header: 'Baris' }, { accessorKey: 'qty', header: 'Item' }, { accessorKey: 'nilai', header: 'Nilai' }]"
@@ -332,7 +332,7 @@ const kolomPromo: TableColumn<BarisPromo>[] = [
               <template #nilai-cell="{ row }">
                 <span class="num">{{ rupiah(row.original.nilai) }}</span>
               </template>
-            </UTable>
+            </AppTabel>
             <div class="divide-y divide-default lg:hidden">
               <div
                 v-for="(x, j) in jam"
@@ -370,7 +370,7 @@ const kolomPromo: TableColumn<BarisPromo>[] = [
             Tidak ada promo yang menempel di sebuah menu bulan ini — seluruhnya diskon tingkat bill.
           </div>
           <template v-else>
-            <UTable
+            <AppTabel
               class="hidden lg:block"
               :data="menuList"
               :columns="[{ accessorKey: 'n', header: 'Menu' }, { accessorKey: 'qty', header: 'Item' }, { accessorKey: 'pct', header: '% item' }, { accessorKey: 'nilai', header: 'Nilai' }]"
@@ -393,7 +393,7 @@ const kolomPromo: TableColumn<BarisPromo>[] = [
               <template #nilai-cell="{ row }">
                 <span class="num">{{ rupiah(row.original.nilai) }}</span>
               </template>
-            </UTable>
+            </AppTabel>
             <div class="divide-y divide-default lg:hidden">
               <div
                 v-for="m in menuList"

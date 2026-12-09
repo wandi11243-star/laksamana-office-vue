@@ -204,7 +204,7 @@ const { jalan, lagi } = useSibuk()
       :count="saran.length"
       flush
     >
-      <UTable
+      <AppTabel
         class="hidden lg:block"
         :data="saran"
         :columns="kolom"
@@ -249,7 +249,7 @@ const { jalan, lagi } = useSibuk()
             />
           </div>
         </template>
-      </UTable>
+      </AppTabel>
 
       <div class="divide-y divide-default lg:hidden">
         <article

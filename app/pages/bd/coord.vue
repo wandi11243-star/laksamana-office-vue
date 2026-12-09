@@ -256,7 +256,7 @@ async function hapus() {
         class="hidden lg:block"
         flush
       >
-        <UTable
+        <AppTabel
           :data="state.coord"
           :columns="kolom"
           :meta="{ class: { tr: 'cursor-pointer' } }"
@@ -312,7 +312,7 @@ async function hapus() {
               @click.stop="coordHapus = row.original"
             />
           </template>
-        </UTable>
+        </AppTabel>
       </AppPanel>
     </template>
 

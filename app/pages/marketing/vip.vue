@@ -544,7 +544,8 @@ const hal = computed(() => tbl.potong(tbl.susun(daftar.value)))
           <b class="block text-base text-highlighted">Tidak ada reservasi di sini</b>
         </div>
         <template v-else>
-          <UTable
+          <AppTabel
+            :halaman="false"
             :data="hal"
             :columns="[
               { accessorKey: 'tanggal', header: tbl.kepala('tanggal', 'Tanggal'), meta: { class: { th: 'w-24', td: 'w-24 whitespace-nowrap' } } },
@@ -739,7 +740,7 @@ const hal = computed(() => tbl.potong(tbl.susun(daftar.value)))
                 </template>
               </div>
             </template>
-          </UTable>
+          </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
             <li
               v-for="v in hal"
