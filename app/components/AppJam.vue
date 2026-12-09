@@ -8,7 +8,8 @@
   Picking an hour keeps the minute (00 when empty); picking a minute closes it.
   A filled field can be emptied with × (`clearable`). class, title, aria-label
   and listeners land on the field itself. `detik` adds a seconds column (the
-  model may then be "HH:MM:SS", like <input type="time" step="1">).
+  model may then be "HH:MM:SS", like <input type="time" step="1">). `bebas`
+  lets the typing box keep a note instead of a time ("ikut CO kasir").
 -->
 <script setup lang="ts">
 defineOptions({ inheritAttrs: false })
@@ -22,6 +23,8 @@ const props = withDefaults(defineProps<{
   langkah?: number
   /** Adds a seconds column. */
   detik?: boolean
+  /** The typing box also takes a note instead of a time ("ikut CO kasir", "tunggu konfirmasi"). */
+  bebas?: boolean
 }>(), { placeholder: '--:--', size: 'md', clearable: true, langkah: 5, detik: false })
 
 const model = defineModel<string>({ default: '' })
@@ -83,6 +86,10 @@ function terapkan() {
     model.value = r
     buka.value = false
   }
+  else if (props.bebas && ketik.value.trim()) {
+    model.value = ketik.value.trim()
+    buka.value = false
+  }
 }
 function kosongkan() {
   model.value = ''
@@ -119,6 +126,7 @@ const ukuran = computed(() => ({
       <span
         class="num min-w-0 flex-1 truncate"
         :class="model ? 'font-semibold text-highlighted' : 'text-dimmed'"
+        :title="model || undefined"
       >{{ model || placeholder }}</span>
       <span
         v-if="clearable && model && !disabled"
@@ -144,7 +152,7 @@ const ukuran = computed(() => ({
     <template #content>
       <div
         class="p-2"
-        :class="detik ? 'w-64' : 'w-52'"
+        :class="detik ? 'w-64' : bebas ? 'w-64' : 'w-52'"
       >
         <form
           class="mb-2 flex gap-1.5"
@@ -152,10 +160,10 @@ const ukuran = computed(() => ({
         >
           <UInput
             v-model="ketik"
-            :placeholder="detik ? 'HH:MM:SS' : 'HH:MM'"
+            :placeholder="detik ? 'HH:MM:SS' : bebas ? 'HH:MM atau catatan' : 'HH:MM'"
             size="sm"
             class="min-w-0 flex-1"
-            :ui="{ base: 'num text-center' }"
+            :ui="{ base: bebas ? 'num' : 'num text-center' }"
             aria-label="Ketik jam"
           />
           <UButton

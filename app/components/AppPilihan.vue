@@ -2,13 +2,20 @@
   Two or three big choice buttons side by side (old .toggle-row: Sudah DP / Belum
   DP, Ya / Tidak). The chosen one is a canary tint with a deep-yellow edge. A radio group
   underneath, so keyboard and screen readers get the real semantics.
+  `bisa-kosong`: a second click on the chosen option clears the answer.
 -->
 <script setup lang="ts" generic="T extends string | number | boolean">
-defineProps<{
+const props = defineProps<{
   options: { value: T, label: string, icon?: string, disabled?: boolean }[]
   name: string
+  /** A second click on the chosen option clears it again (Ya / Tidak answers can be undone). */
+  bisaKosong?: boolean
 }>()
 const model = defineModel<T>()
+/** A checked radio fires no change when clicked again, so the click clears it. */
+function klik(v: T) {
+  if (props.bisaKosong && model.value === v) model.value = undefined
+}
 </script>
 
 <template>
@@ -34,6 +41,7 @@ const model = defineModel<T>()
         :value="o.value"
         :disabled="o.disabled"
         class="sr-only"
+        @click="klik(o.value)"
       >
       <UIcon
         v-if="o.icon"

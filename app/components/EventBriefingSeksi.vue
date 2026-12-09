@@ -440,6 +440,7 @@ function hapus<T>(l: T[], i: number) {
           v-model="b.sec[q[0]]"
           :options="YA_TIDAK"
           size="sm"
+          bisa-kosong
           :class="mati && 'pointer-events-none opacity-70'"
         />
       </UFormField>
@@ -484,6 +485,7 @@ function hapus<T>(l: T[], i: number) {
           v-model="b.sec.valet"
           :options="YA_TIDAK"
           size="sm"
+          bisa-kosong
           :class="mati && 'pointer-events-none opacity-70'"
         />
       </UFormField>

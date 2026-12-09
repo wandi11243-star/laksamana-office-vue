@@ -293,7 +293,7 @@ function cetak() {
                 </h3>
                 <dl class="grid text-sm">
                   <div
-                    v-if="mode === 'client'"
+                    v-if="mode === 'client' && String(tas.sistemBayar ?? '').trim()"
                     class="grid grid-cols-1 gap-1 border-b border-default py-2 sm:grid-cols-[38%_1fr] sm:gap-3"
                   >
                     <dt class="text-muted">

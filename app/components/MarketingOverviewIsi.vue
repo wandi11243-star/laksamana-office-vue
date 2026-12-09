@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import type { EventMkt, SettingsMkt } from '~/utils/marketing'
 import {
-  adaIsiOverviewMkt, barisRundownOv, berkasGambarOv, berkasOv, grupMenuOv, menubarisMkt,
+  adaIsiOverviewMkt, barisBillMkt, barisRundownOv, berkasGambarOv, berkasOv, grupMenuOv, menubarisMkt,
 } from '~/utils/marketing-event'
 import { eventFinance, rincianPenawaran } from '~/utils/marketing-uang'
 import { bukaBerkasMkt } from '~/composables/useMarketing'
@@ -16,7 +16,7 @@ export interface BarisOverview { k: string, l: string, t: string, raw: unknown, 
 
 const props = defineProps<{ baris: BarisOverview[], ev: EventMkt, settings: SettingsMkt }>()
 
-const RICH = ['rundown', 'files', 'menutbl', 'barangtbl', 'itemtbl', 'rincitbl']
+const RICH = ['rundown', 'files', 'menutbl', 'barangtbl', 'itemtbl', 'rincitbl', 'billtbl']
 const tampil = computed(() => props.baris.filter(b => adaIsiOverviewMkt(b.t, b.raw, b.ringkas)))
 const kaya = (b: BarisOverview) => RICH.includes(b.t)
 const gambarOv = (raw: unknown) => berkasOv(raw).filter(f => berkasGambarOv(f.name))
@@ -231,6 +231,37 @@ const grand = computed(() => eventFinance(props.ev, props.settings).grand)
               </td>
               <td class="break-words px-2 py-1.5 print:border print:border-default">
                 {{ r.harga }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Ketentuan Bill (D.8): Open Bill / Close Bill with who falls under each -->
+        <table
+          v-else-if="b.t === 'billtbl'"
+          class="w-full table-fixed border-collapse text-sm sm:table-auto print:table-auto"
+        >
+          <thead>
+            <tr class="bg-muted text-left text-xs text-muted">
+              <th class="w-[35%] border-b border-default px-2 py-1.5 print:border print:border-default">
+                Ketentuan Bill
+              </th>
+              <th class="border-b border-default px-2 py-1.5 print:border print:border-default">
+                Keterangan
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="r in barisBillMkt(b.raw).filter(x => x.ket.trim())"
+              :key="r.k"
+              class="border-b border-default last:border-0"
+            >
+              <td class="break-words px-2 py-1.5 font-semibold uppercase print:border print:border-default">
+                {{ r.label }}
+              </td>
+              <td class="whitespace-pre-line break-words px-2 py-1.5 print:border print:border-default">
+                {{ r.ket }}
               </td>
             </tr>
           </tbody>
