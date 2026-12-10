@@ -771,6 +771,7 @@ async function segarkan() {
             <USelectMenu
               :model-value="form.itemId || undefined"
               :items="opsiItem"
+              virtualize
               value-key="value"
               placeholder="Pilih barang yang terdaftar…"
               :search-input="{ placeholder: 'Cari nama barang…' }"

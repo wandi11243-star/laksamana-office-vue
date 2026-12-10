@@ -203,6 +203,7 @@ const warnaCogs = computed(() => {
                 <USelectMenu
                   :model-value="b.nama || undefined"
                   :items="opsiBahan"
+                  virtualize
                   value-key="value"
                   placeholder="Cari bahan…"
                   :search-input="{ placeholder: 'Ketik nama bahan…' }"
