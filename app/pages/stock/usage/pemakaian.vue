@@ -440,6 +440,7 @@ async function segarkan() {
                 <USelectMenu
                   :model-value="b.item || undefined"
                   :items="opsiBahan"
+                  virtualize
                   value-key="value"
                   placeholder="Cari bahan…"
                   :search-input="{ placeholder: 'Ketik nama bahan…' }"

@@ -834,6 +834,7 @@ const opsiSub = computed(() => [
                 <USelectMenu
                   :model-value="b.item || undefined"
                   :items="opsiMinta"
+                  virtualize
                   value-key="value"
                   :placeholder="`Cari barang ${info.singkat}…`"
                   :search-input="{ placeholder: 'Ketik nama barang…' }"
@@ -955,6 +956,7 @@ const opsiSub = computed(() => [
                 <USelectMenu
                   :model-value="b.item || undefined"
                   :items="opsiKirimBarang"
+                  virtualize
                   value-key="value"
                   placeholder="Cari barang…"
                   :search-input="{ placeholder: 'Ketik nama barang…' }"
