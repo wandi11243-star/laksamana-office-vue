@@ -15,9 +15,9 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import type { CkMutasi, CkSaldo, Gudang } from '~/composables/useStock'
-import { GUDANG_INFO, bolehUbahOrdering, catatLog, ckBalance, ckMovements, createBatch, deleteDelivery, deliverToCk, patchDelivery, saringMutasiGudang, saringSaldoGudang, useProdukStock } from '~/composables/useStock'
+import { GUDANG_INFO, bolehUbahOrdering, bolehUbahPurchasing, catatLog, ckBalance, ckMovements, createBatch, deleteDelivery, deleteMovement, deliverToCk, patchDelivery, patchMovement, saringMutasiGudang, saringSaldoGudang, useProdukStock } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
-import { isAdminOf } from '~/composables/useMe'
+import { hasAccess, isAdminOf } from '~/composables/useMe'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
 import { SATUAN_TERSEDIA, bahanUntukPemesan, satuanTerbesar, ckKeDasar, fmtQty, opsiSatuanKirimCk, tampilStokCk, unduhCsvStock } from '~/utils/stock-catat'
 import type { TampilStok } from '~/utils/stock-catat'
@@ -382,7 +382,9 @@ async function hapusBaris2(rows: CkMutasi[], ringkas: string) {
   let n = 0
   try {
     for (const m of rows) {
-      await deleteDelivery(m.id, versiKirim.value[m.id])
+      // A manual Purchasing movement goes through its own endpoint.
+      if (jenisUbah(m) === 'manual') await deleteMovement(m.id, versiKirim.value[m.id])
+      else await deleteDelivery(m.id, versiKirim.value[m.id])
       n++
     }
     await catatLog([{ modul: 'ordering', aksi: bar.value ? 'gb_hapus' : 'ck_hapus', ringkas }])
@@ -397,14 +399,61 @@ async function hapusBaris2(rows: CkMutasi[], ringkas: string) {
   }
 }
 async function hapusSatu(m: CkMutasi) {
-  if (!bisaUbah.value) return
-  const ambil = m.sebab === 'pengajuan'
+  if (!bolehUbahBaris(m)) return
+  const kata = labelMutasi(m).toLowerCase()
   if (!await konfirm({
-    judul: ambil ? 'Hapus pengambilan ini?' : 'Hapus kiriman ini?',
-    isi: `${m.item} — ${fmtQty(Number(m.qtyInput ?? m.qty) || 0)} ${m.unitInput ?? ''} (${tglPendek(m.tanggal)}) dihapus dari riwayat dan stok ${info.value.singkat} ${ambil ? 'kembali bertambah' : 'berkurang'}. Tidak bisa dibatalkan.`,
+    judul: `Hapus ${kata} ini?`,
+    isi: `${m.item} — ${fmtQty(Number(m.qtyInput ?? m.qty) || 0)} ${m.unitInput ?? ''} (${tglPendek(m.tanggal)}) dihapus dari riwayat dan stok ${info.value.singkat} ${m.arah === 'keluar' ? 'kembali bertambah' : 'berkurang'}.${m.sebab === 'pengajuan' && m.ref ? ` Pesanan ${m.ref} ikut terhapus.` : ''} Tidak bisa dibatalkan.`,
   })) return
-  await hapusBaris2([m], `Hapus ${ambil ? 'pengambilan' : 'kiriman'} ${m.item} dari ${info.value.singkat}`)
+  await hapusBaris2([m], `Hapus ${kata} ${m.item} dari ${info.value.singkat}`)
 }
+
+// --- Riwayat per barang (klik barang di tab Stok) ---------------------------------
+/**
+ * Which edit path a movement takes: `kirim` = an Ordering history row
+ * (delivery, or a warehouse pick-up) through `/ck/deliveries`; `manual` = a
+ * Purchasing movement (produksi / terima / penyesuaian / rusak) through
+ * `/ck/movements`; null = a check-in row, which only changes through Check-in.
+ */
+function jenisUbah(m: CkMutasi): 'kirim' | 'manual' | null {
+  if (m.sebab === 'kiriman' && !m.ref) return 'kirim'
+  // Pick-ups of both warehouses (CK since Dec 2026); the server keeps their order in step.
+  if (m.sebab === 'pengajuan' && m.arah === 'keluar' && m.ref) return 'kirim'
+  if (!m.ref && m.sebab !== 'kiriman' && m.sebab !== 'pengajuan') return 'manual'
+  return null
+}
+/** Manual movements are Purchasing writes (server guard: Purchasing page `ck`). */
+const bisaManual = computed(() => hasAccess(me.value, ['purchasing']) && bolehUbahPurchasing('ck'))
+function bolehUbahBaris(m: CkMutasi) {
+  const j = jenisUbah(m)
+  return j === 'kirim' ? bisaUbah.value : j === 'manual' ? bisaManual.value : false
+}
+const LABEL_SEBAB: Record<string, string> = { produksi: 'Produksi', terima: 'Terima barang', penyesuaian: 'Penyesuaian', rusak: 'Rusak' }
+function labelMutasi(m: CkMutasi) {
+  if (m.sebab === 'kiriman') return 'Kiriman'
+  if (m.sebab === 'pengajuan') return m.arah === 'keluar' ? 'Pengambilan' : 'Check-in'
+  return LABEL_SEBAB[m.sebab ?? ''] ?? (m.arah === 'keluar' ? 'Keluar' : 'Masuk')
+}
+
+const barangRiwayat = ref('')
+const sheetRiwayat = ref(false)
+function bukaRiwayat(item: string) {
+  barangRiwayat.value = item
+  sheetRiwayat.value = true
+}
+/** Every movement of the picked item, newest first, each with the balance right after it. */
+const mutasiBarang = computed(() => {
+  const rows = gerakGudang.value
+    .filter(m => m.item === barangRiwayat.value)
+    .slice()
+    .sort((a, b) => `${a.tanggal || ''} ${a.waktu || ''}`.localeCompare(`${b.tanggal || ''} ${b.waktu || ''}`))
+  let jalan = 0
+  return rows.map((m) => {
+    jalan += (m.arah === 'keluar' ? -1 : 1) * (Number(m.qty) || 0)
+    return { m, saldo: jalan }
+  }).reverse()
+})
+const saldoBarang = computed(() => saldo.value.find(s => s.item === barangRiwayat.value))
 async function hapusKelompok(g: BatchRiwayat) {
   if (!bisaUbah.value) return
   const ambil = g.jenis === 'ambil'
@@ -449,15 +498,15 @@ const kolomKirim: TableColumn<CkMutasi>[] = [
 
 // --- Ubah kiriman (pensil per baris riwayat → modal tanggal/jumlah/satuan)
 const sheetUbah = ref(false)
-const ubah = ref({ id: '', item: '', tanggal: '', qty: 1, unit: 'Pack' })
+const ubah = ref({ id: '', item: '', tanggal: '', qty: 1, unit: 'Pack', jenis: 'kirim' as 'kirim' | 'manual', judul: 'Ubah kiriman', arah: '', sebab: '', catatan: '' })
 function bukaUbah(m: CkMutasi) {
-  if (!bisaUbah.value) {
-    toast.add({ title: 'Hanya bisa dilihat', description: 'Peran Ordering kamu tidak boleh mengubah kiriman gudang ini.', color: 'warning' })
+  const jenis = jenisUbah(m)
+  if (!jenis) {
+    toast.add({ title: 'Baris ini tidak bisa diubah di sini', description: 'Mutasi dari pengajuan hanya berubah lewat check-in; salah barang dicatat lewat penyesuaian.', color: 'warning' })
     return
   }
-  const ambilBar = bar.value && m.sebab === 'pengajuan' && m.arah === 'keluar' && !!m.ref
-  if (!ambilBar && (m.sebab !== 'kiriman' || m.ref)) {
-    toast.add({ title: 'Baris ini tidak bisa diubah di sini', description: 'Mutasi dari pengajuan hanya berubah lewat check-in; salah barang dicatat lewat penyesuaian.', color: 'warning' })
+  if (!bolehUbahBaris(m)) {
+    toast.add({ title: 'Hanya bisa dilihat', description: jenis === 'manual' ? 'Mutasi manual hanya bisa diubah oleh peran Purchasing yang boleh mengubah.' : 'Peran Ordering kamu tidak boleh mengubah kiriman gudang ini.', color: 'warning' })
     return
   }
   ubah.value = {
@@ -466,6 +515,11 @@ function bukaUbah(m: CkMutasi) {
     tanggal: m.tanggal || '',
     qty: Number(m.qtyInput ?? m.qty) || 1,
     unit: m.unitInput || 'Pack',
+    jenis,
+    judul: `Ubah ${labelMutasi(m).toLowerCase()}`,
+    arah: m.arah,
+    sebab: m.sebab || '',
+    catatan: m.catatan || '',
   }
   sheetUbah.value = true
 }
@@ -498,15 +552,30 @@ async function simpanUbah() {
   }
   menyimpanUbah.value = true
   try {
-    await patchDelivery(ubah.value.id, {
-      tanggal: ubah.value.tanggal || undefined,
-      qtyInput: Number(ubah.value.qty),
-      unitInput: ubah.value.unit,
-      gudang: props.gudang,
-    }, versiKirim.value[ubah.value.id])
+    if (ubah.value.jenis === 'manual') {
+      // Same body as Purchasing › Central Kitchen sends: the whole row, item and direction unchanged.
+      await patchMovement(ubah.value.id, {
+        item: ubah.value.item,
+        arah: ubah.value.arah,
+        qtyInput: Number(ubah.value.qty),
+        unitInput: ubah.value.unit,
+        sebab: ubah.value.sebab || undefined,
+        tanggal: ubah.value.tanggal || undefined,
+        catatan: ubah.value.catatan.trim() || undefined,
+        gudang: props.gudang,
+      }, versiKirim.value[ubah.value.id])
+    }
+    else {
+      await patchDelivery(ubah.value.id, {
+        tanggal: ubah.value.tanggal || undefined,
+        qtyInput: Number(ubah.value.qty),
+        unitInput: ubah.value.unit,
+        gudang: props.gudang,
+      }, versiKirim.value[ubah.value.id])
+    }
     sheetUbah.value = false
     await Promise.all([saldoQ.refresh(), gerakQ.refresh()])
-    toast.add({ title: 'Kiriman diubah', color: 'success' })
+    toast.add({ title: 'Perubahan tersimpan', description: `Stok ${info.value.singkat} dihitung ulang.`, color: 'success' })
   }
   catch (e) {
     if (!(await tanganiKonflik(e, () => gerakQ.refresh()))) toast.add({ title: 'Gagal menyimpan', description: apiErrorMessage(e), color: 'error' })
@@ -598,7 +667,7 @@ const opsiSub = computed(() => [
             class="w-full sm:max-w-xs"
           />
           <p class="text-sm text-muted">
-            Angka besar = pack (atau satuan beli terkecil), angka kecil = satuan dasarnya.
+            Klik barang untuk melihat riwayat keluar-masuknya. Angka besar = pack (atau satuan beli terkecil), angka kecil = satuan dasarnya.
             <template v-if="jumlahMinus || jumlahHabis">
               ·
               <b
@@ -619,7 +688,9 @@ const opsiSub = computed(() => [
             :columns="kolomStok"
             :data="pgSaldo.rows.value"
             :empty="cariStok ? `Tidak ada barang yang cocok dengan “${cariStok}”.` : `Belum ada stok ${info.singkat}.`"
+            :meta="{ class: { tr: 'cursor-pointer' } }"
             @urut-kolom="pgSaldo.tangkap"
+            @select="(_e: Event, row: { original: CkSaldo }) => bukaRiwayat(row.original.item)"
           >
             <template #item-cell="{ row }">
               <div>
@@ -664,10 +735,12 @@ const opsiSub = computed(() => [
           </AppTabel>
         </div>
         <div class="flex flex-col gap-2 lg:hidden">
-          <div
+          <button
             v-for="s in pgSaldo.rows.value"
             :key="s.item"
-            class="flex items-center justify-between rounded-xl border border-default p-3"
+            type="button"
+            class="flex items-center justify-between rounded-xl border border-default p-3 text-left transition-colors hover:bg-elevated/50"
+            @click="bukaRiwayat(s.item)"
           >
             <div>
               <b class="text-highlighted">{{ s.item }}</b>
@@ -702,7 +775,7 @@ const opsiSub = computed(() => [
                 {{ stokTampil[s.item]?.kecil }}
               </p>
             </div>
-          </div>
+          </button>
           <p
             v-if="!saldoTampil.length"
             class="text-sm text-dimmed"
@@ -1166,8 +1239,108 @@ const opsiSub = computed(() => [
     </AppPanel>
 
     <ResponsiveSheet
+      v-model:open="sheetRiwayat"
+      :title="`Riwayat ${barangRiwayat}`"
+      :description="`Semua barang masuk & keluar ${info.singkat}, terbaru di atas.`"
+      detail
+    >
+      <div class="flex flex-col gap-3">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="rounded-xl border border-default p-2">
+            <p class="text-xs text-muted">
+              Sisa
+            </p>
+            <b
+              class="num"
+              :class="(saldoBarang?.saldo ?? 0) <= 0 ? 'text-error' : 'text-highlighted'"
+            >{{ tampilStok(barangRiwayat, saldoBarang?.saldo ?? 0).utama }}</b>
+          </div>
+          <div class="rounded-xl border border-default p-2">
+            <p class="text-xs text-muted">
+              Masuk
+            </p>
+            <b class="num text-success">{{ tampilStok(barangRiwayat, saldoBarang?.masuk ?? 0).utama }}</b>
+          </div>
+          <div class="rounded-xl border border-default p-2">
+            <p class="text-xs text-muted">
+              Keluar
+            </p>
+            <b class="num text-error">{{ tampilStok(barangRiwayat, saldoBarang?.keluar ?? 0).utama }}</b>
+          </div>
+        </div>
+        <p class="text-sm text-muted">
+          Salah ketik? Ubah jumlah, satuan, atau tanggal lewat ikon pensil, atau hapus barisnya; stok dihitung ulang. Mengubah atau menghapus pengambilan ikut mengubah atau menghapus pesanannya.
+        </p>
+        <ul class="flex flex-col divide-y divide-default rounded-xl border border-default">
+          <li
+            v-for="{ m, saldo: s } in mutasiBarang"
+            :key="m.id"
+            class="flex items-start justify-between gap-2 p-3"
+          >
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <AppStatus
+                  :color="m.arah === 'keluar' ? 'error' : 'success'"
+                  :icon="m.arah === 'keluar' ? 'i-lucide-arrow-up-right' : 'i-lucide-arrow-down-left'"
+                  size="sm"
+                >
+                  {{ labelMutasi(m) }}
+                </AppStatus>
+                <span class="text-sm text-highlighted">{{ [tglPendek(m.tanggal), (m.waktu || '').length >= 16 ? m.waktu?.slice(11, 16) : ''].filter(Boolean).join(' · ') }}</span>
+              </div>
+              <p class="mt-0.5 text-xs text-muted">
+                {{ m.pic || '—' }}{{ m.tim ? ` · ${m.tim}` : '' }}{{ m.catatan && m.catatan !== '-' ? ` · ${m.catatan}` : '' }}
+              </p>
+              <p
+                v-if="(m.nUbah ?? 0) > 0"
+                class="text-xs text-dimmed"
+              >
+                {{ ketUbah(m) }}
+              </p>
+            </div>
+            <div class="flex shrink-0 items-start gap-1">
+              <div class="text-right">
+                <b
+                  class="num text-sm"
+                  :class="m.arah === 'keluar' ? 'text-error' : 'text-success'"
+                >{{ m.arah === 'keluar' ? '−' : '+' }}{{ fmtQty(Number(m.qtyInput ?? m.qty) || 0) }} {{ m.unitInput }}</b>
+                <p class="num text-xs text-dimmed">
+                  sisa {{ tampilStok(m.item, s).utama }}
+                </p>
+              </div>
+              <template v-if="bolehUbahBaris(m)">
+                <UButton
+                  icon="i-lucide-pencil"
+                  variant="ghost"
+                  size="sm"
+                  :aria-label="`Ubah ${labelMutasi(m).toLowerCase()} ${m.tanggal}`"
+                  @click="bukaUbah(m)"
+                />
+                <UButton
+                  icon="i-lucide-trash-2"
+                  variant="ghost"
+                  color="error"
+                  size="sm"
+                  :loading="menghapus"
+                  :aria-label="`Hapus ${labelMutasi(m).toLowerCase()} ${m.tanggal}`"
+                  @click="hapusSatu(m)"
+                />
+              </template>
+            </div>
+          </li>
+          <li
+            v-if="!mutasiBarang.length"
+            class="p-3 text-sm text-dimmed"
+          >
+            Belum ada barang masuk atau keluar.
+          </li>
+        </ul>
+      </div>
+    </ResponsiveSheet>
+
+    <ResponsiveSheet
       v-model:open="sheetUbah"
-      title="Ubah kiriman"
+      :title="ubah.judul"
       lebar="sedang"
     >
       <div class="flex flex-col gap-3">
@@ -1178,7 +1351,7 @@ const opsiSub = computed(() => [
           />
         </UFormField>
         <div class="grid grid-cols-2 gap-2">
-          <UFormField label="Tanggal kirim">
+          <UFormField label="Tanggal">
             <AppTanggal v-model="ubah.tanggal" />
           </UFormField>
           <UFormField label="Jumlah">
@@ -1195,6 +1368,12 @@ const opsiSub = computed(() => [
             v-model="ubah.unit"
             :items="opsiUbah"
           />
+        </UFormField>
+        <UFormField
+          v-if="ubah.jenis === 'manual'"
+          label="Catatan"
+        >
+          <UInput v-model="ubah.catatan" />
         </UFormField>
         <p
           v-if="basiUbah"

@@ -95,6 +95,8 @@ export default {
             + 'membuka form.' },
         { t: 'catatan', nada: 'info', judul: 'Sisa stok & riwayat perubahan',
           isi: 'Tiap baris Minta dan Kirim menampilkan sisa stok gudang itu. Di Riwayat Gudang Bar, pengambilan dan kiriman bisa diubah lewat ikon pensil; baris yang pernah diubah memuat siapa yang mengubah dan kapan. Riwayat kiriman (CK dan Gudang Bar) juga bisa dihapus per baris dengan ikon tong sampah, atau sekaligus lewat Hapus semua; stok gudang dihitung ulang dan penghapusan selalu meminta konfirmasi.' },
+        { t: 'catatan', nada: 'info', judul: 'Riwayat per barang',
+          isi: 'Di tab Stok, klik sebuah barang untuk membuka seluruh riwayat keluar-masuknya di gudang itu: kiriman, pengambilan, check-in, dan mutasi manual Purchasing, terbaru di atas, lengkap dengan sisa stok setelah tiap baris. Kalau ada yang salah ketik, ubah jumlah, satuan, atau tanggalnya lewat ikon pensil, atau hapus barisnya; stok dihitung ulang. Ini berlaku juga untuk pengambilan, di Central Kitchen maupun Gudang Bar: pesanannya ikut berubah, dan ikut terhapus bila pengambilannya dihapus. Mutasi manual hanya bisa diubah peran Purchasing yang boleh mengubah.' },
         { t: 'catatan', nada: 'awas', judul: 'Hapus seluruh batch di Check-in',
           isi: 'Di lembar sebuah batch ada tombol Hapus semua baris untuk membuang seluruh pesanannya sekaligus. Per baris tetap bisa lewat ikon tong sampah. Keduanya tidak bisa dibatalkan.' },
         { t: 'catatan', nada: 'info', judul: 'Jalur kirim tidak menanyakan tanggal',
