@@ -36,7 +36,7 @@ const PETA = {
   ordering: ['app/pages/stock/ordering', 'app/components/StockOrdering*', 'app/utils/batch-stock.ts', 'app/utils/wa-vendor.ts'],
   purchasing: ['app/pages/stock/purchasing', 'app/utils/pack-stock.ts', 'app/utils/stock-impor.ts'],
   usage: ['app/pages/stock/usage', 'app/utils/stock-catat.ts'],
-  hpp: ['app/pages/stock/hpp', 'app/utils/stock-hpp.ts'],
+  hpp: ['app/pages/stock/hpp', 'app/utils/stock-hpp.ts', 'app/components/StockCetakResep*', 'app/utils/cetak-resep.ts'],
   breakloss: ['app/pages/stock/breakloss.vue'],
   jadwal: ['app/pages/jadwal', 'app/components/Jadwal*', 'app/utils/jadwal*'],
   dw: ['app/pages/dw', 'app/components/Dw*', 'app/utils/dw.ts'],

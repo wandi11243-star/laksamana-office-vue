@@ -130,6 +130,28 @@ export default {
     },
 
     {
+      id: 'cetak', judul: 'Cetak Resep (PDF)',
+      isi: [
+        { t: 'teks', isi: 'Resep bisa dicetak atau disimpan sebagai PDF untuk dipegang dapur dan bar: '
+          + 'kartu-kartu resep di kertas A4 dengan huruf 11pt.' },
+        { t: 'langkah', isi: [
+          'Buka *Daftar Resep*, tekan *Cetak resep* di atas. Untuk satu resep saja, tekan ikon printer di barisnya.',
+          'Centang resep yang mau dicetak. Bisa dicari, disaring per kelompok (Base & olahan, Menu jadi, Prasmanan), atau *Pilih semua yang tampil*.',
+          'Atur *Judul lembar*, pilih kertas *Portrait* (tegak) atau *Landscape* (mendatar), pilih *2 kolom* atau *1 kolom*, dan pilih soal harga: biasanya resep tercetak *tanpa harga* (hanya bahan, qty, satuan). Nyalakan *Tampilkan harga & modal* kalau perlu P/1, Total, TOTAL dan modal per satuan ikut tercetak.',
+          'Lihat pratinjaunya: di atasnya tertulis berapa halaman A4 yang akan keluar.',
+          'Tekan *Cetak / simpan PDF*, lalu pilih printer atau *Simpan sebagai PDF* di jendela cetak.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Satu halaman kalau muat, kartu tidak pernah terpotong',
+          isi: 'Kartu disusun sepadat mungkin di halaman pertama. Kartu yang tidak muat dipindah UTUH '
+            + 'ke halaman berikutnya — tidak ada resep yang terbelah di dua lembar. Kalau ingin satu '
+            + 'halaman, kurangi resepnya atau cetak tanpa harga.' },
+        { t: 'catatan', nada: 'info', judul: 'Tanda ? di kolom harga',
+          isi: 'Hanya muncul kalau harga ikut dicetak. Bahannya belum punya harga di Bahan & Harga, jadi modal resep itu belum lengkap. '
+            + 'Kartunya diberi keterangan merah di bawahnya.' },
+      ],
+    },
+
+    {
       id: 'excel', judul: 'Ekspor & Impor Excel',
       isi: [
         { t: 'teks', isi: 'Bahan & Harga, Barang Floor, dan Daftar Resep semuanya bisa diekspor ke '
