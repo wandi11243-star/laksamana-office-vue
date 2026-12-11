@@ -2,7 +2,8 @@
   Stock › HPP › Daftar Resep (old `deploy/stock/hpp/index.html:216`, JUDUL resep `:833`).
 
   Tabs Menu Jadi · Base & Olahan · Prasmanan (from `seksi`, T-17), separate
-  pager per tab, Excel/CSV export + import, PDF via the browser's print.
+  pager per tab, Excel/CSV export + import, "Cetak resep" (StockCetakResep: pick
+  recipes, A4 11pt cards, print / save as PDF).
   COGS = portion cost / selling price; the price is always for ONE yield (F.4).
 -->
 <script setup lang="ts">
@@ -183,6 +184,15 @@ function pilihNamaBaris(b: { nama: string, satuan: string, ref: string }, nama: 
 /** The list page's versions win: it is the fresher read of the rows shown. */
 const versiResep = computed(() => ({ ...(masterQ.data.value?.resep.versions ?? {}), ...versiHal.value }))
 const set = computed(() => ({ ...SET_DEFAULT, ...(masterQ.data.value?.setelan ?? {}) }))
+
+// Cetak resep (owner request, Dec 2026): pick recipes, print / save as PDF on A4 at 11pt.
+const cetakBuka = ref(false)
+const cetakAwal = ref<string[]>([])
+function bukaCetak(r?: ResepHppTulis) {
+  cetakAwal.value = r?.id ? [String(r.id)] : []
+  muatMaster()
+  cetakBuka.value = true
+}
 
 // Database & Vendor unit sizes let a recipe line in Pcs/Dus convert to the HPP unit.
 const ctx = computed<KonteksHpp>(() => buatKonteks(
@@ -509,6 +519,12 @@ async function impor(e: Event) {
         @click="unduhCsv"
       />
       <UButton
+        label="Cetak resep"
+        icon="i-lucide-printer"
+        variant="outline"
+        @click="bukaCetak()"
+      />
+      <UButton
         label="Impor"
         icon="i-lucide-upload"
         variant="outline"
@@ -643,6 +659,13 @@ async function impor(e: Event) {
           <template #aksi-cell="{ row }">
             <div class="flex justify-end gap-1">
               <UButton
+                icon="i-lucide-printer"
+                variant="ghost"
+                size="sm"
+                :aria-label="`Cetak ${row.original.nama}`"
+                @click="bukaCetak(row.original)"
+              />
+              <UButton
                 icon="i-lucide-pencil"
                 variant="ghost"
                 size="sm"
@@ -696,6 +719,13 @@ async function impor(e: Event) {
               size="sm"
               class="mr-auto"
               @update:model-value="ubahAktif(r, !!$event)"
+            />
+            <UButton
+              icon="i-lucide-printer"
+              variant="ghost"
+              size="sm"
+              :aria-label="`Cetak ${r.nama}`"
+              @click="bukaCetak(r)"
             />
             <UButton
               icon="i-lucide-pencil"
@@ -927,5 +957,14 @@ async function impor(e: Event) {
         </div>
       </template>
     </ResponsiveSheet>
+
+    <StockCetakResep
+      v-model:open="cetakBuka"
+      :resep="semuaResep"
+      :ctx="ctx"
+      :buffer="set.buffer"
+      :memuat="masterMemuat"
+      :awal="cetakAwal"
+    />
   </AppPage>
 </template>
