@@ -5,7 +5,7 @@ export function useModulNav() {
 
   const mine = computed(() => MODUL
     .filter(m => !m.nonaktif && (m.boleh ? m.boleh(me.value) : hasAccess(me.value, m.access)))
-    .map(m => ({ ...m, to: `/${m.key}`, ready: router.getRoutes().some(r => r.path === `/${m.key}`) })))
+    .map(m => ({ ...m, to: `/${m.key}`, ready: router.getRoutes().some(r => r.path === `/${m.key}` || r.path === `/${m.key}/:halaman?`) })))
 
   const grouped = computed(() => MODUL_GROUPS
     .map(group => ({ group, items: mine.value.filter(m => m.group === group) }))
