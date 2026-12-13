@@ -68,6 +68,9 @@ export function hasAccess(me: Me | null, keys: string[]): boolean {
 export const isAdminOf = (me: Me | null, key: string): boolean =>
   !!me && (me.adminModules.includes(key) || me.adminModules.includes('*'))
 
+/** Admin of at least one module: the people who may also open Kantor Virtual (kantor.laksamanamuda.id uses the same rule). */
+export const adminModulApa = (me: Me | null): boolean => !!me && me.adminModules.length > 0
+
 /** One `GET /me/badges` (api#311): `{modul: {layar: n}}` for the Beranda
  *  "Perlu tindakan" list, so it no longer opens 8–15 full states for a few
  *  numbers. Refreshed on every Beranda visit (tiny answer); module screens

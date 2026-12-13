@@ -44,6 +44,9 @@ export function hanyaInvestor(me: { modules?: string[] } | null | undefined): bo
 
 export const URL_INVESTOR = 'https://management.laksamanamuda.id'
 
+/** Kantor Virtual (3D office of the n8n workflows). The Office embeds it; it must list this app's origin in KANTOR_FRAME_ANCESTORS. */
+export const URL_KANTOR = 'https://kantor.laksamanamuda.id'
+
 /**
  * May this account use the management domain (owner, 4 Dec 2026)? Only holders
  * of the investor module: a Team crew member without it is turned away at the

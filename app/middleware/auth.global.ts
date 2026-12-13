@@ -70,6 +70,12 @@ export default defineNuxtRouteMiddleware(async (to) => {
     throw createError({ statusCode: 403, statusMessage: 'Anda belum punya akses ke modul ini. Minta admin membukanya di Kelola Akses.' })
   }
 
+  // A module with its own rule (MODUL[].boleh, e.g. Kantor Virtual) is closed by URL the same way.
+  const modulSendiri = MODUL.find(m => m.boleh && m.key === to.path.split('/')[1])
+  if (modulSendiri && !modulSendiri.boleh!(me.value)) {
+    throw createError({ statusCode: 403, statusMessage: `${modulSendiri.label} hanya untuk admin sebuah modul. Minta admin membukanya di Kelola Akses.` })
+  }
+
   // Cashier: same rule — a screen its admin closed in Kelola Akses stays closed by URL.
   if (to.path.startsWith('/cashier/') && me.value && !isAdminOf(me.value, 'cashier')) {
     const [{ LAYAR_CASHIER }, { layarTersembunyiCashier, muatAksesCashier }] = await Promise.all([
