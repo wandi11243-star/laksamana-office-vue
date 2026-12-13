@@ -1,4 +1,5 @@
 import type { Component } from 'vue'
+import type { Me } from '~/composables/useMe'
 
 /**
  * The module menu: one entry per screen group, the same entries and access keys
@@ -20,6 +21,12 @@ export interface Modul {
   icon: string
   group: ModulGroup
   access: string[]
+  /**
+   * A rule of its own in place of "holds one of `access`": for a module that is not an
+   * access key in Kelola Akses (Kantor Virtual: admin of any module). The pages check it
+   * in auth.global.ts; the API behind it enforces its own rule.
+   */
+  boleh?: (me: Me | null) => boolean
   /** Home-screen widgets, in order. Shown when the user holds the module. */
   widgets?: Component[]
   /** One live line on the module's Beranda card ("Dashboard tim"). Falls back to `desc`. */
@@ -86,6 +93,9 @@ export const MODUL: Modul[] = [
   // answers top menus, hours, tables, talent, errors, promos and trends
   // (docs/migrasi/analytics.md). Its card must exist so the key registers in
   // Kelola Akses (laksamana-office/deploy/index.html:1204-1218).
+  // Kantor Virtual (kantor.laksamanamuda.id) shown inside the Office: n8n workflows as a 3D team. Not an
+  // access key: whoever administers any module may open it (`boleh`), the same rule Kantor checks itself.
+  { key: 'kantor', label: 'Kantor Virtual', desc: 'Kantor 3D: karyawan n8n, jadwal, token AI', icon: 'i-lucide-building-2', group: 'Bisnis & Target', access: ['kantor'], boleh: adminModulApa, greenfield: true },
   { key: 'analytics', label: 'Analytics', desc: 'Analisa Penjualan', icon: 'i-laks-chart', group: 'Bisnis & Target', access: ['analytics'] },
 ]
 
