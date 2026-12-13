@@ -79,6 +79,7 @@ const MUAT_SHELL: Record<string, () => Promise<{ default: ModulShell }>> = {
   event: () => import('~/utils/shell/event'),
   analytics: () => import('~/utils/shell/analytics'),
   investor: () => import('~/utils/shell/investor'),
+  kantor: () => import('~/utils/shell/kantor'),
 }
 
 const shellTermuat = shallowReactive<Record<string, ModulShell>>({})
