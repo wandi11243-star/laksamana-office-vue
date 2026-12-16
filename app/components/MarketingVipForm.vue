@@ -5,7 +5,7 @@
   Assisted asks who owns the turnover (menuFix); Regular never does.
 -->
 <script setup lang="ts">
-import type { BuktiVipMkt, ClientMkt, UserMkt, VipMkt } from '~/utils/marketing'
+import type { BuktiVipMkt, ClientMkt, LampiranMkt, UserMkt, VipMkt } from '~/utils/marketing'
 import { MENU_FIX_MKT, menuFixMkt } from '~/utils/marketing'
 import { MAKS_BERKAS_MKT } from '~/utils/marketing-event'
 import { REKENING_VIP_MKT } from '~/utils/marketing-vip'
@@ -16,12 +16,14 @@ const props = defineProps<{
   clients: ClientMkt[]
   users: UserMkt[]
   bisaUbah: boolean
+  /** Who uploads, stored with each document. */
+  oleh?: string
 }>()
 
 const emit = defineEmits<{ simpan: [v: VipMkt] }>()
 
 const uid = () => `b${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`
-const f = reactive<VipMkt & { bukti: BuktiVipMkt[] }>({
+const f = reactive<VipMkt & { bukti: BuktiVipMkt[], lampiran: LampiranMkt[] }>({
   id: props.awal?.id ?? `v${Date.now().toString(36)}`,
   jenis: props.awal?.jenis ?? 'Assisted',
   nominal: props.awal?.nominal ?? '',
@@ -42,6 +44,7 @@ const f = reactive<VipMkt & { bukti: BuktiVipMkt[] }>({
   mktPIC: props.awal?.mktPIC ?? '',
   resId: props.awal?.resId ?? '',
   bukti: (props.awal?.bukti ?? []).map(b => ({ ...b })),
+  lampiran: [...(props.awal?.lampiran ?? [])],
   batalAt: props.awal?.batalAt ?? '',
 })
 const toast = useToast()
@@ -90,6 +93,9 @@ function kirim() {
   salah.value = ''
   emit('simpan', { ...f, nominal: f.nominal === '' ? '' : +(f.nominal as number) || 0 })
 }
+
+// ---- supporting documents ----
+const lampiranSibuk = ref(false)
 
 // ---- DP proofs ----
 const mengunggah = ref(false)
@@ -310,6 +316,14 @@ async function pilihBerkas(b: BuktiVipMkt, files: FileList | null) {
         autoresize
       />
     </UFormField>
+    <UFormField label="Dokumen pendukung">
+      <MarketingLampiran
+        v-model="f.lampiran"
+        v-model:sibuk="lampiranSibuk"
+        :bisa-ubah="bisaUbah"
+        :oleh="oleh"
+      />
+    </UFormField>
 
     <p
       v-if="salah"
@@ -320,7 +334,7 @@ async function pilihBerkas(b: BuktiVipMkt, files: FileList | null) {
     <div class="flex justify-end gap-2">
       <UButton
         :label="awal ? 'Simpan' : 'Simpan Reservasi'"
-        :disabled="!bisaUbah"
+        :disabled="!bisaUbah || lampiranSibuk"
         @click="kirim"
       />
     </div>

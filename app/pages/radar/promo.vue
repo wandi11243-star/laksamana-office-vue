@@ -11,7 +11,7 @@
 -->
 <script setup lang="ts">
 import type { RadarPromo } from '~/composables/useRadar'
-import { SEMUA, saringAktif, promoTglPendek } from '~/utils/radar'
+import { SEMUA, saringAktif, promoTglPendek, uangTeks } from '~/utils/radar'
 import { PROMO_TIPE, promoHariTeks, promoKat, promoSisa, promoTipe } from '~/utils/promo'
 
 definePageMeta({ access: ['radar'] })
@@ -199,7 +199,7 @@ useSegarSenyap(refresh)
           v-if="p.benefit"
           class="mb-3 font-semibold"
         >
-          {{ p.benefit }}
+          {{ uangTeks('', p.benefit) }}
         </p>
         <div class="mb-3 flex flex-wrap gap-1.5">
           <AppStatus size="sm">
@@ -246,7 +246,7 @@ useSegarSenyap(refresh)
             Ketentuan
           </summary>
           <p class="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-muted">
-            {{ p.ketentuan }}
+            {{ uangTeks('', p.ketentuan) }}
           </p>
         </details>
       </div>

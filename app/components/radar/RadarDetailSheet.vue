@@ -14,9 +14,10 @@
 <script setup lang="ts">
 import type { AsalDetail, RadarAgenda, RadarDetail, RadarPilihan } from '~/composables/useRadar'
 import {
-  IKON_SUMBER, LABEL_SUMBER, SUMBER_PENDEK, WARNA_SUMBER, dDay, dLabel, dWarna, dpTeks, paxVipTeks,
-  sorotanEvent, tanpaTag, warnaStatusRes,
+  IKON_SUMBER, LABEL_SUMBER, SUMBER_PENDEK, WARNA_SUMBER, dDay, dLabel, dWarna, dpTeks, dpVipTeks, paxVipTeks,
+  sorotanEvent, tanpaTag, uangTeks, warnaStatusRes,
 } from '~/utils/radar'
+import { barisBillMkt } from '~/utils/marketing-event'
 import { fTgl } from '~/utils/format'
 
 // asal "investor": Management Compass › Upcoming Event reads the same detail through its own API
@@ -57,6 +58,8 @@ const keterangan = computed(() => {
 })
 const waktu = (a: RadarAgenda) => `${a.jam || '—'}${a.selesai ? `–${a.selesai}` : ''}`
 const sorot = computed(() => (detail.value?.mkt ? sorotanEvent(detail.value.mkt.detail) : []))
+/** Ketentuan Bill (D.8): the cashier's rule, asked for on the board of every event. */
+const bill = computed(() => barisBillMkt(detail.value?.mkt?.detail.billKetentuan).filter(b => b.ket.trim()))
 const desk = computed(() => (detail.value?.event?.description ? tanpaTag(detail.value.event.description) : ''))
 </script>
 
@@ -155,6 +158,26 @@ const desk = computed(() => (detail.value?.event?.description ? tanpaTag(detail.
             ['Kontak', detail.klien.hp],
           ]"
         />
+        <template v-if="bill.length">
+          <AppSectionTitle
+            title="Ketentuan Bill"
+            icon="i-lucide-receipt-text"
+          />
+          <dl class="mb-4 divide-y divide-default overflow-hidden rounded-xl border border-default text-sm">
+            <div
+              v-for="b in bill"
+              :key="b.k"
+              class="grid grid-cols-[7rem_1fr] gap-3 px-3 py-2"
+            >
+              <dt class="font-semibold text-highlighted">
+                {{ b.label }}
+              </dt>
+              <dd class="whitespace-pre-line break-words">
+                {{ uangTeks('', b.ket) }}
+              </dd>
+            </div>
+          </dl>
+        </template>
       </template>
 
       <template v-else-if="detail?.vip">
@@ -164,6 +187,7 @@ const desk = computed(() => (detail.value?.event?.description ? tanpaTag(detail.
             ['Meja', detail.tempat],
             ['Jumlah orang', paxVipTeks(detail)],
             ['Jenis', detail.jenis],
+            ...(detail.vip.dp ? [['DP', dpVipTeks(detail.vip.dp)] as [string, string]] : []),
             ['Marketing PIC', detail.vip.mktPIC],
             ['Kontak', detail.vip.hp],
           ]"
@@ -180,7 +204,7 @@ const desk = computed(() => (detail.value?.event?.description ? tanpaTag(detail.
           <AppSectionTitle title="Catatan reservasi" />
           <!-- Shown WHOLE: a note cut mid-sentence hides the part it was written for. -->
           <p class="mb-4 whitespace-pre-wrap rounded-xl border border-default bg-muted p-3 text-sm">
-            {{ detail.vip.catatan.trim() }}
+            {{ uangTeks('', detail.vip.catatan.trim()) }}
           </p>
         </template>
       </template>
@@ -289,7 +313,7 @@ const desk = computed(() => (detail.value?.event?.description ? tanpaTag(detail.
         <p class="mb-1 text-[11px] font-bold uppercase tracking-wide text-ink-900">
           Catatan
         </p>
-        {{ pilih.r.notes }}
+        {{ uangTeks('', pilih.r.notes) }}
       </div>
       <div
         v-if="pilih.r.foodReq || pilih.r.drinkReq"

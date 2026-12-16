@@ -10,8 +10,8 @@
 -->
 <script setup lang="ts">
 import type { BarisDetail, Lampiran } from '~/utils/radar'
-import { adaTabelMenu, lampiranGambar } from '~/utils/radar'
-import { barisRundownOv } from '~/utils/marketing-event'
+import { adaTabelMenu, lampiranGambar, uangTeks } from '~/utils/radar'
+import { barisBillMkt, barisRundownOv } from '~/utils/marketing-event'
 import { rupiah } from '~/utils/format'
 
 const props = defineProps<{
@@ -21,7 +21,7 @@ const props = defineProps<{
   sedangMemuat: (l: Lampiran) => boolean
 }>()
 
-type Kaya = 'teks' | 'lampiran' | 'rundown' | 'menu' | 'barang'
+type Kaya = 'teks' | 'lampiran' | 'rundown' | 'menu' | 'barang' | 'bill'
 
 interface BarisBarang { nama: string, info: string }
 
@@ -38,11 +38,13 @@ function jenis(r: BarisDetail): Kaya {
   }
   if (v && typeof v === 'object' && !Array.isArray(v)) {
     const o = v as Record<string, unknown>
+    if ('open' in o || 'close' in o) return 'bill'
     if (('rows' in o || '_teks' in o) && String(o._teks ?? '').trim()) return 'menu'
   }
   return 'teks'
 }
 
+const barisBill = (r: BarisDetail) => barisBillMkt(mentahOf(r)).filter(b => b.ket.trim())
 const mentahOf = (r: BarisDetail): unknown => props.mentah?.[r.k]
 
 /** Item / goods rows: {barang, tgl, jam} or {nama, nominal}. */
@@ -185,6 +187,37 @@ function kolomRundown(rows: { mulai: string, selesai: string, durasi: string, ke
           v-else-if="jenis(r) === 'menu'"
           :nilai="mentahOf(r)"
         />
+
+        <!-- Ketentuan Bill (D.8): who falls under Open Bill and who under Close Bill -->
+        <table
+          v-else-if="jenis(r) === 'bill'"
+          class="w-full table-fixed border-collapse text-sm sm:table-auto print:table-auto"
+        >
+          <thead>
+            <tr class="bg-muted text-left text-xs text-muted">
+              <th class="w-[35%] border-b border-default px-2 py-1.5 print:border print:border-default">
+                Ketentuan Bill
+              </th>
+              <th class="border-b border-default px-2 py-1.5 print:border print:border-default">
+                Keterangan
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="b in barisBill(r)"
+              :key="b.k"
+              class="border-b border-default last:border-0"
+            >
+              <td class="break-words px-2 py-1.5 font-semibold uppercase print:border print:border-default">
+                {{ b.label }}
+              </td>
+              <td class="whitespace-pre-line break-words px-2 py-1.5 print:border print:border-default">
+                {{ uangTeks(r.k, b.ket) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
 
         <!-- Item / goods table -->
         <table

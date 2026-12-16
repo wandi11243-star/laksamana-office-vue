@@ -7,7 +7,7 @@
   brief page as a negotiation draft, not an official letter.
 -->
 <script setup lang="ts">
-import type { EventMkt, PenawaranMkt, SettingsMkt } from '~/utils/marketing'
+import type { EventMkt, LampiranMkt, PenawaranMkt, SettingsMkt } from '~/utils/marketing'
 import { MAKS_PDF_PENAWARAN_MKT, noSuratBaruMkt, revisiBerikutMkt } from '~/utils/marketing-event'
 import { buatMkt, bukaBerkasMkt, logMkt, mktSimpan, tambalMkt, unggahBertahapMkt } from '~/composables/useMarketing'
 import { eventFinance } from '~/utils/marketing-uang'
@@ -41,6 +41,17 @@ async function simpanPenawaran(patch: PenawaranMkt, sukses: string, aksi: string
     () => tambalMkt<EventMkt>('events', props.ev.id, { penawaran: { ...pen.value, ...patch } }, props.ev.updatedAt),
     sukses, { refType: 'event', refId: props.ev.id, action: aksi, detail: props.ev.nama },
   )
+}
+
+// ---- other documents (MoU, archive): saved at once, at any status ----
+const lampiran = ref<LampiranMkt[]>([])
+watch(() => pen.value.lampiran, v => (lampiran.value = [...(v ?? [])]), { immediate: true })
+async function simpanLampiran(baru: LampiranMkt[]) {
+  const tambah = baru.length > lampiran.value.length
+  if (!tambah && !await konfirm({ judul: 'Hapus dokumen ini?', isi: 'Dokumen dilepas dari surat penawaran event ini.' })) return
+  lampiran.value = baru
+  const ok = await simpanPenawaran({ lampiran: baru }, tambah ? 'Dokumen ditambahkan' : 'Dokumen dihapus', tambah ? 'menambah dokumen penawaran' : 'menghapus dokumen penawaran')
+  if (!ok) lampiran.value = [...(pen.value.lampiran ?? [])]
 }
 
 // ---- buat / ubah ----
@@ -358,6 +369,21 @@ async function kirimRevisi() {
         size="sm"
         label="Konfirmasi Deal"
         @click="emit('deal')"
+      />
+    </div>
+
+    <div
+      v-if="bisaUbah || lampiran.length"
+      class="mt-4 border-t border-default pt-3"
+    >
+      <p class="mb-1.5 text-sm font-semibold text-highlighted">
+        Dokumen lain (MoU, arsip)
+      </p>
+      <MarketingLampiran
+        :model-value="lampiran"
+        :bisa-ubah="bisaUbah"
+        :oleh="sayaNama"
+        @update:model-value="simpanLampiran"
       />
     </div>
 

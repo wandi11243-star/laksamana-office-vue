@@ -54,6 +54,12 @@ function ubahBaris(id: string | undefined, k: string, v: string) {
   model.value = rows
 }
 
+// `grup` '' = the flat rows, else a menu group
+const { baris: barisSeret, pegangan } = useSeretBaris((dari, ke, g) => {
+  if (!g) model.value = pindahBaris(baris.value, dari, ke)
+  else setGrup(g, { ...(grup.value[g] ?? {}), rows: pindahBaris(grup.value[g]?.rows ?? [], dari, ke) })
+})
+
 // ---- menu groups ----
 const grup = computed<Record<string, GrupMenuMkt>>(() => (!Array.isArray(model.value) && model.value && typeof model.value === 'object' ? model.value : {}) as Record<string, GrupMenuMkt>)
 const grupAktif = computed(() => {
@@ -123,19 +129,9 @@ const kolomMenu = computed(() => props.bar
   ? 'md:grid-cols-[1.5rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_2.25rem]'
   : 'md:grid-cols-[1.5rem_11rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_2.25rem]')
 const jamBuka = ref<Record<string, boolean>>({})
-const seret = ref<{ g: string, dari: number, atas: number } | null>(null)
 function ubahMenu(g: string, i: number, k: keyof BarisMenuMkt, v: string) {
   const gr = grup.value[g] ?? {}
   setGrup(g, { ...gr, rows: (gr.rows ?? []).map((x, j) => j === i ? { ...x, [k]: v } : x) })
-}
-function jatuhkan(g: string, ke: number) {
-  const s = seret.value
-  seret.value = null
-  if (!s || s.g !== g || s.dari === ke) return
-  const rows = [...(grup.value[g]?.rows ?? [])]
-  const [pindah] = rows.splice(s.dari, 1)
-  rows.splice(ke, 0, pindah!)
-  setGrup(g, { ...(grup.value[g] ?? {}), rows })
 }
 /** Enter: the last row adds a row, otherwise the same column one row down. */
 function enterMenu(g: string, i: number, e: KeyboardEvent) {
@@ -162,18 +158,23 @@ const nominal = (v: unknown) => {
          long rundown does not eat the page (owner request, Nov 2026). -->
     <div
       v-if="kind === 'rundown' && baris.length"
-      class="hidden gap-2 px-1.5 text-xs font-semibold text-muted sm:grid sm:grid-cols-[8rem_6.5rem_8rem_minmax(0,1fr)_2.25rem]"
+      class="hidden gap-2 px-1.5 text-xs font-semibold text-muted sm:grid sm:grid-cols-[2rem_8rem_6.5rem_8rem_minmax(0,1fr)_2.25rem]"
     >
-      <span>Mulai</span><span>Durasi (mnt)</span><span>Selesai</span><span>Kegiatan</span><span />
+      <span /><span>Mulai</span><span>Durasi (mnt)</span><span>Selesai</span><span>Kegiatan</span><span />
     </div>
     <div
-      v-for="r in baris"
+      v-for="(r, i) in baris"
       :key="String(r._id ?? r.nama ?? r.menu ?? Math.random())"
+      v-bind="barisSeret(i)"
       :class="kind === 'rundown'
-        ? 'grid grid-cols-3 items-center gap-2 rounded-lg border border-default bg-default p-1.5 sm:grid-cols-[8rem_6.5rem_8rem_minmax(0,1fr)_2.25rem]'
+        ? 'grid grid-cols-3 items-center gap-2 rounded-lg border border-default bg-default p-1.5 sm:grid-cols-[2rem_8rem_6.5rem_8rem_minmax(0,1fr)_2.25rem]'
         : 'grid gap-2 rounded-xl border border-default bg-default p-2.5'"
     >
       <template v-if="kind === 'rundown'">
+        <AppPegangan
+          class="max-sm:hidden"
+          v-bind="pegangan(i, baris.length)"
+        />
         <AppJam
           :model-value="String(r.mulai ?? '')"
           aria-label="Mulai"
@@ -193,7 +194,11 @@ const nominal = (v: unknown) => {
           title="Selesai"
           @update:model-value="ubahBaris(String(r._id), 'selesai', String($event))"
         />
-        <div class="col-span-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:col-span-2">
+        <div class="col-span-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <AppPegangan
+            class="sm:hidden"
+            v-bind="pegangan(i, baris.length)"
+          />
           <UInput
             :model-value="String(r.kegiatan ?? '')"
             placeholder="Kegiatan: sambutan, makan malam…"
@@ -210,7 +215,8 @@ const nominal = (v: unknown) => {
         </div>
       </template>
       <template v-else-if="kind === 'item'">
-        <div class="grid grid-cols-[1fr_auto] items-end gap-2">
+        <div class="grid grid-cols-[auto_1fr_auto] items-end gap-2">
+          <AppPegangan v-bind="pegangan(i, baris.length)" />
           <UFormField label="Nama item">
             <UInput
               :model-value="String(r.nama ?? '')"
@@ -237,13 +243,16 @@ const nominal = (v: unknown) => {
         </UFormField>
       </template>
       <template v-else>
-        <UFormField label="Barang">
-          <UInput
-            :model-value="String(r.nama ?? '')"
-            placeholder="Backdrop 6 m…"
-            @update:model-value="ubahBaris(String(r._id ?? r.nama), 'nama', String($event))"
-          />
-        </UFormField>
+        <div class="grid grid-cols-[auto_1fr] items-end gap-2">
+          <AppPegangan v-bind="pegangan(i, baris.length)" />
+          <UFormField label="Barang">
+            <UInput
+              :model-value="String(r.nama ?? '')"
+              placeholder="Backdrop 6 m…"
+              @update:model-value="ubahBaris(String(r._id ?? r.nama), 'nama', String($event))"
+            />
+          </UFormField>
+        </div>
         <div class="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
           <UFormField label="Tanggal">
             <AppTanggal
@@ -279,7 +288,7 @@ const nominal = (v: unknown) => {
   <!-- Menu groups in the old Office's table (menuGroupHTML): a head with the
        group name, "Jam & jumlah kelompok" and "Salin dari…", then one row per
        menu — Jenis (Kitchen only) · Menu · Jumlah · Jam · delete. Enter on the
-       last row adds a row; rows are dragged by the handle to reorder. -->
+       last row adds a row; rows are reordered by the handle. -->
   <div
     v-else
     class="grid grid-cols-1 gap-3"
@@ -358,20 +367,14 @@ const nominal = (v: unknown) => {
         :key="i"
         :data-baris="`${g}:${i}`"
         class="grid grid-cols-[1.5rem_minmax(0,1fr)_2.25rem] items-center gap-2 border-b border-default px-3 py-2 transition-colors md:border-b-0 md:py-1.5"
-        :class="[kolomMenu, seret?.g === g && seret.atas === i ? 'bg-gold-soft' : '']"
-        draggable="true"
-        @dragstart="seret = { g, dari: i, atas: -1 }"
-        @dragover.prevent="seret && seret.g === g && (seret.atas = i)"
-        @dragleave="seret && seret.atas === i && (seret.atas = -1)"
-        @drop.prevent="jatuhkan(g, i)"
-        @dragend="seret = null"
+        :class="kolomMenu"
+        v-bind="barisSeret(i, g)"
         @keydown.enter.prevent="enterMenu(g, i, $event)"
       >
-        <span
-          class="row-span-5 cursor-grab select-none self-center text-center text-muted md:row-span-1"
-          title="Seret untuk mengubah urutan"
-          aria-hidden="true"
-        >⠿</span>
+        <AppPegangan
+          class="-mx-1 row-span-5 self-center md:row-span-1"
+          v-bind="pegangan(i, grup[g]?.rows?.length ?? 0, g)"
+        />
         <UInput
           v-if="!bar"
           size="lg"

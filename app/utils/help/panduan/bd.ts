@@ -19,7 +19,7 @@ export default {
         { t: 'tabel',
           kepala: ['Kelompok', 'Menu', 'Isinya'],
           baris: [
-            ['Workspace', 'Dashboard, My Task, Daily Task, Recurring Task, Projects, Calendar, Undangan & Notifikasi', 'Pekerjaan sehari-hari, task berulang, dan undangan agenda.'],
+            ['Workspace', 'Dashboard, My Task, Daily Task, Recurring Task, Projects, Calendar, Undangan & Notifikasi, Tiket Sistem', 'Pekerjaan sehari-hari, task berulang, undangan agenda, dan laporan tentang sistem.'],
             ['Operasi', 'Promotion, Purchasing', 'Yang menyentuh divisi lain.'],
             ['Sistem', 'Kelola Akses', 'Halaman yang boleh dibuka tiap kru, data kru, dan atasannya.'],
           ] },
@@ -38,10 +38,10 @@ export default {
             ['My Task', 'Pekerjaan yang kamu pegang.', 'Daftar per grup atau Kanban To Do → Done.'],
             ['Projects', 'Pekerjaan besar berjangka.', 'Punya milestone, berlangsung berminggu-minggu.'],
           ] },
-        { t: 'catatan', nada: 'info', judul: 'Menyaring project tertentu',
-          isi: 'Di halaman *Projects*, pakai saringan *Project* untuk memilih satu atau beberapa project (bisa dicari namanya). '
+        { t: 'catatan', nada: 'info', judul: 'Menyaring project per grup bisnis',
+          isi: 'Di halaman *Projects*, pakai saringan *Grup bisnis* untuk menampilkan project dari satu atau beberapa grup saja (mis. El Oasis). '
             + 'Pilihan ini berlaku di tampilan Kartu, Kanban stage, Task, dan Timeline, dan digabung dengan saringan lain. '
-            + 'Kosong berarti semua project; tombol *Reset* mengosongkannya.' },
+            + 'Kosong berarti semua grup; pilih *Tanpa grup bisnis* untuk project yang grupnya belum diisi. Tombol *Reset* mengosongkannya.' },
         { t: 'catatan', nada: 'info', judul: 'Daily Task, Recurring Task, dan agenda berulang',
           isi: '*Daily Task* untuk pekerjaan harian tim yang bisa berulang otomatis (harian, hari kerja, mingguan, 2 mingguan, bulanan). *Recurring Task* menampilkan semua task berulang; tiap task maju sendiri ke jadwal berikutnya, ditandai Done atau tidak. Agenda di Calendar juga bisa berulang dengan pilihan yang sama, dan ada agenda *Reminder*.' },
         { t: 'catatan', nada: 'info', judul: 'Urutan task dan kirim ke WhatsApp',
@@ -66,6 +66,24 @@ export default {
             + 'lalu konfirmasi. Sub-task ikut pindah. Urutan antar task hanya berlaku di satu project, jadi urutan ke '
             + 'task yang tidak ikut pindah dilepas — jumlahnya ditampilkan sebelum kamu menekan Pindahkan. '
             + 'Untuk satu task saja, ganti kolom Project di form task.' },
+      ],
+    },
+
+    {
+      id: 'tiket', judul: 'Tiket Sistem',
+      isi: [
+        { t: 'teks', isi: 'Tempat melaporkan keluhan atau meminta perubahan sistem.' },
+        { t: 'langkah', isi: [
+          'Buka *Tiket Sistem*, tekan *Buat tiket*.',
+          'Isi judul dan deskripsinya: di halaman mana, apa yang terjadi, dan seharusnya bagaimana.',
+          'Lampirkan tangkapan layar atau berkas kalau ada (maksimal 10 berkas, 8 MB per berkas).',
+          'Tekan *Kirim tiket*, lalu pantau statusnya: *Baru*, *Diproses*, *Selesai*, atau *Ditolak*.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Siapa yang bisa melihat tiket',
+          isi: 'Pelapor hanya melihat tiketnya sendiri, termasuk lampirannya. Admin Task Management melihat semua tiket dan '
+            + 'mengubah statusnya dengan menyeret kartu di Kanban, atau lewat pilihan *Status* di detail tiket (di HP).' },
+        { t: 'catatan', nada: 'info', judul: 'Mengubah atau menghapus tiket',
+          isi: 'Pelapor bisa mengubah atau menghapus tiket selama statusnya masih *Baru*. Setelah itu hanya admin.' },
       ],
     },
 

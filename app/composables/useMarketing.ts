@@ -525,8 +525,9 @@ function kirimChunkXhr(body: Record<string, unknown>, onBytes: (n: number) => vo
  * Upload in chunks (the old unggahBertahap), reporting the stage and the
  * bytes actually sent, so a slow line shows movement from the first second
  * (owner request, Nov 2026). Images are made lighter first (gambarRingan).
+ * `arsip`: a supporting document, kept in the folder no clean-up touches.
  */
-export async function unggahBertahapMkt(asli: File, progress?: (p: ProgresUnggahMkt) => void): Promise<BerkasMkt> {
+export async function unggahBertahapMkt(asli: File, progress?: (p: ProgresUnggahMkt) => void, arsip = false): Promise<BerkasMkt> {
   progress?.({ tahap: 'siapkan', persen: 0 })
   const f = await gambarRingan(asli)
   const buf = new Uint8Array(await f.arrayBuffer())
@@ -546,6 +547,7 @@ export async function unggahBertahapMkt(asli: File, progress?: (p: ProgresUnggah
       uploadId, seq: i, last: i === n - 1,
       dataBase64: b64.slice(i * POTONG, (i + 1) * POTONG),
       mimeType: f.type || 'application/octet-stream', fileName: f.name,
+      ...(arsip ? { arsip: true } : {}),
     }
     const awal = terkirim
     const r = await kirimChunkXhr(body, (bytes) => {
@@ -722,14 +724,25 @@ export function kunciBerkasMkt(url: string): string {
 /**
  * Open a `/marketing/files/{key}` blob in a new tab. Direct links cannot
  * carry the Bearer token, so the browser alone always gets 401 — fetch
- * through useApi instead, like MarketingGambar does for images.
+ * through useApi instead, like MarketingGambar does for images. With `nama`, a
+ * file the browser cannot show (Word, Excel) is downloaded under that name.
  */
-export async function bukaBerkasMkt(key: string): Promise<boolean> {
+export async function bukaBerkasMkt(key: string, nama = ''): Promise<boolean> {
   const toast = useToast()
   if (!key) return false
   try {
     const b = await useApi()<Blob>(`/marketing/files/${encodeURIComponent(key)}`, { responseType: 'blob' })
-    window.open(URL.createObjectURL(b), '_blank', 'noopener')
+    const url = URL.createObjectURL(b)
+    if (nama && !/\.(pdf|png|jpe?g|webp|gif)$/i.test(key)) {
+      const a = document.createElement('a')
+      a.href = url
+      a.download = nama
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    }
+    else {
+      window.open(url, '_blank', 'noopener')
+    }
     return true
   }
   catch (e) {

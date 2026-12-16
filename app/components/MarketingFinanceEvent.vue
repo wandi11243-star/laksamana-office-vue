@@ -49,6 +49,7 @@ const rinci = computed<BarisRinci[]>(() => (Array.isArray(draft.value.detail.rin
 // Blank rows stay while being filled in — filtering them here threw a fresh
 // "Tambah baris" row away at once, so the button seemed dead. The page drops
 // rows still blank when Finance is saved.
+const { baris: barisSeret, pegangan } = useSeretBaris((dari, ke) => setRinci(pindahBaris(rinci.value, dari, ke)))
 function setRinci(rows: BarisRinci[]) {
   draft.value.detail.rincianItem = rows
 }
@@ -359,10 +360,14 @@ async function simpanInvUbah() {
       description="Seluruh yang ditagih ada di sini — konsumsi, sewa venue, sound & lighting, sampai lain-lain. Persis kolom lembar tagihan yang dicetak."
     >
       <div class="hidden overflow-x-auto lg:block">
-        <table class="w-full min-w-[760px] text-sm">
+        <table
+          class="w-full min-w-[760px] text-sm"
+          data-no-urut
+          data-no-halaman
+        >
           <thead class="bg-muted text-left text-xs text-muted">
             <tr>
-              <th class="w-10 px-2 py-2">
+              <th class="w-16 px-2 py-2">
                 No
               </th>
               <th class="px-2 py-2">
@@ -390,10 +395,16 @@ async function simpanInvUbah() {
             <tr
               v-for="(r, i) in rinci"
               :key="i"
+              v-bind="barisSeret(i)"
               class="border-b border-default last:border-0"
             >
               <td class="px-2 py-2 text-muted num">
-                {{ i + 1 }}
+                <div class="flex items-center gap-1">
+                  <AppPegangan
+                    v-if="bisaUbah"
+                    v-bind="pegangan(i, rinci.length)"
+                  />{{ i + 1 }}
+                </div>
               </td>
               <td class="px-2 py-2">
                 <UInput
@@ -456,10 +467,16 @@ async function simpanInvUbah() {
         <div
           v-for="(r, i) in rinci"
           :key="i"
+          v-bind="barisSeret(i)"
           class="grid gap-2 rounded-xl border border-default p-3"
         >
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-muted">Baris {{ i + 1 }}</span>
+          <div class="flex items-center gap-2">
+            <AppPegangan
+              v-if="bisaUbah"
+              class="size-11"
+              v-bind="pegangan(i, rinci.length)"
+            />
+            <span class="flex-1 text-xs font-semibold text-muted">Baris {{ i + 1 }}</span>
             <UButton
               v-if="bisaUbah"
               icon="i-lucide-trash-2"

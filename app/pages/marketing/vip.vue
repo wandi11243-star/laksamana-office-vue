@@ -824,6 +824,7 @@ const hal = computed(() => tbl.potong(tbl.susun(daftar.value)))
           :clients="st.clients"
           :users="st.users"
           :bisa-ubah="bisaUbah"
+          :oleh="saya?.user.name ?? ''"
           @simpan="simpanForm"
         />
       </ResponsiveSheet>
@@ -867,6 +868,15 @@ const hal = computed(() => tbl.potong(tbl.susun(daftar.value)))
           </dt>
           <dd>{{ rupiah(vipDpTotalMkt(lihat)) }}</dd>
         </dl>
+        <div
+          v-if="lihat?.lampiran?.length"
+          class="mt-3"
+        >
+          <p class="mb-1.5 text-sm font-semibold">
+            Dokumen pendukung
+          </p>
+          <MarketingLampiran :model-value="lihat.lampiran" />
+        </div>
         <div
           v-if="lihat && vipDpTotalMkt(lihat) > 0"
           class="mt-3"
