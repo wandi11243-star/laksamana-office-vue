@@ -124,6 +124,10 @@ export default {
         { t: 'catatan', nada: 'info', judul: '"Rp" di kotak nominal cuma hiasan',
           isi: 'Ia bukan bagian dari nilainya, jadi ia tidak bisa terhapus dan tidak ikut terpilih '
             + 'saat isinya kamu blok untuk diganti. Ketik angkanya saja.' },
+        { t: 'catatan', nada: 'info', judul: 'Panel piutang / bon di Input Rekap',
+          isi: 'Kalau tanggal yang dipilih punya bon baru atau pelunasan bon lama, muncul panel *Ada piutang / bon di tanggal ini* '
+            + 'berisi nama, metode bayar, dan nominalnya, serta berapa *Selisih* sudah dikoreksi karenanya. '
+            + 'Bon dan pelunasannya diurus di *Input Omset Harian → Piutang / Bon*.' },
         { t: 'catatan', nada: 'info', judul: 'Bank tujuan yang tidak dikenal dilaporkan, bukan ditebak',
           isi: 'Kalau tujuan yang kamu ketik tidak cocok dengan BRI, Mandiri, BCA, atau UOB, '
             + 'ia disebut di layar — tidak dijatuhkan diam-diam ke bank pertama.' },

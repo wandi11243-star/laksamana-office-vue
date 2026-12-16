@@ -14,7 +14,7 @@
 import {
   RK_GRUP, hitungRekapHari, kNum, type BarisHarian, type RekapUbah,
 } from '~/utils/kompas'
-import { SELISIH_TOLERANSI, fmtRp, fmtSel, num } from '~/utils/cashier'
+import { SELISIH_TOLERANSI, fmtRp, fmtSel, num, payName } from '~/utils/cashier'
 import { putRekap, useKompasState } from '~/composables/useCashier'
 import { useKasIzin } from '~/utils/layar/finance'
 import { tanganiKonflik } from '~/utils/versi'
@@ -211,6 +211,14 @@ const belumSetor = computed(() => Object.keys(reports.value)
   .sort())
 
 const RH = computed(() => R(hariInput.value))
+/** Bon opened and bon paid off on the input day (old rkPanelBon). */
+const panelBon = computed(() => {
+  const b = RH.value.bon
+  return [
+    { judul: 'Bon baru hari ini', total: '−' + fmtRp(b.baru), warna: 'warning' as const, garis: 'border-l-warning', ket: 'Tamu belum bayar, jadi setoran kasir memang kurang segitu.', nilai: b.baru, baris: b.listBaru.map(x => ({ nama: x.nama, key: x.payKey, nominal: '−' + fmtRp(num(x.nominal)) })) },
+    { judul: 'Pelunasan bon lama', total: '+' + fmtRp(b.lunas), warna: 'success' as const, garis: 'border-l-success', ket: 'Uang masuk hari ini tapi tagihannya hari lain, jadi setoran lebih besar segitu.', nilai: b.lunas, baris: b.listLunas.map(x => ({ nama: x.nama, key: x.lunasPayKey || x.payKey, nominal: '+' + fmtRp(num(x.nominal)) })) },
+  ].filter(k => k.nilai)
+})
 function ubahAkt(g: string, v: string | number) {
   const t = hariInput.value
   ubah.value = { ...ubah.value, [t]: { ...(ubah.value[t] ?? {}), aktual: { ...(ubah.value[t]?.aktual ?? {}), [g]: String(v) } } }
@@ -766,6 +774,46 @@ async function jalanHapusSetoran() {
           title="Report Daily tanggal ini belum ada, jadi seluruh angka POS & Aktual masih nol."
           description="Penandanya boleh dicentang sekarang, tapi Aktual masuk sebaiknya diisi setelah Report Daily-nya ada."
         />
+
+        <AppPanel
+          v-if="RH.bon.ada"
+          title="Ada piutang / bon di tanggal ini"
+          class="mt-4 ring-1 ring-info"
+        >
+          <p class="text-sm text-muted">
+            Selisih di kartu atas <b class="text-highlighted">sudah dikoreksi</b> <span class="num">{{ fmtSel(RH.bon.koreksi) }}</span> karenanya — jadi sisa selisih yang masih terlihat bukan berasal dari piutang ini.
+          </p>
+          <div
+            v-for="k in panelBon"
+            :key="k.judul"
+            class="mt-3 rounded-field border border-l-[3px] border-default p-3"
+            :class="k.garis"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <b class="text-sm text-highlighted">{{ k.judul }}</b>
+              <UBadge
+                :color="k.warna"
+                variant="subtle"
+                class="num"
+                :label="k.total"
+              />
+            </div>
+            <p class="mt-1 border-b border-dashed border-default pb-2 text-xs text-muted">
+              {{ k.ket }}
+            </p>
+            <div
+              v-for="(x, i) in k.baris"
+              :key="i"
+              class="mt-2 flex justify-between gap-3 text-sm"
+            >
+              <span class="min-w-0 text-muted">{{ x.nama || '(tanpa nama)' }}<template v-if="x.key"> · {{ payName(String(x.key)) }}</template></span>
+              <b class="shrink-0 text-highlighted num">{{ x.nominal }}</b>
+            </div>
+          </div>
+          <p class="mt-3 text-xs text-muted">
+            Daftar & pelunasannya diurus di panel <b>Input Omset Harian → Piutang / Bon</b>; layar ini cuma membacanya.
+          </p>
+        </AppPanel>
 
         <AppPanel
           title="Setoran cash"
