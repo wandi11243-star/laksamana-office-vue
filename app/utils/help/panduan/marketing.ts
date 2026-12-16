@@ -117,6 +117,9 @@ export default {
           'Isi nominal dan DP kalau ada. Tiap DP lahir dari satu berkas bukti.',
           'Simpan.',
         ] },
+        { t: 'catatan', nada: 'awas', judul: 'PIC Marketing menentukan omsetnya masuk ke siapa',
+          isi: 'Omset reservasi *Assisted* masuk ke Performa Omset & Bonus milik *PIC Marketing*-nya. Reservasi baru otomatis '
+            + 'memakai namamu kalau kamu kru Marketing, dan bisa diganti di form. Tanpa PIC, reservasinya hanya terlihat di *Semua*.' },
         { t: 'catatan', nada: 'info', judul: 'Dokumen pendukung',
           isi: 'Di form reservasi ada *Dokumen pendukung* untuk PDF, gambar, Word, atau Excel. Bisa beberapa berkas, maksimal 40 MB '
             + 'per berkas. Dokumennya tersimpan setelah kamu menekan *Simpan*, dan bisa dibuka dari detail reservasi.' },
