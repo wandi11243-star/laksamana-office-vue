@@ -19,7 +19,7 @@ import type { AsalDetail, RadarDetail, SumberAgenda } from '~/composables/useRad
 import type { BarisDetail, Lampiran } from '~/utils/radar'
 import {
   IKON_SUMBER, LABEL_SUMBER, SUMBER_PENDEK, WARNA_SUMBER, dDay, dLabel, dWarna, detailFields,
-  paxVipTeks, tanpaTag,
+  dpVipTeks, paxVipTeks, tanpaTag, uangTeks,
 } from '~/utils/radar'
 import { SEKSI_EVENT_MKT } from '~/utils/marketing-event'
 import { fTgl } from '~/utils/format'
@@ -63,7 +63,7 @@ const sedangMemuat = (l: Lampiran) => berkasUrl.value[l.key] === 'memuat'
 
 // ---- marketing: highlight call-out + rows grouped in D.1–D.11 order ----
 const mentahMkt = computed(() => (d.value?.mkt?.detail ?? {}) as Record<string, unknown>)
-const sorotMkt = computed(() => tanpaTag(mentahMkt.value.highlight ?? ''))
+const sorotMkt = computed(() => uangTeks('', tanpaTag(mentahMkt.value.highlight ?? '')))
 
 interface SeksiDok { n: string, title: string, baris: BarisDetail[] }
 
@@ -130,6 +130,7 @@ const metaVip = computed<[string, string][]>(() => {
     ['Waktu', waktu.value],
     ['Meja', v.tempat || '—'],
     ['Tamu', paxVipTeks(v) || '—'],
+    ...(v.vip.dp ? [['DP', dpVipTeks(v.vip.dp)] as [string, string]] : []),
     ['Marketing PIC', v.vip.mktPIC || '—'],
     ['Perusahaan', v.vip.perusahaan || v.klien?.perusahaan || '—'],
     ['Kontak', v.vip.hp || v.klien?.hp || '—'],
@@ -384,7 +385,7 @@ const cetak = () => cetakPdf(namaBerkas('Detail', d.value?.judul))
             Catatan reservasi
           </h3>
           <p class="whitespace-pre-wrap rounded-xl border border-default p-3 text-sm">
-            {{ d.vip.catatan.trim() }}
+            {{ uangTeks('', d.vip.catatan.trim()) }}
           </p>
         </section>
       </template>

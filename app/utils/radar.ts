@@ -2,9 +2,9 @@
 // laksamana-office deploy/radar/index.html; the server-side half (joining the
 // sources, "only what will happen", the money filter) lives in laksamana-api
 // RadarRules. Each rule here names the old function it comes from.
-import type { RadarAgenda, RadarReservasi, SumberAgenda } from '~/composables/useRadar'
+import type { RadarAgenda, RadarReservasi, RadarVipDp, SumberAgenda } from '~/composables/useRadar'
 import { BLN, BULAN, fTgl, fTglP, hariIni, rupiah, tambahHari } from '~/utils/format'
-import { grupMenuOv } from '~/utils/marketing-event'
+import { barisBillMkt, grupMenuOv } from '~/utils/marketing-event'
 
 /** Seed only; Marketing sends the live list with the board (fbFormats). */
 export const FB_FORMATS_DEFAULT = ['Prasmanan', 'Set Menu', 'Coffee Break', 'Nasi Kotak']
@@ -119,6 +119,15 @@ export function dpTeks(r: RadarReservasi): { teks: string, ada: boolean } {
   const dp = Number(r.dpAmount) || 0
   if (dp) return { teks: rupiah(dp), ada: true }
   return /lunas/i.test(String(r.dpStatus || '')) ? { teks: 'Lunas', ada: true } : { teks: 'Belum', ada: false }
+}
+
+/** DP of a VIP reservation: "Rp 500.000 (Cash) + Rp 250.000 (QRIS BRI)", or only the status without money access. */
+export function dpVipTeks(dp: RadarVipDp | undefined): string {
+  if (!dp) return '—'
+  if (!dp.ada) return 'Belum DP'
+  if (dp.total === null) return 'Sudah DP'
+  const rinci = dp.rincian.map(r => `${rupiah(r.nominal)}${r.metode ? ` (${r.metode})` : ''}`).join(' + ')
+  return dp.rincian.length > 1 ? `${rupiah(dp.total)} = ${rinci}` : rinci
 }
 
 // ─────────────────────────── agenda ──
@@ -274,7 +283,8 @@ export const MKT_LABEL: Record<string, string> = {
   depositNominal: 'Deposit — Nominal',
   depositVia: 'Deposit — Via',
   metodeBayar: 'Metode Pembayaran',
-  ketentuanBill: 'Ketentuan Bill',
+  billKetentuan: 'Ketentuan Bill',
+  ketentuanBill: 'Ketentuan Bill (lama)',
   limitAnggaran: 'Limit Anggaran Client',
   diskonKasir: 'Penyesuaian Harga / Diskon (%)',
   voucher: 'Voucher / Kupon',
@@ -412,19 +422,44 @@ export function fmtDetVal(v: unknown): string {
       if (v.note) s += `${s ? ' — ' : ''}${v.note}`
       return s
     }
+    // Ketentuan Bill (D.8): {open, close}; Radar draws it as a table, this is the text form
+    if ('open' in v || 'close' in v) return barisBillMkt(v).filter(b => b.ket.trim()).map(b => `${b.label}: ${b.ket.trim()}`).join('\n')
     return fmtMenuLike(v)
   }
   return ''
 }
 
-/** Money fields print as 10.000, not 10000 (owner request, Nov 2026). */
-const KUNCI_UANG = /nominal|harga|biaya|anggaran|budget|dealPax|sewa|deposit|tarif|fee/i
-function ribuanUang(k: string, t: string): string {
-  if (!KUNCI_UANG.test(k)) return t
-  return t.replace(/d[d.,]*/g, (x) => {
-    const angka = x.replace(/[.,]/g, '')
-    return angka.length >= 4 && /^d+$/.test(angka) && !/[.,]d{3}/.test(x) ? Number(angka).toLocaleString('id-ID') : x
-  })
+/**
+ * Field names that hold money: a bare number in them is an amount. `fee` only as
+ * a word of its own ("coffee" is not money); the deposit account (Via) and the
+ * percentages are left alone.
+ */
+const KUNCI_UANG = /nominal|harga|biaya|anggaran|budget|dealPax|sewa|deposit|tarif|^diskon$/i
+const KUNCI_FEE = /^fee|Fee/
+const BUKAN_UANG = /^(depositVia|depositNama|diskonKasir|boothRevshare)$/
+
+/** Typed amount → number, or null when it is not a plain amount ("1,5", "19.00", "12.10.2026"). */
+function angkaUang(x: string): number | null {
+  const t = x.replace(/,\d{2}$/, '')
+  return /^\d+$/.test(t) || /^\d{1,3}([.,]\d{3})+$/.test(t) ? Number(t.replace(/[.,]/g, '')) : null
+}
+
+/**
+ * Every amount as "Rp 100.000" (owner request, Dec 2026): "Rp500000" and
+ * "Rp. 500.000" in any text, plus bare amounts of 4+ digits in money fields.
+ * Percentages, "500rb"/"2 jt", years and phone numbers stay as typed.
+ */
+export function uangTeks(k: string, t: string): string {
+  const uang = (KUNCI_UANG.test(k) || KUNCI_FEE.test(k)) && !BUKAN_UANG.test(k)
+  return t.replace(/(\brp\.?\s*)?(\d[\d.,]*\d|\d)(?!\d)(\s*(?:%|rb\b|ribu|k\b|jt\b|juta|[/:-]\d))?/gi,
+    (asli: string, rp: string | undefined, x: string, akhir: string | undefined, posisi: number) => {
+      const n = angkaUang(x)
+      if (n === null || akhir) return asli
+      if (rp) return rupiah(n)
+      // Part of a date, time or longer number. No regex lookbehind: iOS before 16.4 cannot parse it.
+      if (/[\d.,/:-]/.test(t.charAt(posisi - 1))) return asli
+      return uang && n >= 1000 && !/^0/.test(x) && !/^20[2-3]\d$/.test(x) ? rupiah(n) : asli
+    })
 }
 
 export interface BarisDetail { k: string, label: string, teks: string, lampiran?: Lampiran[] }
@@ -440,7 +475,7 @@ export function detailFields(detail: Obj): BarisDetail[] {
   const baris = (k: string) => {
     const v = detail[k]
     // A plain list of menu rows has no text form, but it still has a table.
-    const t = ribuanUang(k, fmtDetVal(v)) || (adaTabelMenu(k, v) ? 'Menu' : '')
+    const t = uangTeks(k, fmtDetVal(v)) || (adaTabelMenu(k, v) ? 'Menu' : '')
     if (t === '') return
     out.push(adalahLampiran(v) ? { k, label: detLabel(k), teks: t, lampiran: v } : { k, label: detLabel(k), teks: t })
   }
@@ -474,7 +509,7 @@ export function sorotanEvent(detail: Obj): { label: string, icon: string, teks: 
   const out: { label: string, icon: string, teks: string, menu?: unknown }[] = []
   for (const [k, label, icon] of SOROT_MKT) {
     if (!(k in detail)) continue
-    const t = fmtDetVal(detail[k])
+    const t = uangTeks(k, fmtDetVal(detail[k]))
     if (adaTabelMenu(k, detail[k])) out.push({ label, icon, teks: t, menu: detail[k] })
     else if (t && t.trim()) out.push({ label, icon, teks: t })
   }

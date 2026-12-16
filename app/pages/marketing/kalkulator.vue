@@ -89,6 +89,9 @@ function setRef(i: number, ref: unknown) {
 function samakanPax(i: number) {
   setPcs(i, k.value.pax)
 }
+const { baris: barisSeret, pegangan } = useSeretBaris((dari, ke) => {
+  k.value.rows = pindahBaris(k.value.rows, dari, ke)
+})
 function tambahBaris() {
   k.value.rows.push(barisBaruKalkMkt(k.value.pax))
 }
@@ -256,10 +259,14 @@ async function hapusRiwayat(x: RiwayatKalkMkt) {
           icon="i-lucide-utensils"
           flush
         >
-          <table class="hidden w-full text-sm lg:table">
+          <table
+            class="hidden w-full text-sm lg:table"
+            data-no-urut
+            data-no-halaman
+          >
             <thead class="bg-table-head text-left text-xs font-bold uppercase tracking-wide text-table-head-text">
               <tr>
-                <th class="w-10 px-3 py-2">
+                <th class="w-20 px-3 py-2">
                   #
                 </th>
                 <th class="px-3 py-2">
@@ -288,9 +295,12 @@ async function hapusRiwayat(x: RiwayatKalkMkt) {
               <tr
                 v-for="(r, i) in k.rows"
                 :key="i"
+                v-bind="barisSeret(i)"
               >
                 <td class="px-3 py-2 num text-muted">
-                  {{ i + 1 }}
+                  <div class="flex items-center gap-1">
+                    <AppPegangan v-bind="pegangan(i, k.rows.length)" />{{ i + 1 }}
+                  </div>
                 </td>
                 <td class="px-3 py-2">
                   <div class="flex items-center gap-2">
@@ -379,9 +389,14 @@ async function hapusRiwayat(x: RiwayatKalkMkt) {
             <li
               v-for="(r, i) in k.rows"
               :key="i"
+              v-bind="barisSeret(i)"
               class="space-y-2 px-4 py-3"
             >
               <div class="flex items-center gap-2">
+                <AppPegangan
+                  class="-ms-2 size-11"
+                  v-bind="pegangan(i, k.rows.length)"
+                />
                 <span class="num text-xs text-muted">{{ i + 1 }}</span>
                 <span
                   v-if="r.ref"

@@ -96,6 +96,7 @@ export default {
           'Jawaban *Ya* / *Tidak* bisa dibatalkan: klik lagi jawaban yang terpilih.',
           'Tabel *Daftar Menu Bar* muncul per komponen bar yang dicentang (Beverage, Dessert, Fruit). Di sebelah kolom *Jam* ada kolom *Catatan* untuk keterangan jam keluar makanan, mis. "ikut CO kasir" atau "tunggu MC". Catatan ini ikut tampil di Overview dan Radar.',
           'Di tab Finance, *Kasir* hanya berisi tabel *Ketentuan Bill* (Open Bill / Close Bill beserta keterangannya), gambar voucher, *Catatan untuk Kasir*, dan *Catatan Invoice*. Harga, pax, dan sistem pembayaran cukup ditulis di *Rincian Tagihan* dan Ketentuan.',
+          'Baris di Rundown, tabel menu, item, barang, dan *Rincian Tagihan* bisa dipindah naik atau turun: seret pegangan di sebelah kiri baris, dengan mouse maupun jari. Urutannya tersimpan saat event disimpan. Di *Menu Kalkulator* caranya sama.',
           'Mencetak *Event Brief* hanya mencetak dokumennya (tanpa judul halaman, tombol, atau label mode uji), dan bagian boleh bersambung antarhalaman.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Versi Client memakai daftar izin',
@@ -116,6 +117,9 @@ export default {
           'Isi nominal dan DP kalau ada. Tiap DP lahir dari satu berkas bukti.',
           'Simpan.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'Dokumen pendukung',
+          isi: 'Di form reservasi ada *Dokumen pendukung* untuk PDF, gambar, Word, atau Excel. Bisa beberapa berkas, maksimal 40 MB '
+            + 'per berkas. Dokumennya tersimpan setelah kamu menekan *Simpan*, dan bisa dibuka dari detail reservasi.' },
         { t: 'catatan', nada: 'awas', judul: 'Isi jamnya sebelum memilih meja',
           isi: 'Kuncian meja berlaku 3 jam sebelum sampai selesai, bukan sehari penuh. Selama '
             + 'jamnya masih kosong, denahnya dihitung dari jam 00:00 — jadi meja yang sebenarnya '
@@ -155,6 +159,10 @@ export default {
           'Buka *Event Brief & Quotation* untuk mencetak penawarannya.',
           'Kalau sudah deal, terbitkan invoice-nya di *Invoice & Payment*.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'MoU dan arsip di Surat Penawaran',
+          isi: 'Kartu *Surat Penawaran* di detail event punya *Dokumen lain (MoU, arsip)*: boleh lebih dari satu berkas (PDF, gambar, Word, '
+            + 'Excel, maksimal 40 MB per berkas) dan langsung tersimpan. Surat penawarannya sendiri tetap satu PDF, yang itu yang '
+            + 'disetujui dan dikirim ke client.' },
         { t: 'catatan', nada: 'info', judul: 'Performa Omset & Bonus: angka finance yang menentukan',
           isi: 'Halaman itu menampilkan omset yang BENAR-BENAR diakui — angkanya datang dari '
             + 'Breakdown Sumber yang diisi finance, bukan dari nominal yang kamu ketik di sini. '

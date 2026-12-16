@@ -63,6 +63,11 @@ export default {
             ['Event', 'Acara yang diselenggarakan sendiri.'],
             ['Reservasi VIP', 'Booking meja VIP yang dicatat tim marketing.'],
           ] },
+        { t: 'catatan', nada: 'info', judul: 'Ketentuan Bill di detail event',
+          isi: 'Tabel *Ketentuan Bill* (siapa yang Open Bill, siapa yang Close Bill) yang diisi Marketing di tab Finance event '
+            + 'tampil di panel detail dan di detail lengkap. Kalau belum diisi, tabelnya tidak muncul.' },
+        { t: 'catatan', nada: 'info', judul: 'DP Reservasi VIP',
+          isi: 'Detail Reservasi VIP menyebut DP-nya: *Sudah DP* atau *Belum DP*. Nominal dan rekeningnya hanya tampil untuk Head dan admin Radar.' },
         { t: 'catatan', nada: 'awas', judul: 'Pax Reservasi VIP TIDAK dijumlahkan ke Total pax',
           isi: 'Reservasi VIP juga mengunci meja di modul Reservasi, jadi tamunya bisa terhitung '
             + 'dua kali. Angkanya tetap ditampilkan terpisah — angka yang mungkin berganda lebih '

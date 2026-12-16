@@ -27,6 +27,7 @@ export const LAYAR_BD: Layar[] = [
   { key: 'projects', label: 'Projects', desc: 'Pekerjaan besar berjangka + milestone', icon: 'i-lucide-folder-kanban', to: '/bd/projects', grup: 'Workspace', boleh: bolehBd('projects') },
   { key: 'calendar', label: 'Calendar', desc: 'Deadline, milestone & agenda', icon: 'i-lucide-calendar-days', to: '/bd/calendar', grup: 'Workspace', boleh: bolehBd('calendar') },
   { key: 'inbox', label: 'Undangan & Notifikasi', desc: 'Undangan agenda, review, dan kabar tentang task-mu', icon: 'i-lucide-bell', to: '/bd/inbox', grup: 'Workspace', boleh: bolehBd('inbox') },
+  { key: 'tiket', label: 'Tiket Sistem', desc: 'Laporkan keluhan atau permintaan perubahan sistem, lalu pantau statusnya', icon: 'i-lucide-ticket-check', to: '/bd/tiket', grup: 'Workspace', boleh: bolehBd('tiket') },
   { key: 'promo', label: 'Promotion', desc: 'Promo berjalan & akan datang — terbaca seluruh kru di Radar', icon: 'i-lucide-tag', to: '/bd/promo', grup: 'Operasi', boleh: bolehBd('promo') },
   { key: 'purchasing', label: 'Purchasing', desc: 'Purchase request mingguan, vendor & status pembelian', icon: 'i-lucide-shopping-cart', to: '/bd/purchasing', grup: 'Operasi', boleh: bolehBd('purchasing') },
   { key: 'tim', label: 'Kelola Akses', desc: 'Halaman yang boleh dibuka tiap kru, plus data kru & atasannya', icon: 'i-lucide-key-round', to: '/bd/tim', grup: 'Sistem', boleh: me => isAdminOf(me, 'bd') },

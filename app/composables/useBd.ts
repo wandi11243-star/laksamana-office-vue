@@ -758,8 +758,11 @@ export function tolakLampiran(f: File): string {
   return ''
 }
 
-/** `POST /bd/files` — upload one file; the caller keeps the answer in the sub-task's `files`. */
-export async function unggahLampiranBd(f: File): Promise<BdLampiran> {
+/**
+ * `POST /bd/files` — upload one file; the caller keeps the answer in the sub-task's `files`.
+ * `tiket`: a Tiket Sistem attachment, readable only by the reporter and the admins.
+ */
+export async function unggahLampiranBd(f: File, tiket = false): Promise<BdLampiran> {
   const dataBase64 = await new Promise<string>((resolve, reject) => {
     const r = new FileReader()
     r.onload = () => resolve(String(r.result))
@@ -768,7 +771,7 @@ export async function unggahLampiranBd(f: File): Promise<BdLampiran> {
   })
   const r = await useApi()<{ data: BdLampiran }>('/bd/files', {
     method: 'POST',
-    body: { dataBase64, fileName: f.name, mimeType: f.type },
+    body: { dataBase64, fileName: f.name, mimeType: f.type, ...(tiket ? { tiket: true } : {}) },
   })
   // A proxy or firewall can answer 2xx with an HTML page (e.g. a large photo):
   // never hand the form an attachment without a key — it would break the sheet.
@@ -826,6 +829,39 @@ export function ukuranLampiran(n: number): string {
 
 export const lampiranGambar = (f: Pick<BdLampiran, 'mime'>) => String(f.mime || '').startsWith('image/')
 
+// ---------------------------------------------------------------- Tiket Sistem (Dec 2026)
+
+export const STATUS_TIKET = ['Baru', 'Diproses', 'Selesai', 'Ditolak'] as const
+export type StatusTiket = typeof STATUS_TIKET[number]
+
+/** A complaint or change request about the system. The API only sends the caller's own rows, or all to a bd admin. */
+export interface BdTiket {
+  id: string
+  judul: string
+  deskripsi: string
+  status: StatusTiket
+  files: BdLampiran[]
+  pelaporId: string
+  pelaporNama: string
+  /** The reporter while it is still Baru, or a Task Management admin. */
+  bolehUbah: boolean
+  version: number
+  createdAt: string | null
+  updatedAt: string | null
+}
+export type IsiTiket = Pick<BdTiket, 'judul' | 'deskripsi' | 'files'>
+
+/** GET /bd/tiket — newest first. */
+export const useTiketBd = () => useAsyncData('bd-tiket', () =>
+  useApi()<Envelope<BdTiket[]> & { meta: { total: number, admin: boolean } }>('/bd/tiket'))
+
+export const buatTiketBd = (isi: IsiTiket) =>
+  useApi()<Envelope<BdTiket>>('/bd/tiket', { method: 'POST', body: isi })
+export const ubahTiketBd = (t: BdTiket, isi: Partial<IsiTiket & { status: StatusTiket }>) =>
+  useApi()<Envelope<BdTiket>>(`/bd/tiket/${t.id}`, { method: 'PATCH', body: isi, headers: ifMatch(t.version) })
+export const hapusTiketBd = (t: BdTiket) =>
+  useApi()<Envelope<{ deleted: boolean }>>(`/bd/tiket/${t.id}`, { method: 'DELETE', headers: ifMatch(t.version) })
+
 // ---------------------------------------------------------------- Kelola Akses (page access)
 
 /**
@@ -833,7 +869,7 @@ export const lampiranGambar = (f: Pick<BdLampiran, 'mime'>) => String(f.mime || 
  * and Kelola Akses itself are not in the list: everyone keeps a home screen,
  * and only admins reach the access page anyway.
  */
-export const LAYAR_DIATUR_BD = ['mytask', 'daily', 'recurring', 'projects', 'calendar', 'inbox', 'promo', 'purchasing'] as const
+export const LAYAR_DIATUR_BD = ['mytask', 'daily', 'recurring', 'projects', 'calendar', 'inbox', 'tiket', 'promo', 'purchasing'] as const
 
 /** The screen keys hidden from this Office user (empty for BD admins and while settings load). */
 export function layarTersembunyiBd(me: Me | null, akses?: Record<string, string[]>): string[] {

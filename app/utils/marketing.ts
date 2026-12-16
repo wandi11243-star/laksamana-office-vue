@@ -105,6 +105,9 @@ export type DetailEventMkt = Record<string, unknown>
 /** One DP proof row of a VIP reservation (vipBuktiList). */
 export interface BuktiVipMkt { id: string, nominal?: number | string, metode?: string, name?: string, key?: string, url?: string, by?: string, at?: string | number }
 
+/** A supporting document (MoU, archive) on a VIP reservation or an offer letter. */
+export interface LampiranMkt { key: string, name: string, size?: number, at?: string | number, by?: string }
+
 /** One Reservasi VIP row (D.14). */
 export interface VipMkt {
   id: string
@@ -128,6 +131,7 @@ export interface VipMkt {
   mktPIC?: string
   resId?: string
   bukti?: BuktiVipMkt[]
+  lampiran?: LampiranMkt[]
   batalAt?: string
   batalOleh?: string
   createdBy?: string
@@ -180,6 +184,8 @@ export interface PenawaranMkt {
   noSurat?: string
   validUntil?: string
   file?: { key?: string, name?: string, size?: number, at?: string | number, by?: string }
+  /** Other documents beside the letter (MoU, archive); never part of the approval. */
+  lampiran?: LampiranMkt[]
   note?: string
   revisiKe?: number
   revisiAlasan?: string
