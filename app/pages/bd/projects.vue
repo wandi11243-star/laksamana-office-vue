@@ -31,6 +31,8 @@ definePageMeta({ access: ['bd'] })
 const me = useMe()
 const { data: state } = useBdState()
 const fPics = useState<string[]>('bd-fPics', () => [])
+/** Hand-picked projects; empty = every project. */
+const fProj = useState<string[]>('bd-proj-pilih', () => [])
 const f = useState('bd-proj-filter', () => ({ scope: 'semua', div: PILIHAN_SEMUA, st: 'aktif', view: 'kartu' as 'kartu' | 'kanban' | 'task' | 'timeline', zoom: 'week' as GZoom }))
 /** Projects › Task view state: archive switch + keyword (the box redraws only its own list). */
 const pTaskArsip = ref<ModeArsip>('aktif')
@@ -45,6 +47,7 @@ const cocokPic = (o: { pics?: string[], pic?: string }) => !fPics.value.length |
 const cocokAssign = (t: BdTask) => !fPics.value.length || pelaksana(t).some(id => fPics.value.includes(id))
 
 const base = computed(() => saringLingkup(state.value.projects, f.value.scope, lingkup.value, aku.value?.id)
+  .filter(p => !fProj.value.length || fProj.value.includes(p.id))
   .filter(f.value.view === 'task' ? () => true : cocokPic)
   .filter(p => f.value.div === PILIHAN_SEMUA || p.div === f.value.div)
   .filter(p => f.value.st === 'semua' || (f.value.st === 'selesai' ? p.stage === 'Done' : p.stage !== 'Done')))
@@ -92,9 +95,13 @@ const opsiDiv = computed(() => [
   { value: PILIHAN_SEMUA, label: 'Semua divisi' },
   ...divisiTerpakai(state.value.projects).map(d => ({ value: d, label: d })),
 ])
-const resetAktif = computed(() => fPics.value.length || f.value.div !== PILIHAN_SEMUA || f.value.scope !== 'semua' || f.value.st !== 'aktif')
+const opsiProj = computed(() => state.value.projects
+  .map(p => ({ value: p.id, label: p.name }))
+  .sort((a, b) => a.label.localeCompare(b.label, 'id')))
+const resetAktif = computed(() => fProj.value.length || fPics.value.length || f.value.div !== PILIHAN_SEMUA || f.value.scope !== 'semua' || f.value.st !== 'aktif')
 function reset() {
   fPics.value = []
+  fProj.value = []
   f.value = { ...f.value, div: PILIHAN_SEMUA, scope: 'semua', st: 'aktif' }
 }
 
@@ -202,6 +209,17 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
 
     <AppPanel>
       <AppFilterGrid>
+        <UFormField label="Project">
+          <USelectMenu
+            v-model="fProj"
+            :items="opsiProj"
+            value-key="value"
+            multiple
+            placeholder="Semua project"
+            :search-input="{ placeholder: 'Cari project…' }"
+            class="w-full"
+          />
+        </UFormField>
         <UFormField label="Status">
           <USelect
             v-model="f.st"

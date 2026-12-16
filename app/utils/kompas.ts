@@ -188,7 +188,7 @@ export interface GrupHitung {
 export function hitungRekapHari(
   rec: BarisHarian | null | undefined,
   omset: BarisHarian | null | undefined,
-  piutang: { date?: string, status?: string, lunasDate?: string, nominal?: unknown }[] | null | undefined,
+  piutang: { date?: string, status?: string, lunasDate?: string, nominal?: unknown, nama?: string, payKey?: string, lunasPayKey?: string }[] | null | undefined,
   date: string,
   ubah?: RekapUbah | null,
 ) {
@@ -250,12 +250,20 @@ export function hitungRekapHari(
     : { ada: false, net: 0, svc: 0, tax: 0, disc: 0, tagihan: 0 }
   let baru = 0
   let lunas = 0
+  const listBaru: NonNullable<typeof piutang> = []
+  const listLunas: NonNullable<typeof piutang> = []
   for (const b of piutang || []) {
     if (!b) continue
-    if (b.date === date) baru += kNum(b.nominal)
-    if (b.status === 'lunas' && b.lunasDate === date) lunas += kNum(b.nominal)
+    if (b.date === date) {
+      baru += kNum(b.nominal)
+      listBaru.push(b)
+    }
+    if (b.status === 'lunas' && b.lunasDate === date) {
+      lunas += kNum(b.nominal)
+      listLunas.push(b)
+    }
   }
-  const bon = { baru, lunas, koreksi: lunas - baru, ada: baru !== 0 || lunas !== 0 }
+  const bon = { baru, lunas, koreksi: lunas - baru, ada: baru !== 0 || lunas !== 0, listBaru, listLunas }
   const selisihTotal = j.tagihan - rekapAkt + bon.koreksi
   return {
     g,

@@ -38,6 +38,10 @@ export default {
             ['My Task', 'Pekerjaan yang kamu pegang.', 'Daftar per grup atau Kanban To Do → Done.'],
             ['Projects', 'Pekerjaan besar berjangka.', 'Punya milestone, berlangsung berminggu-minggu.'],
           ] },
+        { t: 'catatan', nada: 'info', judul: 'Menyaring project tertentu',
+          isi: 'Di halaman *Projects*, pakai saringan *Project* untuk memilih satu atau beberapa project (bisa dicari namanya). '
+            + 'Pilihan ini berlaku di tampilan Kartu, Kanban stage, Task, dan Timeline, dan digabung dengan saringan lain. '
+            + 'Kosong berarti semua project; tombol *Reset* mengosongkannya.' },
         { t: 'catatan', nada: 'info', judul: 'Daily Task, Recurring Task, dan agenda berulang',
           isi: '*Daily Task* untuk pekerjaan harian tim yang bisa berulang otomatis (harian, hari kerja, mingguan, 2 mingguan, bulanan). *Recurring Task* menampilkan semua task berulang; tiap task maju sendiri ke jadwal berikutnya, ditandai Done atau tidak. Agenda di Calendar juga bisa berulang dengan pilihan yang sama, dan ada agenda *Reminder*.' },
         { t: 'catatan', nada: 'info', judul: 'Urutan task dan kirim ke WhatsApp',
