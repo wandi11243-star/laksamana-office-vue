@@ -3,6 +3,9 @@
   share it; the table lock lives in MarketingVipKunci (same data also goes to
   Reservasi). DP proofs upload at once; each row needs nominal + rekening.
   Assisted asks who owns the turnover (menuFix); Regular never does.
+  PIC Marketing decides whose Performa Omset & Bonus the booking lands in. A new
+  booking defaults to whoever fills it, as in the old office; without it the
+  booking only shows under "Semua" (Dec 2026).
 -->
 <script setup lang="ts">
 import type { BuktiVipMkt, ClientMkt, LampiranMkt, UserMkt, VipMkt } from '~/utils/marketing'
@@ -50,6 +53,16 @@ const f = reactive<VipMkt & { bukti: BuktiVipMkt[], lampiran: LampiranMkt[] }>({
 const toast = useToast()
 const assisted = computed(() => f.jenis === 'Assisted')
 
+const { saya } = useAksesMkt()
+/** Marketing users, plus whoever already holds this booking. */
+const opsiPic = computed(() => props.users
+  .filter(u => u.role === 'marketing' || u.id === f.mktPIC)
+  .map(u => ({ label: u.name, value: u.id })))
+// `awal` null = a new booking. The access data may arrive after the form opens.
+watch([() => saya.value?.user.id, opsiPic], ([id]) => {
+  if (!props.awal && !f.mktPIC && id && opsiPic.value.some(o => o.value === id)) f.mktPIC = id
+}, { immediate: true })
+
 const labelClient = (c: ClientMkt) => [c.perusahaan || c.nama, c.nama && c.perusahaan ? `(${c.nama})` : ''].filter(Boolean).join(' ')
 watch(() => f.clientId, (id) => {
   const c = props.clients.find(x => x.id === id)
@@ -83,6 +96,10 @@ function kirim() {
   }
   if (assisted.value && !menuFixMkt(f)) {
     salah.value = 'Pilih Pengakuan Omset dulu.'
+    return
+  }
+  if (assisted.value && !f.mktPIC) {
+    salah.value = 'Pilih PIC Marketing dulu, supaya omsetnya masuk ke performa yang benar.'
     return
   }
   const kosong = (f.bukti ?? []).filter(b => !(+(b.nominal ?? 0) > 0) || !String(b.metode ?? '').trim())
@@ -230,6 +247,20 @@ async function pilihBerkas(b: BuktiVipMkt, files: FileList | null) {
         />
       </UFormField>
     </template>
+    <UFormField
+      label="PIC Marketing"
+      :required="assisted"
+    >
+      <USelect
+        v-model="f.mktPIC"
+        :items="opsiPic"
+        placeholder="Pilih…"
+        class="w-full"
+      />
+      <template #hint>
+        Omset Assisted masuk ke Performa Omset & Bonus PIC ini.
+      </template>
+    </UFormField>
 
     <div class="grid gap-3 lg:grid-cols-2">
       <UFormField
