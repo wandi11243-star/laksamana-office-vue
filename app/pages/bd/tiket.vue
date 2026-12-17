@@ -1,14 +1,16 @@
 <!--
   Task Management › Tiket Sistem (owner request, Dec 2026): complaints and
-  change requests about the system, with attachments. The API decides who sees
-  what: a reporter gets only their own tickets, a Task Management admin all of
-  them. Only an admin moves a ticket, by dragging the card or in its detail.
+  change requests about the system, with attachments. Everyone sees every
+  ticket and can narrow them to one reporter. Only an admin moves a ticket, by
+  dragging the card or in its detail.
 -->
 <script setup lang="ts">
 import type { BdTiket, StatusTiket } from '~/composables/useBd'
 import { STATUS_TIKET, hapusTiketBd, ubahTiketBd, useTiketBd } from '~/composables/useBd'
 import { WARNA_TIKET, waktuTiket } from '~/utils/bd-tiket'
 import { tanganiKonflik } from '~/utils/versi'
+import BdTiketEkspor from '~/widgets/bd/BdTiketEkspor.vue'
+import BdTiketLabel from '~/widgets/bd/BdTiketLabel.vue'
 import BdTiketSheet from '~/widgets/bd/BdTiketSheet.vue'
 
 definePageMeta({ access: ['bd'] })
@@ -17,12 +19,28 @@ const toast = useToast()
 const { data, status, error, refresh } = useTiketBd()
 const tampil = useState<'kanban' | 'daftar'>('bd-tiket-tampil', () => 'kanban')
 const q = ref('')
+const SEMUA = 'semua'
+const pelapor = ref(SEMUA)
 
 const semua = computed(() => data.value?.data ?? [])
 const admin = computed(() => data.value?.meta.admin === true)
 const daftar = computed(() => {
   const k = q.value.trim().toLowerCase()
-  return k ? semua.value.filter(t => [t.judul, t.deskripsi, t.pelaporNama].join(' ').toLowerCase().includes(k)) : semua.value
+  const milik = pelapor.value === SEMUA ? semua.value : semua.value.filter(t => t.pelaporId === pelapor.value)
+  return k ? milik.filter(t => [t.judul, t.deskripsi, t.pelaporNama, ...(t.label ?? [])].join(' ').toLowerCase().includes(k)) : milik
+})
+/** Only people who reported something, each with their number of tickets. */
+const pilihanPelapor = computed(() => {
+  const orang = new Map<string, { nama: string, n: number }>()
+  for (const t of semua.value) orang.set(t.pelaporId, { nama: t.pelaporNama, n: (orang.get(t.pelaporId)?.n ?? 0) + 1 })
+  return [
+    { value: SEMUA, label: 'Semua pelapor' },
+    ...[...orang].map(([value, o]) => ({ value, label: `${o.nama} (${o.n})` })).sort((a, b) => a.label.localeCompare(b.label, 'id')),
+  ]
+})
+// The chosen reporter's last ticket was deleted: never leave the board filtered on nobody.
+watch(pilihanPelapor, (p) => {
+  if (!p.some(x => x.value === pelapor.value)) pelapor.value = SEMUA
 })
 const kolom = computed(() => STATUS_TIKET.map(st => ({ id: st, title: st, items: daftar.value.filter(t => t.status === st) })))
 
@@ -32,6 +50,16 @@ const pilih = computed(() => semua.value.find(t => t.id === pilihId.value) ?? nu
 function bukaTiket(id: string | null) {
   pilihId.value = id
   buka.value = true
+}
+
+// Export: every ticket the filters leave, or the one opened in the detail.
+const eksporBuka = ref(false)
+const eksporSatu = ref<BdTiket | null>(null)
+const mencetak = ref(false)
+function ekspor(t: BdTiket | null) {
+  eksporSatu.value = t
+  buka.value = false
+  eksporBuka.value = true
 }
 
 async function tulis(aksi: () => Promise<unknown>, sukses: string): Promise<boolean> {
@@ -62,13 +90,22 @@ async function hapus(t: BdTiket) {
 <template>
   <AppPage
     title="Tiket Sistem"
-    :description="admin ? 'Semua keluhan dan permintaan perubahan sistem dari tim.' : 'Laporkan keluhan atau permintaan perubahan sistem. Di sini hanya tampil tiket milikmu.'"
+    description="Semua keluhan dan permintaan perubahan sistem dari tim."
+    :cetak-isi-saja="mencetak"
   >
     <template #actions>
       <AppSeg
         v-model="tampil"
         :options="[{ value: 'kanban', label: 'Kanban' }, { value: 'daftar', label: 'Daftar' }]"
         size="sm"
+      />
+      <UButton
+        v-if="semua.length"
+        label="Ekspor"
+        icon="i-lucide-download"
+        color="neutral"
+        variant="outline"
+        @click="ekspor(null)"
       />
       <UButton
         label="Buat tiket"
@@ -107,15 +144,27 @@ async function hapus(t: BdTiket) {
       </p>
     </AppPanel>
 
-    <template v-else>
-      <UInput
-        v-model="q"
-        type="search"
-        icon="i-lucide-search"
-        :placeholder="admin ? 'Cari judul, isi, atau pelapor…' : 'Cari judul atau isi…'"
-        autocomplete="off"
-        class="mb-4 w-full sm:max-w-xs"
-      />
+    <div
+      v-else
+      :class="mencetak && 'print:hidden'"
+    >
+      <div class="mb-4 flex flex-wrap gap-2">
+        <UInput
+          v-model="q"
+          type="search"
+          icon="i-lucide-search"
+          placeholder="Cari judul, isi, label, atau pelapor…"
+          autocomplete="off"
+          class="w-full sm:w-80"
+        />
+        <USelect
+          v-model="pelapor"
+          :items="pilihanPelapor"
+          icon="i-lucide-user"
+          aria-label="Filter pelapor"
+          class="w-full sm:w-56"
+        />
+      </div>
 
       <AppKanban
         v-if="tampil === 'kanban'"
@@ -138,6 +187,10 @@ async function hapus(t: BdTiket) {
             @click="swallowClick() || bukaTiket(item.id)"
             @keydown.enter="bukaTiket(item.id)"
           >
+            <BdTiketLabel
+              :label="item.label"
+              class="mb-2"
+            />
             <p class="break-words text-sm font-semibold text-highlighted">
               {{ item.judul }}
             </p>
@@ -148,7 +201,7 @@ async function hapus(t: BdTiket) {
               {{ item.deskripsi }}
             </p>
             <p class="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-muted">
-              <span v-if="admin">{{ item.pelaporNama }}</span>
+              <span>{{ item.pelaporNama }}</span>
               <span>{{ waktuTiket(item.createdAt) }}</span>
               <span
                 v-if="item.files.length"
@@ -178,8 +231,12 @@ async function hapus(t: BdTiket) {
             >
               <span class="min-w-0 flex-1">
                 <span class="block break-words text-sm font-semibold text-highlighted">{{ t.judul }}</span>
+                <BdTiketLabel
+                  :label="t.label"
+                  class="mt-1"
+                />
                 <span class="mt-0.5 block text-xs text-muted">
-                  {{ admin ? `${t.pelaporNama} · ` : '' }}{{ waktuTiket(t.createdAt) }}{{ t.files.length ? ` · ${t.files.length} lampiran` : '' }}
+                  {{ t.pelaporNama }} · {{ waktuTiket(t.createdAt) }}{{ t.files.length ? ` · ${t.files.length} lampiran` : '' }}
                 </span>
               </span>
               <AppStatus
@@ -196,10 +253,10 @@ async function hapus(t: BdTiket) {
           v-if="!daftar.length"
           class="py-6 text-center text-sm text-muted"
         >
-          Tidak ada tiket yang cocok dengan pencarian ini.
+          Tidak ada tiket yang cocok dengan pencarian atau filter ini.
         </p>
       </AppPanel>
-    </template>
+    </div>
 
     <BdTiketSheet
       v-model:open="buka"
@@ -208,6 +265,13 @@ async function hapus(t: BdTiket) {
       @berubah="refresh()"
       @status="ubahStatus"
       @hapus="hapus"
+      @ekspor="ekspor"
+    />
+    <BdTiketEkspor
+      v-model:open="eksporBuka"
+      v-model:mencetak="mencetak"
+      :tiket="eksporSatu ? [eksporSatu] : daftar"
+      :satu="!!eksporSatu"
     />
   </AppPage>
 </template>

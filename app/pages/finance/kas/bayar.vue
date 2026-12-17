@@ -32,6 +32,7 @@ import { tanganiKonflik } from '~/utils/versi'
 import {
   aktualPerGrup, bankDariTujuan, namaWallet, petaGrupWallet, SEMUA_WADAH, WADAH,
 } from '~/utils/brankas'
+import { grupRekap } from '~/utils/kompas'
 import RupiahInput from '~/widgets/cashier/RupiahInput.vue'
 
 definePageMeta({ access: ['finance'] })
@@ -108,8 +109,12 @@ const vaultSaldo = computed<Record<string, number>>(() => {
 const saldoGagal = computed(() => !!saldoData.value?.gagal)
 const kompas = computed(() => kompasData.value?.state ?? null)
 const kompasGagal = computed(() => kompasData.value?.gagal === true)
-const petaEfektif = computed(() => petaGrupWallet({ peta: (saldoData.value?.saldo?.peta ?? {}) as Record<string, unknown> }))
+const petaEfektif = computed(() => petaGrupWallet(
+  { peta: (saldoData.value?.saldo?.peta ?? {}) as Record<string, unknown> },
+  grupRekap(kompas.value?.cashier_payment_methods),
+))
 const aktualGrup = computed(() => aktualPerGrup({
+  metode: kompas.value?.cashier_payment_methods,
   reports: (kompas.value?.reports ?? {}) as never,
   daily: (kompas.value?.daily ?? []) as never,
   piutang: (kompas.value?.piutang ?? []) as never,

@@ -163,16 +163,24 @@ export function tambahanOpenBillMkt(ev: EventMkt): TambahanOpenBillMkt[] {
 /** "DP" when it came from a nominal, "DP 50%" only when the % really made it (:4599). */
 export const dpLabel = (f?: UangEventMkt | null) => (f?.dpDariNominal ? 'DP' : `DP ${f?.dpPct ?? 0}%`)
 
-export const STATUS_INVOICE_MKT = ['Draft', 'Sent', 'Pending', 'Paid', 'Overdue'] as const
+export const STATUS_INVOICE_MKT = ['Draft', 'Unpaid', 'Sent', 'Pending', 'Paid', 'Overdue'] as const
 
-/** Invoice status (:4625-4632): no payment within H-7 of a Confirmed/Deal event = Overdue. */
+/**
+ * Invoice status (:4625-4632). It follows the event's own status (owner
+ * request, 17 Dec 2026): once an event is Deal / Event Done its bill stands,
+ * so it is never Draft for want of a "sent" flag, which no screen sets.
+ * Draft is left for an event still in negotiation, or one with no amount yet.
+ * Nothing paid = Overdue from H-7 on and after the event, else Unpaid.
+ */
 export function invStatus(ev: EventMkt, st: SettingsMkt, hari: string): string {
   const f = eventFinance(ev, st)
   if (f.grand === 0) return 'Draft'
   if (f.remaining <= 0) return 'Paid'
   if (f.paid > 0) return 'Pending'
-  if (ev.tanggal && hariAntaraMkt(hari, ev.tanggal) < 7 && ['Confirmed', 'Deal'].includes(ev.status)) return 'Overdue'
-  return ev.invoiceSent ? 'Sent' : 'Draft'
+  const closing = STATUS_OMSET_MKT.includes(ev.status)
+  if (closing && ev.tanggal && hariAntaraMkt(hari, ev.tanggal) < 7) return 'Overdue'
+  if (ev.invoiceSent) return 'Sent'
+  return closing ? 'Unpaid' : 'Draft'
 }
 
 // ---------------------------------------------------------------- offer lines

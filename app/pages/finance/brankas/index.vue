@@ -35,6 +35,7 @@ const statMemuat = computed(() => (!vaultData.value || !kompasData.value)
   && ((statusVault.value === 'pending' || statusVault.value === 'idle') || (statusKompas.value === 'pending' || statusKompas.value === 'idle')))
 
 const saldo = computed(() => saldoSemua({
+  metode: kompas.value?.cashier_payment_methods,
   reports: (kompas.value?.reports ?? {}) as never,
   daily: kompas.value?.daily ?? null,
   piutang: kompas.value?.piutang ?? null,

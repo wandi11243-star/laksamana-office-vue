@@ -129,7 +129,7 @@ export default {
             + 'salah, yang membetulkannya modul Reservasi — mengetik ulang di sini tidak mungkin, '
             + 'dan itu memang disengaja supaya satu angka hanya punya satu pemilik.' },
         { t: 'catatan', nada: 'info', judul: 'Filter Piutang dan tagihan lewat WhatsApp',
-          isi: 'Daftar *Piutang / Bon* bisa disaring, dan tagihan ke tamu bisa dikirim lewat WhatsApp dengan pratinjau lebih dulu. Metode pembayaran yang ditawarkan diatur di *Pengaturan Cashier*.' },
+          isi: 'Daftar *Piutang / Bon* bisa disaring, dan tagihan ke tamu bisa dikirim lewat WhatsApp dengan pratinjau lebih dulu. Metode pembayaran yang ditawarkan diatur di *Pengaturan Cashier*; metode baru otomatis ikut di modul Finance.' },
         { t: 'catatan', nada: 'info', judul: 'Data bisa diisi dari ESB',
           isi: 'Panel tanggal memuat tombol ambil data dari ESB, dan PIC Compliment dari Server ESB dipetakan otomatis. Periksa hasilnya sebelum menyimpan; riwayat pelunasan piutang dikelompokkan.' },
         { t: 'catatan', nada: 'awas', judul: 'Compliment selalu perlu PIC',

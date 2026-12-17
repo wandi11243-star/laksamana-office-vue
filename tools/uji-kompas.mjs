@@ -76,6 +76,13 @@ else {
   cek('aktual berlebih: MDR manual menang, dana lebih dihitung', berlebih.g.qris_bri.mdr === 2000 && berlebih.g.qris_bri.lebih === 15000 && berlebih.rekapAkt === 1535000 - 2000 + 15000)
   const bon = K.hitungRekapHari(rec, omsetR, [{ date: '2026-10-01', status: 'lunas', lunasDate: '2026-10-05', nominal: 25000 }], '2026-10-05')
   cek('koreksi bon ikut ke selisih; tanpa svc & tax ditandai', bon.bon.koreksi === 25000 && bon.selisihTotal === 1400000 - bon.rekapAkt + 25000 && bon.tanpaSvcTax === true)
+  const baruM = [{ k: 'cash', n: 'Cash', nonaktif: true }, { k: 'transfer_bni', n: 'Transfer BNI' }]
+  const grupB = K.grupRekap(baruM)
+  cek('metode tambahan Cashier jadi grup sendiri sebelum Error, bawaan tidak digandakan', grupB.length === K.RK_GRUP.length + 1 && grupB.at(-2).k === 'transfer_bni' && grupB.at(-1).k === 'error' && K.grupRekap(null) === K.RK_GRUP)
+  const recB = { ...rec, pay: { ...rec.pay, transfer_bni: { pos: 200000, actual: 200000 } }, aktual: { transfer_bni: 199000 } }
+  const hB = K.hitungRekapHari(recB, omsetR, [], '2026-10-05', null, grupB)
+  const hL = K.hitungRekapHari(rec, omsetR, [], '2026-10-05')
+  cek('uang metode tambahan masuk setoran, dan MDR-nya terhitung', hB.setoran === hL.setoran + 200000 && hB.g.transfer_bni.akt === 199000 && hB.mdrTotal === hL.mdrTotal + 1000)
   cek('RK_PAY mencakup Xendit, compliment, member deposit, voucher, dan error kitchen', ['xendit', 'compliment', 'member_dep', 'voucher', 'error_kitchen'].every(k => K.RK_PAY.includes(k)) && K.RK_GRUP.length === 14)
 }
 

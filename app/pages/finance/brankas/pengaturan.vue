@@ -9,11 +9,12 @@
 -->
 <script setup lang="ts">
 import { getVault, putVaultSetting } from '~/composables/useFinance'
+import { useKompasState } from '~/composables/useCashier'
 import { useBrankasIzin } from '~/utils/layar/finance'
 import { fmtRp, num } from '~/utils/cashier'
 import { tanganiKonflik } from '~/utils/versi'
 import { namaWallet, petaGrupWallet, SEMUA_WADAH } from '~/utils/brankas'
-import { RK_GRUP } from '~/utils/kompas'
+import { grupRekap } from '~/utils/kompas'
 
 definePageMeta({ access: ['brankas'] })
 
@@ -22,6 +23,9 @@ const toast = useToast()
 
 const { data, error, refresh } = useAsyncData('brankas-vault', () => getVault())
 const vault = computed(() => data.value?.vault ?? {})
+// Methods added in Pengaturan Cashier show up here by themselves.
+const kp = useKompasState()
+const grup = computed(() => grupRekap(kp.data.value?.value.cashier_payment_methods).filter(g => g.k !== 'error'))
 
 const awal = ref<Record<string, string>>({})
 const peta = ref<Record<string, string>>({})
@@ -35,7 +39,9 @@ watch(data, () => {
     a[k] = v ? String(v) : ''
   }
   awal.value = a
-  peta.value = { ...petaGrupWallet(s as never) }
+  // The stored map first: an added method is known only once the Cashier list has loaded.
+  const tersimpan = Object.entries(s.peta ?? {}).map(([k, v]) => [k, String(v || '')])
+  peta.value = { ...Object.fromEntries(tersimpan), ...petaGrupWallet(s as never) }
   burn.value = num(s.burn) ? String(num(s.burn)) : ''
   kotor.value = false
 }, { immediate: true })
@@ -52,12 +58,7 @@ async function simpan() {
   try {
     const awalBaru: Record<string, number> = {}
     for (const k of SEMUA_WADAH) awalBaru[k] = num(awal.value[k])
-    const petaBaru: Record<string, string> = {}
-    for (const g of RK_GRUP) {
-      if (g.k === 'error') continue
-      petaBaru[g.k] = peta.value[g.k] || ''
-    }
-    await putVaultSetting({ ...((vault.value.setting ?? {}) as object), awal: awalBaru, peta: petaBaru, burn: num(burn.value) }, data.value.version ?? '')
+    await putVaultSetting({ ...((vault.value.setting ?? {}) as object), awal: awalBaru, peta: { ...peta.value }, burn: num(burn.value) }, data.value.version ?? '')
     kotor.value = false
     toast.add({ title: 'Pengaturan tersimpan.', color: 'success' })
     await refresh()
@@ -132,11 +133,11 @@ function fmtInput(v: string): string {
 
       <AppPanel
         title="Metode pembayaran masuk ke bank mana"
-        description="Menentukan ke wadah mana Aktual Masuk tiap metode dijumlahkan. Yang dibiarkan kosong uangnya tidak masuk ke wadah mana pun — dan itu dilaporkan di halaman Saldo, bukan didiamkan. QR Order, Gofood, dan Grabfood bawaannya UOB, sama dengan Transfer."
+        description="Menentukan ke wadah mana Aktual Masuk tiap metode dijumlahkan. Yang dibiarkan kosong uangnya tidak masuk ke wadah mana pun — dan itu dilaporkan di halaman Saldo, bukan didiamkan. QR Order, Gofood, dan Grabfood bawaannya UOB, sama dengan Transfer. Metode yang ditambah di Pengaturan Cashier muncul di sini sendiri; pilih banknya sekali."
       >
         <AppFilterGrid>
           <UFormField
-            v-for="g in RK_GRUP.filter(x => x.k !== 'error')"
+            v-for="g in grup"
             :key="g.k"
             :label="g.n"
           >

@@ -100,6 +100,7 @@ export interface KompasState {
   piutang?: Bon[]
   reports?: Record<string, DailyReport>
   rekap_setoran?: unknown[]
+  cashier_payment_methods?: MetodeCashier[]
   [k: string]: unknown
 }
 

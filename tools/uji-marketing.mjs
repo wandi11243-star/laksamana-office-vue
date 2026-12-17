@@ -75,7 +75,8 @@ const tagih = { rincianItem: [{ desc: 'A', harga: 1000 }] }
 cek('lunas → Paid', U.invStatus(ev(tagih, { payments: [{ amount: 99999 }] }), ST, hari) === 'Paid')
 cek('dibayar sebagian → Pending', U.invStatus(ev(tagih, { payments: [{ amount: 1 }] }), ST, hari) === 'Pending')
 cek('belum bayar & < H-7 Deal → Overdue', U.invStatus(ev(tagih), ST, hari) === 'Overdue')
-cek('belum bayar jauh hari → Sent/Draft', U.invStatus(ev(tagih, { tanggal: '2026-12-01', invoiceSent: true }), ST, hari) === 'Sent' && U.invStatus(ev(tagih, { tanggal: '2026-12-01' }), ST, hari) === 'Draft')
+cek('belum bayar jauh hari → Sent/Unpaid', U.invStatus(ev(tagih, { tanggal: '2026-12-01', invoiceSent: true }), ST, hari) === 'Sent' && U.invStatus(ev(tagih, { tanggal: '2026-12-01' }), ST, hari) === 'Unpaid')
+cek('ikut status event: Event Done belum bayar → Overdue, tahap negosiasi → Draft', U.invStatus(ev(tagih, { status: 'Event Done', tanggal: '2026-10-01' }), ST, hari) === 'Overdue' && U.invStatus(ev(tagih, { status: 'Negotiation' }), ST, hari) === 'Draft')
 
 console.log('\nmarketing: normalisasi event (normalizeState)')
 let n = U.normEventMkt(ev({}, { status: 'Negotiation', pipeCol: 'Negotiation' }), ST)

@@ -123,7 +123,15 @@ export function validasiHarian(rec: Pick<BarisHarian, typeof KOLOM_INPUT[number]
 // source: Rekap Penjualan (Kas) and the Brankas balances both need it — the old
 // Office had two copies (`RK_GRUP`, `aktGrup` ≡ `rkHitung`).
 
-export interface GrupRekap { k: string, n: string, pos: string[], akt: string[], mdr?: string }
+export interface GrupRekap {
+  k: string
+  n: string
+  pos: string[]
+  akt: string[]
+  mdr?: string
+  /** A method switched off in Pengaturan Cashier: it still counts, screens may leave it out when it carries no money. */
+  nonaktif?: boolean
+}
 
 export const RK_GRUP: readonly GrupRekap[] = [
   { k: 'cash', n: 'Cash', pos: ['cash'], akt: ['cash'] },
@@ -150,6 +158,28 @@ export const RK_PAY: readonly string[] = (() => {
   for (const k of ['compliment', 'member_dep', 'voucher', 'error_kitchen']) if (!out.includes(k)) out.push(k)
   return out
 })()
+
+/** One row of `cashier_payment_methods` (Pengaturan Cashier): a method added there, or the switch of a built-in one. */
+export interface MetodeTambahan { k: string, n: string, nonaktif?: boolean }
+
+/** Keys a new method may not take: the built-in methods and groups, and the old per-bank MDR marks (bri, mandiri, bca). */
+export const KUNCI_METODE_BAWAAN: ReadonlySet<string> = new Set([...RK_PAY, ...RK_GRUP.map(g => g.k), 'bri', 'mandiri', 'bca'])
+
+/**
+ * The payment groups including every method added in Pengaturan Cashier
+ * (owner request, Dec 2026), so a new method reaches Rekap Penjualan and the
+ * Brankas balances by itself. Each added method is its own group with an MDR.
+ */
+export function grupRekap(metode: readonly MetodeTambahan[] | null | undefined): readonly GrupRekap[] {
+  const baru = (metode ?? []).filter(m => m?.k && !KUNCI_METODE_BAWAAN.has(m.k))
+  if (!baru.length) return RK_GRUP
+  const i = RK_GRUP.findIndex(g => g.k === 'error')
+  return [
+    ...RK_GRUP.slice(0, i),
+    ...baru.map(m => ({ k: m.k, n: m.n, pos: [m.k], akt: [m.k], mdr: m.k, nonaktif: !!m.nonaktif })),
+    ...RK_GRUP.slice(i),
+  ]
+}
 
 export const rkPay = (rec: BarisHarian | null | undefined, k: string, f: 'pos' | 'actual') => {
   const tabel = (rec?.pay ?? {}) as Record<string, { pos?: unknown, actual?: unknown }>
@@ -191,10 +221,12 @@ export function hitungRekapHari(
   piutang: { date?: string, status?: string, lunasDate?: string, nominal?: unknown, nama?: string, payKey?: string, lunasPayKey?: string }[] | null | undefined,
   date: string,
   ubah?: RekapUbah | null,
+  grup: readonly GrupRekap[] = RK_GRUP,
 ) {
+  const semuaPay = [...new Set([...RK_PAY, ...grup.flatMap(x => x.akt)])]
   const sisi = (keys: string[], f: 'pos' | 'actual') => keys.reduce((s, k) => s + rkPay(rec, k, f), 0)
   const g: Record<string, GrupHitung> = {}
-  for (const x of RK_GRUP) {
+  for (const x of grup) {
     const pos = sisi(x.pos, 'pos')
     const kotor = sisi(x.akt, 'actual')
     let akt = kotor
@@ -239,11 +271,11 @@ export function hitungRekapHari(
       adjust: x.pos.length ? pos - akt : akt,
     }
   }
-  const mdrTotal = RK_GRUP.reduce((s, x) => s + (x.mdr ? g[x.k]!.mdr : 0), 0)
-  const kotorMdr = RK_GRUP.reduce((s, x) => s + (x.mdr ? g[x.k]!.kotor : 0), 0)
-  const lebihTotal = RK_GRUP.reduce((s, x) => s + (x.mdr ? (g[x.k]!.lebih || 0) : 0), 0)
-  const setoran = RK_PAY.reduce((s, k) => s + rkPay(rec, k, 'actual'), 0)
-  const totPos = RK_PAY.reduce((s, k) => s + rkPay(rec, k, 'pos'), 0)
+  const mdrTotal = grup.reduce((s, x) => s + (x.mdr ? g[x.k]!.mdr : 0), 0)
+  const kotorMdr = grup.reduce((s, x) => s + (x.mdr ? g[x.k]!.kotor : 0), 0)
+  const lebihTotal = grup.reduce((s, x) => s + (x.mdr ? (g[x.k]!.lebih || 0) : 0), 0)
+  const setoran = semuaPay.reduce((s, k) => s + rkPay(rec, k, 'actual'), 0)
+  const totPos = semuaPay.reduce((s, k) => s + rkPay(rec, k, 'pos'), 0)
   const rekapAkt = setoran - mdrTotal + lebihTotal
   const j = omset
     ? { ada: true, net: netOf(omset), svc: kNum(omset.service_charge), tax: kNum(omset.tax), disc: kNum(omset.discount), tagihan: tagihanOf(omset) }

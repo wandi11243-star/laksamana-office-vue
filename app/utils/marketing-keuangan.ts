@@ -282,7 +282,8 @@ export function pengingatMkt(events: EventMkt[], clients: ClientMkt[], st: Setti
     live.push({ type: 'fu', title: 'Follow up hari ini', body: `${e.nama} · ${nama(e.clientId)}`, link: '/marketing/pipeline' })
   for (const c of clients.filter(x => x.nextFU === hari && !events.some(e => e.clientId === x.id && TAHAP_TERBUKA_MKT.includes(e.status))))
     live.push({ type: 'fu', title: 'Follow up (nurture)', body: String(c.nama ?? ''), link: '/marketing/pipeline' })
-  for (const e of events.filter(x => invStatus(x, st, hari) === 'Overdue'))
+  // Event Done stays out: its unpaid bills are listed in Invoice & Payment, not repeated daily.
+  for (const e of events.filter(x => x.status !== 'Event Done' && invStatus(x, st, hari) === 'Overdue'))
     live.push({ type: 'inv', title: 'Invoice Overdue', body: `${e.nama} lewat H-7 tanpa pelunasan.`, link: `/marketing/event/${e.id}` })
   return live
 }
