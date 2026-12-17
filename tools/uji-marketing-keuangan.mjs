@@ -86,5 +86,7 @@ cek('link lama # dinormalkan', K.linkNotifMkt('#event/e9') === '/marketing/event
 cek('belum dibaca dihitung', K.belumDibacaMkt([{ read: true }, {}, { read: false }]) === 2)
 cek('label jenis + lalu', K.labelJenisMkt('event') === 'EVENT' && K.laluMkt(Date.now() - 90_000, Date.now()) === '1 mnt lalu' && K.laluMkt(Date.now() - 3_600_000 * 30, Date.now()) === '1 hari lalu')
 
+cek('cari invoice: tiap kata, tak peduli huruf besar & urutan', K.cocokCariInvMkt(' wci  gath', ['Gathering Akhir Tahun', undefined, 'WCI']) && !K.cocokCariInvMkt('wci x9', ['WCI']) && K.cocokCariInvMkt('', ['A']))
+
 console.log(`\n${ok} OK, ${gagal} GAGAL`)
 if (gagal) process.exit(1)

@@ -166,6 +166,9 @@ export default {
           isi: 'Event berstatus *Deal* atau *Event Done* yang nilainya sudah terisi selalu tampil di *Invoice & Payment*. Belum dibayar: '
             + '*Unpaid*, lalu *Overdue* mulai H-7 dan sesudah acaranya. Sudah dibayar sebagian: *Pending*. Lunas: *Paid*. Event yang '
             + 'sudah lewat dan belum lunas ada di tab *Lewat, belum lunas*. Yang tidak tampil hanya event yang Rincian Tagihan-nya masih kosong.' },
+        { t: 'catatan', nada: 'info', judul: 'Mencari invoice',
+          isi: 'Ketik nama event, client, perusahaan, atau nomor invoice di kotak cari *Invoice & Payment*. Angka di tiap tab ikut '
+            + 'menyesuaikan, jadi kelihatan event-nya ada di tab mana.' },
         { t: 'catatan', nada: 'info', judul: 'MoU dan arsip di Surat Penawaran',
           isi: 'Kartu *Surat Penawaran* di detail event punya *Dokumen lain (MoU, arsip)*: boleh lebih dari satu berkas (PDF, gambar, Word, '
             + 'Excel, maksimal 40 MB per berkas) dan langsung tersimpan. Surat penawarannya sendiri tetap satu PDF, yang itu yang '
@@ -175,6 +178,10 @@ export default {
             + 'Breakdown Sumber yang diisi finance, bukan dari nominal yang kamu ketik di sini. '
             + 'Kolom nominal di sana ada sebagai pembanding: kalau keduanya berselisih, itu yang '
             + 'perlu dibicarakan dengan finance.' },
+        { t: 'catatan', nada: 'info', judul: 'Riwayat pembayaran di Performa',
+          isi: 'Tekan *Riwayat* di baris event pada Performa Omset & Bonus untuk melihat semua pembayarannya beserta bukti transfernya, '
+            + 'sama dengan yang ada di Invoice & Payment. Untuk Reservasi VIP yang tampil adalah DP-nya. Baris yang diketik finance '
+            + 'sendiri di Breakdown Sumber tidak punya tombol ini.' },
         { t: 'catatan', nada: 'info', judul: 'Open bill hari-H',
           isi: 'Kolom *Open Bill* menampilkan open bill yang ikut diakui. Tekan *+ Open bill* di baris event untuk '
             + 'mencatat pesanan tambahan hari-H (sama dengan Tambahan Open Bill di Invoice & Payment). Open bill '

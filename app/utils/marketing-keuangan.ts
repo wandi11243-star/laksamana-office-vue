@@ -51,6 +51,13 @@ export function kelompokBayarMkt(tab: TabBayarMkt, r: RingkasUangMkt & { tanggal
   return r.paid <= 0
 }
 
+/** Search box of Invoice & Payment: every typed word must appear in the event
+ *  name, the client, the company or the official invoice number. */
+export function cocokCariInvMkt(q: string, isi: (string | undefined)[]): boolean {
+  const teks = isi.map(x => x ?? '').join(' ').toLowerCase()
+  return q.toLowerCase().split(/\s+/).every(k => teks.includes(k))
+}
+
 export const resIdInvMkt = (evId: string, jenis: 'dp' | 'lunas') => `mkt:${evId}:${jenis}`
 
 export interface StatusInvMkt { status?: string, no?: string, catatan?: string }

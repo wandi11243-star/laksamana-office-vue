@@ -7,12 +7,14 @@
   history with edit / delete — old addPayment / invBayarModal), stored at
   once; the event's Finance tab stays one click away. Tabs (owner request,
   Nov 2026): Upcoming first, then past events still owed, Semua, Sudah DP, Lunas.
+  The search box narrows the tab counters too, so a match in another tab shows
+  (owner request, Dec 2026); the stat cards keep counting everything.
 -->
 <script setup lang="ts">
 import type { EventMkt, KolomMkt } from '~/utils/marketing'
 import type { StatusInvMkt, TabBayarMkt } from '~/utils/marketing-keuangan'
 import {
-  kelompokBayarMkt, layakTagihMkt, noResmiInvMkt, praPelunasanMkt, punyaDpMkt,
+  cocokCariInvMkt, kelompokBayarMkt, layakTagihMkt, noResmiInvMkt, praPelunasanMkt, punyaDpMkt,
   punyaPelunasanMkt, rekapInvoiceMkt, resIdInvMkt, ringkasInvMkt,
 } from '~/utils/marketing-keuangan'
 import { dpLabel, eventFinance, invStatus } from '~/utils/marketing-uang'
@@ -51,10 +53,18 @@ const namaUser = (id?: string) => st.value.users.find(u => u.id === id)?.name ??
 // ---- tabs ----
 const tab = useState<TabBayarMkt>('mkt-inv-tab-v2', () => 'upcoming')
 const TAB_INV = ['upcoming', 'lewat', 'semua', 'dp', 'lunas'] as const
+const q = ref('')
+const cocok = (e: EventMkt) => {
+  const c = st.value.clients.find(x => x.id === e.clientId)
+  return cocokCariInvMkt(q.value, [e.nama, c?.nama, c?.perusahaan, noResmiInvMkt(peta.value, e.id)])
+}
+const tercari = computed(() => tampil.value.filter(cocok))
+/** Matches that are not in the list because their bill is still empty. */
+const draftTercari = computed(() => (q.value.trim() ? nDraft.value.filter(cocok) : []))
 const ringkasEv = (e: EventMkt) => ({ inv: inv(e), remaining: uang(e).remaining, paid: uang(e).paid, tanggal: String(e.tanggal ?? ''), hari })
 const jumlahTab = computed(() => {
   const jumlah = { upcoming: 0, lewat: 0, semua: 0, dp: 0, lunas: 0 }
-  for (const e of tampil.value) {
+  for (const e of tercari.value) {
     const r = ringkasEv(e)
     for (const k of TAB_INV) {
       if (kelompokBayarMkt(k, r)) jumlah[k]++
@@ -69,7 +79,9 @@ const opsiTab = computed(() => [
   { value: 'dp' as const, label: `Sudah DP (${jumlahTab.value.dp})` },
   { value: 'lunas' as const, label: `Lunas (${jumlahTab.value.lunas})` },
 ])
-const daftar = computed(() => tampil.value.filter(e => kelompokBayarMkt(tab.value, ringkasEv(e))))
+const daftar = computed(() => tercari.value.filter(e => kelompokBayarMkt(tab.value, ringkasEv(e))))
+/** Other tabs holding a match, offered when the open tab has none. */
+const tabLain = computed(() => (q.value.trim() ? opsiTab.value.filter(o => o.value !== tab.value && jumlahTab.value[o.value] > 0) : []))
 // First-load skeleton for the stat cards: while no billable invoice is in,
 // the grid shows placeholders; later refetches keep the old cards on screen.
 const statMemuat = computed(() => !tampil.value.length && (status.value === 'pending' || status.value === 'idle'))
@@ -300,13 +312,13 @@ async function simpanUbah() {
 
 // ---- table ----
 const KOL: KolomMkt<EventMkt>[] = [
-  { k: 'nama', t: 'Client / Event', v: e => namaClient(e.clientId) },
+  { k: 'nama', t: 'Event / Client', v: e => e.nama || namaClient(e.clientId) },
   { k: 'grand', t: 'Grand Total', v: e => uang(e).grand, turun: true },
   { k: 'bayar', t: 'Terbayar', v: e => uang(e).paid, turun: true },
   { k: 'sisa', t: 'Sisa', v: e => uang(e).remaining, turun: true, def: true },
   { k: 'status', t: 'Status', v: e => inv(e) },
 ]
-const tbl = useTabelMkt<EventMkt>('invoices', KOL, () => `${tab.value}${tampil.value.length}`)
+const tbl = useTabelMkt<EventMkt>('invoices', KOL, () => `${tab.value}${tampil.value.length}|${q.value}`)
 const hal = computed(() => tbl.potong(tbl.susun(daftar.value)))
 const keFinance = (e: EventMkt) => router.push(`/marketing/event/${e.id}?tab=finance`)
 const pdfKind = (e: EventMkt): 'INV_DP' | 'INV_LUNAS' | null => {
@@ -404,11 +416,20 @@ const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.val
 
       <AppPanel flush>
         <template #head>
-          <AppSeg
-            v-model="tab"
-            size="sm"
-            :options="opsiTab"
-          />
+          <div class="grid w-full gap-2">
+            <UInput
+              v-model="q"
+              type="search"
+              placeholder="Cari nama event, client, perusahaan, no. invoice…"
+              aria-label="Cari invoice"
+              icon="i-lucide-search"
+            />
+            <AppSeg
+              v-model="tab"
+              size="sm"
+              :options="opsiTab"
+            />
+          </div>
         </template>
         <div
           v-if="status === 'pending' && !daftar.length"
@@ -424,15 +445,51 @@ const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.val
           v-else-if="!daftar.length"
           class="p-8 text-center text-sm text-muted"
         >
-          <b class="block text-base text-highlighted">Tidak ada invoice di tab ini</b>
-          <span class="text-sm text-muted">{{ kosongTab }}</span>
+          <template v-if="q.trim()">
+            <b class="block text-base text-highlighted">“{{ q.trim() }}” tidak ada di tab ini</b>
+            <div
+              v-if="tabLain.length"
+              class="mt-2 flex flex-wrap items-center justify-center gap-2"
+            >
+              <span>Ada di:</span>
+              <UButton
+                v-for="o in tabLain"
+                :key="o.value"
+                size="xs"
+                color="neutral"
+                variant="outline"
+                :label="o.label"
+                @click="tab = o.value"
+              />
+            </div>
+            <span
+              v-else-if="!draftTercari.length"
+              class="text-sm text-muted"
+            >Hanya event Deal / Event Done yang tampil di sini. Coba kata lain atau cek status event-nya.</span>
+            <div
+              v-if="draftTercari.length"
+              class="mt-2"
+            >
+              Belum ditampilkan karena nilai tagihannya masih Rp 0:
+              <NuxtLink
+                v-for="e in draftTercari.slice(0, 5)"
+                :key="e.id"
+                :to="`/marketing/event/${e.id}?tab=finance`"
+                class="block font-medium text-primary hover:underline"
+              >{{ e.nama || namaClient(e.clientId) }}</NuxtLink>
+            </div>
+          </template>
+          <template v-else>
+            <b class="block text-base text-highlighted">Tidak ada invoice di tab ini</b>
+            <span class="text-sm text-muted">{{ kosongTab }}</span>
+          </template>
         </div>
         <template v-else>
           <AppTabel
             :halaman="false"
             :data="hal"
             :columns="[
-              { id: 'nama', header: tbl.kepala('nama', 'Client / Event'), meta: { class: { th: 'min-w-[180px]', td: 'min-w-[180px] max-w-[260px]' } } },
+              { id: 'nama', header: tbl.kepala('nama', 'Event / Client'), meta: { class: { th: 'min-w-[180px]', td: 'min-w-[180px] max-w-[260px]' } } },
               { id: 'grand', header: tbl.kepala('grand', 'Grand Total'), meta: { class: { th: 'w-28', td: 'w-28 whitespace-nowrap' } } },
               { id: 'bayar', header: tbl.kepala('bayar', 'Terbayar'), meta: { class: { th: 'w-32', td: 'w-32' } } },
               { id: 'sisa', header: tbl.kepala('sisa', 'Sisa'), meta: { class: { th: 'w-28', td: 'w-28 whitespace-nowrap' } } },
@@ -446,10 +503,10 @@ const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.val
           >
             <template #nama-cell="{ row }">
               <p class="text-sm leading-snug font-semibold break-words text-highlighted">
-                {{ namaClient(row.original.clientId) }}
+                {{ row.original.nama || '(tanpa nama)' }}
               </p>
               <p class="text-xs leading-snug break-words text-muted">
-                {{ row.original.nama }}
+                {{ namaClient(row.original.clientId) }}
               </p>
               <p class="num text-[11px] text-muted">
                 {{ row.original.tanggal || '—' }}
@@ -582,7 +639,8 @@ const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.val
               class="p-4"
             >
               <NuxtLink :to="`/marketing/event/${e.id}?tab=finance`">
-                <b class="block text-highlighted">{{ namaClient(e.clientId) }} — {{ e.nama }}</b>
+                <b class="block break-words text-highlighted">{{ e.nama || '(tanpa nama)' }}</b>
+                <span class="block text-sm break-words text-muted">{{ namaClient(e.clientId) }} · <span class="num">{{ e.tanggal || '—' }}</span></span>
                 <span class="num block text-sm">Grand {{ rupiah(uang(e).grand) }} · Terbayar {{ rupiah(uang(e).paid) }} · Sisa {{ rupiah(uang(e).remaining) }}</span>
                 <span class="mt-1 flex flex-wrap items-center gap-1">
                   <AppStatus
