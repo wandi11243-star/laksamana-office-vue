@@ -450,13 +450,11 @@ function samakanDenganPax() {
 const butuhApproval = computed(() => (Number(form.pax) || 0) >= 20)
 
 /** The guest directory from the whole history: the server summary (before the
- *  window) first, then the loaded rows — what the datalists offer and what
+ *  window) first, then the loaded rows — what the suggestions offer and what
  *  the autofill reads, as in the old client (`guestDirectory`). */
 const { data: ringkasan } = useRingkasanTamu(dari, 'reservasi-tamu-input')
 const direktori = computed(() => direktoriTamu(ringkasan.value ?? new Map(), sekitar.value ?? [], dari.value))
 const kelompokSekitar = computed(() => kelompokBarisTamu(sekitar.value ?? []))
-const namaTamu = computed(() => [...new Set(direktori.value.map(g => g.name).filter(Boolean))])
-const nomorTamu = computed(() => [...new Set(direktori.value.map(g => tampilPhone(g.phone)).filter(Boolean))])
 
 /**
  * The typed number's whole-history profile (Loyal / blacklist / member), for
@@ -470,14 +468,18 @@ const profilNomor = computed(() =>
 
 /** Autofill note under the name field, set by the two handlers below. */
 const petunjukNama = ref('')
+/** The phone WE filled in, so a name that turns out to be someone else takes it back out. */
+let hpOtomatis = ''
 
 /** Typed NAME → the phone joins it from the directory, when the phone field is still empty. */
 function isiOtomatisDariNama() {
   petunjukNama.value = ''
+  if (hpOtomatis && form.phone === hpOtomatis) form.phone = ''
+  hpOtomatis = ''
   if (form.phone.trim()) return
   const g = cariTamuLewatNama(direktori.value, form.name)
   if (g) {
-    form.phone = tampilPhone(g.phone)
+    form.phone = hpOtomatis = tampilPhone(g.phone)
     petunjukNama.value = `Nomor HP terisi otomatis dari data tamu "${g.name}".`
   }
 }
@@ -491,6 +493,19 @@ function isiOtomatisDariNomor() {
       petunjukNama.value = `Nama terisi otomatis dari data tamu nomor ${tampilPhone(g.phone)}.`
     }
   }
+}
+
+/** A guest tapped in the suggestions: the tapped field is replaced, the other one filled only when empty or filled by us. */
+function pilihTamuNama(g: { name: string, phone: string }) {
+  form.name = g.name
+  if (!form.phone.trim() || form.phone === hpOtomatis) {
+    form.phone = hpOtomatis = tampilPhone(g.phone)
+    petunjukNama.value = `Nomor HP terisi otomatis dari data tamu "${g.name}".`
+  }
+}
+function pilihTamuNomor(g: { phone: string }) {
+  form.phone = tampilPhone(g.phone)
+  isiOtomatisDariNomor()
 }
 
 // --- saving --------------------------------------------------------------------
@@ -900,21 +915,6 @@ async function hapus() {
       class="mb-4"
     />
 
-    <datalist id="nama-tamu">
-      <option
-        v-for="n in namaTamu"
-        :key="n"
-        :value="n"
-      />
-    </datalist>
-    <datalist id="nomor-tamu">
-      <option
-        v-for="n in nomorTamu"
-        :key="n"
-        :value="n"
-      />
-    </datalist>
-
     <!-- One panel, two columns, in the old form's order (:4330-4497). -->
     <AppPanel>
       <div class="grid grid-cols-1 gap-x-4 gap-y-4 lg:grid-cols-2">
@@ -922,13 +922,13 @@ async function hapus() {
           label="Nama tamu"
           required
         >
-          <UInput
+          <ReservasiTamuInput
             v-model="form.name"
-            list="nama-tamu"
-            size="xl"
-            class="w-full"
+            :direktori="direktori"
+            menurut="name"
             placeholder="Nama pemesan / PJ"
-            @update:model-value="isiOtomatisDariNama"
+            @ketik="isiOtomatisDariNama"
+            @pilih="pilihTamuNama"
           />
         </UFormField>
         <UFormField
@@ -936,14 +936,13 @@ async function hapus() {
           required
           help="Boleh 08xx atau 62xx, disimpan jadi 62…"
         >
-          <UInput
+          <ReservasiTamuInput
             v-model="form.phone"
-            list="nomor-tamu"
-            inputmode="numeric"
-            size="xl"
-            class="w-full"
+            :direktori="direktori"
+            menurut="phone"
             placeholder="08xxxx"
-            @update:model-value="isiOtomatisDariNomor"
+            @ketik="isiOtomatisDariNomor"
+            @pilih="pilihTamuNomor"
           />
         </UFormField>
         <UFormField
