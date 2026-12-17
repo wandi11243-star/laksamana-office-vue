@@ -12,7 +12,7 @@
 -->
 <script setup lang="ts">
 import {
-  RK_GRUP, hitungRekapHari, kNum, type BarisHarian, type RekapUbah,
+  grupRekap, hitungRekapHari, kNum, type BarisHarian, type RekapUbah,
 } from '~/utils/kompas'
 import { SELISIH_TOLERANSI, fmtRp, fmtSel, num, payName } from '~/utils/cashier'
 import { putRekap, useKompasState } from '~/composables/useCashier'
@@ -44,9 +44,12 @@ const daily = computed(() => data.value?.value.daily ?? [])
 const piutang = computed(() => data.value?.value.piutang ?? [])
 const setoranRows = computed<SetoranRow[]>(() => (data.value?.value.rekap_setoran ?? []) as SetoranRow[])
 
+/** Built-in groups plus the methods added in Pengaturan Cashier. */
+const semuaGrup = computed(() => grupRekap(data.value?.value.cashier_payment_methods))
+
 const omsetOf = (t: string): BarisHarian | null => daily.value.find(d => d.date === t) ?? null
 const recOf = (t: string) => reports.value[t] ?? null
-const R = (t: string) => hitungRekapHari(recOf(t) as unknown as BarisHarian | null, omsetOf(t), piutang.value, t, ubah.value[t] ?? null)
+const R = (t: string) => hitungRekapHari(recOf(t) as unknown as BarisHarian | null, omsetOf(t), piutang.value, t, ubah.value[t] ?? null, semuaGrup.value)
 
 const hariBulan = computed(() => {
   const [y, m] = periode.value.split('-').map(Number)
@@ -56,6 +59,12 @@ const hariBulan = computed(() => {
   return out
 })
 const hariData = computed(() => hariBulan.value.map(t => ({ tgl: t, h: R(t) })).filter(x => x.h.adaData))
+
+/** What the screen lists: a method switched off in Cashier only while this month or the input day still carries its money. */
+const grupTampil = computed(() => {
+  const hari = [...hariData.value.map(x => x.h), R(hariInput.value)]
+  return semuaGrup.value.filter(g => !g.nonaktif || hari.some(h => h.g[g.k]!.pos || h.g[g.k]!.kotor || h.g[g.k]!.akt))
+})
 
 const cash = (t: string) => kNum((recOf(t)?.pay as Record<string, { actual?: unknown }> | undefined)?.cash?.actual)
 const setorUntuk = (t: string) => setoranRows.value.filter(s => Array.isArray(s.hari) && s.hari.includes(t))
@@ -104,7 +113,7 @@ const bulan = computed(() => {
     svc += h.j.svc
     tax += h.j.tax
     if (h.tanpaSvcTax) nTanpaSvc++
-    for (const x of RK_GRUP) {
+    for (const x of semuaGrup.value) {
       const a = h.g[x.k]!.adjust
       adjust += a
       if (tanda(tgl, x.k)) adjKunci += a
@@ -129,7 +138,9 @@ const WARNA: Record<string, { atas: string, teks: string, bar: string }> = {
   xendit: { atas: 'border-t-teal-600', teks: 'text-teal-700', bar: 'bg-teal-600' },
   error: { atas: 'border-t-red-600', teks: 'text-red-700', bar: 'bg-red-600' },
 }
-const warna = (k: string) => WARNA[k] ?? WARNA.cash!
+/** Methods added in Pengaturan Cashier have no colour of their own. */
+const WARNA_TAMBAHAN = { atas: 'border-t-slate-500', teks: 'text-slate-600', bar: 'bg-slate-500' }
+const warna = (k: string) => WARNA[k] ?? WARNA_TAMBAHAN
 /** Thousand dots while typing (a million is one digit away from ten million). */
 const titik = (v: unknown) => {
   const d = String(v ?? '').replace(/[^0-9]/g, '')
@@ -141,7 +152,7 @@ function geserHari(n: number) {
   hariInput.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 const nSetor = computed(() => hariData.value.filter(d => setorSelesai(d.tgl)).length)
-const grupBulan = computed(() => RK_GRUP.map((x) => {
+const grupBulan = computed(() => grupTampil.value.map((x) => {
   let pos = 0
   let kotor = 0
   let mdr = 0
@@ -183,7 +194,7 @@ const labelHari = (t: string) => {
   const d = new Date(`${t}T00:00:00`)
   return `${(HARI[d.getDay()] ?? '').slice(0, 3)}, ${d.getDate()}`
 }
-const nCek = (t: string) => RK_GRUP.filter(g => tanda(t, g.k)).length
+const nCek = (t: string) => grupTampil.value.filter(g => tanda(t, g.k)).length
 /** Month receivables, read straight from the bon list (old rkBonBulan). */
 const bonBulan = computed(() => {
   let baru = 0
@@ -586,10 +597,10 @@ async function jalanHapusSetoran() {
                     </td>
                     <td class="px-3 py-2 lg:pe-5">
                       <AppStatus
-                        :color="nCek(d.tgl) === RK_GRUP.length ? 'success' : (nCek(d.tgl) ? 'warning' : 'neutral')"
+                        :color="nCek(d.tgl) === grupTampil.length ? 'success' : (nCek(d.tgl) ? 'warning' : 'neutral')"
                         size="sm"
                       >
-                        POS {{ nCek(d.tgl) }}/{{ RK_GRUP.length }}
+                        POS {{ nCek(d.tgl) }}/{{ grupTampil.length }}
                       </AppStatus>
                     </td>
                   </tr>
@@ -621,7 +632,7 @@ async function jalanHapusSetoran() {
                         </p>
                         <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                           <div
-                            v-for="x in RK_GRUP"
+                            v-for="x in grupTampil"
                             :key="x.k"
                             class="rounded-panel border border-default bg-default p-2 text-xs"
                           >
@@ -879,7 +890,7 @@ async function jalanHapusSetoran() {
               </thead>
               <tbody class="divide-y divide-default">
                 <tr
-                  v-for="x in RK_GRUP"
+                  v-for="x in grupTampil"
                   :key="x.k"
                 >
                   <td class="px-3 py-2.5 font-bold">

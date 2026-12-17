@@ -16,7 +16,7 @@
 // Sources: laksamana-office/deploy/finance/brankas/index.html:670-730
 // (wallets, RK_GRUP, MAP_BAWAAN), :940-1100 (aktGrup, saldoSemua),
 // :1527-1540 (modalTotal, modalTanpaWadah).
-import { hitungRekapHari, RK_GRUP, kNum, type BarisHarian } from '~/utils/kompas'
+import { grupRekap, hitungRekapHari, RK_GRUP, kNum, type BarisHarian, type GrupRekap, type MetodeTambahan } from '~/utils/kompas'
 
 /** The five wallets: four banks plus the physical cash box. */
 export const WADAH = [
@@ -69,10 +69,10 @@ export interface SettingBrankas {
 }
 
 /** Effective wallet of each payment group (stored map wins over the default). */
-export function petaGrupWallet(setting?: SettingBrankas | null): Record<string, string> {
+export function petaGrupWallet(setting?: SettingBrankas | null, grup: readonly GrupRekap[] = RK_GRUP): Record<string, string> {
   const s = setting?.peta ?? {}
   const out: Record<string, string> = {}
-  for (const g of RK_GRUP) {
+  for (const g of grup) {
     if (g.k === 'error') continue
     const v = s[g.k]
     out[g.k] = v === undefined ? (MAP_BAWAAN[g.k] ?? '') : String(v || '')
@@ -81,9 +81,9 @@ export function petaGrupWallet(setting?: SettingBrankas | null): Record<string, 
 }
 
 /** Groups whose money reaches no wallet — shown, never silently dropped. */
-export function grupBelumDipetakan(setting?: SettingBrankas | null): { k: string, n: string }[] {
-  const p = petaGrupWallet(setting)
-  return RK_GRUP.filter(g => g.k !== 'error' && (!p[g.k] || !SEMUHAKAN(p[g.k] ?? '')))
+export function grupBelumDipetakan(setting?: SettingBrankas | null, grup: readonly GrupRekap[] = RK_GRUP): { k: string, n: string }[] {
+  const p = petaGrupWallet(setting, grup)
+  return grup.filter(g => g.k !== 'error' && (!p[g.k] || !SEMUHAKAN(p[g.k] ?? '')))
     .map(g => ({ k: g.k, n: g.n }))
 }
 
@@ -198,6 +198,8 @@ const wadahKosong = (): SaldoWadah => ({
 })
 
 export interface MasukanSaldo {
+  /** `cashier_payment_methods`. Required, so no screen can silently leave the added methods out of a balance. */
+  metode: readonly MetodeTambahan[] | null | undefined
   reports?: Record<string, BarisHarian> | null
   daily?: BarisHarian[] | null
   piutang?: { date?: string, status?: string, lunasDate?: string, nominal?: unknown }[] | null
@@ -213,17 +215,18 @@ export interface MasukanSaldo {
  * balance be reconciled with Rekap Penjualan row by row. `saldoSemua` maps
  * these same numbers into wallets; both read this one accumulation.
  */
-export function aktualPerGrup(m: Pick<MasukanSaldo, 'reports' | 'daily' | 'piutang'>): Record<string, number> {
+export function aktualPerGrup(m: Pick<MasukanSaldo, 'metode' | 'reports' | 'daily' | 'piutang'>): Record<string, number> {
   const out: Record<string, number> = {}
-  for (const g of RK_GRUP) {
+  const grup = grupRekap(m.metode)
+  for (const g of grup) {
     if (g.k === 'error') continue
     out[g.k] = 0
   }
   const tgl = Object.keys(m.reports ?? {}).filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t)).sort()
   const omset = new Map((m.daily ?? []).map(d => [String(d.date), d]))
   for (const t of tgl) {
-    const r = hitungRekapHari((m.reports ?? {})[t] ?? null, omset.get(t) ?? null, m.piutang ?? null, t, null)
-    for (const g of RK_GRUP) {
+    const r = hitungRekapHari((m.reports ?? {})[t] ?? null, omset.get(t) ?? null, m.piutang ?? null, t, null, grup)
+    for (const g of grup) {
       if (g.k === 'error') continue
       out[g.k]! += r.g[g.k]?.akt ?? 0
     }
@@ -241,12 +244,13 @@ export function saldoSemua(m: MasukanSaldo): Record<string, SaldoWadah> {
   const awal = m.setting?.awal ?? {}
   for (const k of SEMUA_WADAH) out[k]!.awal = kNum((awal as Record<string, unknown>)[k])
 
-  const peta = petaGrupWallet(m.setting)
+  const grup = grupRekap(m.metode)
+  const peta = petaGrupWallet(m.setting, grup)
   const tgl = Object.keys(m.reports ?? {}).filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t)).sort()
   const omset = new Map((m.daily ?? []).map(d => [String(d.date), d]))
   for (const t of tgl) {
-    const r = hitungRekapHari((m.reports ?? {})[t] ?? null, omset.get(t) ?? null, m.piutang ?? null, t, null)
-    for (const g of RK_GRUP) {
+    const r = hitungRekapHari((m.reports ?? {})[t] ?? null, omset.get(t) ?? null, m.piutang ?? null, t, null, grup)
+    for (const g of grup) {
       if (g.k === 'error') continue
       const w = peta[g.k]
       if (!w || !out[w]) continue // unmapped → reported separately, not forced in

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { MetodeCashier } from '~/utils/cashier'
 import { daftarPayment, rksKunci } from '~/utils/cashier'
+import { KUNCI_METODE_BAWAAN } from '~/utils/kompas'
 import { getPaymentCashier, putPaymentCashier } from '~/composables/useCashier'
 import { tanganiKonflik } from '~/utils/versi'
 
@@ -34,6 +35,9 @@ async function tambah() {
   const k = rksKunci(n)
   if (!k) return toast.add({ title: 'Masukkan nama metode yang mengandung huruf atau angka.', color: 'error' })
   if (Object.hasOwn(Object.prototype, k)) return toast.add({ title: 'Nama metode ini tidak dapat digunakan.', color: 'error' })
+  if (KUNCI_METODE_BAWAAN.has(k) && !metode.value.some(p => p.k === k)) {
+    return toast.add({ title: 'Nama ini dipakai sistem. Tulis lebih lengkap, misalnya dengan nama banknya.', color: 'warning' })
+  }
   if (metode.value.some(p => p.k === k || p.n.toLowerCase() === n.toLowerCase())) {
     return toast.add({ title: 'Metode itu sudah ada. Aktifkan kembali dari daftar jika diperlukan.', color: 'warning' })
   }
@@ -49,7 +53,7 @@ async function gantiStatus(p: MetodeCashier) {
 <template>
   <AppPanel
     title="Metode pembayaran"
-    description="Metode aktif tersedia di Report Daily, pencatatan bon, dan pelunasan. Metode nonaktif tetap terlihat pada riwayat yang menggunakannya."
+    description="Metode aktif tersedia di Report Daily, pencatatan bon, pelunasan, dan modul Finance (Rekap Penjualan dan Brankas). Untuk metode baru, pilih bank tujuannya di Finance › Brankas › Pengaturan. Metode nonaktif tetap terlihat pada riwayat yang menggunakannya."
     icon="i-lucide-credit-card"
   >
     <UAlert

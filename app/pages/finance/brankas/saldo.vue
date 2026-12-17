@@ -15,7 +15,7 @@ import { useBrankasIzin } from '~/utils/layar/finance'
 import { fmtRp, num } from '~/utils/cashier'
 import { tglRingkas } from '~/utils/format'
 import { aktualPerGrup, bankDariTujuan, grupBelumDipetakan, namaWallet, petaGrupWallet, saldoSemua, SEMUA_WADAH } from '~/utils/brankas'
-import { RK_GRUP } from '~/utils/kompas'
+import { grupRekap } from '~/utils/kompas'
 
 definePageMeta({ access: ['brankas'] })
 
@@ -31,10 +31,14 @@ const vault = computed(() => vaultData.value?.vault ?? {})
 const kompas = computed(() => kompasData.value?.state ?? null)
 
 const setting = computed(() => (vault.value.setting ?? {}) as never)
-const peta = computed(() => petaGrupWallet(setting.value))
-const belum = computed(() => grupBelumDipetakan(setting.value))
+/** Built-in and added payment methods; one switched off in Cashier only while it still carries money. */
+const grup = computed(() => grupRekap(kompas.value?.cashier_payment_methods)
+  .filter(g => g.k !== 'error' && (!g.nonaktif || aktualGrup.value[g.k])))
+const peta = computed(() => petaGrupWallet(setting.value, grup.value))
+const belum = computed(() => grupBelumDipetakan(setting.value, grup.value))
 
 const saldo = computed(() => saldoSemua({
+  metode: kompas.value?.cashier_payment_methods,
   reports: (kompas.value?.reports ?? {}) as never,
   daily: kompas.value?.daily ?? null,
   piutang: kompas.value?.piutang ?? null,
@@ -48,6 +52,7 @@ const likuid = computed(() => SEMUA_WADAH.reduce((s, k) => s + (saldo.value[k]?.
 const nHari = computed(() => Object.keys(kompas.value?.reports ?? {}).filter(t => /^\d{4}-\d{2}-\d{2}$/.test(t)).length)
 
 const aktualGrup = computed(() => aktualPerGrup({
+  metode: kompas.value?.cashier_payment_methods,
   reports: (kompas.value?.reports ?? {}) as never,
   daily: kompas.value?.daily ?? null,
   piutang: kompas.value?.piutang ?? null,
@@ -85,8 +90,7 @@ const kolomSaldo = computed<TableColumn<BarisSaldo>[]>(() => [
   { id: 'mutasi', header: 'Mutasi & modal', meta: KANAN },
   { id: 'saldo', header: 'Saldo', footer: fmtRp(likuid.value), meta: KANAN },
 ])
-const grup = RK_GRUP.filter(g => g.k !== 'error')
-type BarisGrup = (typeof grup)[number]
+type BarisGrup = (typeof grup.value)[number]
 const kolomGrup: TableColumn<BarisGrup>[] = [
   { id: 'metode', header: 'Metode' },
   { id: 'wallet', header: 'Masuk ke' },
