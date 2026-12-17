@@ -8,6 +8,7 @@ import type { Layar } from '~/utils/layar'
 
 export const LAYAR_KANTOR: (Layar & { kantor: string })[] = [
   { key: 'office', label: 'Kantor', desc: 'Kantor 3D: siapa sedang bekerja.', icon: 'i-lucide-building-2', to: '/kantor', kantor: 'office' },
+  { key: 'tasks', label: 'Tugas', desc: 'Beri tugas ke agent dan setujui hasilnya.', icon: 'i-lucide-list-checks', to: '/kantor/tugas', kantor: 'tasks' },
   { key: 'agents', label: 'Karyawan', desc: 'Kelompok workflow n8n sebagai karyawan.', icon: 'i-lucide-users', to: '/kantor/karyawan', kantor: 'agents' },
   { key: 'calendar', label: 'Jadwal', desc: 'Jadwal berikutnya tiap workflow.', icon: 'i-lucide-calendar-days', to: '/kantor/jadwal', kantor: 'calendar' },
   { key: 'activity', label: 'Aktivitas', desc: 'Eksekusi terbaru.', icon: 'i-lucide-activity', to: '/kantor/aktivitas', kantor: 'activity' },
