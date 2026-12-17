@@ -13,13 +13,15 @@
   Open Bill (owner, Dec 2026): its own column, and an event's open-bill
   extras can be added here (the Invoice & Payment sheet). The API folds them
   into Diakui while Finance has not ticked an open bill for that event.
+  Riwayat (owner, Dec 2026): each row opens its payments — the Invoice &
+  Payment sheet for an event, the DP proofs for a VIP reservation.
 
   Who sees whom: Head (whole word in Office Tim/Keterangan) or module admin see
   every PIC; others see "Semua" + themselves. The gate sits in `tampil`, not in
   the buttons.
 -->
 <script setup lang="ts">
-import type { EventMkt } from '~/utils/marketing'
+import type { EventMkt, VipMkt } from '~/utils/marketing'
 import type { PicBonus, Compliment, HariBreakdown } from '~/utils/performa-bonus'
 import { bonusMarketing, pbAgregasi, pbHead } from '~/utils/performa-bonus'
 import type { BarisPfoMkt, VipPfo } from '~/utils/marketing-performa'
@@ -137,15 +139,36 @@ const obCatat = (r: BarisPfoMkt) => {
   return e ? tambahanOpenBillMkt(e).reduce((a, t) => a + (Number(t.nominal) || 0), 0) : 0
 }
 const obEvId = ref<string | null>(null)
+const obMode = ref<'tambahan' | 'riwayat'>('tambahan')
+let obVersi: number | undefined
 const obEv = computed(() => st.value.events.find(e => e.id === obEvId.value) ?? null)
 const namaClient = (id?: string) => st.value.clients.find(c => c.id === id)?.nama ?? '—'
 function bukaOb(r: BarisPfoMkt) {
-  obEvId.value = evDari(r)?.id ?? null
+  bukaSheet(evDari(r), 'tambahan')
 }
-// The sheet saves into Marketing; Diakui comes back from the API, so it is read again on close.
+function bukaSheet(e: EventMkt | null, mode: 'tambahan' | 'riwayat') {
+  obMode.value = mode
+  obVersi = e?.updatedAt
+  obEvId.value = e?.id ?? null
+}
+
+// ---- Riwayat: looked up by srcId, so a breakdown-only row that still points
+// at an event or VIP opens too; a row Finance typed by hand has no payments here.
+const evRiwayat = (r: BarisPfoMkt) => st.value.events.find(x => `mkt:${x.id}` === r.srcId) ?? null
+const vipRiwayat = (r: BarisPfoMkt) => st.value.vip.find(x => `vip:${x.id}` === r.srcId) ?? null
+const bisaRiwayat = (r: BarisPfoMkt) => !!evRiwayat(r) || !!vipRiwayat(r)
+const vipLihat = ref<VipMkt | null>(null)
+function bukaRiwayat(r: BarisPfoMkt) {
+  const e = evRiwayat(r)
+  if (e) bukaSheet(e, 'riwayat')
+  else vipLihat.value = vipRiwayat(r)
+}
+// The sheet saves into Marketing; Diakui comes back from the API, so it is read
+// again on close — only when something was saved, not after a mere look.
 function tutupOb() {
+  const berubah = obEv.value?.updatedAt !== obVersi
   obEvId.value = null
-  void refresh()
+  if (berubah) void refresh()
 }
 
 // ---- editing Nominal (pfoSetNominal): permission follows the source data.
@@ -342,6 +365,17 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
                     v-if="r.bd?.pic"
                     class="text-sm text-muted"
                   > · {{ r.bd.pic }}</span>
+                  <UButton
+                    v-if="bisaRiwayat(r)"
+                    icon="i-lucide-receipt-text"
+                    color="neutral"
+                    variant="outline"
+                    size="xs"
+                    class="mt-1 flex w-fit"
+                    label="Riwayat"
+                    aria-label="Riwayat pembayaran"
+                    @click="bukaRiwayat(r)"
+                  />
                 </td>
                 <td class="px-3 py-2 text-right">
                   <template v-if="r.hanyaBd">
@@ -512,6 +546,16 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
                   @click="bukaOb(r)"
                 />
               </div>
+              <UButton
+                v-if="bisaRiwayat(r)"
+                icon="i-lucide-receipt-text"
+                color="neutral"
+                variant="outline"
+                size="xs"
+                label="Riwayat"
+                aria-label="Riwayat pembayaran"
+                @click="bukaRiwayat(r)"
+              />
               <p class="text-sm text-muted">
                 <template v-if="r.hanyaBd">
                   hanya ada di Breakdown ·
@@ -575,12 +619,16 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
       </template>
       <MarketingBayarSheet
         :ev="obEv"
-        mode="tambahan"
+        :mode="obMode"
         :nama-client="obEv ? namaClient(obEv.clientId) : ''"
         :settings="st.settings"
         :bisa-verif="can('verify_payment') || saya?.user.role === 'super_admin'"
         :saya-nama="saya?.user.name ?? ''"
         @tutup="tutupOb"
+      />
+      <MarketingVipRiwayat
+        :vip="vipLihat"
+        @tutup="vipLihat = null"
       />
     </MarketingGerbang>
   </AppPage>
