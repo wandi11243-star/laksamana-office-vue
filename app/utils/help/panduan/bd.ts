@@ -76,14 +76,19 @@ export default {
         { t: 'langkah', isi: [
           'Buka *Tiket Sistem*, tekan *Buat tiket*.',
           'Isi judul dan deskripsinya: di halaman mana, apa yang terjadi, dan seharusnya bagaimana.',
+          'Pilih label kalau perlu: *Bug*, *Revisi*, *Fitur Baru*, *Tampilan*, *Data*, atau *Mendesak*. Boleh lebih dari satu.',
           'Lampirkan tangkapan layar atau berkas kalau ada (maksimal 10 berkas, 8 MB per berkas).',
           'Tekan *Kirim tiket*, lalu pantau statusnya: *Baru*, *Diproses*, *Selesai*, atau *Ditolak*.',
         ] },
-        { t: 'catatan', nada: 'info', judul: 'Siapa yang bisa melihat tiket',
-          isi: 'Pelapor hanya melihat tiketnya sendiri, termasuk lampirannya. Admin Task Management melihat semua tiket dan '
-            + 'mengubah statusnya dengan menyeret kartu di Kanban, atau lewat pilihan *Status* di detail tiket (di HP).' },
+        { t: 'catatan', nada: 'info', judul: 'Siapa yang bisa melihat dan memindah tiket',
+          isi: 'Semua pengguna Task Management melihat semua tiket dan lampirannya. Pakai pilihan *Semua pelapor* untuk menampilkan '
+            + 'tiket dari satu orang saja. Hanya admin Task Management yang mengubah statusnya, dengan menyeret kartu di Kanban, atau lewat pilihan *Status* di detail tiket (di HP).' },
         { t: 'catatan', nada: 'info', judul: 'Mengubah atau menghapus tiket',
           isi: 'Pelapor bisa mengubah atau menghapus tiket selama statusnya masih *Baru*. Setelah itu hanya admin.' },
+        { t: 'catatan', nada: 'info', judul: 'Mengekspor tiket',
+          isi: 'Tekan *Ekspor* untuk semua tiket yang tampil, atau buka satu tiket lalu tekan *Ekspor*. '
+            + 'Pilih statusnya, tekan *Ekspor PDF*, lalu pilih Simpan sebagai PDF di jendela cetak. Gambar lampiran ikut termuat, '
+            + 'jadi PDF-nya bisa diberikan ke AI untuk dibaca.' },
       ],
     },
 

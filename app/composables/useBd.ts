@@ -760,7 +760,7 @@ export function tolakLampiran(f: File): string {
 
 /**
  * `POST /bd/files` — upload one file; the caller keeps the answer in the sub-task's `files`.
- * `tiket`: a Tiket Sistem attachment, readable only by the reporter and the admins.
+ * `tiket`: a Tiket Sistem attachment, kept apart from the sub-task files.
  */
 export async function unggahLampiranBd(f: File, tiket = false): Promise<BdLampiran> {
   const dataBase64 = await new Promise<string>((resolve, reject) => {
@@ -833,13 +833,18 @@ export const lampiranGambar = (f: Pick<BdLampiran, 'mime'>) => String(f.mime || 
 
 export const STATUS_TIKET = ['Baru', 'Diproses', 'Selesai', 'Ditolak'] as const
 export type StatusTiket = typeof STATUS_TIKET[number]
+/** Card labels, the same list as the API (`BdTiket::LABEL`). */
+export const LABEL_TIKET = ['Bug', 'Revisi', 'Fitur Baru', 'Tampilan', 'Data', 'Mendesak'] as const
+export type LabelTiket = typeof LABEL_TIKET[number]
 
-/** A complaint or change request about the system. The API only sends the caller's own rows, or all to a bd admin. */
+/** A complaint or change request about the system. Every bd holder reads them all. */
 export interface BdTiket {
   id: string
   judul: string
   deskripsi: string
   status: StatusTiket
+  /** Absent only while the API still runs the version without labels. */
+  label?: LabelTiket[]
   files: BdLampiran[]
   pelaporId: string
   pelaporNama: string
@@ -849,7 +854,7 @@ export interface BdTiket {
   createdAt: string | null
   updatedAt: string | null
 }
-export type IsiTiket = Pick<BdTiket, 'judul' | 'deskripsi' | 'files'>
+export type IsiTiket = Pick<BdTiket, 'judul' | 'deskripsi' | 'label' | 'files'>
 
 /** GET /bd/tiket — newest first. */
 export const useTiketBd = () => useAsyncData('bd-tiket', () =>
