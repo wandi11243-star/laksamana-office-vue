@@ -203,6 +203,28 @@ export function cariTamuLewatNama(dir: EntriDirektori[], v: string): EntriDirekt
   return awal.length === 1 ? awal[0]! : null
 }
 
+/**
+ * The few guests offered while typing. By name: from 2 letters, every typed
+ * word must appear, names that start with the text first. By phone: from 4
+ * digits, the start of the number (08xx and 62xx are the same number).
+ */
+export function saranTamu(dir: EntriDirektori[], v: string, menurut: 'name' | 'phone', maks = 6): EntriDirektori[] {
+  if (menurut === 'phone') {
+    if (String(v || '').replace(/\D/g, '').length < 4) return []
+    const k = normPhone(v)
+    return dir.filter(g => g.phone.startsWith(k)).slice(0, maks)
+  }
+  const s = String(v || '').trim().toLowerCase()
+  if (s.length < 2) return []
+  const kata = s.split(/\s+/)
+  const cocok = dir.filter((g) => {
+    const n = g.name.toLowerCase()
+    return kata.every(k => n.includes(k))
+  })
+  const awal = (g: EntriDirektori) => (g.name.toLowerCase().startsWith(s) ? 0 : 1)
+  return cocok.sort((a, b) => awal(a) - awal(b)).slice(0, maks)
+}
+
 /** Archive rows: past dates, or already closed whatever the date (`renderRiwayatLokal`). Statuses are normalised: a legacy `Completed` is closed too. */
 export function barisArsip(baris: Reservasi[], hariIni: string): Reservasi[] {
   return baris.filter(r => r.date < hariIni || ['No-show', 'Cancelled'].includes(normStatus(r.status)))

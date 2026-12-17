@@ -52,7 +52,7 @@ export default {
       isi: [
         { t: 'langkah', isi: [
           'Buka menu *Input Reservasi* di kiri.',
-          'Isi *nama tamu* dan *nomor HP*. Nomor HP yang benar penting, karena dari situ tamu dihubungi kalau ada perubahan.',
+          'Isi *nama tamu* dan *nomor HP*. Nomor HP yang benar penting, karena dari situ tamu dihubungi kalau ada perubahan. Tamu yang pernah datang muncul di bawah kolom saat kamu mengetik; tekan namanya supaya nama dan nomornya terisi.',
           'Isi *tanggal* dan *jam kedatangan*. Jam menentukan meja mana yang masih bebas, jadi jangan dikosongkan.',
           'Kalau tamu hanya boleh duduk sampai jam tertentu, nyalakan *Jam selesai duduk* lalu pilih jamnya. Mejanya dipegang sampai jam itu, bukan sesuai estimasi lama duduk, jadi bisa dipesan tamu lain sesudahnya.',
           'Isi *jumlah tamu (pax)*.',
