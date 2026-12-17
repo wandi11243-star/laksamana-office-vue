@@ -28,8 +28,8 @@ const IKON_EVENT: Record<string, string> = {
 export const warnaStatusMkt = (s: string): Warna => WARNA_EVENT[s] ?? 'neutral'
 export const ikonStatusMkt = (s: string) => IKON_EVENT[s] ?? 'i-lucide-circle'
 
-const WARNA_INV: Record<string, Warna> = { Draft: 'neutral', Sent: 'info', Pending: 'warning', Paid: 'success', Overdue: 'error' }
-const IKON_INV: Record<string, string> = { Draft: 'i-lucide-file', Sent: 'i-lucide-send', Pending: 'i-lucide-hourglass', Paid: 'i-lucide-circle-check', Overdue: 'i-lucide-triangle-alert' }
+const WARNA_INV: Record<string, Warna> = { Draft: 'neutral', Unpaid: 'warning', Sent: 'info', Pending: 'warning', Paid: 'success', Overdue: 'error' }
+const IKON_INV: Record<string, string> = { Draft: 'i-lucide-file', Unpaid: 'i-lucide-clock', Sent: 'i-lucide-send', Pending: 'i-lucide-hourglass', Paid: 'i-lucide-circle-check', Overdue: 'i-lucide-triangle-alert' }
 export const warnaInvoiceMkt = (s: string): Warna => WARNA_INV[s] ?? 'neutral'
 export const ikonInvoiceMkt = (s: string) => IKON_INV[s] ?? 'i-lucide-file'
 

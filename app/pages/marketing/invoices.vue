@@ -37,8 +37,8 @@ const hari = hariIni()
 const layak = computed(() => layakTagihMkt(st.value.events))
 const uang = (e: EventMkt) => eventFinance(e, st.value.settings)
 const inv = (e: EventMkt) => invStatus(e, st.value.settings, hari)
-/** A Draft invoice is not billable yet: hidden from the list like the old
- *  screen, with an honest note instead of silent absence. */
+/** Draft here = a closing event with no amount yet, so there is nothing to bill:
+ *  left out of the list, with an honest note instead of silent absence. */
 const tampil = computed(() => layak.value.filter(e => inv(e) !== 'Draft'))
 const nDraft = computed(() => layak.value.filter(e => inv(e) === 'Draft'))
 const rekap = computed(() => rekapInvoiceMkt(tampil.value.map((e) => {
@@ -325,11 +325,12 @@ function bukaBayar(e: EventMkt, mode: 'catat' | 'riwayat' | 'tambahan') {
 }
 /** What each invoice status means, shown on hover (owner question, Nov 2026). */
 const ARTI_STATUS_INV: Record<string, string> = {
-  Draft: 'Invoice belum dikirim ke client',
+  Draft: 'Nilai tagihan belum diisi',
+  Unpaid: 'Sudah Deal, belum ada pembayaran, acaranya masih lebih dari 7 hari lagi',
   Sent: 'Invoice sudah dikirim ke client lewat WhatsApp, belum ada pembayaran',
   Pending: 'Sudah ada pembayaran (mis. DP), tapi belum lunas',
   Paid: 'Lunas — tidak ada sisa tagihan',
-  Overdue: 'Belum ada pembayaran sama sekali dan acaranya kurang dari 7 hari lagi',
+  Overdue: 'Belum ada pembayaran sama sekali dan acaranya kurang dari 7 hari lagi atau sudah lewat',
 }
 const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.value?.e.nama))
 </script>
@@ -354,7 +355,7 @@ const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.val
         <AppStat
           label="Invoice overdue"
           :value="String(rekap.overdue)"
-          sub="lewat H-7"
+          sub="belum dibayar, lewat H-7"
           tone="error"
           icon="i-lucide-alarm-clock"
         />
@@ -366,9 +367,9 @@ const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.val
           icon="i-lucide-check-check"
         />
         <AppStat
-          label="Draft (tidak ditampilkan)"
+          label="Belum ada nilai tagihan"
           :value="String(rekap.draft)"
-          sub="Deal/Event Done yang invoice-nya belum terbit"
+          sub="Deal/Event Done yang Rincian Tagihan-nya masih kosong"
           tone="gold"
           icon="i-lucide-file-text"
         />
@@ -379,8 +380,8 @@ const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.val
         color="warning"
         variant="subtle"
         class="mb-4"
-        :title="`${nDraft.length} event Deal / Event Done belum ditampilkan (invoice masih Draft)`"
-        :description="`Lengkapi dari tab Finance event-nya: ${nDraft.slice(0, 4).map(e => e.nama || namaClient(e.clientId)).join(', ')}${nDraft.length > 4 ? ` (+${nDraft.length - 4} lainnya)` : ''}`"
+        :title="`${nDraft.length} event Deal / Event Done belum ditampilkan karena nilainya masih Rp 0`"
+        :description="`Isi Rincian Tagihan di tab Finance event-nya: ${nDraft.slice(0, 4).map(e => e.nama || namaClient(e.clientId)).join(', ')}${nDraft.length > 4 ? ` (+${nDraft.length - 4} lainnya)` : ''}`"
       />
 
       <AppPanel

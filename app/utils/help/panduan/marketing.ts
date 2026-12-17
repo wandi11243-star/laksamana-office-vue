@@ -162,6 +162,10 @@ export default {
           'Buka *Event Brief & Quotation* untuk mencetak penawarannya.',
           'Kalau sudah deal, terbitkan invoice-nya di *Invoice & Payment*.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'Status invoice mengikuti status event',
+          isi: 'Event berstatus *Deal* atau *Event Done* yang nilainya sudah terisi selalu tampil di *Invoice & Payment*. Belum dibayar: '
+            + '*Unpaid*, lalu *Overdue* mulai H-7 dan sesudah acaranya. Sudah dibayar sebagian: *Pending*. Lunas: *Paid*. Event yang '
+            + 'sudah lewat dan belum lunas ada di tab *Lewat, belum lunas*. Yang tidak tampil hanya event yang Rincian Tagihan-nya masih kosong.' },
         { t: 'catatan', nada: 'info', judul: 'MoU dan arsip di Surat Penawaran',
           isi: 'Kartu *Surat Penawaran* di detail event punya *Dokumen lain (MoU, arsip)*: boleh lebih dari satu berkas (PDF, gambar, Word, '
             + 'Excel, maksimal 40 MB per berkas) dan langsung tersimpan. Surat penawarannya sendiri tetap satu PDF, yang itu yang '
