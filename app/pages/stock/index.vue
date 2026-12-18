@@ -10,7 +10,7 @@
 <script setup lang="ts">
 import { hasAccess } from '~/composables/useMe'
 
-definePageMeta({ access: ['ordering', 'purchasing', 'usage', 'hpp', 'breakloss'] })
+definePageMeta({ access: ['ordering', 'purchasing', 'usage', 'hpp', 'breakloss', 'tree'] })
 
 const me = useMe()
 
@@ -24,6 +24,7 @@ const semua: Panel[] = [
   { key: 'usage', label: 'Pemakaian Bahan Baku', sub: 'Bahan untuk prasmanan, training & RND', icon: 'i-lucide-utensils', to: '/stock/usage', kunci: ['usage'] },
   { key: 'hpp', label: 'HPP & Resep', sub: 'Resep, harga bahan, modal per menu & COGS', icon: 'i-lucide-calculator', to: '/stock/hpp', kunci: ['hpp'] },
   { key: 'breakloss', label: 'Break & Loss', sub: 'Barang pecah & hilang + stok terkini', icon: 'i-lucide-package-x', to: '/stock/breakloss', kunci: ['breakloss'] },
+  { key: 'tree', label: 'Resep', sub: 'Bahan & takaran tiap menu, tanpa harga', icon: 'i-lucide-book-open', to: '/stock/resep', kunci: ['tree'] },
 ]
 
 const panels = computed(() => semua.filter(p => hasAccess(me.value, p.kunci)))

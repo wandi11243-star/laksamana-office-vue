@@ -11,6 +11,33 @@ import { ifMatch, versiDari, type Versi } from '~/utils/versi'
 import { hasAccess, isAdminOf } from '~/composables/useMe'
 import { bacaCache, stempelCache } from '~/utils/cache'
 
+// ---------------------------------------------------------------- Resep for the crew (module `tree`)
+
+/** One recipe line as the crew sees it: quantity, never a price. A line with only `catatan` is a note. */
+export interface BarisResepKru { nama?: string, qty?: number | string, satuan?: string, ref?: string, catatan?: string }
+export interface ResepKru {
+  id: string
+  nama: string
+  jenis: string
+  tipe: string
+  seksi: string
+  yield_qty: number | string | null
+  yield_unit: string
+  catatan: string
+  bahan: BarisResepKru[]
+}
+
+/**
+ * `GET /stock/hpp/resep-kru` — active recipes, quantities only (the server drops
+ * every price field). `jenis` = the kinds this user may read: Tim Bar drinks,
+ * Tim Kitchen food, HPP holders both; the server already left the rest out.
+ */
+export async function getResepKru(): Promise<{ rows: ResepKru[], jenis: string[] }> {
+  const r = await useApi()<Envelope<ResepKru[]>>('/stock/hpp/resep-kru')
+  const jenis = (r.meta as { jenis?: unknown } | undefined)?.jenis
+  return { rows: r.data ?? [], jenis: Array.isArray(jenis) ? jenis.map(String) : ['food', 'drink'] }
+}
+
 // ---------------------------------------------------------------- Pohon Resep (read-only panel, module `tree`)
 
 /** `GET /stock/hpp/ingredients` — flat or by-name; normalised to a list. */

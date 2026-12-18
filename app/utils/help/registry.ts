@@ -44,7 +44,7 @@ export const HELP_GRUP: HelpGrup[] = [
   { key: 'lainnya', label: 'Lainnya' },
 ]
 
-/** The 26 chapters, copied from the old daftar.js. Labels stay as they were. */
+/** The chapters, copied from the old daftar.js (labels stay as they were), plus Stock › Resep (Dec 2026). */
 export const HELP_BAB: HelpBab[] = [
   { izin: null, key: 'portal', grup: 'panduan', label: 'Office & Cara Masuk',
     ringkas: 'Masuk ke Office, memilih modul, dan apa artinya kalau sebuah modul tidak muncul.' },
@@ -69,6 +69,8 @@ export const HELP_BAB: HelpBab[] = [
     ringkas: 'Resep dapur, harga bahan, modal per menu, dan COGS.' },
   { izin: 'breakloss', key: 'breakloss', grup: 'operasional', label: 'Stock, Break & Loss',
     ringkas: 'Barang inventaris yang pecah atau hilang, berikut stok terkininya.' },
+  { izin: 'tree', key: 'tree', grup: 'operasional', label: 'Stock, Resep',
+    ringkas: 'Bahan dan takaran tiap menu untuk tim kitchen dan bar, tanpa harga.' },
 
   { izin: 'jadwal', key: 'jadwal', grup: 'tim', label: 'Roster, Jadwal Shift',
     ringkas: 'Menyusun jadwal shift kru, pengajuan off, dan data pegawai.' },

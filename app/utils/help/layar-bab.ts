@@ -10,13 +10,14 @@ import { LAYAR_JADWAL } from '~/utils/layar/jadwal'
 import { LAYAR_STOCK } from '~/utils/layar/stock'
 import type { BagianPanduan } from '~/utils/help/tipe'
 
-/** Chapter key → the screens of its module. Stock's five chapters share one list. */
+/** Chapter key → the screens of its module. Stock's six chapters share one list. */
 const LAYAR_BAB: Record<string, Layar[]> = {
   ordering: LAYAR_STOCK,
   purchasing: LAYAR_STOCK,
   usage: LAYAR_STOCK,
   hpp: LAYAR_STOCK,
   breakloss: LAYAR_STOCK,
+  tree: LAYAR_STOCK,
   jadwal: LAYAR_JADWAL,
 }
 

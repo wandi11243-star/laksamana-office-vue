@@ -38,6 +38,7 @@ const PETA = {
   usage: ['app/pages/stock/usage', 'app/utils/stock-catat.ts'],
   hpp: ['app/pages/stock/hpp', 'app/utils/stock-hpp.ts', 'app/components/StockCetakResep*', 'app/utils/cetak-resep.ts'],
   breakloss: ['app/pages/stock/breakloss.vue'],
+  tree: ['app/pages/stock/resep.vue'],
   jadwal: ['app/pages/jadwal', 'app/components/Jadwal*', 'app/utils/jadwal*'],
   dw: ['app/pages/dw', 'app/components/Dw*', 'app/utils/dw.ts'],
   absensi: ['app/pages/absensi', 'app/components/Absensi*', 'app/utils/absensi*'],
