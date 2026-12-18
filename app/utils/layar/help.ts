@@ -16,7 +16,7 @@ const IKON: Record<string, string> = {
   radar: 'i-lucide-radar',
   ordering: 'i-lucide-clipboard-list',
   purchasing: 'i-lucide-shopping-cart',
-  tree: 'i-lucide-git-fork',
+  tree: 'i-lucide-chef-hat',
   usage: 'i-lucide-package-minus',
   hpp: 'i-lucide-calculator',
   breakloss: 'i-lucide-package-x',
