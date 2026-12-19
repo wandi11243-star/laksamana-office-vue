@@ -100,6 +100,11 @@ export default {
           'Tentukan cara belinya: dijemput ke vendor, atau dipesan online.',
           'Kerjakan, lalu perbarui statusnya.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'Order "Event · …" dari Marketing',
+          isi: 'Menu Prasmanan yang dibeli dari vendor (Bolu, Kue Sus, Nona Manis…) dikirim Marketing dari detail event. '
+            + 'Ordernya bernama "Event · nama event", tanggal datangnya hari event, dan catatannya menyebut kelompok '
+            + 'menu serta jamnya. Kalau Marketing mengubah pesanan, barang yang belum diproses ikut berubah; '
+            + 'barang yang sudah diberi status kedatangan tidak disentuh.' },
         { t: 'teks', isi: '*Jemput Hari Ini* mengelompokkan barang per vendor, jadi satu perjalanan '
           + 'bisa mengambil beberapa order sekaligus. *Barang Online* untuk yang dipesan lewat '
           + 'aplikasi — statusnya diperbarui saat barangnya datang.' },

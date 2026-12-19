@@ -64,6 +64,11 @@ export default {
           isi: 'Baris tanpa nama bahan bisa dipakai memisahkan tahap ("bumbu blender saring"). Ia '
             + 'ikut di ekspor Excel ditandai sebagai Catatan, jadi satu putaran ekspor–sunting–'
             + 'impor tidak menghapusnya.' },
+        { t: 'catatan', nada: 'info', judul: 'Menu Prasmanan yang dibeli dari vendor',
+          isi: 'Di tab *Prasmanan*, tiap menu punya sakelar *Dibeli dari vendor* di bawah namanya. Nyalakan '
+            + 'untuk menu yang tidak dimasak sendiri, mis. Bolu, Kue Sus, Nona Manis. Saat menu itu dipakai '
+            + 'di Menu Final sebuah event, Marketing bisa mengirimnya ke *Monitor Order* dari detail event. '
+            + 'Sakelarnya langsung tersimpan; matikan lagi kalau menu itu kembali dibuat sendiri.' },
       ],
     },
 

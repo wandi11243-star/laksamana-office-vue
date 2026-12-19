@@ -99,6 +99,16 @@ export default {
           'Baris di Rundown, tabel menu, item, barang, dan *Rincian Tagihan* bisa dipindah naik atau turun: seret pegangan di sebelah kiri baris, dengan mouse maupun jari. Urutannya tersimpan saat event disimpan. Di *Menu Kalkulator* caranya sama.',
           'Mencetak *Event Brief* hanya mencetak dokumennya (tanpa judul halaman, tombol, atau label mode uji), dan bagian boleh bersambung antarhalaman.',
         ] },
+        { t: 'langkah', judul: 'Mengirim menu yang dibeli ke Purchasing', isi: [
+          'Di HPP › Resep › Prasmanan, menu yang dibeli dari vendor (mis. Bolu, Kue Sus, Nona Manis) ditandai *Dibeli dari vendor*.',
+          'Isi *Menu Final* event seperti biasa. Begitu menu itu dipakai, kotak *Menu dibeli dari vendor* muncul di tab Operasional, di bawah formulir.',
+          'Jumlahnya diambil dari kolom jumlah baris, lalu jumlah kelompok, lalu pax event. Menu yang sama di dua kelompok dijumlahkan jadi satu baris. Jumlahnya masih bisa diubah.',
+          '*Tanggal datang* awalnya tanggal event. Tekan *Kirim ke Purchasing*: barangnya masuk *Monitor Order* atas nama "Event · nama event", dan tim purchasing mendapat notifikasi.',
+          'Kalau menu atau pax berubah, tekan *Perbarui pesanan*. Pesanan lama diperbarui, tidak dobel. Menu yang dihapus dari Menu Final ikut dibatalkan.',
+        ] },
+        { t: 'catatan', nada: 'awas', judul: 'Yang sudah diproses purchasing tidak ikut berubah',
+          isi: 'Barang yang sudah diberi status kedatangan atau diarsip purchasing tidak diubah dan tidak dibatalkan '
+            + 'saat dikirim ulang. Kotaknya menandai barang itu; untuk mengubahnya, hubungi purchasing.' },
         { t: 'catatan', nada: 'info', judul: 'Versi Client memakai daftar izin',
           isi: 'Versi yang dibagikan ke client hanya memuat bagian yang diizinkan di daftar izin, bukan seluruh isi internal.' },
       ],

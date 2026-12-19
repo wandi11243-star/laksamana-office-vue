@@ -33,6 +33,7 @@ import { normEventMkt } from '~/utils/marketing-uang'
 import { hariAcaraWIB, tglWIB } from '~/utils/event-hitung'
 import type { PoBdMkt } from '~/utils/marketing-operasional'
 import type { RiwayatKalkMkt } from '~/utils/marketing-kalk'
+import type { BarisBeliTerkirimMkt, MenuBeliMkt } from '~/utils/marketing-beli'
 import { UButton } from '#components'
 import type { Versi } from '~/utils/versi'
 import { ifMatch, tanganiKonflik } from '~/utils/versi'
@@ -811,3 +812,15 @@ export async function ubahKalkHistoriMkt(ubah: (kini: RiwayatKalkMkt[]) => Riway
     return ubah(kini)
   })
 }
+
+// ---- Bought Prasmanan menus of an event → Monitor Order (owner, Dec 2026) ----
+export interface PesanBeliMkt { batchId: string, menu: MenuBeliMkt[], baris: BarisBeliTerkirimMkt[] }
+export interface HasilPesanBeliMkt { batchId: string, dibuat: number, diubah: number, dihapus: number, terkunci: string[], baris: BarisBeliTerkirimMkt[] }
+
+/** `GET /marketing/events/{id}/purchase` — HPP's bought menus and the event's lines already in Monitor Order. */
+export const getPesanBeliMkt = (id: string) =>
+  useApi()<Envelope<PesanBeliMkt>>(`/marketing/events/${encodeURIComponent(id)}/purchase`).then(r => r.data)
+
+/** `PUT /marketing/events/{id}/purchase` — the event's one batch follows this list (untouched lines only). */
+export const kirimPesanBeliMkt = (id: string, body: { tglDatang: string, items: { item: string, qty: number, unit: string, note: string }[] }) =>
+  useApi()<Envelope<HasilPesanBeliMkt>>(`/marketing/events/${encodeURIComponent(id)}/purchase`, { method: 'PUT', body }).then(r => r.data)

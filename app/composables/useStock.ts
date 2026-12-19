@@ -1176,6 +1176,16 @@ export async function patchRecipe(id: string, body: Record<string, unknown>, ver
   return r.data
 }
 
+/** `PUT /stock/hpp/recipes/{id}/dibeli` — a Prasmanan menu bought from a vendor (Bolu, Kue Sus…)
+ *  instead of cooked; an event sends those to Monitor Order. Returns the whole id list. */
+export async function setResepDibeli(id: string, dibeli: boolean) {
+  const r = await useApi()<Envelope<{ id: string, dibeli: boolean, prasmananDibeli: string[] }>>(`/stock/hpp/recipes/${encodeURIComponent(id)}/dibeli`, {
+    method: 'PUT',
+    body: { dibeli },
+  })
+  return r.data
+}
+
 export async function deleteRecipe(id: string, versi?: Versi) {
   await useApi()(`/stock/hpp/recipes/${encodeURIComponent(id)}`, { method: 'DELETE', headers: versiHeaders(versi) })
 }
@@ -1209,7 +1219,15 @@ export async function patchHppUsage(bulan: string, body: { baris?: BarisPakai[],
   return r.data
 }
 
-export interface SettingHpp { targetFood: number, targetDrink: number, buffer: number, lampuKuning: number, lampuMerah: number }
+export interface SettingHpp {
+  targetFood: number
+  targetDrink: number
+  buffer: number
+  lampuKuning: number
+  lampuMerah: number
+  /** Ids of the Prasmanan recipes bought from a vendor; changed only through `setResepDibeli`. */
+  prasmananDibeli?: string[]
+}
 
 /** `GET /stock/hpp/settings` — `{targetFood, targetDrink, buffer, lampuKuning, lampuMerah}`. */
 export async function hppSettings() {
