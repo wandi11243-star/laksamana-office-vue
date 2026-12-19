@@ -839,6 +839,16 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
                 />
               </template>
             </MarketingEventForm>
+            <MarketingPesanBeli
+              v-if="tabKini.id === 'operasional' && seksiTab('operasional').some(s => s.id === 'kitchen')"
+              class="mb-4"
+              :ev-id="ev.id"
+              :nama-event="ev.nama"
+              :menu-final="draf.detail.menuFinal"
+              :pax="Number(ev.pax) || 0"
+              :tanggal="String(ev.tanggal ?? '')"
+              :bisa-ubah="bisaUbah"
+            />
             <div
               v-if="bisaUbah"
               class="flex flex-wrap items-center justify-end gap-2"

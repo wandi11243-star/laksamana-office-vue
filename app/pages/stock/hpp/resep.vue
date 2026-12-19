@@ -19,6 +19,7 @@ import {
   hppResepHalaman,
   importRecipes,
   patchRecipe,
+  setResepDibeli,
 } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { bacaBerkasTabel } from '~/utils/xlsx-baca'
@@ -237,6 +238,27 @@ async function ubahAktif(r: ResepHppTulis, aktif: boolean) {
   }
   finally {
     mengubahAktif.value = null
+  }
+}
+
+// --- Prasmanan bought from a vendor (owner, Dec 2026) -----------------------------
+// Bolu, Kue Sus, Nona Manis… are bought, not cooked. The switch lives on the
+// Prasmanan tab; an event's Menu Final then offers them to Monitor Order.
+const dibeliQ = useAsyncData('hpp-pras-dibeli', async () => (await hppSettings()).data.prasmananDibeli ?? [], { default: () => [] as string[] })
+const dibeliKah = (r: ResepHppTulis) => dibeliQ.data.value.includes(String(r.id))
+const mengubahDibeli = ref<string | null>(null)
+async function ubahDibeli(r: ResepHppTulis, dibeli: boolean) {
+  const id = String(r.id)
+  mengubahDibeli.value = id
+  try {
+    dibeliQ.data.value = (await setResepDibeli(id, dibeli)).prasmananDibeli
+    toast.add({ title: dibeli ? `${r.nama} ditandai dibeli` : `${r.nama} ditandai dibuat sendiri`, color: 'success' })
+  }
+  catch (e) {
+    toast.add({ title: 'Gagal mengubah sumber menu', description: apiErrorMessage(e), color: 'error' })
+  }
+  finally {
+    mengubahDibeli.value = null
   }
 }
 
@@ -607,6 +629,15 @@ async function impor(e: Event) {
         >
           <template #nama-cell="{ row }">
             <b class="text-highlighted">{{ row.original.nama }}</b>
+            <USwitch
+              v-if="tab === 'pras'"
+              :model-value="dibeliKah(row.original)"
+              label="Dibeli dari vendor"
+              :loading="mengubahDibeli === String(row.original.id)"
+              size="xs"
+              class="mt-1"
+              @update:model-value="ubahDibeli(row.original, !!$event)"
+            />
           </template>
           <template #jenis-cell="{ row }">
             <AppStatus
@@ -708,6 +739,15 @@ async function impor(e: Event) {
           <p class="mt-1 text-sm text-muted">
             {{ String(r.jenis) === 'drink' ? 'Minuman' : 'Makanan' }}{{ r.seksi ? ` · ${seksiTanpaPras(String(r.seksi))}` : '' }} · {{ nBahan(r) }} bahan
           </p>
+          <USwitch
+            v-if="tab === 'pras'"
+            :model-value="dibeliKah(r)"
+            label="Dibeli dari vendor"
+            :loading="mengubahDibeli === String(r.id)"
+            size="sm"
+            class="mt-1"
+            @update:model-value="ubahDibeli(r, !!$event)"
+          />
           <p class="text-sm text-muted">
             Modal {{ rupiah(Math.round(modalOf(r))) }} · Harga jual {{ Number(r.harga_baru ?? 0) > 0 ? rupiah(Number(r.harga_baru)) : '—' }}
           </p>
