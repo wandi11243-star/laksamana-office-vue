@@ -129,10 +129,16 @@ const saranNama = (kat?: string) => {
 const uidDl = useId()
 
 // ---- menu table helpers (old menuPasangBaris) ----
-// The 8rem column before delete holds Confirm for menus bought from a vendor.
-const kolomMenu = computed(() => props.bar
-  ? 'md:grid-cols-[1.5rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_8rem_2.25rem]'
-  : 'md:grid-cols-[1.5rem_11rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_8rem_2.25rem]')
+// The Konfirmasi column (Confirm of a menu bought from a vendor) exists only in a
+// group that has such a menu. It squeezed Menu to nothing on a laptop screen
+// (owner, Dec 2026), so there Menu keeps 9rem and Jenis/Catatan give way first.
+const kolomMenu = (g: string) => adaBeli(g)
+  ? (props.bar
+      ? 'md:grid-cols-[1.5rem_minmax(9rem,1fr)_6.5rem_9rem_minmax(0,14rem)_7rem_2.25rem]'
+      : 'md:grid-cols-[1.5rem_minmax(7rem,11rem)_minmax(9rem,1fr)_6.5rem_9rem_minmax(0,14rem)_7rem_2.25rem]')
+  : (props.bar
+      ? 'md:grid-cols-[1.5rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_2.25rem]'
+      : 'md:grid-cols-[1.5rem_11rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_2.25rem]')
 
 // ---- Prasmanan bought from a vendor (owner, Dec 2026): Marketing confirms the
 // row; Purchasing orders it from Monitor Order › Event (from H-2). A change of
@@ -143,6 +149,7 @@ const menuBeli = computed<MenuBeliMkt[]>(() => {
   return d ? menuBeliDariHpp(d.resep as unknown as Record<string, unknown>[], d.setting?.prasmananDibeli) : []
 })
 const beliOf = (r: BarisMenuMkt) => cocokMenuBeliMkt(r.menu, menuBeli.value)
+const adaBeli = (g: string) => menuBeli.value.length > 0 && (grup.value[g]?.rows ?? []).some(r => !!beliOf(r))
 /** The suggestion list marks the bought menus, so picking one shows its Confirm button at once. */
 const namaBeli = computed(() => new Set(menuBeli.value.map(m => m.nama.toLowerCase())))
 const otomatis = computed(() => otomatisKonfirmMkt(String(props.tanggal ?? ''), hariIniMkt()))
@@ -395,16 +402,16 @@ const nominal = (v: unknown) => {
       </div>
       <div
         class="hidden gap-2 border-b border-default px-3 py-2 text-xs font-semibold text-muted md:grid"
-        :class="kolomMenu"
+        :class="kolomMenu(g)"
       >
-        <span /><span v-if="!bar">Jenis</span><span>Menu</span><span>Jumlah</span><span>Jam</span><span>Catatan</span><span>Konfirmasi</span><span />
+        <span /><span v-if="!bar">Jenis</span><span>Menu</span><span>Jumlah</span><span>Jam</span><span>Catatan</span><span v-if="adaBeli(g)">Konfirmasi</span><span />
       </div>
       <div
         v-for="(r, i) in (grup[g]?.rows ?? [])"
         :key="i"
         :data-baris="`${g}:${i}`"
         class="grid grid-cols-[1.5rem_minmax(0,1fr)_2.25rem] items-center gap-2 border-b border-default px-3 py-2 transition-colors md:border-b-0 md:py-1.5"
-        :class="kolomMenu"
+        :class="kolomMenu(g)"
         v-bind="barisSeret(i, g)"
         @keydown.enter.prevent="enterMenu(g, i, $event)"
       >
@@ -463,7 +470,10 @@ const nominal = (v: unknown) => {
           class="col-start-2 md:col-start-auto"
           @update:model-value="ubahMenu(g, i, 'catatan', String($event))"
         />
-        <div class="col-start-2 min-h-0 md:col-start-auto">
+        <div
+          v-if="adaBeli(g)"
+          class="col-start-2 min-h-0 md:col-start-auto"
+        >
           <template v-if="konfirmStatus(g, r) === 'ya'">
             <UButton
               size="sm"
