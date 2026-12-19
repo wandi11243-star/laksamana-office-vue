@@ -1078,10 +1078,14 @@ async function simpanInvUbah() {
 
     <ResponsiveSheet
       v-model:open="pratinjau"
+      lebar="sedang"
       title="Pratinjau Lembar Tagihan"
       :description="`${ev.nama} · ${namaClient}`"
     >
-      <table class="w-full text-sm">
+      <table
+        class="w-full text-sm"
+        data-no-urut
+      >
         <thead>
           <tr class="text-left text-xs tracking-wide text-muted uppercase">
             <th class="py-1 pr-2">
@@ -1148,6 +1152,7 @@ async function simpanInvUbah() {
 
     <ResponsiveSheet
       v-model:open="invPdfBuka"
+      lebar
       title="Invoice resmi"
       :description="invPdf ? `${ev.nama} · ${invPdf.berkas.no}` : ''"
     >
@@ -1163,6 +1168,7 @@ async function simpanInvUbah() {
         <div
           v-if="!invUbahMode"
           class="overflow-x-auto rounded-lg border border-default bg-white p-2"
+          data-no-urut
         >
           <!-- eslint-disable vue/no-v-html -- lembar dibangun sendiri oleh invoiceHtml(), semua field di-escape di escSheet -->
           <div v-html="invLembarHtml" />
