@@ -37,7 +37,7 @@ export interface IsiPesan {
   pic: string
   baris: BarisPesan[]
   noOrder?: string
-  /** Arrival time already written out ("paling lambat jam 09.00"); `{jam_datang}`. */
+  /** Arrival time already written out ("09.00"); `{jam_datang}`. */
   jamDatang?: string
 }
 

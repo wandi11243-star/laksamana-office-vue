@@ -17,9 +17,16 @@ import { getSnackEvent, orderSnackEvent } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { tglPendek } from '~/utils/format'
 
-const props = defineProps<{ vendors: string[] }>()
+const props = defineProps<{
+  vendors: string[]
+  /** May archive (Monitor Order write right). */
+  bisaUbah?: boolean
+  /** An archive is running on the page. */
+  sibuk?: boolean
+}>()
 /** `wa`: a draft for one vendor of one event — the page opens its WhatsApp sheet. */
-const emit = defineEmits<{ hitung: [n: number], diorder: [], wa: [d: DrafWaEvent] }>()
+// `arsip`: archive these order numbers (the page archives, then calls `muat`).
+const emit = defineEmits<{ hitung: [n: number], diorder: [], wa: [d: DrafWaEvent], arsip: [nomor: string[]] }>()
 const toast = useToast()
 
 const q = useAsyncData('stock-snack-event', () => getSnackEvent(), { default: () => null as SnackEventStock | null })
@@ -113,31 +120,39 @@ async function order(k: KartuAcara, xs: BarisAcara[]) {
   }
 }
 
-// --- WhatsApp per vendor: the lines of one event already ordered ----------------
+// --- Per vendor, like Gabung per Vendor: chat + archive the ordered lines still in the queue ---
 interface GrupWa { vendor: string, xs: BarisAcara[] }
 const grupWa = (k: KartuAcara): GrupWa[] => {
   const peta = new Map<string, BarisAcara[]>()
   for (const x of k.baris) {
     const v = x.order?.vendor?.trim()
-    if (v) peta.set(v, [...(peta.get(v) ?? []), x])
+    if (v && (x.order!.status || 'Aktif') === 'Aktif') peta.set(v, [...(peta.get(v) ?? []), x])
   }
   return [...peta].map(([v, xs]) => ({ vendor: v, xs })).sort((a, b) => a.vendor.localeCompare(b.vendor, 'id'))
 }
 function kirimWa(k: KartuAcara, g: GrupWa) {
   const menit = g.xs.map(x => menitJamMkt(x.b.jam)).filter((m): m is number => m !== null)
   const awal = menit.length ? Math.min(...menit) : null
+  const jamAwal = awal === null ? '' : tulisJamMkt(awal - MENIT_DATANG_AWAL)
+  // The vendor only needs the arrival time (owner, Dec 2026): no serving time,
+  // and a line notes its own time only when it differs from the header's.
   emit('wa', {
     vendor: g.vendor,
     tgl: k.ev.tanggal,
     pic: [...new Set(g.xs.map(x => x.order?.pic).filter(Boolean))].join(', '),
-    jamDatang: awal === null ? '' : `paling lambat jam ${tulisJamMkt(awal - MENIT_DATANG_AWAL)}`,
-    baris: g.xs.map(x => ({
-      item: x.order!.item,
-      jumlah: `${x.order!.qty} ${x.order!.unit}`.trim(),
-      catatan: teksJam(x.b.jam) ? `Mohon ${teksJam(x.b.jam)}` : '',
-    })),
+    jamDatang: jamAwal,
+    baris: g.xs.map((x) => {
+      const datang = jamDatangBeliMkt(x.b.jam)?.datang ?? ''
+      return {
+        item: x.order!.item,
+        jumlah: `${x.order!.qty} ${x.order!.unit}`.trim(),
+        catatan: datang && datang !== jamAwal ? `Datang jam ${datang}` : '',
+      }
+    }),
   })
 }
+
+defineExpose({ muat: () => q.refresh() })
 </script>
 
 <template>
@@ -287,20 +302,39 @@ function kirimWa(k: KartuAcara, g: GrupWa) {
       </div>
 
       <div
-        v-if="grupWa(k).length"
-        class="mt-3 flex flex-wrap items-center gap-2"
+        v-for="g in grupWa(k)"
+        :key="g.vendor"
+        class="mt-3 rounded-xl border border-default p-3"
       >
-        <span class="text-xs text-muted">Kirim order ke vendor:</span>
-        <UButton
-          v-for="g in grupWa(k)"
-          :key="g.vendor"
-          size="sm"
-          color="success"
-          variant="soft"
-          icon="i-lucide-message-circle"
-          :label="`WhatsApp ${g.vendor}${g.xs.length > 1 ? ` (${g.xs.length})` : ''}`"
-          @click="kirimWa(k, g)"
-        />
+        <p class="mb-2 text-sm">
+          <b class="text-highlighted">{{ g.vendor }}</b>
+          <span class="text-muted"> · {{ g.xs.map(x => x.b.item).join(', ') }}</span>
+        </p>
+        <div
+          class="grid gap-2"
+          :class="bisaUbah && 'sm:grid-cols-2'"
+        >
+          <UButton
+            :label="g.xs.length > 1 ? `Kirim chat borongan (${g.xs.length} item)` : 'Kirim draf WhatsApp'"
+            icon="i-lucide-message-circle"
+            color="success"
+            size="lg"
+            block
+            @click="kirimWa(k, g)"
+          />
+          <UButton
+            v-if="bisaUbah"
+            :label="g.xs.length > 1 ? `Arsipkan semua ${g.vendor} (${g.xs.length})` : 'Arsipkan item ini'"
+            icon="i-lucide-archive"
+            color="neutral"
+            variant="soft"
+            size="lg"
+            block
+            :loading="sibuk"
+            :disabled="sibuk"
+            @click="emit('arsip', g.xs.map(x => x.order!.nomorOrder))"
+          />
+        </div>
       </div>
 
       <div

@@ -107,7 +107,7 @@ export default {
           'Pilih vendornya (terisi dari vendor yang dipilih di HPP › Resep, kalau kosong dari vendor terakhir untuk menu yang sama), periksa jumlahnya, lalu tekan *Order*, atau *Order semua* untuk satu event.',
           'Barangnya masuk antrean Monitor Order dengan nama "Event · nama event", tanggal datang = hari event, dan vendor yang dipilih.',
           'Kalau marketing mengubah jumlah sesudah diorder, barisnya menulis *Menu sekarang …: perbarui order*. Tekan *Perbarui*.',
-          'Sesudah diorder, tekan *WhatsApp <vendor>* di bawah kartu event. Drafnya berisi tanggal event, jam kedatangan (1 jam sebelum menu paling awal dipakai) dan rincian tiap menu; periksa lalu tekan *Buka WhatsApp*.',
+          'Sesudah diorder, tiap vendor punya kotak di bawah kartu event, sama seperti Gabung per Vendor: *Kirim draf WhatsApp* (atau *Kirim chat borongan* untuk beberapa menu) dan *Arsipkan item ini* / *Arsipkan semua*. Drafnya berisi tanggal event, jam kedatangan (1 jam sebelum menu paling awal dipakai; jam pemakaiannya tidak ditulis) dan rincian tiap menu; periksa lalu tekan *Buka WhatsApp*.',
         ] },
         { t: 'catatan', nada: 'awas', judul: 'Belum dikonfirmasi marketing',
           isi: 'Sebelum H-2, menu yang belum di-confirm marketing ditandai merah, tapi tetap bisa diorder (*Order tanpa konfirmasi*). '
