@@ -19,7 +19,9 @@ import {
   hppResepHalaman,
   importRecipes,
   patchRecipe,
+  petaVendorDibeli,
   setResepDibeli,
+  useVendorStock,
 } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { bacaBerkasTabel } from '~/utils/xlsx-baca'
@@ -244,15 +246,29 @@ async function ubahAktif(r: ResepHppTulis, aktif: boolean) {
 // --- Prasmanan bought from a vendor (owner, Dec 2026) -----------------------------
 // Bolu, Kue Sus, Nona Manis… are bought, not cooked. The switch lives on the
 // Prasmanan tab; an event's Menu Final then offers them to Monitor Order.
-const dibeliQ = useAsyncData('hpp-pras-dibeli', async () => (await hppSettings()).data.prasmananDibeli ?? [], { default: () => [] as string[] })
-const dibeliKah = (r: ResepHppTulis) => dibeliQ.data.value.includes(String(r.id))
+// Its vendor (from the Purchasing vendor database) is what Monitor Order ›
+// Event picks for it; Purchasing can still choose another per order.
+const dibeliQ = useAsyncData('hpp-pras-dibeli', async () => {
+  const s = (await hppSettings()).data
+  return { ids: s.prasmananDibeli ?? [], vendor: petaVendorDibeli(s.prasmananVendor) }
+}, { default: () => ({ ids: [] as string[], vendor: {} as Record<string, string> }) })
+const dibeliKah = (r: ResepHppTulis) => dibeliQ.data.value.ids.includes(String(r.id))
+const vendorDibeli = (r: ResepHppTulis) => dibeliQ.data.value.vendor[String(r.id)] ?? ''
+const vendorQ = useVendorStock()
+const opsiVendor = computed(() => [...new Set((vendorQ.data.value?.rows ?? []).map(v => v.nama).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'id')))
 const mengubahDibeli = ref<string | null>(null)
-async function ubahDibeli(r: ResepHppTulis, dibeli: boolean) {
+async function ubahDibeli(r: ResepHppTulis, dibeli: boolean, vendor?: string) {
   const id = String(r.id)
   mengubahDibeli.value = id
   try {
-    dibeliQ.data.value = (await setResepDibeli(id, dibeli)).prasmananDibeli
-    toast.add({ title: dibeli ? `${r.nama} ditandai dibeli` : `${r.nama} ditandai dibuat sendiri`, color: 'success' })
+    const h = await setResepDibeli(id, dibeli, vendor)
+    dibeliQ.data.value = { ids: h.prasmananDibeli, vendor: h.prasmananVendor }
+    toast.add({
+      title: vendor !== undefined
+        ? (vendor ? `Vendor ${r.nama}: ${vendor}` : `Vendor ${r.nama} dikosongkan`)
+        : (dibeli ? `${r.nama} ditandai dibeli` : `${r.nama} ditandai dibuat sendiri`),
+      color: 'success',
+    })
   }
   catch (e) {
     toast.add({ title: 'Gagal mengubah sumber menu', description: apiErrorMessage(e), color: 'error' })
@@ -638,6 +654,19 @@ async function impor(e: Event) {
               class="mt-1"
               @update:model-value="ubahDibeli(row.original, !!$event)"
             />
+            <UInputMenu
+              v-if="tab === 'pras' && dibeliKah(row.original)"
+              :model-value="vendorDibeli(row.original)"
+              :items="opsiVendor"
+              placeholder="Pilih vendor"
+              size="xs"
+              icon="i-lucide-store"
+              class="mt-1 block w-56"
+              :disabled="mengubahDibeli === String(row.original.id)"
+              :aria-label="`Vendor ${row.original.nama}`"
+              @click.stop
+              @update:model-value="ubahDibeli(row.original, true, String($event ?? ''))"
+            />
           </template>
           <template #jenis-cell="{ row }">
             <AppStatus
@@ -747,6 +776,18 @@ async function impor(e: Event) {
             size="sm"
             class="mt-1"
             @update:model-value="ubahDibeli(r, !!$event)"
+          />
+          <UInputMenu
+            v-if="tab === 'pras' && dibeliKah(r)"
+            :model-value="vendorDibeli(r)"
+            :items="opsiVendor"
+            placeholder="Pilih vendor"
+            icon="i-lucide-store"
+            class="mt-1 w-full"
+            :disabled="mengubahDibeli === String(r.id)"
+            :aria-label="`Vendor ${r.nama}`"
+            @click.stop
+            @update:model-value="ubahDibeli(r, true, String($event ?? ''))"
           />
           <p class="text-sm text-muted">
             Modal {{ rupiah(Math.round(modalOf(r))) }} · Harga jual {{ Number(r.harga_baru ?? 0) > 0 ? rupiah(Number(r.harga_baru)) : '—' }}

@@ -2,20 +2,24 @@
   Stock › Purchasing › Monitor Order › Event (owner, Dec 2026): the Prasmanan
   menus HPP marks as bought (Bolu, Kue Sus, Nona Manis…) in the Menu Final of
   every coming Deal event. Marketing confirms each row on the event; Purchasing
-  orders from H-2 (arrival = the event date), picking the vendor per line — the
-  last vendor used for the same menu is suggested. A row Marketing has not
-  confirmed can still be ordered (marked red, recorded on the order).
+  orders from H-2 (arrival = the event date), picking the vendor per line — HPP's
+  vendor for the menu, else the last vendor used for it, is suggested. A row
+  Marketing has not confirmed can still be ordered (marked red, recorded on the
+  order); from H-2 it counts as confirmed automatically. Ordered lines get a
+  WhatsApp draft per vendor: arrive one hour before the menu is served.
 -->
 <script setup lang="ts">
 import type { AcaraSnackStock, SnackEventStock } from '~/composables/useStock'
 import type { BarisBeliMkt, BarisBeliTerkirimMkt } from '~/utils/marketing-beli'
-import { HARI_ORDER_BELI, barisBeliMkt, sisaHariBeliMkt, statusBeliMkt, terkunciBeliMkt } from '~/utils/marketing-beli'
+import type { DrafWaEvent } from '~/utils/wa-vendor'
+import { HARI_ORDER_BELI, MENIT_DATANG_AWAL, barisBeliMkt, jamDatangBeliMkt, menitJamMkt, sisaHariBeliMkt, statusBeliMkt, terkunciBeliMkt, tulisJamMkt } from '~/utils/marketing-beli'
 import { getSnackEvent, orderSnackEvent } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { tglPendek } from '~/utils/format'
 
 const props = defineProps<{ vendors: string[] }>()
-const emit = defineEmits<{ hitung: [n: number], diorder: [] }>()
+/** `wa`: a draft for one vendor of one event — the page opens its WhatsApp sheet. */
+const emit = defineEmits<{ hitung: [n: number], diorder: [], wa: [d: DrafWaEvent] }>()
 const toast = useToast()
 
 const q = useAsyncData('stock-snack-event', () => getSnackEvent(), { default: () => null as SnackEventStock | null })
@@ -28,12 +32,15 @@ const kartu = computed<KartuAcara[]>(() => {
   const d = data.value
   if (!d) return []
   return d.events.map((ev) => {
-    const lines = [...barisBeliMkt(ev.menuFinal, d.menu, ev.pax), ...barisBeliMkt(ev.barMenu, d.menu, ev.pax)]
+    const sisa = sisaHariBeliMkt(ev.tanggal, d.hariIni)
+    // from H-2 an unconfirmed menu counts as confirmed
+    const oto = sisa <= HARI_ORDER_BELI
+    const lines = [...barisBeliMkt(ev.menuFinal, d.menu, ev.pax, oto), ...barisBeliMkt(ev.barMenu, d.menu, ev.pax, oto)]
     const orders = d.orders[ev.id] ?? []
     const cari = (item: string) => orders.find(o => o.item.toLowerCase() === item.toLowerCase())
     return {
       ev,
-      sisa: sisaHariBeliMkt(ev.tanggal, d.hariIni),
+      sisa,
       baris: lines.map(b => ({ b, order: cari(b.item) })),
       yatim: orders.filter(o => !lines.some(b => b.item.toLowerCase() === o.item.toLowerCase())),
     }
@@ -45,8 +52,14 @@ const qty = ref<Record<string, number>>({})
 const vendor = ref<Record<string, string>>({})
 const kunci = (k: KartuAcara, x: BarisAcara) => `${k.ev.id}|${x.b.item}`
 const qtyOf = (k: KartuAcara, x: BarisAcara) => qty.value[kunci(k, x)] ?? x.b.qty
+const vendorHpp = (item: string) => data.value?.menu.find(m => m.nama.toLowerCase() === item.toLowerCase())?.vendor || ''
 const vendorOf = (k: KartuAcara, x: BarisAcara) =>
-  vendor.value[kunci(k, x)] ?? (x.order?.vendor || data.value?.vendorTerakhir[x.b.item.toLowerCase()] || '')
+  vendor.value[kunci(k, x)] ?? (x.order?.vendor || vendorHpp(x.b.item) || data.value?.vendorTerakhir[x.b.item.toLowerCase()] || '')
+/** "datang jam 09.00 (dipakai 10.00)" for the order note and the chat. */
+const teksJam = (jam: string) => {
+  const j = jamDatangBeliMkt(jam)
+  return j ? `datang jam ${j.datang} (dipakai ${j.pakai})` : ''
+}
 
 const terkunci = (x: BarisAcara) => !!x.order && terkunciBeliMkt(x.order)
 /** Needs (re-)ordering: not ordered yet, or the menu's quantity changed since. */
@@ -73,7 +86,12 @@ async function order(k: KartuAcara, xs: BarisAcara[]) {
   mengirim.value = xs.length > 1 ? `${k.ev.id}|*` : kunci(k, xs[0]!)
   try {
     const r = await orderSnackEvent(k.ev.id, kirim.map(x => ({
-      item: x.b.item, qty: qtyOf(k, x), unit: x.b.unit, note: x.b.note, vendor: vendorOf(k, x), konfirm: x.b.konfirm,
+      item: x.b.item,
+      qty: qtyOf(k, x),
+      unit: x.b.unit,
+      note: [teksJam(x.b.jam) && `${teksJam(x.b.jam).charAt(0).toUpperCase()}${teksJam(x.b.jam).slice(1)}`, x.b.note].filter(Boolean).join(' · '),
+      vendor: vendorOf(k, x),
+      konfirm: x.b.konfirm,
     })))
     const bagian = [r.dibuat && `${r.dibuat} baru`, r.diubah && `${r.diubah} diperbarui`].filter(Boolean).join(', ')
     toast.add({
@@ -93,6 +111,32 @@ async function order(k: KartuAcara, xs: BarisAcara[]) {
   finally {
     mengirim.value = ''
   }
+}
+
+// --- WhatsApp per vendor: the lines of one event already ordered ----------------
+interface GrupWa { vendor: string, xs: BarisAcara[] }
+const grupWa = (k: KartuAcara): GrupWa[] => {
+  const peta = new Map<string, BarisAcara[]>()
+  for (const x of k.baris) {
+    const v = x.order?.vendor?.trim()
+    if (v) peta.set(v, [...(peta.get(v) ?? []), x])
+  }
+  return [...peta].map(([v, xs]) => ({ vendor: v, xs })).sort((a, b) => a.vendor.localeCompare(b.vendor, 'id'))
+}
+function kirimWa(k: KartuAcara, g: GrupWa) {
+  const menit = g.xs.map(x => menitJamMkt(x.b.jam)).filter((m): m is number => m !== null)
+  const awal = menit.length ? Math.min(...menit) : null
+  emit('wa', {
+    vendor: g.vendor,
+    tgl: k.ev.tanggal,
+    pic: [...new Set(g.xs.map(x => x.order?.pic).filter(Boolean))].join(', '),
+    jamDatang: awal === null ? '' : `paling lambat jam ${tulisJamMkt(awal - MENIT_DATANG_AWAL)}`,
+    baris: g.xs.map(x => ({
+      item: x.order!.item,
+      jumlah: `${x.order!.qty} ${x.order!.unit}`.trim(),
+      catatan: teksJam(x.b.jam) ? `Mohon ${teksJam(x.b.jam)}` : '',
+    })),
+  })
 }
 </script>
 
@@ -177,8 +221,12 @@ async function order(k: KartuAcara, xs: BarisAcara[]) {
                 :icon="x.b.konfirm ? 'i-lucide-circle-check' : 'i-lucide-circle-alert'"
                 size="sm"
               >
-                {{ x.b.konfirm ? `Confirmed${x.b.oleh.length ? ` · ${x.b.oleh.join(', ')}` : ''}` : 'Belum dikonfirmasi marketing' }}
+                {{ x.b.konfirm ? `Confirmed${x.b.otomatis ? ' otomatis' : ''}${x.b.oleh.length ? ` · ${x.b.oleh.join(', ')}` : ''}` : 'Belum dikonfirmasi marketing' }}
               </AppStatus>
+              <span
+                v-if="teksJam(x.b.jam)"
+                class="text-xs text-muted"
+              >Vendor {{ teksJam(x.b.jam) }}</span>
             </div>
             <p class="text-xs text-muted">
               {{ x.b.asal.join(' | ') }}
@@ -236,6 +284,23 @@ async function order(k: KartuAcara, xs: BarisAcara[]) {
             class="text-xs text-muted"
           >Sudah diproses</span>
         </div>
+      </div>
+
+      <div
+        v-if="grupWa(k).length"
+        class="mt-3 flex flex-wrap items-center gap-2"
+      >
+        <span class="text-xs text-muted">Kirim order ke vendor:</span>
+        <UButton
+          v-for="g in grupWa(k)"
+          :key="g.vendor"
+          size="sm"
+          color="success"
+          variant="soft"
+          icon="i-lucide-message-circle"
+          :label="`WhatsApp ${g.vendor}${g.xs.length > 1 ? ` (${g.xs.length})` : ''}`"
+          @click="kirimWa(k, g)"
+        />
       </div>
 
       <div

@@ -13,13 +13,15 @@ import { hppMesin } from '~/utils/hpp-mesin'
 import { menuKalkMkt, urutKatKalkMkt } from '~/utils/marketing-kalk'
 import type { BahanHppHitung, ResepHitung } from '~/utils/stock-hpp'
 import type { KonfirmBeliMkt, MenuBeliMkt } from '~/utils/marketing-beli'
-import { cocokMenuBeliMkt, menuBeliDariHpp, sidikBeliMkt, statusKonfirmMkt } from '~/utils/marketing-beli'
+import { HARI_ORDER_BELI, cocokMenuBeliMkt, hariIniMkt, menuBeliDariHpp, otomatisKonfirmMkt, sidikBeliMkt, statusKonfirmMkt } from '~/utils/marketing-beli'
 
 const props = defineProps<{
   kind: 'rundown' | 'item' | 'barang' | 'menu'
   /** Menu groups (the checked komponen) for kind=menu. */
   groups?: string[]
   bar?: boolean
+  /** Event date (YYYY-MM-DD), kind=menu: from H-2 an unconfirmed bought menu counts as confirmed. */
+  tanggal?: string
 }>()
 
 /** `catatan`: a note beside the time, e.g. when the food goes out (owner, Dec 2026). */
@@ -141,9 +143,15 @@ const menuBeli = computed<MenuBeliMkt[]>(() => {
   return d ? menuBeliDariHpp(d.resep as unknown as Record<string, unknown>[], d.setting?.prasmananDibeli) : []
 })
 const beliOf = (r: BarisMenuMkt) => cocokMenuBeliMkt(r.menu, menuBeli.value)
+/** The suggestion list marks the bought menus, so picking one shows its Confirm button at once. */
+const namaBeli = computed(() => new Set(menuBeli.value.map(m => m.nama.toLowerCase())))
+const otomatis = computed(() => otomatisKonfirmMkt(String(props.tanggal ?? ''), hariIniMkt()))
+/** 'ya' / 'berubah' / 'belum', 'otomatis' = not confirmed by hand but H-2 is reached; null = not a bought menu. */
 function konfirmStatus(g: string, r: BarisMenuMkt) {
   const m = beliOf(r)
-  return m ? statusKonfirmMkt(r, m, grup.value[g]?.qty) : null
+  if (!m) return null
+  const s = statusKonfirmMkt(r, m, grup.value[g]?.qty)
+  return s !== 'ya' && otomatis.value ? 'otomatis' as const : s
 }
 function setKonfirm(g: string, i: number, ya: boolean) {
   const gr = grup.value[g] ?? {}
@@ -469,6 +477,17 @@ const nominal = (v: unknown) => {
             />
           </template>
           <UButton
+            v-else-if="konfirmStatus(g, r) === 'otomatis'"
+            size="sm"
+            color="success"
+            variant="outline"
+            icon="i-lucide-calendar-check"
+            label="Otomatis"
+            block
+            :title="`Sudah H-${HARI_ORDER_BELI}: ${beliOf(r)?.nama} otomatis dianggap confirmed dan purchasing memesannya. Klik untuk confirm atas nama Anda.`"
+            @click="setKonfirm(g, i, true)"
+          />
+          <UButton
             v-else-if="konfirmStatus(g, r)"
             size="sm"
             :color="konfirmStatus(g, r) === 'berubah' ? 'warning' : 'primary'"
@@ -487,6 +506,7 @@ const nominal = (v: unknown) => {
             v-for="n in saranNama(r.kat)"
             :key="n"
             :value="n"
+            :label="namaBeli.has(n.toLowerCase()) ? `${n} · dibeli dari vendor` : undefined"
           />
         </datalist>
         <UButton
