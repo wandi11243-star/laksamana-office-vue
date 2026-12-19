@@ -767,6 +767,7 @@ const cetak = () => {
 
       <ResponsiveSheet
         v-model:open="pdfBuka"
+        lebar
         title="Invoice resmi"
         :description="pdf ? `${pdf.e.nama} · ${pdf.berkas.no}` : ''"
       >
@@ -782,6 +783,7 @@ const cetak = () => {
           <div
             v-if="!ubahMode"
             class="overflow-x-auto rounded-lg border border-default bg-white p-2"
+            data-no-urut
           >
             <!-- eslint-disable vue/no-v-html -- lembar dibangun sendiri oleh invoiceHtml(), semua field di-escape di escSheet -->
             <div v-html="lembarHtml" />
