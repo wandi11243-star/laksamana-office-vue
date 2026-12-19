@@ -10,7 +10,7 @@
 import { bolehUbahPurchasing, archiveOrders, catatLog, getStockSettings, gudangDariBatch, listOrders, useVendorStock, patchOrder, useProdukStock } from '~/composables/useStock'
 import { isAdminOf } from '~/composables/useMe'
 import { judulBatch, ketDibuat, namaOtomatis } from '~/utils/batch-stock'
-import { TEMPLATE_GABUNG, TEMPLATE_ITEM, catatanBarang, nomorTampil, rentangHariInput, susunPesan, type BarisPesan } from '~/utils/wa-vendor'
+import { TEMPLATE_EVENT, TEMPLATE_GABUNG, TEMPLATE_ITEM, catatanBarang, nomorTampil, rentangHariInput, susunPesan, type BarisPesan, type DrafWaEvent } from '~/utils/wa-vendor'
 import type { OrderStock, TemplateChat, VendorStock } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { fTglP, jam, tglLabel, tglPendek, ymdLokal } from '~/utils/format'
@@ -342,7 +342,7 @@ const tglKirim = (v?: string) => {
 }
 const barisPesan = (o: OrderStock): BarisPesan => ({ item: o.item, jumlah: `${o.qty} ${o.unit || ''}`.trim(), catatan: catatanBarang(o.note) })
 
-function bukaDraf(vendor: string, templat: string, isi: { tgl: string, pic: string, baris: BarisPesan[], noOrder?: string }, satu?: { qty: string, unit: string }) {
+function bukaDraf(vendor: string, templat: string, isi: { tgl: string, pic: string, baris: BarisPesan[], noOrder?: string, jamDatang?: string }, satu?: { qty: string, unit: string }) {
   const no = waOf(vendor)
   if (!no) {
     toast.add({ title: 'Pengiriman gagal', description: `Nomor WhatsApp vendor "${vendor}" belum diatur di database.`, color: 'error' })
@@ -356,6 +356,10 @@ function drafItem(o: OrderStock, vendor: string) {
   bukaDraf(vendor, templatQ.data.value?.item?.trim() || TEMPLATE_ITEM,
     { tgl: tglKirim(o.tglDatang), pic: o.pic || '-', noOrder: o.nomorOrder, baris: [barisPesan(o)] },
     { qty: String(o.qty), unit: o.unit || '' })
+}
+/** Monitor Order › Event: one vendor's lines of one event (built-in template, arrival an hour before serving). */
+function drafEvent(d: DrafWaEvent) {
+  bukaDraf(d.vendor, TEMPLATE_EVENT, { tgl: tglKirim(d.tgl), pic: d.pic || '-', baris: d.baris, jamDatang: d.jamDatang })
 }
 function drafGabung(g: GrupVendor) {
   const pics = [...new Set(g.baris.map(o => o.pic).filter(Boolean))].join(', ') || '-'
@@ -582,6 +586,7 @@ function unduhCsv() {
         :vendors="(vendorQ.data.value?.rows ?? []).map(v => v.nama)"
         @hitung="hitungEvent = $event"
         @diorder="ordersQ.refresh()"
+        @wa="drafEvent"
       />
       <div
         v-if="sub !== 'event'"

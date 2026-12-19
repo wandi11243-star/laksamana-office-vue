@@ -8,7 +8,7 @@
 -->
 <script setup lang="ts">
 import type { BarisBeliTerkirimMkt, MenuBeliMkt } from '~/utils/marketing-beli'
-import { HARI_ORDER_BELI, barisBeliMkt, statusBeliMkt } from '~/utils/marketing-beli'
+import { HARI_ORDER_BELI, barisBeliMkt, hariIniMkt, otomatisKonfirmMkt, statusBeliMkt } from '~/utils/marketing-beli'
 import { getPesanBeliMkt } from '~/composables/useMarketing'
 import { apiErrorMessage } from '~/composables/useApi'
 import { tglPendek } from '~/utils/format'
@@ -44,9 +44,11 @@ async function muat() {
 }
 onMounted(muat)
 
+/** From H-2 an unconfirmed menu counts as confirmed. */
+const otomatis = computed(() => otomatisKonfirmMkt(props.tanggal, hariIniMkt()))
 const baris = computed(() => [
-  ...barisBeliMkt(props.menuFinal, menu.value, props.pax),
-  ...barisBeliMkt(props.barMenu, menu.value, props.pax),
+  ...barisBeliMkt(props.menuFinal, menu.value, props.pax, otomatis.value),
+  ...barisBeliMkt(props.barMenu, menu.value, props.pax, otomatis.value),
 ])
 const orderOf = (item: string) => terkirim.value.find(b => b.item.toLowerCase() === item.toLowerCase())
 /** Ordered lines no longer in the menu tables. */
@@ -67,7 +69,7 @@ const tampil = computed(() => !memuat.value && (galat.value !== '' || baris.valu
     title="Menu dibeli dari vendor"
     icon="i-lucide-shopping-basket"
     :description="tglOrder
-      ? `Confirm tiap menu di tabel menu. Purchasing memesannya mulai ${tglPendek(tglOrder)} (H-${HARI_ORDER_BELI}) lewat Monitor Order › Event.`
+      ? `Confirm tiap menu di tabel menu. Purchasing memesannya mulai ${tglPendek(tglOrder)} (H-${HARI_ORDER_BELI}) lewat Monitor Order › Event; yang belum di-confirm saat itu otomatis dianggap confirmed.`
       : 'Confirm tiap menu di tabel menu. Purchasing memesannya lewat Monitor Order › Event.'"
   >
     <p
@@ -107,7 +109,7 @@ const tampil = computed(() => !memuat.value && (galat.value !== '' || baris.valu
             :icon="b.konfirm ? 'i-lucide-circle-check' : 'i-lucide-circle-alert'"
             size="sm"
           >
-            {{ b.konfirm ? `Confirmed${b.oleh.length ? ` · ${b.oleh.join(', ')}` : ''}` : 'Belum dikonfirmasi' }}
+            {{ b.konfirm ? `Confirmed${b.otomatis ? ' otomatis' : ''}${b.oleh.length ? ` · ${b.oleh.join(', ')}` : ''}` : 'Belum dikonfirmasi' }}
           </AppStatus>
           <AppStatus
             v-if="orderOf(b.item)"

@@ -103,13 +103,14 @@ export default {
         { t: 'langkah', judul: 'Tab Event: snack event yang dibeli dari vendor', isi: [
           'Di *Monitor Order*, buka tab *Event*. Isinya menu Prasmanan yang di HPP ditandai *Dibeli dari vendor* (Bolu, Kue Sus, Nona Manis…) dari event Deal 45 hari ke depan.',
           'Angka merah di tab Event = menu yang sudah H-2 atau lebih dekat dan belum diorder. Kartu eventnya diberi tanda *Saatnya order*.',
-          'Tiap menu menunjukkan jumlah dari Menu Final, kelompok dan jamnya, serta status *Confirmed* dari marketing.',
-          'Pilih vendornya (vendor terakhir untuk menu yang sama sudah terisi), periksa jumlahnya, lalu tekan *Order*, atau *Order semua* untuk satu event.',
+          'Tiap menu menunjukkan jumlah dari Menu Final, kelompok dan jamnya, jam vendor harus datang (1 jam sebelum menu dipakai), serta status *Confirmed* dari marketing. Mulai H-2 menu yang belum di-confirm tertulis *Confirmed otomatis*.',
+          'Pilih vendornya (terisi dari vendor yang dipilih di HPP › Resep, kalau kosong dari vendor terakhir untuk menu yang sama), periksa jumlahnya, lalu tekan *Order*, atau *Order semua* untuk satu event.',
           'Barangnya masuk antrean Monitor Order dengan nama "Event · nama event", tanggal datang = hari event, dan vendor yang dipilih.',
           'Kalau marketing mengubah jumlah sesudah diorder, barisnya menulis *Menu sekarang …: perbarui order*. Tekan *Perbarui*.',
+          'Sesudah diorder, tekan *WhatsApp <vendor>* di bawah kartu event. Drafnya berisi tanggal event, jam kedatangan (1 jam sebelum menu paling awal dipakai) dan rincian tiap menu; periksa lalu tekan *Buka WhatsApp*.',
         ] },
         { t: 'catatan', nada: 'awas', judul: 'Belum dikonfirmasi marketing',
-          isi: 'Menu yang belum di-confirm marketing ditandai merah, tapi tetap bisa diorder (*Order tanpa konfirmasi*). '
+          isi: 'Sebelum H-2, menu yang belum di-confirm marketing ditandai merah, tapi tetap bisa diorder (*Order tanpa konfirmasi*). '
             + 'Lebih baik tanyakan dulu ke PIC marketing event itu. Barang yang sudah diberi status kedatangan tidak bisa diubah dari tab ini.' },
         { t: 'teks', isi: '*Jemput Hari Ini* mengelompokkan barang per vendor, jadi satu perjalanan '
           + 'bisa mengambil beberapa order sekaligus. *Barang Online* untuk yang dipesan lewat '

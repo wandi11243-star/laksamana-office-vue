@@ -1180,14 +1180,20 @@ export async function patchRecipe(id: string, body: Record<string, unknown>, ver
 }
 
 /** `PUT /stock/hpp/recipes/{id}/dibeli` — a Prasmanan menu bought from a vendor (Bolu, Kue Sus…)
- *  instead of cooked; an event sends those to Monitor Order. Returns the whole id list. */
-export async function setResepDibeli(id: string, dibeli: boolean) {
-  const r = await useApi()<Envelope<{ id: string, dibeli: boolean, prasmananDibeli: string[] }>>(`/stock/hpp/recipes/${encodeURIComponent(id)}/dibeli`, {
-    method: 'PUT',
-    body: { dibeli },
-  })
-  return r.data
+ *  instead of cooked; an event sends those to Monitor Order. `vendor`: HPP's vendor for it
+ *  (omitted = unchanged, '' = none). Returns the whole id list and vendor map. */
+export async function setResepDibeli(id: string, dibeli: boolean, vendor?: string) {
+  const r = await useApi()<Envelope<{ id: string, dibeli: boolean, vendor: string, prasmananDibeli: string[], prasmananVendor: Record<string, string> | unknown[] }>>(
+    `/stock/hpp/recipes/${encodeURIComponent(id)}/dibeli`, {
+      method: 'PUT',
+      body: vendor === undefined ? { dibeli } : { dibeli, vendor },
+    })
+  return { ...r.data, prasmananVendor: petaVendorDibeli(r.data.prasmananVendor) }
 }
+
+/** `prasmananVendor` as a plain map (PHP may send an empty one as `[]`). */
+export const petaVendorDibeli = (v: unknown): Record<string, string> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x ?? '')])) : {}
 
 export async function deleteRecipe(id: string, versi?: Versi) {
   await useApi()(`/stock/hpp/recipes/${encodeURIComponent(id)}`, { method: 'DELETE', headers: versiHeaders(versi) })
@@ -1230,6 +1236,8 @@ export interface SettingHpp {
   lampuMerah: number
   /** Ids of the Prasmanan recipes bought from a vendor; changed only through `setResepDibeli`. */
   prasmananDibeli?: string[]
+  /** recipe id → the vendor HPP buys it from (Monitor Order › Event's default); via `setResepDibeli`. */
+  prasmananVendor?: Record<string, string> | unknown[]
 }
 
 /** `GET /stock/hpp/settings` — `{targetFood, targetDrink, buffer, lampuKuning, lampuMerah}`. */

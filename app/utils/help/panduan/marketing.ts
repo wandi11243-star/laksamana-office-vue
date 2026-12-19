@@ -101,7 +101,7 @@ export default {
         ] },
         { t: 'langkah', judul: 'Confirm menu yang dibeli dari vendor', isi: [
           'Di HPP › Resep › Prasmanan, menu yang dibeli dari vendor (mis. Bolu, Kue Sus, Nona Manis) ditandai *Dibeli dari vendor*.',
-          'Di tabel menu event (Menu Final atau Daftar Menu Bar), baris dengan menu itu mendapat tombol *Confirm* di sebelah Catatan.',
+          'Di tabel menu event (Menu Final atau Daftar Menu Bar), menu itu ditandai "dibeli dari vendor" di daftar saran. Begitu dipilih atau diketik, barisnya langsung mendapat tombol *Confirm* di sebelah Catatan.',
           'Tekan *Confirm* kalau menu dan jumlahnya sudah pasti. Tombolnya berubah hijau *Confirmed*; klik lagi untuk membatalkan.',
           'Kalau menu atau jumlahnya diubah sesudah confirm, tombolnya jadi *Confirm ulang*. Tekan lagi supaya purchasing memesan angka yang benar.',
           'Purchasing memesannya mulai H-2 dari Monitor Order › Event, memilih vendornya, dan barang datang di hari event.',
@@ -110,8 +110,9 @@ export default {
           isi: 'Kotak ini meringkas tiap menu yang dibeli: sudah di-confirm atau belum, dan sudah diorder purchasing '
             + 'atau belum (berikut jumlah dan vendornya). Kalau jumlah di order beda dengan menu, atau menu yang sudah '
             + 'diorder dihapus dari tabel, kotaknya memberi tanda: kabari purchasing.' },
-        { t: 'catatan', nada: 'awas', judul: 'Lupa confirm tetap bisa diorder',
-          isi: 'Kalau sampai H-2 belum di-confirm, purchasing tetap bisa memesan. Barisnya ditandai merah dan ordernya '
+        { t: 'catatan', nada: 'awas', judul: 'Lupa confirm: otomatis confirmed di H-2',
+          isi: 'Mulai H-2, menu yang belum di-confirm otomatis dianggap confirmed: tombolnya jadi *Otomatis* (hijau garis) '
+            + 'dan purchasing memesan jumlah yang tertulis di menu saat itu. Sebelum H-2 purchasing pun tetap bisa memesan, '
             + 'tercatat "diorder tanpa konfirmasi". Confirm sedini mungkin supaya jumlahnya pasti.' },
         { t: 'catatan', nada: 'info', judul: 'Versi Client memakai daftar izin',
           isi: 'Versi yang dibagikan ke client hanya memuat bagian yang diizinkan di daftar izin, bukan seluruh isi internal.' },

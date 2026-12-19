@@ -426,6 +426,7 @@ function rentangSet(f: FieldEventMkt, i: number, v: string) {
                 kind="menu"
                 :groups="f.src ? ((draft.detail[f.src] as string[] | undefined) ?? []) : undefined"
                 :bar="!!f.bar"
+                :tanggal="String(draft.atas.tanggal ?? ev.tanggal ?? '')"
               />
               <div
                 v-else-if="f.t === 'billtbl'"

@@ -11,7 +11,13 @@ export const TEMPLATE_ITEM = 'Halo {vendor},\nBerikut orderan resmi dari {cafe}:
 /** Every line of one vendor for one arrival date. */
 export const TEMPLATE_GABUNG = 'Halo {vendor},\nBerikut orderan gabungan resmi dari {cafe}:\n\n*INFO PESANAN*\n- Tgl Kedatangan: {tgl_datang}\n- PIC: {pic}\n\n*RINCIAN BARANG*\n{items_list}\n\nMohon dikonfirmasi ketersediaan barang dan total tagihannya ya. Terima kasih!'
 
+/** Bought menus of a Marketing event (Monitor Order › Event): the vendor delivers on the event day, an hour before serving. */
+export const TEMPLATE_EVENT = 'Halo {vendor},\nBerikut orderan resmi dari {cafe} untuk acara:\n\n*INFO PESANAN*\n- Tgl Kedatangan: {tgl_datang}\n- Jam Kedatangan: {jam_datang}\n- PIC: {pic}\n\n*RINCIAN BARANG*\n{items_list}\n\nMohon dikonfirmasi ketersediaan dan total tagihannya ya. Terima kasih!'
+
 export interface BarisPesan { item: string, jumlah: string, catatan: string }
+
+/** One vendor's ordered lines of one event (Monitor Order › Event); `tgl` = YYYY-MM-DD. */
+export interface DrafWaEvent { vendor: string, tgl: string, pic: string, jamDatang: string, baris: BarisPesan[] }
 
 /** A note of "-" or blanks is no note. */
 export const catatanBarang = (v: unknown): string => {
@@ -31,6 +37,8 @@ export interface IsiPesan {
   pic: string
   baris: BarisPesan[]
   noOrder?: string
+  /** Arrival time already written out ("paling lambat jam 09.00"); `{jam_datang}`. */
+  jamDatang?: string
 }
 
 /**
@@ -45,6 +53,7 @@ export function susunPesan(templat: string, isi: IsiPesan, satu?: { qty: string,
     no_order: isi.noOrder || '-',
     tgl_datang: isi.tgl || '-',
     pic: isi.pic || '-',
+    jam_datang: isi.jamDatang || '-',
     items_list: daftarBarang(isi.baris),
     item: pertama?.item || '-',
     qty: satu?.qty ?? pertama?.jumlah ?? '-',

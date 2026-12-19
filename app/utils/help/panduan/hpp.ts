@@ -69,7 +69,9 @@ export default {
             + 'untuk menu yang tidak dimasak sendiri, mis. Bolu, Kue Sus, Nona Manis. Saat menu itu dipakai '
             + 'di Menu Final sebuah event, barisnya mendapat tombol *Confirm* untuk Marketing, dan Purchasing '
             + 'memesannya dari *Monitor Order › Event*. '
-            + 'Sakelarnya langsung tersimpan; matikan lagi kalau menu itu kembali dibuat sendiri.' },
+            + 'Sesudah sakelarnya menyala, pilih *vendor*-nya dari database vendor Purchasing di kolom di bawahnya; '
+            + 'vendor itu otomatis terisi saat Purchasing memesan (masih bisa diganti per order). '
+            + 'Sakelar dan vendornya langsung tersimpan; matikan sakelar kalau menu itu kembali dibuat sendiri (vendornya ikut terhapus).' },
       ],
     },
 
