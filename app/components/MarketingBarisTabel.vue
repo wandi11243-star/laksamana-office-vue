@@ -12,6 +12,8 @@ import { cacheSegar } from '~/utils/cache'
 import { hppMesin } from '~/utils/hpp-mesin'
 import { menuKalkMkt, urutKatKalkMkt } from '~/utils/marketing-kalk'
 import type { BahanHppHitung, ResepHitung } from '~/utils/stock-hpp'
+import type { KonfirmBeliMkt, MenuBeliMkt } from '~/utils/marketing-beli'
+import { cocokMenuBeliMkt, menuBeliDariHpp, sidikBeliMkt, statusKonfirmMkt } from '~/utils/marketing-beli'
 
 const props = defineProps<{
   kind: 'rundown' | 'item' | 'barang' | 'menu'
@@ -21,7 +23,7 @@ const props = defineProps<{
 }>()
 
 /** `catatan`: a note beside the time, e.g. when the food goes out (owner, Dec 2026). */
-export interface BarisMenuMkt { kat?: string, menu?: string, qty?: string, jam?: string, catatan?: string }
+export interface BarisMenuMkt { kat?: string, menu?: string, qty?: string, jam?: string, catatan?: string, konfirm?: KonfirmBeliMkt | null }
 export interface GrupMenuMkt { jam?: string, qty?: string, rows?: BarisMenuMkt[] }
 export type NilaiTabelMkt = Record<string, unknown>[] | Record<string, GrupMenuMkt>
 
@@ -125,9 +127,36 @@ const saranNama = (kat?: string) => {
 const uidDl = useId()
 
 // ---- menu table helpers (old menuPasangBaris) ----
+// The 8rem column before delete holds Confirm for menus bought from a vendor.
 const kolomMenu = computed(() => props.bar
-  ? 'md:grid-cols-[1.5rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_2.25rem]'
-  : 'md:grid-cols-[1.5rem_11rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_2.25rem]')
+  ? 'md:grid-cols-[1.5rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_8rem_2.25rem]'
+  : 'md:grid-cols-[1.5rem_11rem_minmax(0,1fr)_6.5rem_9rem_minmax(0,14rem)_8rem_2.25rem]')
+
+// ---- Prasmanan bought from a vendor (owner, Dec 2026): Marketing confirms the
+// row; Purchasing orders it from Monitor Order › Event (from H-2). A change of
+// menu or quantity after confirming asks for a new confirmation.
+const { saya } = useAksesMkt()
+const menuBeli = computed<MenuBeliMkt[]>(() => {
+  const d = hppSaran.value
+  return d ? menuBeliDariHpp(d.resep as unknown as Record<string, unknown>[], d.setting?.prasmananDibeli) : []
+})
+const beliOf = (r: BarisMenuMkt) => cocokMenuBeliMkt(r.menu, menuBeli.value)
+function konfirmStatus(g: string, r: BarisMenuMkt) {
+  const m = beliOf(r)
+  return m ? statusKonfirmMkt(r, m, grup.value[g]?.qty) : null
+}
+function setKonfirm(g: string, i: number, ya: boolean) {
+  const gr = grup.value[g] ?? {}
+  setGrup(g, { ...gr, rows: (gr.rows ?? []).map((x, j) => {
+    if (j !== i) return x
+    const m = beliOf(x)
+    return { ...x, konfirm: ya && m ? { oleh: saya.value?.user.name ?? '', at: new Date().toISOString(), sidik: sidikBeliMkt(m.nama, x.qty, gr.qty) } : null }
+  }) })
+}
+const jamKonfirm = (k?: KonfirmBeliMkt | null) => {
+  const d = new Date(String(k?.at ?? ''))
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+}
 const jamBuka = ref<Record<string, boolean>>({})
 function ubahMenu(g: string, i: number, k: keyof BarisMenuMkt, v: string) {
   const gr = grup.value[g] ?? {}
@@ -360,7 +389,7 @@ const nominal = (v: unknown) => {
         class="hidden gap-2 border-b border-default px-3 py-2 text-xs font-semibold text-muted md:grid"
         :class="kolomMenu"
       >
-        <span /><span v-if="!bar">Jenis</span><span>Menu</span><span>Jumlah</span><span>Jam</span><span>Catatan</span><span />
+        <span /><span v-if="!bar">Jenis</span><span>Menu</span><span>Jumlah</span><span>Jam</span><span>Catatan</span><span>Konfirmasi</span><span />
       </div>
       <div
         v-for="(r, i) in (grup[g]?.rows ?? [])"
@@ -372,7 +401,7 @@ const nominal = (v: unknown) => {
         @keydown.enter.prevent="enterMenu(g, i, $event)"
       >
         <AppPegangan
-          class="-mx-1 row-span-5 self-center md:row-span-1"
+          class="-mx-1 row-span-6 self-center md:row-span-1"
           v-bind="pegangan(i, grup[g]?.rows?.length ?? 0, g)"
         />
         <UInput
@@ -426,6 +455,33 @@ const nominal = (v: unknown) => {
           class="col-start-2 md:col-start-auto"
           @update:model-value="ubahMenu(g, i, 'catatan', String($event))"
         />
+        <div class="col-start-2 min-h-0 md:col-start-auto">
+          <template v-if="konfirmStatus(g, r) === 'ya'">
+            <UButton
+              size="sm"
+              color="success"
+              variant="soft"
+              icon="i-lucide-circle-check"
+              label="Confirmed"
+              block
+              :title="`Dikonfirmasi ${r.konfirm?.oleh || ''} ${jamKonfirm(r.konfirm)}. Klik untuk membatalkan.`"
+              @click="setKonfirm(g, i, false)"
+            />
+          </template>
+          <UButton
+            v-else-if="konfirmStatus(g, r)"
+            size="sm"
+            :color="konfirmStatus(g, r) === 'berubah' ? 'warning' : 'primary'"
+            :variant="konfirmStatus(g, r) === 'berubah' ? 'soft' : 'outline'"
+            :icon="konfirmStatus(g, r) === 'berubah' ? 'i-lucide-refresh-cw' : 'i-lucide-shopping-basket'"
+            :label="konfirmStatus(g, r) === 'berubah' ? 'Confirm ulang' : 'Confirm'"
+            block
+            :title="konfirmStatus(g, r) === 'berubah'
+              ? 'Menu atau jumlahnya berubah sesudah dikonfirmasi. Confirm lagi supaya purchasing memesan angka yang benar.'
+              : `${beliOf(r)?.nama} dibeli dari vendor. Confirm supaya purchasing memesannya (mulai H-2).`"
+            @click="setKonfirm(g, i, true)"
+          />
+        </div>
         <datalist :id="`${uidDl}-${grupAktif.indexOf(g)}-${i}`">
           <option
             v-for="n in saranNama(r.kat)"

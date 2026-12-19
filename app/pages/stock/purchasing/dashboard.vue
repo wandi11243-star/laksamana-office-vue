@@ -24,7 +24,9 @@ const toast = useToast()
 // Purchasing `view` role (old PERM_DEFAULT): look, never change — the server refuses too.
 const bisaUbah = computed(() => bolehUbahPurchasing('dashboard'))
 
-const sub = ref<'item' | 'vendor' | 'arsip'>('item')
+const sub = ref<'item' | 'vendor' | 'arsip' | 'event'>('item')
+/** Bought menus of coming events still to order from H-2 (Monitor Order › Event). */
+const hitungEvent = ref(0)
 const cari = ref('')
 const tglDatang = ref('')
 const tglSubmit = ref('')
@@ -84,6 +86,8 @@ const vendorQ = useVendorStock()
 
 const sumberOf = (item: string) => produkQ.data.value?.rows.find(p => p.nama === item)?.sumber
 const utamaOf = (item: string) => produkQ.data.value?.rows.find(p => p.nama === item)?.utama || ''
+/** A line's vendor: the one Purchasing chose when ordering an event's bought menu, else the item's main vendor. */
+const vendorO = (o: OrderStock) => o.vendor || utamaOf(o.item)
 /** Product category for the coloured tag (empty → Lainnya). */
 const katOf = (item: string) => (produkQ.data.value?.rows.find(p => p.nama === item)?.kategori || '').trim() || 'Lainnya'
 const waOf = (nama: string) => vendorQ.data.value?.rows.find(v => v.nama === nama)?.whatsapp || ''
@@ -149,8 +153,8 @@ const arsipPotongLokal = computed(() => {
 const saring = (rows: OrderStock[], pakaiDivisi: boolean) => {
   const q = cari.value.trim().toLowerCase()
   return rows.filter(o =>
-    (!q || [o.nomorOrder, o.item, o.batchName, utamaOf(o.item)].join(' ').toLowerCase().includes(q))
-    && (vendorAktif.value === 'SEMUA' || utamaOf(o.item) === vendorAktif.value)
+    (!q || [o.nomorOrder, o.item, o.batchName, vendorO(o)].join(' ').toLowerCase().includes(q))
+    && (vendorAktif.value === 'SEMUA' || vendorO(o) === vendorAktif.value)
     && (!pakaiDivisi || divisi.value === 'SEMUA' || (o.tim || '') === divisi.value)
     && (!tglDatang.value || (o.tglDatang || '') === tglDatang.value)
     && (!tglSubmit.value || normalisasiTgl(o.timestamp) === tglSubmit.value),
@@ -180,7 +184,7 @@ const hitungItem = computed(() => aktif.value.length)
 const hitungVendor = computed(() => {
   const grup = new Set<string>()
   for (const o of aktif.value) {
-    const v = utamaOf(o.item)
+    const v = vendorO(o)
     if (!v) continue
     grup.add(`${v}|${o.tglDatang || ''}`)
   }
@@ -190,7 +194,7 @@ const hitungVendor = computed(() => {
 const jmlVendor = computed(() => {
   const m: Record<string, number> = {}
   for (const o of aktif.value) {
-    const v = utamaOf(o.item)
+    const v = vendorO(o)
     if (!v) continue
     m[v] = (m[v] || 0) + 1
   }
@@ -279,7 +283,7 @@ const poVendor = computed<GrupVendor[]>(() => {
   /* The division filter is deliberately ignored here: one message goes out per
    * vendor covering every division (old `:2998`). */
   for (const o of saring(aktif.value, false)) {
-    const v = utamaOf(o.item) || '(tanpa vendor utama)'
+    const v = vendorO(o) || '(tanpa vendor utama)'
     const kunci = `${v}|${o.tglDatang || ''}`
     let g = grup.get(kunci)
     if (!g) {
@@ -429,7 +433,7 @@ const hariNama = (tgl?: string) => {
  * safety net for rows whose batch name went missing server-side (old `:3398-3411`). */
 const produkOf = (item: string) => produkQ.data.value?.rows.find(p => p.nama === item)
 const cadanganOf = (item: string) => produkOf(item)?.cadangan ?? []
-const utamaVend = (o: OrderStock) => utamaOf(o.item)
+const utamaVend = (o: OrderStock) => vendorO(o)
 const dariCk = (o: OrderStock) => !!gudangDariBatch(o.batchName) || sumberOf(o.item) === 'ck'
 const tanpaVendor = (o: OrderStock) => !utamaVend(o)
 const onlineTanpaVendor = (o: OrderStock) => tanpaVendor(o) && (produkOf(o.item)?.caraBeli || '') === 'online'
@@ -568,10 +572,21 @@ function unduhCsv() {
             { value: 'item', label: 'Per item', icon: 'i-lucide-list', jumlah: hitungItem },
             { value: 'vendor', label: 'Gabung per vendor', icon: 'i-lucide-store', jumlah: hitungVendor },
             { value: 'arsip', label: 'Arsip selesai', icon: 'i-lucide-archive' },
+            { value: 'event', label: 'Event', icon: 'i-lucide-party-popper', badge: hitungEvent || undefined, title: 'Menu event yang dibeli dari vendor' },
           ]"
         />
       </template>
-      <div class="flex flex-wrap items-center gap-2">
+      <!-- v-show, not v-if: it loads with the page so the tab badge counts what is due -->
+      <StockSnackEvent
+        v-show="sub === 'event'"
+        :vendors="(vendorQ.data.value?.rows ?? []).map(v => v.nama)"
+        @hitung="hitungEvent = $event"
+        @diorder="ordersQ.refresh()"
+      />
+      <div
+        v-if="sub !== 'event'"
+        class="flex flex-wrap items-center gap-2"
+      >
         <UInput
           v-model="cari"
           type="search"
@@ -602,7 +617,7 @@ function unduhCsv() {
       </div>
 
       <div
-        v-show="laciFilter"
+        v-show="laciFilter && sub !== 'event'"
         class="mt-3 border-t border-default pt-3"
       >
         <AppFilterGrid>
@@ -665,7 +680,7 @@ function unduhCsv() {
       </div>
 
       <div
-        v-if="sub !== 'arsip'"
+        v-if="sub !== 'arsip' && sub !== 'event'"
         class="mt-3 flex flex-col gap-3"
       >
         <p
@@ -953,7 +968,7 @@ function unduhCsv() {
       </div>
 
       <div
-        v-else
+        v-else-if="sub === 'arsip'"
         class="mt-3 flex flex-col gap-3"
       >
         <div

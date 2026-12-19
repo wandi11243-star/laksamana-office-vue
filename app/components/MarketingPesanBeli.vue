@@ -1,30 +1,28 @@
 <!--
-  Marketing › event › Operasional: the Prasmanan menus HPP marks as bought
-  (Bolu, Kue Sus, Nona Manis…) that this event's Menu Final uses, sent to
-  Stock › Purchasing › Monitor Order as one order per event (owner, Dec 2026).
-  Sending again updates that order: lines Purchasing has not touched follow
-  the new list, lines it already handled stay as they are.
-  Hidden while HPP has no bought menu and nothing was sent.
+  Marketing › event › Operasional: read-only summary of the Prasmanan menus HPP
+  marks as bought (Bolu, Kue Sus, Nona Manis…) that this event uses (owner,
+  Dec 2026). Marketing confirms each row with the Confirm button in the menu
+  table; Purchasing orders them from Stock › Monitor Order › Event from H-2,
+  choosing the vendor. This box shows both sides.
+  Hidden while the event uses no bought menu and nothing was ordered.
 -->
 <script setup lang="ts">
-import type { BarisBeliMkt, BarisBeliTerkirimMkt, MenuBeliMkt } from '~/utils/marketing-beli'
-import { adaBedaBeliMkt, barisBeliMkt, statusBeliMkt, terkunciBeliMkt } from '~/utils/marketing-beli'
-import { getPesanBeliMkt, kirimPesanBeliMkt, logMkt } from '~/composables/useMarketing'
+import type { BarisBeliTerkirimMkt, MenuBeliMkt } from '~/utils/marketing-beli'
+import { HARI_ORDER_BELI, barisBeliMkt, statusBeliMkt } from '~/utils/marketing-beli'
+import { getPesanBeliMkt } from '~/composables/useMarketing'
 import { apiErrorMessage } from '~/composables/useApi'
 import { tglPendek } from '~/utils/format'
 
 const props = defineProps<{
   evId: string
-  namaEvent: string
-  /** The live draft's `detail.menuFinal`, so unsaved edits count too. */
+  /** The live draft's `detail.menuFinal` and `detail.barMenu`, so unsaved edits count too. */
   menuFinal: unknown
+  barMenu?: unknown
   pax: number
-  /** Event date (YYYY-MM-DD): the default arrival date. */
+  /** Event date (YYYY-MM-DD). */
   tanggal: string
-  bisaUbah: boolean
 }>()
 
-const toast = useToast()
 const menu = ref<MenuBeliMkt[]>([])
 const terkirim = ref<BarisBeliTerkirimMkt[]>([])
 const galat = ref('')
@@ -46,53 +44,21 @@ async function muat() {
 }
 onMounted(muat)
 
-const tgl = ref(props.tanggal)
-watch(() => props.tanggal, (v, lama) => {
-  if (tgl.value === lama) tgl.value = v
-})
-
-/** Detected lines; a typed qty is keyed by the detected one, so it lasts until the Menu Final changes that line. */
-const ubahan = ref<Record<string, number>>({})
-const kunciUbah = (b: BarisBeliMkt) => `${b.item}|${b.qty}`
-const terdeteksi = computed(() => barisBeliMkt(props.menuFinal, menu.value, props.pax))
-const baris = computed<BarisBeliMkt[]>(() => terdeteksi.value.map(b => ({ ...b, qty: ubahan.value[kunciUbah(b)] ?? b.qty })))
-function ubahQty(item: string, v: unknown) {
-  const b = terdeteksi.value.find(x => x.item === item)
-  if (b) ubahan.value = { ...ubahan.value, [kunciUbah(b)]: Number(v) || 0 }
-}
-const kunciNama = computed(() => new Set(terkirim.value.filter(terkunciBeliMkt).map(b => b.item.toLowerCase())))
-const terkirimOf = (item: string) => terkirim.value.find(b => b.item.toLowerCase() === item.toLowerCase())
-/** Sent lines no longer in the Menu Final: dropped on the next send unless Purchasing already handled them. */
+const baris = computed(() => [
+  ...barisBeliMkt(props.menuFinal, menu.value, props.pax),
+  ...barisBeliMkt(props.barMenu, menu.value, props.pax),
+])
+const orderOf = (item: string) => terkirim.value.find(b => b.item.toLowerCase() === item.toLowerCase())
+/** Ordered lines no longer in the menu tables. */
 const yatim = computed(() => terkirim.value.filter(b => !baris.value.some(x => x.item.toLowerCase() === b.item.toLowerCase())))
-
+const tglOrder = computed(() => {
+  const d = new Date(`${props.tanggal}T00:00:00`)
+  if (Number.isNaN(d.getTime())) return ''
+  d.setDate(d.getDate() - HARI_ORDER_BELI)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+})
+const belum = computed(() => baris.value.filter(b => !b.konfirm).length)
 const tampil = computed(() => !memuat.value && (galat.value !== '' || baris.value.length > 0 || terkirim.value.length > 0))
-const beda = computed(() => adaBedaBeliMkt(baris.value, terkirim.value, tgl.value))
-const tanpaQty = computed(() => baris.value.some(b => !kunciNama.value.has(b.item.toLowerCase()) && !(b.qty > 0)))
-
-const mengirim = ref(false)
-async function kirim() {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl.value)) return toast.add({ title: 'Isi tanggal datang', color: 'error' })
-  if (tanpaQty.value) return toast.add({ title: 'Ada jumlah yang kosong', description: 'Isi jumlah tiap menu, atau hapus dari Menu Final.', color: 'error' })
-  mengirim.value = true
-  try {
-    const items = baris.value.filter(b => !kunciNama.value.has(b.item.toLowerCase())).map(b => ({ item: b.item, qty: b.qty, unit: b.unit, note: b.note }))
-    const r = await kirimPesanBeliMkt(props.evId, { tglDatang: tgl.value, items })
-    terkirim.value = r.baris
-    const bagian = [r.dibuat && `${r.dibuat} baru`, r.diubah && `${r.diubah} diperbarui`, r.dihapus && `${r.dihapus} dibatalkan`].filter(Boolean).join(', ')
-    toast.add({
-      title: 'Terkirim ke Monitor Order',
-      description: (bagian || 'Tidak ada yang berubah') + (r.terkunci.length ? `. Sudah diproses purchasing, tidak diubah: ${r.terkunci.join(', ')}.` : '.'),
-      color: 'success',
-    })
-    void logMkt('event', props.evId, 'Menu dibeli dikirim ke Purchasing', `${props.namaEvent} · ${bagian || 'tanpa perubahan'} · datang ${tgl.value}`).catch(() => {})
-  }
-  catch (e) {
-    toast.add({ title: 'Belum terkirim', description: apiErrorMessage(e), color: 'error' })
-  }
-  finally {
-    mengirim.value = false
-  }
-}
 </script>
 
 <template>
@@ -100,7 +66,9 @@ async function kirim() {
     v-if="tampil"
     title="Menu dibeli dari vendor"
     icon="i-lucide-shopping-basket"
-    description="Menu Prasmanan yang di HPP ditandai dibeli. Kirim ke Purchasing supaya masuk Monitor Order."
+    :description="tglOrder
+      ? `Confirm tiap menu di tabel menu. Purchasing memesannya mulai ${tglPendek(tglOrder)} (H-${HARI_ORDER_BELI}) lewat Monitor Order › Event.`
+      : 'Confirm tiap menu di tabel menu. Purchasing memesannya lewat Monitor Order › Event.'"
   >
     <p
       v-if="galat"
@@ -116,99 +84,68 @@ async function kirim() {
     </p>
     <template v-else>
       <p
-        v-if="!baris.length"
-        class="text-sm text-muted"
+        v-if="belum"
+        class="mb-2 text-sm text-warning"
       >
-        Menu Final event ini tidak lagi memakai menu yang dibeli.
+        {{ belum }} menu belum dikonfirmasi.
       </p>
-      <div
-        v-else
-        class="grid gap-2"
-      >
+      <div class="grid gap-2">
         <div
           v-for="b in baris"
           :key="b.item"
-          class="grid gap-2 rounded-xl border border-default p-3 sm:grid-cols-[minmax(0,1fr)_9rem_auto] sm:items-center"
+          class="flex flex-wrap items-center gap-2 rounded-xl border border-default p-3"
         >
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <b class="text-highlighted">{{ b.item }}</b>
+            <span class="num text-sm text-muted"> · {{ b.qty }} {{ b.unit }}</span>
             <p class="text-xs text-muted">
-              {{ b.asal.join(' | ') || 'Menu Final' }}
+              {{ b.asal.join(' | ') }}
             </p>
           </div>
-          <UInput
-            :model-value="b.qty"
-            type="number"
-            min="0"
-            inputmode="numeric"
-            :disabled="!bisaUbah || kunciNama.has(b.item.toLowerCase())"
-            :aria-label="`Jumlah ${b.item}`"
-            @update:model-value="ubahQty(b.item, $event)"
-          >
-            <template #trailing>
-              <span class="text-xs text-muted">{{ b.unit }}</span>
-            </template>
-          </UInput>
           <AppStatus
-            v-if="terkirimOf(b.item)"
-            :color="statusBeliMkt(terkirimOf(b.item)!).warna"
+            :color="b.konfirm ? 'success' : 'warning'"
+            :icon="b.konfirm ? 'i-lucide-circle-check' : 'i-lucide-circle-alert'"
             size="sm"
           >
-            {{ statusBeliMkt(terkirimOf(b.item)!).teks }} · {{ terkirimOf(b.item)!.qty }} {{ terkirimOf(b.item)!.unit }}
+            {{ b.konfirm ? `Confirmed${b.oleh.length ? ` · ${b.oleh.join(', ')}` : ''}` : 'Belum dikonfirmasi' }}
+          </AppStatus>
+          <AppStatus
+            v-if="orderOf(b.item)"
+            :color="statusBeliMkt(orderOf(b.item)!).warna"
+            size="sm"
+          >
+            {{ statusBeliMkt(orderOf(b.item)!).teks }} · {{ orderOf(b.item)!.qty }} {{ orderOf(b.item)!.unit }}{{ orderOf(b.item)!.vendor ? ` · ${orderOf(b.item)!.vendor}` : '' }}
           </AppStatus>
           <AppStatus
             v-else
-            color="warning"
             size="sm"
           >
-            Belum dikirim
+            Belum diorder
           </AppStatus>
+          <p
+            v-if="orderOf(b.item) && orderOf(b.item)!.qty !== b.qty"
+            class="w-full text-xs text-warning"
+          >
+            Jumlah di order ({{ orderOf(b.item)!.qty }}) beda dengan menu ({{ b.qty }}). Kabari purchasing.
+          </p>
         </div>
       </div>
-
       <div
         v-if="yatim.length"
         class="mt-3 rounded-xl bg-muted p-3 text-sm"
       >
         <p class="font-semibold">
-          Sudah di Monitor Order, tapi tidak ada lagi di Menu Final:
+          Sudah diorder purchasing, tapi tidak ada lagi di menu:
         </p>
         <ul class="mt-1 list-disc pl-5">
           <li
             v-for="b in yatim"
             :key="b.nomorOrder"
           >
-            {{ b.item }} {{ b.qty }} {{ b.unit }} —
-            {{ terkunciBeliMkt(b) ? `${statusBeliMkt(b).teks}, tetap (hubungi purchasing)` : 'dibatalkan saat dikirim lagi' }}
+            {{ b.item }} {{ b.qty }} {{ b.unit }}{{ b.vendor ? ` (${b.vendor})` : '' }}: kabari purchasing untuk membatalkan.
           </li>
         </ul>
       </div>
-
-      <div
-        v-if="bisaUbah"
-        class="mt-3 flex flex-wrap items-end justify-end gap-2"
-      >
-        <UFormField label="Tanggal datang">
-          <UInput
-            v-model="tgl"
-            type="date"
-          />
-        </UFormField>
-        <UButton
-          :label="terkirim.length ? 'Perbarui pesanan' : 'Kirim ke Purchasing'"
-          icon="i-lucide-send"
-          color="primary"
-          :loading="mengirim"
-          :disabled="!beda"
-          @click="kirim"
-        />
-      </div>
-      <p
-        v-if="terkirim.length"
-        class="mt-2 text-right text-xs text-muted"
-      >
-        {{ terkirim.length }} baris di Monitor Order · datang {{ tglPendek(terkirim[0]!.tglDatang) }} · dikirim oleh {{ terkirim[0]!.pic || '—' }}
-      </p>
     </template>
   </AppPanel>
 </template>

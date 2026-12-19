@@ -15,6 +15,10 @@ export interface BarisBeliTerkirimMkt {
   unit: string
   tglDatang: string
   note: string
+  /** Vendor Purchasing chose for this line. */
+  vendor: string
+  /** Was every Menu Final row of it confirmed by Marketing when ordered? */
+  konfirmMkt: boolean
   kedatangan: string
   status: string
   tim: string
@@ -22,10 +26,16 @@ export interface BarisBeliTerkirimMkt {
   waktu: string
 }
 
-/** One line to send: `asal` says where in the Menu Final it came from. */
-export interface BarisBeliMkt { item: string, qty: number, unit: string, note: string, asal: string[] }
+/** Marketing's confirmation on a Menu Final row; valid only while `sidik` still matches the row. */
+export interface KonfirmBeliMkt { oleh: string, at: string, sidik: string }
 
-interface BarisMenu { menu?: unknown, qty?: unknown, jam?: unknown, catatan?: unknown }
+/**
+ * One bought menu of an event: `asal` says where in the Menu Final it came from.
+ * `konfirm` = every row of it is confirmed (and unchanged since); `oleh` = who confirmed.
+ */
+export interface BarisBeliMkt { item: string, qty: number, unit: string, note: string, asal: string[], konfirm: boolean, oleh: string[], jam: string }
+
+interface BarisMenu { menu?: unknown, qty?: unknown, jam?: unknown, catatan?: unknown, konfirm?: KonfirmBeliMkt | null }
 interface GrupMenu { jam?: unknown, qty?: unknown, rows?: BarisMenu[] }
 
 const kecil = (s: unknown) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim()
@@ -50,6 +60,17 @@ export function cocokMenuBeliMkt(teks: unknown, menu: MenuBeliMkt[]): MenuBeliMk
     .find(m => kecil(m.nama) && new RegExp(`(^|[^\\p{L}\\p{N}])${escRe(kecil(m.nama))}($|[^\\p{L}\\p{N}])`, 'u').test(t)) ?? null
 }
 
+/** What a confirmation covers: the menu and the row's own quantity (else its group's). */
+export const sidikBeliMkt = (menu: string, qtyBaris: unknown, qtyGrup: unknown) =>
+  `${kecil(menu)}|${angkaQtyMkt(qtyBaris) || angkaQtyMkt(qtyGrup)}`
+
+/** Confirmation state of one Menu Final row of a bought menu. */
+export function statusKonfirmMkt(r: BarisMenu | undefined, menu: MenuBeliMkt, qtyGrup: unknown): 'ya' | 'berubah' | 'belum' {
+  const k = r?.konfirm
+  if (!k?.sidik) return 'belum'
+  return k.sidik === sidikBeliMkt(menu.nama, r?.qty, qtyGrup) ? 'ya' : 'berubah'
+}
+
 /**
  * Bought lines of a Menu Final (`detail.menuFinal`: groups → rows). A row's qty
  * falls back to its group's, then to the event pax; the same menu in two groups
@@ -67,14 +88,19 @@ export function barisBeliMkt(menuFinal: unknown, menu: MenuBeliMkt[], pax = 0): 
       const jam = String(r.jam ?? '').trim() || String(g.jam ?? '').trim()
       const catatan = String(r.catatan ?? '').trim()
       const asal = [grup, jam && `jam ${jam}`, catatan].filter(Boolean).join(' · ')
+      const ok = statusKonfirmMkt(r, m, g.qty) === 'ya'
+      const oleh = ok ? String(r.konfirm?.oleh ?? '') : ''
       const ada = out.get(m.id)
       if (ada) {
         ada.qty += qty
         ada.asal.push(asal)
         ada.note = ada.asal.join(' | ')
+        ada.konfirm = ada.konfirm && ok
+        if (oleh && !ada.oleh.includes(oleh)) ada.oleh.push(oleh)
+        if (jam && (!ada.jam || jam < ada.jam)) ada.jam = jam
       }
       else {
-        out.set(m.id, { item: m.nama, qty, unit: m.satuan || 'Porsi', note: asal, asal: [asal] })
+        out.set(m.id, { item: m.nama, qty, unit: m.satuan || 'Porsi', note: asal, asal: [asal], konfirm: ok, oleh: oleh ? [oleh] : [], jam })
       }
     }
   }
@@ -90,17 +116,24 @@ export function statusBeliMkt(b: BarisBeliTerkirimMkt): { teks: string, warna: '
   return { teks: 'Di Monitor Order', warna: 'info' }
 }
 
-/** A sent line is locked once Purchasing handled it: sending again leaves it as is. */
+/** A line is locked once Purchasing handled it (arrival status or archived): re-ordering leaves it as is. */
 export const terkunciBeliMkt = (b: BarisBeliTerkirimMkt) => kecil(b.kedatangan) !== '' || (b.status !== '' && b.status !== 'Aktif')
 
-/** Does sending `mau` change anything compared with what Monitor Order holds? */
-export function adaBedaBeliMkt(mau: BarisBeliMkt[], terkirim: BarisBeliTerkirimMkt[], tgl: string): boolean {
-  const bebas = terkirim.filter(b => !terkunciBeliMkt(b))
-  const kunci = new Set(terkirim.filter(terkunciBeliMkt).map(b => kecil(b.item)))
-  const kirim = mau.filter(m => !kunci.has(kecil(m.item)))
-  if (kirim.length !== bebas.length) return true
-  return kirim.some((m) => {
-    const b = bebas.find(x => kecil(x.item) === kecil(m.item))
-    return !b || b.qty !== m.qty || b.unit !== m.unit || b.tglDatang !== tgl || (b.note || '-') !== (m.note || '-')
-  })
+/** Bought menus from the HPP bundle (`setting.prasmananDibeli` + the recipes), for screens that already load it. */
+export function menuBeliDariHpp(resep: { id?: unknown, nama?: unknown, yield_unit?: unknown, jenis?: unknown, seksi?: unknown, aktif?: unknown }[], ids: string[] | undefined): MenuBeliMkt[] {
+  const pilih = new Set(ids ?? [])
+  if (!pilih.size) return []
+  return resep
+    .filter(r => pilih.has(String(r.id ?? '')) && /^PRASMANAN\b/i.test(String(r.seksi ?? '')) && r.aktif !== 0 && r.aktif !== false && r.aktif !== '0')
+    .map(r => ({ id: String(r.id), nama: String(r.nama ?? '').trim(), satuan: String(r.yield_unit ?? '').trim() || 'Porsi', jenis: r.jenis === 'drink' ? 'drink' as const : 'food' as const }))
+}
+
+/** Purchasing orders bought menus from this many days before the event (owner, Dec 2026). */
+export const HARI_ORDER_BELI = 2
+
+/** Whole days from `hariIni` to the event date (YYYY-MM-DD); negative = past. */
+export function sisaHariBeliMkt(tglEvent: string, hariIni: string): number {
+  const a = Date.parse(`${String(tglEvent).slice(0, 10)}T00:00:00Z`)
+  const b = Date.parse(`${String(hariIni).slice(0, 10)}T00:00:00Z`)
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.round((a - b) / 86400000) : 0
 }

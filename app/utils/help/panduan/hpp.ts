@@ -67,7 +67,8 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Menu Prasmanan yang dibeli dari vendor',
           isi: 'Di tab *Prasmanan*, tiap menu punya sakelar *Dibeli dari vendor* di bawah namanya. Nyalakan '
             + 'untuk menu yang tidak dimasak sendiri, mis. Bolu, Kue Sus, Nona Manis. Saat menu itu dipakai '
-            + 'di Menu Final sebuah event, Marketing bisa mengirimnya ke *Monitor Order* dari detail event. '
+            + 'di Menu Final sebuah event, barisnya mendapat tombol *Confirm* untuk Marketing, dan Purchasing '
+            + 'memesannya dari *Monitor Order › Event*. '
             + 'Sakelarnya langsung tersimpan; matikan lagi kalau menu itu kembali dibuat sendiri.' },
       ],
     },

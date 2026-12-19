@@ -236,7 +236,7 @@ async function tetapkan(semua: OrderStock[], batal = false) {
               >{{ katOf(o.item) }}</span>
             </div>
             <p class="mt-0.5 text-xs text-muted">
-              {{ produkOf(o.item)?.utama || 'Tanpa vendor' }} · {{ o.tglJemput ? 'jadwal jemput' : 'datang' }} {{ tglEfektif(o) ? tglPendek(tglEfektif(o)) : '—' }}{{ o.pic ? ` · ${o.pic}` : '' }}
+              {{ o.vendor || produkOf(o.item)?.utama || 'Tanpa vendor' }} · {{ o.tglJemput ? 'jadwal jemput' : 'datang' }} {{ tglEfektif(o) ? tglPendek(tglEfektif(o)) : '—' }}{{ o.pic ? ` · ${o.pic}` : '' }}
             </p>
             <p
               v-if="hariTelat(o) > 0"
@@ -363,7 +363,7 @@ async function tetapkan(semua: OrderStock[], batal = false) {
               >{{ katOf(o.item) }}</span>
             </div>
             <p class="mt-0.5 text-xs text-muted">
-              Dijemput <b class="text-success">{{ o.tglTerima ? tglPendek(o.tglTerima.slice(0, 10)) : '—' }}</b> · {{ produkOf(o.item)?.utama || 'Tanpa vendor' }}{{ o.pic ? ` · ${o.pic}` : '' }}
+              Dijemput <b class="text-success">{{ o.tglTerima ? tglPendek(o.tglTerima.slice(0, 10)) : '—' }}</b> · {{ o.vendor || produkOf(o.item)?.utama || 'Tanpa vendor' }}{{ o.pic ? ` · ${o.pic}` : '' }}
             </p>
           </div>
           <p class="font-display text-xl font-extrabold leading-none text-highlighted num sm:text-right">
