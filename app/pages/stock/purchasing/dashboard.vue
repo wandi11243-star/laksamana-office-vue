@@ -323,6 +323,18 @@ async function arsipkanBatch(ids: string[], buka: boolean) {
   }
 }
 
+/** Monitor Order › Event archives like the other tabs (a pickup vendor needs its date first), then reloads the tab. */
+const snackEvent = useTemplateRef<{ muat: () => Promise<void> }>('snackEvent')
+async function arsipEvent(nomor: string[]) {
+  const rows = (ordersQ.data.value?.rows ?? []).filter(o => nomor.includes(o.nomorOrder))
+  if (kunciArsip(rows).length) {
+    toast.add({ title: 'Isi tanggal jemput dulu', description: 'Atur jadwal jemputnya di tab Per item atau Gabung per Vendor.', color: 'warning' })
+    return
+  }
+  await arsipkanBatch(nomor, false)
+  await snackEvent.value?.muat()
+}
+
 // --- WA drafts --------------------------------------------------------------------
 // Database › Format chat. The server shows it to Purchasing admins only, so
 // everyone else sends the built-in template.
@@ -583,10 +595,14 @@ function unduhCsv() {
       <!-- v-show, not v-if: it loads with the page so the tab badge counts what is due -->
       <StockSnackEvent
         v-show="sub === 'event'"
+        ref="snackEvent"
         :vendors="(vendorQ.data.value?.rows ?? []).map(v => v.nama)"
+        :bisa-ubah="bisaUbah"
+        :sibuk="sibuk"
         @hitung="hitungEvent = $event"
         @diorder="ordersQ.refresh()"
         @wa="drafEvent"
+        @arsip="arsipEvent"
       />
       <div
         v-if="sub !== 'event'"
