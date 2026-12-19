@@ -7,6 +7,7 @@
 // name/id, a single read carries `meta.version`. Writes send it as If-Match.
 import type { BahanHpp, ResepHpp } from '~/utils/pohon-resep'
 import type { OpnameRingkas, ProdukCatat } from '~/utils/stock-catat'
+import type { BarisBeliTerkirimMkt, MenuBeliMkt } from '~/utils/marketing-beli'
 import { ifMatch, versiDari, type Versi } from '~/utils/versi'
 import { hasAccess, isAdminOf } from '~/composables/useMe'
 import { bacaCache, stempelCache } from '~/utils/cache'
@@ -369,6 +370,8 @@ export interface OrderStock {
   tim?: string
   pic?: string
   utama?: string
+  /** Vendor chosen when Purchasing ordered an event's bought menu (Monitor Order › Event); else the product's main vendor applies. */
+  vendor?: string
   terarsip?: boolean
 }
 
@@ -1278,5 +1281,30 @@ export async function patchHppSettings(body: Partial<SettingHpp>, versi?: Versi)
 /** `POST /stock/hpp/import` — one-time move from Excel; 409 when HPP holds data. */
 export async function hppImport(body: { bahan: Record<string, unknown>[], resep: Record<string, unknown>[], replace?: boolean }) {
   const r = await useApi()<Envelope<unknown>>('/stock/hpp/import', { method: 'POST', body })
+  return r.data
+}
+
+// ---- Monitor Order › Event: bought Prasmanan menus of coming Deal events (owner, Dec 2026) ----
+export interface AcaraSnackStock { id: string, nama: string, tanggal: string, pax: number, picName: string, menuFinal: unknown, barMenu: unknown }
+export interface SnackEventStock {
+  menu: MenuBeliMkt[]
+  events: AcaraSnackStock[]
+  /** Lines already ordered, per event id. */
+  orders: Record<string, BarisBeliTerkirimMkt[]>
+  /** lower-case menu name → vendor of its latest event order (the suggestion). */
+  vendorTerakhir: Record<string, string>
+  hariIni: string
+}
+
+/** `GET /stock/event-snacks?dari=&sampai=` — default today .. +45 days. */
+export async function getSnackEvent(params?: { dari?: string, sampai?: string }): Promise<SnackEventStock> {
+  const r = await useApi()<Envelope<Omit<SnackEventStock, 'hariIni'>>>('/stock/event-snacks', { params })
+  return { ...r.data, hariIni: String(r.meta?.hariIni ?? '') }
+}
+
+/** `POST /stock/event-snacks/{eventId}/order` — arrival = the event date; a handled line never changes (`terkunci`). */
+export async function orderSnackEvent(eventId: string, items: { item: string, qty: number, unit: string, note: string, vendor: string, konfirm: boolean }[]) {
+  const r = await useApi()<Envelope<{ batchId: string, dibuat: number, diubah: number, terkunci: string[], baris: BarisBeliTerkirimMkt[] }>>(
+    `/stock/event-snacks/${encodeURIComponent(eventId)}/order`, { method: 'POST', body: { items } })
   return r.data
 }

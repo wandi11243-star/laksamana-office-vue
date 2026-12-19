@@ -843,11 +843,10 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
               v-if="tabKini.id === 'operasional' && seksiTab('operasional').some(s => s.id === 'kitchen')"
               class="mb-4"
               :ev-id="ev.id"
-              :nama-event="ev.nama"
               :menu-final="draf.detail.menuFinal"
+              :bar-menu="draf.detail.barMenu"
               :pax="Number(ev.pax) || 0"
               :tanggal="String(ev.tanggal ?? '')"
-              :bisa-ubah="bisaUbah"
             />
             <div
               v-if="bisaUbah"

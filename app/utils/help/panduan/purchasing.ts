@@ -100,11 +100,17 @@ export default {
           'Tentukan cara belinya: dijemput ke vendor, atau dipesan online.',
           'Kerjakan, lalu perbarui statusnya.',
         ] },
-        { t: 'catatan', nada: 'info', judul: 'Order "Event · …" dari Marketing',
-          isi: 'Menu Prasmanan yang dibeli dari vendor (Bolu, Kue Sus, Nona Manis…) dikirim Marketing dari detail event. '
-            + 'Ordernya bernama "Event · nama event", tanggal datangnya hari event, dan catatannya menyebut kelompok '
-            + 'menu serta jamnya. Kalau Marketing mengubah pesanan, barang yang belum diproses ikut berubah; '
-            + 'barang yang sudah diberi status kedatangan tidak disentuh.' },
+        { t: 'langkah', judul: 'Tab Event: snack event yang dibeli dari vendor', isi: [
+          'Di *Monitor Order*, buka tab *Event*. Isinya menu Prasmanan yang di HPP ditandai *Dibeli dari vendor* (Bolu, Kue Sus, Nona Manis…) dari event Deal 45 hari ke depan.',
+          'Angka merah di tab Event = menu yang sudah H-2 atau lebih dekat dan belum diorder. Kartu eventnya diberi tanda *Saatnya order*.',
+          'Tiap menu menunjukkan jumlah dari Menu Final, kelompok dan jamnya, serta status *Confirmed* dari marketing.',
+          'Pilih vendornya (vendor terakhir untuk menu yang sama sudah terisi), periksa jumlahnya, lalu tekan *Order*, atau *Order semua* untuk satu event.',
+          'Barangnya masuk antrean Monitor Order dengan nama "Event · nama event", tanggal datang = hari event, dan vendor yang dipilih.',
+          'Kalau marketing mengubah jumlah sesudah diorder, barisnya menulis *Menu sekarang …: perbarui order*. Tekan *Perbarui*.',
+        ] },
+        { t: 'catatan', nada: 'awas', judul: 'Belum dikonfirmasi marketing',
+          isi: 'Menu yang belum di-confirm marketing ditandai merah, tapi tetap bisa diorder (*Order tanpa konfirmasi*). '
+            + 'Lebih baik tanyakan dulu ke PIC marketing event itu. Barang yang sudah diberi status kedatangan tidak bisa diubah dari tab ini.' },
         { t: 'teks', isi: '*Jemput Hari Ini* mengelompokkan barang per vendor, jadi satu perjalanan '
           + 'bisa mengambil beberapa order sekaligus. *Barang Online* untuk yang dipesan lewat '
           + 'aplikasi — statusnya diperbarui saat barangnya datang.' },

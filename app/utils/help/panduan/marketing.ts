@@ -99,16 +99,20 @@ export default {
           'Baris di Rundown, tabel menu, item, barang, dan *Rincian Tagihan* bisa dipindah naik atau turun: seret pegangan di sebelah kiri baris, dengan mouse maupun jari. Urutannya tersimpan saat event disimpan. Di *Menu Kalkulator* caranya sama.',
           'Mencetak *Event Brief* hanya mencetak dokumennya (tanpa judul halaman, tombol, atau label mode uji), dan bagian boleh bersambung antarhalaman.',
         ] },
-        { t: 'langkah', judul: 'Mengirim menu yang dibeli ke Purchasing', isi: [
+        { t: 'langkah', judul: 'Confirm menu yang dibeli dari vendor', isi: [
           'Di HPP › Resep › Prasmanan, menu yang dibeli dari vendor (mis. Bolu, Kue Sus, Nona Manis) ditandai *Dibeli dari vendor*.',
-          'Isi *Menu Final* event seperti biasa. Begitu menu itu dipakai, kotak *Menu dibeli dari vendor* muncul di tab Operasional, di bawah formulir.',
-          'Jumlahnya diambil dari kolom jumlah baris, lalu jumlah kelompok, lalu pax event. Menu yang sama di dua kelompok dijumlahkan jadi satu baris. Jumlahnya masih bisa diubah.',
-          '*Tanggal datang* awalnya tanggal event. Tekan *Kirim ke Purchasing*: barangnya masuk *Monitor Order* atas nama "Event · nama event", dan tim purchasing mendapat notifikasi.',
-          'Kalau menu atau pax berubah, tekan *Perbarui pesanan*. Pesanan lama diperbarui, tidak dobel. Menu yang dihapus dari Menu Final ikut dibatalkan.',
+          'Di tabel menu event (Menu Final atau Daftar Menu Bar), baris dengan menu itu mendapat tombol *Confirm* di sebelah Catatan.',
+          'Tekan *Confirm* kalau menu dan jumlahnya sudah pasti. Tombolnya berubah hijau *Confirmed*; klik lagi untuk membatalkan.',
+          'Kalau menu atau jumlahnya diubah sesudah confirm, tombolnya jadi *Confirm ulang*. Tekan lagi supaya purchasing memesan angka yang benar.',
+          'Purchasing memesannya mulai H-2 dari Monitor Order › Event, memilih vendornya, dan barang datang di hari event.',
         ] },
-        { t: 'catatan', nada: 'awas', judul: 'Yang sudah diproses purchasing tidak ikut berubah',
-          isi: 'Barang yang sudah diberi status kedatangan atau diarsip purchasing tidak diubah dan tidak dibatalkan '
-            + 'saat dikirim ulang. Kotaknya menandai barang itu; untuk mengubahnya, hubungi purchasing.' },
+        { t: 'catatan', nada: 'info', judul: 'Kotak "Menu dibeli dari vendor" di tab Operasional',
+          isi: 'Kotak ini meringkas tiap menu yang dibeli: sudah di-confirm atau belum, dan sudah diorder purchasing '
+            + 'atau belum (berikut jumlah dan vendornya). Kalau jumlah di order beda dengan menu, atau menu yang sudah '
+            + 'diorder dihapus dari tabel, kotaknya memberi tanda: kabari purchasing.' },
+        { t: 'catatan', nada: 'awas', judul: 'Lupa confirm tetap bisa diorder',
+          isi: 'Kalau sampai H-2 belum di-confirm, purchasing tetap bisa memesan. Barisnya ditandai merah dan ordernya '
+            + 'tercatat "diorder tanpa konfirmasi". Confirm sedini mungkin supaya jumlahnya pasti.' },
         { t: 'catatan', nada: 'info', judul: 'Versi Client memakai daftar izin',
           isi: 'Versi yang dibagikan ke client hanya memuat bagian yang diizinkan di daftar izin, bukan seluruh isi internal.' },
       ],
@@ -179,6 +183,10 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Mencari invoice',
           isi: 'Ketik nama event, client, perusahaan, atau nomor invoice di kotak cari *Invoice & Payment*. Angka di tiap tab ikut '
             + 'menyesuaikan, jadi kelihatan event-nya ada di tab mana.' },
+        { t: 'catatan', nada: 'info', judul: 'Menyimpan invoice atau lembar tagihan sebagai PDF',
+          isi: 'Tombol *Cetak* di *Invoice Resmi* dan *Pratinjau Lembar Tagihan* membuka lembarnya di jendela baru, lalu dialog '
+            + 'cetak muncul: pilih *Simpan sebagai PDF*. Kalau tidak ada yang terbuka, izinkan popup untuk Office di browser. '
+            + 'Lembar tagihan memuat diskon, service charge, PB1, dan tambahan hari-H (open bill) kalau ada.' },
         { t: 'catatan', nada: 'info', judul: 'MoU dan arsip di Surat Penawaran',
           isi: 'Kartu *Surat Penawaran* di detail event punya *Dokumen lain (MoU, arsip)*: boleh lebih dari satu berkas (PDF, gambar, Word, '
             + 'Excel, maksimal 40 MB per berkas) dan langsung tersimpan. Surat penawarannya sendiri tetap satu PDF, yang itu yang '

@@ -34,7 +34,7 @@ const PETA = {
   service_excellent: ['app/pages/service_excellent', 'app/components/Se*', 'app/utils/service-excellent*'],
   radar: ['app/pages/radar', 'app/components/Radar*', 'app/utils/radar*'],
   ordering: ['app/pages/stock/ordering', 'app/components/StockOrdering*', 'app/utils/batch-stock.ts', 'app/utils/wa-vendor.ts'],
-  purchasing: ['app/pages/stock/purchasing', 'app/utils/pack-stock.ts', 'app/utils/stock-impor.ts'],
+  purchasing: ['app/pages/stock/purchasing', 'app/utils/pack-stock.ts', 'app/utils/stock-impor.ts', 'app/components/StockSnackEvent.vue'],
   usage: ['app/pages/stock/usage', 'app/utils/stock-catat.ts'],
   hpp: ['app/pages/stock/hpp', 'app/utils/stock-hpp.ts', 'app/components/StockCetakResep*', 'app/utils/cetak-resep.ts'],
   breakloss: ['app/pages/stock/breakloss.vue'],
