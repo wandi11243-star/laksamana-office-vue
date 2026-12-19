@@ -22,7 +22,7 @@ import { ikonInvoiceMkt, warnaInvoiceMkt } from '~/utils/status-marketing'
 import {
   berkasKwitansi, mintaKwitansi, statusKwitansi, updateInvoiceText, type BerkasKwitansi, type UbahInvoice,
 } from '~/composables/useFinance'
-import { adaBuktiSheet, invoiceHtml, type InvoiceSheetData } from '~/utils/invoice-sheet'
+import { adaBuktiSheet, cetakInvoice, invoiceHtml, type InvoiceSheetData } from '~/utils/invoice-sheet'
 import {
   logMkt, useAksesMkt, useStateMkt, useTabelMkt,
 } from '~/composables/useMarketing'
@@ -344,7 +344,11 @@ const ARTI_STATUS_INV: Record<string, string> = {
   Paid: 'Lunas — tidak ada sisa tagihan',
   Overdue: 'Belum ada pembayaran sama sekali dan acaranya kurang dari 7 hari lagi atau sudah lewat',
 }
-const cetak = () => cetakPdf(namaBerkas('Invoice', pdf.value?.berkas.no, pdf.value?.e.nama))
+const cetak = () => {
+  if (lembar.value && !cetakInvoice(lembar.value)) {
+    toast.add({ title: 'Popup diblokir — izinkan popup untuk menyimpan PDF', color: 'error' })
+  }
+}
 </script>
 
 <template>

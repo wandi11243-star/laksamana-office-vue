@@ -19,7 +19,7 @@ import { berkasKeBase64, bukaBerkasMkt, kunciBerkasMkt, unggahBerkasMkt, urlBerk
 // Invoice pill reuses the page's invoice-status colours (Draft/Sent/Pending/Paid/Overdue).
 import { ikonInvoiceMkt, warnaInvoiceMkt } from '~/utils/status-marketing'
 import { berkasKwitansi, statusKwitansi, updateInvoiceText, type BerkasKwitansi, type StatusKwitansi } from '~/composables/useFinance'
-import { adaBuktiSheet, invoiceHtml } from '~/utils/invoice-sheet'
+import { adaBuktiSheet, cetakInvoice, cetakTagihan, invoiceHtml, type TotalSheet } from '~/utils/invoice-sheet'
 import { resIdInvMkt } from '~/utils/marketing-keuangan'
 import { hariIni, rupiah } from '~/utils/format'
 
@@ -224,11 +224,38 @@ function reminderDp() {
 
 // ---- invoice preview ----
 const pratinjau = ref(false)
-const cetak = () => cetakPdf(namaBerkas('Tagihan', evGabung.value.nama, props.namaClient))
 const barisTagih = computed(() => {
   const rows = rinci.value.filter(r => String(r.desc ?? '').trim())
   return rows.map(r => ({ ...r, total: totalBaris(r) }))
 })
+/** The bill's total stack, same steps as the Rincian panel (discount, service, PB1, open bill). */
+const totalTagih = computed<TotalSheet[]>(() => {
+  const f = uang.value
+  const t: TotalSheet[] = [{ label: 'Subtotal', nilai: f.sub }]
+  if (f.disc) t.push({ label: 'Diskon', nilai: -f.disc })
+  if (f.svcOn && f.service) t.push({ label: 'Service charge', nilai: f.service })
+  if (f.tax) t.push({ label: `PB1 ${f.taxPct}%${f.taxInc ? ' (termasuk harga)' : ''}`, nilai: f.tax })
+  if (f.tambahan) t.push({ label: 'Tambahan hari-H (open bill)', nilai: f.tambahan })
+  t.push({ label: 'Grand total', nilai: f.grand, tebal: true })
+  t.push({ label: 'Terbayar', nilai: f.paid })
+  t.push({ label: 'Sisa', nilai: f.remaining, tebal: true })
+  return t
+})
+const tandaBaris = (r: BarisRinci) => ((r.jenis || 'bayar') === 'free' ? 'FREE' : (r.jenis || 'bayar') === 'tbc' ? 'TBC' : '')
+const cetak = () => {
+  const ok = cetakTagihan({
+    kepada: props.namaClient,
+    acara: evGabung.value.nama, tanggalAcara: String(evGabung.value.tanggal ?? ''),
+    jenisAcara: String(evGabung.value.jenis ?? ''), pax: String(evGabung.value.pax ?? ''),
+    baris: barisTagih.value.map(r => ({
+      desc: String(r.desc ?? ''), jumlah: r.jumlah || '', harga: +(r.harga || 0) || 0,
+      total: (r.jenis || 'bayar') === 'bayar' ? r.total : null, tanda: tandaBaris(r),
+    })),
+    totals: totalTagih.value,
+    kaki: `Dicetak ${hariIni()} oleh ${props.sayaNama}`,
+  })
+  if (!ok) toast.add({ title: 'Popup diblokir — izinkan popup untuk menyimpan PDF', color: 'error' })
+}
 
 // ---- invoice resmi (diterbitkan Finance): pratinjau + ubah teks ----
 const invStat = ref<Record<string, StatusKwitansi | null>>({})
@@ -307,6 +334,11 @@ const invLembar = computed(() => {
   }
 })
 const invLembarHtml = computed(() => (invLembar.value ? invoiceHtml(invLembar.value) : ''))
+const cetakInv = () => {
+  if (invLembar.value && !cetakInvoice(invLembar.value)) {
+    toast.add({ title: 'Popup diblokir — izinkan popup untuk menyimpan PDF', color: 'error' })
+  }
+}
 
 // Form ubah: hanya teks — Kepada, U.P, Keterangan tiap baris.
 const invUbahMode = ref(false)
@@ -1073,7 +1105,7 @@ async function simpanInvUbah() {
             class="border-t border-default"
           >
             <td class="py-1 pr-2">
-              {{ r.desc }}{{ (r.jenis || 'bayar') === 'free' ? ' (FREE)' : (r.jenis || 'bayar') === 'tbc' ? ' (TBC)' : '' }}
+              {{ r.desc }}{{ tandaBaris(r) ? ` (${tandaBaris(r)})` : '' }}
             </td>
             <td class="py-1 pr-2 text-right">
               {{ r.jumlah || '' }}
@@ -1088,30 +1120,20 @@ async function simpanInvUbah() {
         </tbody>
       </table>
       <dl class="mt-2 grid grid-cols-[1fr_auto] gap-1 text-sm">
-        <dt class="text-muted">
-          Subtotal
-        </dt>
-        <dd class="num text-right">
-          {{ rupiah(uang.sub) }}
-        </dd>
-        <dt class="font-semibold">
-          Grand total
-        </dt>
-        <dd class="num text-right font-bold">
-          {{ rupiah(uang.grand) }}
-        </dd>
-        <dt class="text-muted">
-          Terbayar
-        </dt>
-        <dd class="num text-right">
-          {{ rupiah(uang.paid) }}
-        </dd>
-        <dt class="text-muted">
-          Sisa
-        </dt>
-        <dd class="num text-right">
-          {{ rupiah(uang.remaining) }}
-        </dd>
+        <template
+          v-for="t in totalTagih"
+          :key="t.label"
+        >
+          <dt :class="t.tebal ? 'font-semibold' : 'text-muted'">
+            {{ t.label }}
+          </dt>
+          <dd
+            class="num text-right"
+            :class="t.tebal ? 'font-bold' : ''"
+          >
+            {{ t.nilai < 0 ? `- ${rupiah(-t.nilai)}` : rupiah(t.nilai) }}
+          </dd>
+        </template>
       </dl>
       <div class="mt-4 flex justify-end">
         <UButton
@@ -1220,7 +1242,7 @@ async function simpanInvUbah() {
             label="Cetak"
             color="neutral"
             variant="outline"
-            @click="cetak"
+            @click="cetakInv"
           />
         </div>
       </template>

@@ -193,16 +193,33 @@ export function invoiceHtml(d: InvoiceSheetData): string {
   return `<div class="doc" style="max-width:800px;margin:0 auto;padding:34px 40px;font-family:Inter,sans-serif;color:#1a1a1a">${h}</div>`
 }
 
-/** A whole document for a fresh window (used by Finance to LOOK first). */
-export function invoiceHalaman(d: InvoiceSheetData): string {
-  const src = d || {}
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${escSheet(namaBerkas('Invoice', src.no, src.kepada || src.acara))}</title>`
+/** Wrap a sheet in a whole document for a fresh window, with a print button that never prints. */
+function halamanSheet(judul: string, isi: string): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${escSheet(judul)}</title>`
     + `<style>*{box-sizing:border-box;margin:0;padding:0}body{background:#fff}`
     + `@page{size:A4;margin:10mm}@media print{.noprint{display:none}}`
     + `.noprint{margin:18px 0 28px;text-align:center}`
     + `.noprint button{font:600 13px/1 "Segoe UI",Arial;padding:10px 18px;border-radius:8px;border:0;background:#C9A227;color:#2a2620;cursor:pointer}</style>`
-    + `</head><body>${invoiceHtml(src)}`
+    + `</head><body>${isi}`
     + `<div class="noprint"><button onclick="window.print()">Simpan sebagai PDF / Cetak</button></div></body></html>`
+}
+
+/** A whole document for a fresh window (used by Finance to LOOK first). */
+export function invoiceHalaman(d: InvoiceSheetData): string {
+  const src = d || {}
+  return halamanSheet(namaBerkas('Invoice', src.no, src.kepada || src.acara), invoiceHtml(src))
+}
+
+/** Write a whole document into an ALREADY opened window; false when it was closed. */
+function tulisHalaman(w: Window | null, html: string): boolean {
+  if (!w) return false
+  try {
+    w.document.open()
+    w.document.write(html)
+    w.document.close()
+  }
+  catch { return false }
+  return true
 }
 
 /**
@@ -211,14 +228,102 @@ export function invoiceHalaman(d: InvoiceSheetData): string {
  * LOOK first; the print button is inside.
  */
 export function tulisInvoice(w: Window | null, d: InvoiceSheetData): boolean {
-  if (!w) return false
-  try {
-    w.document.open()
-    w.document.write(invoiceHalaman(d))
-    w.document.close()
+  return tulisHalaman(w, invoiceHalaman(d))
+}
+
+/**
+ * Print / "Simpan sebagai PDF" a sheet ALONE. `window.print()` on the app page
+ * prints the modal around it (header, clipped scroll area) instead of the
+ * sheet, so the sheet goes to its own window and prints there once its images
+ * (signatures, stamp) have loaded. Call it straight from the click: the popup
+ * is opened synchronously. Returns false when the browser blocked the popup.
+ */
+function cetakHalaman(html: string): boolean {
+  if (typeof window === 'undefined') return false
+  const w = window.open('', '_blank', 'width=900,height=1000')
+  if (!w || !tulisHalaman(w, html)) return false
+  const cetak = () => {
+    setTimeout(() => {
+      try {
+        w.focus()
+        w.print()
+      }
+      catch { /* the window was closed */ }
+    }, 300)
   }
-  catch { return false }
+  if (w.document.readyState === 'complete') cetak()
+  else w.addEventListener('load', cetak, { once: true })
   return true
+}
+
+/** Print the official invoice sheet on its own (see cetakHalaman). */
+export const cetakInvoice = (d: InvoiceSheetData): boolean => cetakHalaman(invoiceHalaman(d))
+
+/**
+ * Marketing's working bill ("Pratinjau Lembar Tagihan"): every row of the
+ * event's breakdown, FREE/TBC included, with the full total stack (discount,
+ * service, PB1, open-bill extras, payments). Not an invoice: no number, no
+ * signatures, no bank block — Finance issues the official sheet.
+ */
+export interface TagihanSheetData {
+  kepada?: string
+  acara?: string
+  tanggalAcara?: string
+  jenisAcara?: string
+  pax?: string | number
+  baris?: { desc?: string, jumlah?: number | string, harga?: number, total?: number | null, tanda?: string }[]
+  totals?: TotalSheet[]
+  kaki?: string
+}
+
+export function tagihanHtml(d: TagihanSheetData): string {
+  const src = d || {}
+  const baris = src.baris ?? []
+  let h = `<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #F7BB0E;padding-bottom:16px;margin-bottom:20px">`
+    + `<div><div style="font-family:Georgia,serif;font-size:20px;font-weight:700;color:#0C1826">${INV_KOP.pt}</div>`
+    + `<div style="font-size:10px;letter-spacing:.2em;color:#C8940A">LAKSAMANA MUDA COFFEE &amp; LIVE SPACE</div>`
+    + `<div style="font-size:10.5px;color:#666;margin-top:4px;line-height:1.5">${INV_KOP.alamat}</div></div>`
+    + `<div style="text-align:right"><div style="font-size:11px;letter-spacing:.15em;color:#C8940A;font-weight:700">LEMBAR TAGIHAN</div>`
+    + `<div style="font-size:10px;color:#888;margin-top:4px">Rincian sementara — bukan invoice resmi</div></div></div>`
+
+  h += `<div style="background:#F6F4EE;border-radius:10px;padding:14px 18px;margin-bottom:18px;display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;font-size:12.5px">`
+    + `<div><b>Client</b>: ${escSheet(src.kepada || '—')}</div><div><b>Tanggal acara</b>: ${tglSheet(src.tanggalAcara)}</div>`
+    + `<div><b>Acara</b>: ${escSheet(src.acara || '—')}</div><div><b>Estimasi</b>: ${escSheet(src.pax || '—')} pax</div>`
+    + `<div><b>Jenis</b>: ${escSheet(src.jenisAcara || '—')}</div></div>`
+
+  const th = 'padding:8px 12px;font-size:11px;border-bottom:1px solid #e5e2da'
+  h += `<table style="width:100%;border-collapse:collapse;margin-bottom:6px">`
+    + `<thead><tr style="background:#F2EFE7">`
+    + `<th style="text-align:left;${th}">Deskripsi</th>`
+    + `<th style="text-align:right;${th};width:70px">Jumlah</th>`
+    + `<th style="text-align:right;${th};width:120px">Harga</th>`
+    + `<th style="text-align:right;${th};width:130px">Total</th>`
+    + `</tr></thead><tbody>`
+  if (baris.length) {
+    const td = 'padding:7px 12px;font-size:12px;border-bottom:1px solid #efece5'
+    baris.forEach((r, i) => {
+      h += `<tr style="background:${i % 2 ? '#fff' : '#faf9f5'}">`
+        + `<td style="${td};white-space:pre-line">${escSheet(r.desc || '—')}${r.tanda ? ` <b>(${escSheet(r.tanda)})</b>` : ''}</td>`
+        + `<td style="${td};text-align:right">${escSheet(r.jumlah || '')}</td>`
+        + `<td style="${td};text-align:right;font-family:ui-monospace,monospace">${r.harga ? rpSheet(r.harga) : ''}</td>`
+        + `<td style="${td};text-align:right;font-family:ui-monospace,monospace">${r.total == null ? '—' : rpSheet(r.total)}</td></tr>`
+    })
+  }
+  else {
+    h += `<tr><td colspan="4" style="padding:12px;font-size:12px;color:#888;text-align:center">Rincian tagihan belum diisi.</td></tr>`
+  }
+  h += `</tbody><tfoot>${(src.totals ?? []).map(barisTotalSheet).join('')}</tfoot></table>`
+
+  h += `<div style="margin-top:26px;padding-top:12px;border-top:1px solid #eee;font-size:10px;color:#aaa;display:flex;justify-content:space-between">`
+    + `<span>${INV_KOP.pt} &middot; @laksamanamuda.id</span><span>${escSheet(src.kaki || '')}</span></div>`
+
+  return `<div class="doc" style="max-width:800px;margin:0 auto;padding:34px 40px;font-family:Inter,sans-serif;color:#1a1a1a">${h}</div>`
+}
+
+/** Print the working bill on its own (see cetakHalaman). */
+export function cetakTagihan(d: TagihanSheetData): boolean {
+  const src = d || {}
+  return cetakHalaman(halamanSheet(namaBerkas('Tagihan', src.acara, src.kepada), tagihanHtml(src)))
 }
 
 export interface BuktiBayarSheet { jenis?: string, adaBukti?: boolean }
