@@ -7,8 +7,7 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { BdRoutine } from '~/composables/useBd'
 import { bdSimpan, hapusBd, useBdState, versiBaris } from '~/composables/useBd'
-import { cariAku, inisial, kepatuhanBaris, kepatuhanRoutine, kuadran, orangById } from '~/utils/bd-rumus'
-import { WARNA_KUADRAN } from '~/utils/status-bd'
+import { cariAku, inisial, kepatuhanBaris, kepatuhanRoutine, orangById } from '~/utils/bd-rumus'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
 import BdRoutineSheet from '~/widgets/bd/BdRoutineSheet.vue'
 
@@ -33,7 +32,6 @@ const kolom: TableColumn<BdRoutine>[] = [
   { accessorKey: 'div', header: 'Divisi' },
   { accessorKey: 'freq', header: 'Frekuensi' },
   { accessorKey: 'pic', header: 'PIC' },
-  { id: 'eisenhower', header: 'Eisenhower' },
   { id: 'kepatuhan', header: 'Kepatuhan' },
   { accessorKey: 'active', header: 'Status' },
   { id: 'aksi', header: '' },
@@ -139,12 +137,6 @@ async function hapus() {
             </AppStatus>
           </div>
           <div class="mt-2 flex flex-wrap items-center gap-1.5">
-            <AppStatus
-              :color="WARNA_KUADRAN[kuadran(r).k]"
-              size="sm"
-            >
-              {{ kuadran(r).l }}
-            </AppStatus>
             <AppStatus size="sm">
               {{ kepatuhanBaris(r) }}%
             </AppStatus>
@@ -193,14 +185,6 @@ async function hapus() {
               <span class="flex size-5 items-center justify-center rounded-full bg-yellow-light text-[9px] font-bold text-yellow-dark">{{ inisial(orangById(people, row.original.pic).name) }}</span>
               {{ orangById(people, row.original.pic).name }}
             </span>
-          </template>
-          <template #eisenhower-cell="{ row }">
-            <AppStatus
-              :color="WARNA_KUADRAN[kuadran(row.original).k]"
-              size="sm"
-            >
-              {{ kuadran(row.original).l }}
-            </AppStatus>
           </template>
           <template #kepatuhan-cell="{ row }">
             <span class="flex items-center gap-2">

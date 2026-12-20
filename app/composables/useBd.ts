@@ -146,6 +146,8 @@ export interface BdTask {
   doneAt?: string
   createdAt?: number
   updatedAt?: number
+  /** Server-written log (`buat`|`ubah`|`ulang`, `by` = name, `f` = changed fields); never sent back as truth. */
+  log?: { at: number, by: string | null, aksi: string, f?: string[] }[]
 }
 
 export interface BdCoord {

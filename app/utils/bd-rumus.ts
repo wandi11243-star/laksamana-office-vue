@@ -206,18 +206,8 @@ export function fWaktu(s?: string): string {
 /** `inisial` — up to two initials. */
 export const inisial = (n?: string) => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase()
 
-// ─────────────────────────── Eisenhower & people ──
+// ─────────────────────────── people ──
 
-export type Kuadran = 'do' | 'schedule' | 'delegate' | 'delete'
-export interface KuadranInfo { k: Kuadran, l: string, d: string }
-
-/** `kuadran` — DERIVED from important+urgent, never stored (`:1316-1322`). */
-export function kuadran(t: { important?: boolean, urgent?: boolean }): KuadranInfo {
-  if (t.important && t.urgent) return { k: 'do', l: 'DO', d: 'Kerjakan sekarang' }
-  if (t.important && !t.urgent) return { k: 'schedule', l: 'SCHEDULE', d: 'Jadwalkan' }
-  if (!t.important && t.urgent) return { k: 'delegate', l: 'DELEGATE', d: 'Delegasikan / koordinasi' }
-  return { k: 'delete', l: 'DELETE', d: 'Pertimbangkan hapus' }
-}
 /** `selesai`. */
 export const selesai = (t: { status?: string }) => t.status === 'Done'
 /** `lewat`. */
