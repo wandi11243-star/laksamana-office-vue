@@ -1,12 +1,12 @@
 <!--
-  Routine form (old `routineModal`, deploy/bd/index.html:2226-2268). The
-  Eisenhower quadrant comes from the two switches; PIC is single here.
+  Routine form (old `routineModal`, deploy/bd/index.html:2226-2268). PIC is
+  single here. The Eisenhower switches were dropped (owner, Dec 2026); the
+  row's `important`/`urgent` are kept as they are.
 -->
 <script setup lang="ts">
 import type { BdPerson, BdRoutine } from '~/composables/useBd'
 import { bdSimpan, buatBd, hapusBd, ubahBd, versiBaris } from '~/composables/useBd'
-import { FREQ, OWNER_DIVS, kuadran } from '~/utils/bd-rumus'
-import { WARNA_KUADRAN } from '~/utils/status-bd'
+import { FREQ, OWNER_DIVS } from '~/utils/bd-rumus'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
 
 const props = defineProps<{
@@ -88,8 +88,6 @@ const jadwalJam = computed({
     f.time = susunJadwal(jadwal.value.hari.trim(), v)
   },
 })
-
-const q = computed(() => kuadran(f))
 
 async function simpan() {
   if (!f.name.trim()) {
@@ -205,31 +203,6 @@ async function hapus() {
             class="w-full"
           />
         </UFormField>
-      </div>
-      <div>
-        <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">
-          Prioritas Eisenhower
-        </p>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <AppPilihan
-            v-model="f.important"
-            name="routine-important"
-            :options="[{ value: true, label: 'Penting: ya' }, { value: false, label: 'Tidak' }]"
-          />
-          <AppPilihan
-            v-model="f.urgent"
-            name="routine-urgent"
-            :options="[{ value: true, label: 'Mendesak: ya' }, { value: false, label: 'Tidak' }]"
-          />
-        </div>
-        <div class="mt-2">
-          <AppStatus
-            :color="WARNA_KUADRAN[q.k]"
-            size="sm"
-          >
-            {{ q.l }} — {{ q.d }}
-          </AppStatus>
-        </div>
       </div>
       <UFormField label="Status">
         <UCheckbox

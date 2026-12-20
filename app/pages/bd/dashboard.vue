@@ -370,7 +370,6 @@ async function hapus() {
                 :task="t"
                 :people="people"
                 :project-name="namaProject(t.project)"
-                hide-quad
                 @buka="buka(t)"
                 @toggle="toggle(t)"
                 @hapus="taskHapus = t"

@@ -1,25 +1,22 @@
 <!--
   One task row (old `taskRow`, deploy/bd/index.html:1430-1451), shared by the
-  Dashboard, Tasks, the project detail and the "due today" list. The quadrant is
-  always DERIVED from important+urgent, so it is drawn here, never stored.
+  Dashboard, Tasks, the project detail and the "due today" list. No Eisenhower
+  quadrant badge any more (owner, Dec 2026).
 -->
 <script setup lang="ts">
 import type { BdPerson, BdTask } from '~/composables/useBd'
-import { fDue, inisial, kuadran, kunciTag, labelJam, lewat, pics, selesai, tagsOf } from '~/utils/bd-rumus'
-import { WARNA_KUADRAN } from '~/utils/status-bd'
+import { fDue, inisial, kunciTag, labelJam, lewat, pics, selesai, tagsOf } from '~/utils/bd-rumus'
 import BdTagChip from '~/widgets/bd/BdTagChip.vue'
 
 const props = defineProps<{
   task: BdTask
   people: BdPerson[]
   projectName?: string
-  hideQuad?: boolean
   hideDiv?: boolean
   hideProj?: boolean
 }>()
 const emit = defineEmits<{ buka: [], toggle: [], hapus: [] }>()
 
-const q = computed(() => kuadran(props.task))
 const od = computed(() => lewat(props.task))
 const sel = computed(() => selesai(props.task))
 const dipakai = computed(() => pics(props.task).map(id => props.people.find(p => p.id === id)).filter(Boolean) as BdPerson[])
@@ -57,13 +54,6 @@ const sisa = computed(() => dipakai.value.length - tampil.value.length)
         class="mt-0.5 block truncate text-xs text-muted"
       >{{ task.desc }}</span>
       <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
-        <AppStatus
-          v-if="!hideQuad"
-          :color="WARNA_KUADRAN[q.k]"
-          size="sm"
-        >
-          {{ q.l }}
-        </AppStatus>
         <AppStatus
           v-if="!hideDiv && task.div"
           size="sm"

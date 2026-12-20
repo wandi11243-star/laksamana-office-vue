@@ -1,8 +1,9 @@
 <!--
   Task form (old `taskModal` + `fieldSubDep`, deploy/bd/index.html:1934-2017,
   2105-2173). PIC may be many; `pic` is always `pics[0]`. The Eisenhower
-  quadrant is shown as a PREVIEW and never stored — it is derived from the two
-  switches (`:1316-1322`).
+  switches were dropped (owner, Dec 2026); `important`/`urgent` are kept as they
+  are on the row. An existing task shows its log (who created/edited it, when),
+  which the server writes.
 
   Sub-tasks and order live as LOCAL drafts and only enter the task on Save:
   editing `t.subtasks` directly would keep a cancelled edit alive into the
@@ -13,12 +14,12 @@
 import type { BdLampiran, BdPerson, BdProject, BdSubtask, BdTask } from '~/composables/useBd'
 import { LAMPIRAN_TERIMA, buatBd, bdSimpan, bdTulisDiam, capPenugasan, hapusTaskDenganUrutan, lampiranSah, pesanHapusTask, putSetelan, tambalBd, tolakLampiran, ubahBd, unggahLampiranBd, useBdSettings, versiBaris, versiSetelan } from '~/composables/useBd'
 import {
-  PILIHAN_TANPA, PRIORITAS, STATUS_FLOW, TAG_PALET, TASK_TIPE, ULANG, cekBolehDone, deps, divisiBawaan, gayaTag, jamValid, kruTersedia, kuadran,
+  PILIHAN_TANPA, PRIORITAS, STATUS_FLOW, TAG_PALET, TASK_TIPE, ULANG, cekBolehDone, deps, divisiBawaan, gayaTag, jamValid, kruTersedia,
   kunciTag, labelUlang, menungguTransitif, opsiDivisi, opsiProject as opsiProjectBd, parseUlang, pesanTunggu, pics, reviewers, segarkanProgress, selesai, semuaTag, setPics, subs, susunUlang, tagsOf, todayISO, uidBd,
   warnaAcakTag, warnaTag,
   type UlangRumus,
 } from '~/utils/bd-rumus'
-import { WARNA_KUADRAN, WARNA_TASK } from '~/utils/status-bd'
+import { WARNA_TASK } from '~/utils/status-bd'
 import { rencanaPindah } from '~/utils/bd-pindah'
 import { BATAS_TULIS_PARALEL, petaParalel } from '~/utils/paralel'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
@@ -238,7 +239,29 @@ watch(open, (o) => {
   warnaBuka.value = ''
 })
 
-const q = computed(() => kuadran(f))
+/** The task log, newest first (server-written `log`); older rows fall back to their stamps. */
+const LABEL_KOLOM: Record<string, string> = {
+  name: 'nama', desc: 'deskripsi', div: 'divisi', pics: 'PIC', pic: 'PIC', status: 'status', priority: 'prioritas', type: 'tipe',
+  start: 'mulai', deadline: 'deadline', jam: 'jam', project: 'project', progress: 'progres', tags: 'label', subtasks: 'sub-task',
+  dependsOn: 'urutan task', ulang: 'pengulangan', reviewers: 'reviewer', reviewHasil: 'hasil review', urutan: 'urutan', daily: 'daily',
+  doneAt: 'status', files: 'lampiran', important: 'prioritas', urgent: 'prioritas',
+}
+const semuaLog = ref(false)
+const logTask = computed(() => {
+  const t = props.task
+  if (!t) return []
+  const log = Array.isArray(t.log) ? [...t.log].reverse() : []
+  if (!log.length) {
+    if (t.updatedAt && t.updatedAt !== t.createdAt) log.push({ at: t.updatedAt, by: null, aksi: 'ubah' })
+    if (t.createdAt) log.push({ at: t.createdAt, by: null, aksi: 'buat' })
+  }
+  return log.map((x) => {
+    const kolom = [...new Set((x.f ?? []).map(k => LABEL_KOLOM[k]).filter(Boolean))]
+    const kata = x.aksi === 'buat' ? 'Membuat task' : x.aksi === 'ulang' ? 'Dibuat otomatis (pengulangan)' : `Mengubah${kolom.length ? ` ${kolom.join(', ')}` : ''}`
+    return { at: x.at, by: x.by || '', kata }
+  })
+})
+const waktuLog = (ms: number) => new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 const opsiProject = computed(() => opsiProjectBd(props.projects, f.project))
 const subHitung = computed(() => {
   const n = subDraf.value.length
@@ -469,7 +492,6 @@ async function hapus() {
   <ResponsiveSheet
     v-model:open="open"
     :title="task ? 'Edit task' : 'Task baru'"
-    description="Prioritas ala Eisenhower — penting × mendesak."
     detail
   >
     <!-- Wide dialog (owner request, 17 Nov 2026): fields sit in aligned rows,
@@ -946,30 +968,31 @@ async function hapus() {
           Ditunggu oleh: {{ ditungguOleh.map(x => x.name).join(', ') }}
         </p>
       </div>
-      <div>
+      <div v-if="logTask.length">
         <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">
-          Prioritas Eisenhower
+          Log
         </p>
-        <div class="grid gap-3 *:min-w-0 sm:grid-cols-2">
-          <AppPilihan
-            v-model="f.important"
-            name="task-important"
-            :options="[{ value: true, label: 'Penting: ya' }, { value: false, label: 'Tidak' }]"
-          />
-          <AppPilihan
-            v-model="f.urgent"
-            name="task-urgent"
-            :options="[{ value: true, label: 'Mendesak: ya' }, { value: false, label: 'Tidak' }]"
-          />
-        </div>
-        <div class="mt-2">
-          <AppStatus
-            :color="WARNA_KUADRAN[q.k]"
-            size="sm"
+        <ul class="flex flex-col gap-1 text-xs">
+          <li
+            v-for="(x, i) in (semuaLog ? logTask : logTask.slice(0, 5))"
+            :key="i"
+            class="flex flex-wrap gap-x-1.5"
           >
-            {{ q.l }} — {{ q.d }}
-          </AppStatus>
-        </div>
+            <span class="text-muted tabular-nums">{{ waktuLog(x.at) }}</span>
+            <span><b
+              v-if="x.by"
+              class="text-highlighted"
+            >{{ x.by }}</b> {{ x.by ? x.kata.charAt(0).toLowerCase() + x.kata.slice(1) : x.kata }}</span>
+          </li>
+        </ul>
+        <UButton
+          v-if="logTask.length > 5"
+          :label="semuaLog ? 'Ringkas' : `Lihat semua (${logTask.length})`"
+          variant="link"
+          size="xs"
+          class="mt-1 px-0"
+          @click="semuaLog = !semuaLog"
+        />
       </div>
     </div>
 

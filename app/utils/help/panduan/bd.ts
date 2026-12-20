@@ -57,6 +57,10 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Status: To Do, Doing, Review, Done',
           isi: 'Task lama berstatus Backlog terbaca sebagai To Do, Waiting sebagai Doing. '
             + 'Done mencatat tanggal selesainya; deadline task Done berhenti menghitung dan tampil hijau.' },
+        { t: 'catatan', nada: 'info', judul: 'Log task',
+          isi: 'Di bawah form task ada *Log*: siapa yang membuat task dan siapa yang mengubahnya, kapan, dan bagian apa yang diubah (status, deadline, PIC…). '
+            + 'Log dicatat server, tidak bisa diedit. Perubahan beruntun oleh orang yang sama dalam 2 menit digabung jadi satu baris. '
+            + 'Task lama yang dibuat sebelum ada log hanya menunjukkan waktu dibuat dan terakhir diubah. Prioritas Eisenhower (penting × mendesak) sudah tidak dipakai.' },
         { t: 'catatan', nada: 'info', judul: 'Sub-task & urutan',
           isi: 'Tiap task boleh punya sub-task (progres dihitung dari yang dicentang) dan menunggu '
             + 'task lain. Yang ditahan hanya Done: task yang masih menunggu tidak bisa diselesaikan '

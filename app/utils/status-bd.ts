@@ -93,14 +93,6 @@ export const IKON_HEALTH: Record<string, string> = {
   'off-track': 'i-lucide-trending-down',
 }
 
-/** Eisenhower quadrant tones (`kuadran()`); the word is the quadrant code. */
-export const WARNA_KUADRAN: Record<string, WarnaStatusBd> = {
-  do: 'error',
-  schedule: 'info',
-  delegate: 'warning',
-  delete: 'neutral',
-}
-
 /**
  * Division colour for the compact tags on cards and tables. The old Panel used
  * a hard-coded hex per division (`DIV_COLOR`); hex is banned in components, so
