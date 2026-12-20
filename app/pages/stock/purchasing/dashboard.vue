@@ -326,6 +326,8 @@ async function arsipkanBatch(ids: string[], buka: boolean) {
 /** Monitor Order › Event archives like the other tabs (a pickup vendor needs its date first), then reloads the tab. */
 const snackEvent = useTemplateRef<{ muat: () => Promise<void> }>('snackEvent')
 async function arsipEvent(nomor: string[]) {
+  // the tab may have just recorded these lines: read the queue fresh
+  await ordersQ.refresh()
   const rows = (ordersQ.data.value?.rows ?? []).filter(o => nomor.includes(o.nomorOrder))
   if (kunciArsip(rows).length) {
     toast.add({ title: 'Isi tanggal jemput dulu', description: 'Atur jadwal jemputnya di tab Per item atau Gabung per Vendor.', color: 'warning' })

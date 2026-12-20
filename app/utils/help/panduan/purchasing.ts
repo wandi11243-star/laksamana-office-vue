@@ -104,13 +104,14 @@ export default {
           'Di *Monitor Order*, buka tab *Event*. Isinya menu Prasmanan yang di HPP ditandai *Dibeli dari vendor* (Bolu, Kue Sus, Nona Manis…) dari event Deal 45 hari ke depan.',
           'Angka merah di tab Event = menu yang sudah H-2 atau lebih dekat dan belum diorder. Kartu eventnya diberi tanda *Saatnya order*.',
           'Tiap menu menunjukkan jumlah dari Menu Final, kelompok dan jamnya, jam vendor harus datang (1 jam sebelum menu dipakai), serta status *Confirmed* dari marketing. Mulai H-2 menu yang belum di-confirm tertulis *Confirmed otomatis*.',
-          'Pilih vendornya (terisi dari vendor yang dipilih di HPP › Resep, kalau kosong dari vendor terakhir untuk menu yang sama), periksa jumlahnya, lalu tekan *Order*, atau *Order semua* untuk satu event.',
-          'Barangnya masuk antrean Monitor Order dengan nama "Event · nama event", tanggal datang = hari event, dan vendor yang dipilih.',
-          'Kalau marketing mengubah jumlah sesudah diorder, barisnya menulis *Menu sekarang …: perbarui order*. Tekan *Perbarui*.',
-          'Sesudah diorder, tiap vendor punya kotak di bawah kartu event, sama seperti Gabung per Vendor: *Kirim draf WhatsApp* (atau *Kirim chat borongan* untuk beberapa menu) dan *Arsipkan item ini* / *Arsipkan semua*. Drafnya berisi tanggal event, jam kedatangan (1 jam sebelum menu paling awal dipakai; jam pemakaiannya tidak ditulis) dan rincian tiap menu; periksa lalu tekan *Buka WhatsApp*.',
+          'Pilih vendornya (terisi dari vendor yang dipilih di HPP › Resep, kalau kosong dari vendor terakhir untuk menu yang sama) dan periksa jumlahnya.',
+          'Di bawah kartu event, tiap vendor punya kotak dengan dua tombol: *Order via WhatsApp* dan *Arsipkan item ini* / *Arsipkan semua*. Menu yang belum ada vendornya dikumpulkan di kotak *Belum ada vendor*.',
+          '*Order via WhatsApp* mencatat menunya di antrean Monitor Order (nama "Event · nama event", tanggal datang = hari event, vendor yang dipilih), lalu membuka draf chat. Drafnya berisi tanggal event, jam kedatangan (1 jam sebelum menu paling awal dipakai; jam pemakaiannya tidak ditulis) dan rincian tiap menu; periksa lalu tekan *Buka WhatsApp*.',
+          '*Arsipkan* juga mencatat menunya dulu kalau belum, lalu memindahkannya ke Arsip selesai.',
+          'Kalau marketing mengubah jumlah sesudah diorder, barisnya menulis *Menu sekarang …: kirim ulang WhatsApp*. Tekan *Order via WhatsApp* lagi; ordernya ikut diperbarui.',
         ] },
         { t: 'catatan', nada: 'awas', judul: 'Belum dikonfirmasi marketing',
-          isi: 'Sebelum H-2, menu yang belum di-confirm marketing ditandai merah, tapi tetap bisa diorder (*Order tanpa konfirmasi*). '
+          isi: 'Sebelum H-2, menu yang belum di-confirm marketing ditandai merah, tapi tetap bisa diorder lewat WhatsApp (tercatat diorder tanpa konfirmasi). '
             + 'Lebih baik tanyakan dulu ke PIC marketing event itu. Barang yang sudah diberi status kedatangan tidak bisa diubah dari tab ini.' },
         { t: 'teks', isi: '*Jemput Hari Ini* mengelompokkan barang per vendor, jadi satu perjalanan '
           + 'bisa mengambil beberapa order sekaligus. *Barang Online* untuk yang dipesan lewat '

@@ -5,8 +5,9 @@
   orders from H-2 (arrival = the event date), picking the vendor per line — HPP's
   vendor for the menu, else the last vendor used for it, is suggested. A row
   Marketing has not confirmed can still be ordered (marked red, recorded on the
-  order); from H-2 it counts as confirmed automatically. Ordered lines get a
-  WhatsApp draft per vendor: arrive one hour before the menu is served.
+  order); from H-2 it counts as confirmed automatically. Per vendor there are
+  only two buttons (owner, Dec 2026): WhatsApp and Arsip. Both first record the
+  lines in the queue (order), then open the draft / archive them.
 -->
 <script setup lang="ts">
 import type { AcaraSnackStock, SnackEventStock } from '~/composables/useStock'
@@ -84,13 +85,14 @@ const tglOrder = (tgl: string) => {
 const labelSisa = (n: number) => (n === 0 ? 'hari ini' : n === 1 ? 'besok' : n < 0 ? 'sudah lewat' : `H-${n}`)
 
 const mengirim = ref('')
-async function order(k: KartuAcara, xs: BarisAcara[]) {
-  const kirim = xs.filter(x => !terkunci(x))
-  if (!kirim.length) return
-  const tanpaVendor = kirim.filter(x => !vendorOf(k, x))
-  if (tanpaVendor.length) return toast.add({ title: 'Pilih vendor dulu', description: tanpaVendor.map(x => x.b.item).join(', '), color: 'error' })
-  if (kirim.some(x => !(qtyOf(k, x) > 0))) return toast.add({ title: 'Jumlah harus lebih dari 0', color: 'error' })
-  mengirim.value = xs.length > 1 ? `${k.ev.id}|*` : kunci(k, xs[0]!)
+/** Records the lines that changed (new, qty, vendor) in the queue; false when it failed. */
+async function order(k: KartuAcara, xs: BarisAcara[]): Promise<boolean> {
+  const kirim = xs.filter(x => !terkunci(x) && (!x.order || x.order.qty !== qtyOf(k, x) || x.order.vendor !== vendorOf(k, x)))
+  if (!kirim.length) return true
+  if (kirim.some(x => !(qtyOf(k, x) > 0))) {
+    toast.add({ title: 'Jumlah harus lebih dari 0', color: 'error' })
+    return false
+  }
   try {
     const r = await orderSnackEvent(k.ev.id, kirim.map(x => ({
       item: x.b.item,
@@ -100,35 +102,61 @@ async function order(k: KartuAcara, xs: BarisAcara[]) {
       vendor: vendorOf(k, x),
       konfirm: x.b.konfirm,
     })))
-    const bagian = [r.dibuat && `${r.dibuat} baru`, r.diubah && `${r.diubah} diperbarui`].filter(Boolean).join(', ')
-    toast.add({
-      title: 'Masuk Monitor Order',
-      description: `${k.ev.nama}: ${bagian || 'tidak ada yang berubah'}${r.terkunci.length ? `. Sudah diproses, tidak diubah: ${r.terkunci.join(', ')}` : ''}.`,
-      color: 'success',
-    })
+    if (r.terkunci.length) toast.add({ title: 'Sudah diproses, tidak diubah', description: r.terkunci.join(', '), color: 'warning' })
     const lepas = new Set(kirim.map(x => kunci(k, x)))
     qty.value = Object.fromEntries(Object.entries(qty.value).filter(([key]) => !lepas.has(key)))
     vendor.value = Object.fromEntries(Object.entries(vendor.value).filter(([key]) => !lepas.has(key)))
     await q.refresh()
     emit('diorder')
+    return true
   }
   catch (e) {
     toast.add({ title: 'Gagal order', description: apiErrorMessage(e), color: 'error' })
+    return false
+  }
+}
+
+// --- Per vendor, like Gabung per Vendor: WhatsApp + archive. Lines are grouped by
+// the vendor picked on the line; lines Purchasing already handled stay out. ---
+interface GrupWa { vendor: string, xs: BarisAcara[] }
+const grupWa = (k: KartuAcara): GrupWa[] => {
+  const peta = new Map<string, BarisAcara[]>()
+  for (const x of k.baris) {
+    if (terkunci(x)) continue
+    const v = vendorOf(k, x).trim()
+    peta.set(v, [...(peta.get(v) ?? []), x])
+  }
+  return [...peta].map(([v, xs]) => ({ vendor: v, xs })).sort((a, b) => a.vendor.localeCompare(b.vendor, 'id'))
+}
+/** The same lines again after the reload, now carrying their order. */
+const segarkanGrup = (k: KartuAcara, g: GrupWa): { k: KartuAcara, xs: BarisAcara[] } | null => {
+  const baru = kartu.value.find(c => c.ev.id === k.ev.id)
+  if (!baru) return null
+  const nama = new Set(g.xs.map(x => x.b.item.toLowerCase()))
+  const xs = baru.baris.filter(x => nama.has(x.b.item.toLowerCase()) && x.order)
+  return xs.length ? { k: baru, xs } : null
+}
+async function pesanWa(k: KartuAcara, g: GrupWa) {
+  mengirim.value = `${k.ev.id}|${g.vendor}|wa`
+  try {
+    if (!(await order(k, g.xs))) return
+    const s = segarkanGrup(k, g)
+    if (s) kirimWa(s.k, { vendor: g.vendor, xs: s.xs })
   }
   finally {
     mengirim.value = ''
   }
 }
-
-// --- Per vendor, like Gabung per Vendor: chat + archive the ordered lines still in the queue ---
-interface GrupWa { vendor: string, xs: BarisAcara[] }
-const grupWa = (k: KartuAcara): GrupWa[] => {
-  const peta = new Map<string, BarisAcara[]>()
-  for (const x of k.baris) {
-    const v = x.order?.vendor?.trim()
-    if (v && (x.order!.status || 'Aktif') === 'Aktif') peta.set(v, [...(peta.get(v) ?? []), x])
+async function arsipGrup(k: KartuAcara, g: GrupWa) {
+  mengirim.value = `${k.ev.id}|${g.vendor}|arsip`
+  try {
+    if (!(await order(k, g.xs))) return
+    const s = segarkanGrup(k, g)
+    if (s) emit('arsip', s.xs.map(x => x.order!.nomorOrder))
   }
-  return [...peta].map(([v, xs]) => ({ vendor: v, xs })).sort((a, b) => a.vendor.localeCompare(b.vendor, 'id'))
+  finally {
+    mengirim.value = ''
+  }
 }
 function kirimWa(k: KartuAcara, g: GrupWa) {
   const menit = g.xs.map(x => menitJamMkt(x.b.jam)).filter((m): m is number => m !== null)
@@ -196,9 +224,12 @@ defineExpose({ muat: () => q.refresh() })
       :key="k.ev.id"
       bersarang
       :title="k.ev.nama"
-      :description="`${tglPendek(k.ev.tanggal)} (${labelSisa(k.sisa)}) · ${k.ev.pax} pax${k.ev.picName ? ` · PIC ${k.ev.picName}` : ''}`"
       :class="jatuhTempo(k) && k.baris.some(x => perlu(x)) ? 'ring-2 ring-warning/60' : ''"
     >
+      <template #description>
+        <span class="text-base font-semibold text-highlighted">{{ tglPendek(k.ev.tanggal) }} ({{ labelSisa(k.sisa) }})</span>
+        <span> · {{ k.ev.pax }} pax{{ k.ev.picName ? ` · PIC ${k.ev.picName}` : '' }}</span>
+      </template>
       <template #actions>
         <AppStatus
           v-if="jatuhTempo(k) && k.baris.some(x => perlu(x))"
@@ -212,21 +243,13 @@ defineExpose({ muat: () => q.refresh() })
           v-else-if="k.sisa > HARI_ORDER_BELI && k.baris.some(x => perlu(x))"
           class="text-xs text-muted"
         >Order mulai {{ tglPendek(tglOrder(k.ev.tanggal)) }}</span>
-        <UButton
-          v-if="k.baris.filter(x => perlu(x)).length > 1"
-          size="sm"
-          icon="i-lucide-send"
-          :label="`Order semua (${k.baris.filter(x => perlu(x)).length})`"
-          :loading="mengirim === `${k.ev.id}|*`"
-          @click="order(k, k.baris.filter(x => perlu(x)))"
-        />
       </template>
 
       <div class="grid gap-2">
         <div
           v-for="x in k.baris"
           :key="x.b.item"
-          class="grid gap-2 rounded-xl border border-default p-3 lg:grid-cols-[minmax(0,1fr)_8rem_14rem_auto] lg:items-center"
+          class="grid gap-2 rounded-xl border border-default p-3 lg:grid-cols-[minmax(0,1fr)_8rem_14rem] lg:items-center"
         >
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2">
@@ -260,7 +283,7 @@ defineExpose({ muat: () => q.refresh() })
               <span
                 v-if="!terkunci(x) && x.order.qty !== x.b.qty"
                 class="ml-1 font-semibold text-warning"
-              >Menu sekarang {{ x.b.qty }} {{ x.b.unit }}: perbarui order.</span>
+              >Menu sekarang {{ x.b.qty }} {{ x.b.unit }}: kirim ulang WhatsApp.</span>
             </p>
           </div>
           <UInput
@@ -284,19 +307,9 @@ defineExpose({ muat: () => q.refresh() })
             :aria-label="`Vendor ${x.b.item}`"
             @update:model-value="vendor = { ...vendor, [kunci(k, x)]: String($event ?? '') }"
           />
-          <UButton
-            v-if="!terkunci(x)"
-            size="sm"
-            :color="x.b.konfirm ? 'primary' : 'warning'"
-            :variant="perlu(x) ? 'solid' : 'outline'"
-            :icon="x.order ? 'i-lucide-refresh-cw' : 'i-lucide-send'"
-            :label="x.order ? 'Perbarui' : (x.b.konfirm ? 'Order' : 'Order tanpa konfirmasi')"
-            :loading="mengirim === kunci(k, x)"
-            @click="order(k, [x])"
-          />
           <span
-            v-else
-            class="text-xs text-muted"
+            v-if="terkunci(x)"
+            class="text-xs text-muted lg:col-span-3"
           >Sudah diproses</span>
         </div>
       </div>
@@ -307,20 +320,29 @@ defineExpose({ muat: () => q.refresh() })
         class="mt-3 rounded-xl border border-default p-3"
       >
         <p class="mb-2 text-sm">
-          <b class="text-highlighted">{{ g.vendor }}</b>
+          <b :class="g.vendor ? 'text-highlighted' : 'text-error'">{{ g.vendor || 'Belum ada vendor' }}</b>
           <span class="text-muted"> · {{ g.xs.map(x => x.b.item).join(', ') }}</span>
         </p>
+        <p
+          v-if="!g.vendor"
+          class="text-sm text-muted"
+        >
+          Pilih vendornya di baris menu di atas.
+        </p>
         <div
+          v-else
           class="grid gap-2"
           :class="bisaUbah && 'sm:grid-cols-2'"
         >
           <UButton
-            :label="g.xs.length > 1 ? `Kirim chat borongan (${g.xs.length} item)` : 'Kirim draf WhatsApp'"
+            :label="g.xs.length > 1 ? `Order via WhatsApp (${g.xs.length} item)` : 'Order via WhatsApp'"
             icon="i-lucide-message-circle"
             color="success"
             size="lg"
             block
-            @click="kirimWa(k, g)"
+            :loading="mengirim === `${k.ev.id}|${g.vendor}|wa`"
+            :disabled="!!mengirim"
+            @click="pesanWa(k, g)"
           />
           <UButton
             v-if="bisaUbah"
@@ -330,9 +352,9 @@ defineExpose({ muat: () => q.refresh() })
             variant="soft"
             size="lg"
             block
-            :loading="sibuk"
-            :disabled="sibuk"
-            @click="emit('arsip', g.xs.map(x => x.order!.nomorOrder))"
+            :loading="sibuk || mengirim === `${k.ev.id}|${g.vendor}|arsip`"
+            :disabled="sibuk || !!mengirim"
+            @click="arsipGrup(k, g)"
           />
         </div>
       </div>
