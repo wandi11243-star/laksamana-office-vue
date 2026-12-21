@@ -315,6 +315,33 @@ async function simpanSetoran() {
     sibuk.value = false
   }
 }
+const tglPendek = (t: string) => new Date(`${t}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+/** "1 Des – 13 Des", or a single date when only one day is covered. */
+const rentangHari = (s: SetoranRow) => {
+  const h = [...(s.hari ?? [])].sort()
+  if (!h.length) return '—'
+  return h.length === 1 || h[0] === h.at(-1) ? tglPendek(h[0]!) : `${tglPendek(h[0]!)} – ${tglPendek(h.at(-1)!)}`
+}
+const detailSetoranOpen = ref(false)
+const detailSetoran = ref<SetoranRow | null>(null)
+const tglPanjang = (t?: string) => t
+  ? new Date(`${t}T00:00:00`).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  : '—'
+/** One line per covered day: what this deposit took from it, that day's cash, and what is still not deposited. A deposit saved without a per-day amount took the whole day's cash. */
+const detailHari = computed(() => {
+  const s = detailSetoran.value
+  if (!s) return []
+  return [...(s.hari ?? [])].sort().map((t) => {
+    const j = s.jumlah?.[t]
+    const nilai = j === undefined || j === null || j === '' ? cash(t) : kNum(j)
+    return { tgl: t, nilai, cash: cash(t), sisa: sisaSetor(t) }
+  })
+})
+const detailTotal = computed(() => detailHari.value.reduce((a, x) => a + x.nilai, 0))
+function bukaDetailSetoran(x: SetoranRow) {
+  detailSetoran.value = x
+  detailSetoranOpen.value = true
+}
 const hapusSetoranOpen = ref(false)
 const hapusSetoran = ref<SetoranRow | null>(null)
 async function jalanHapusSetoran() {
@@ -1204,7 +1231,7 @@ async function jalanHapusSetoran() {
 
         <AppPanel
           title="Riwayat setoran"
-          description="Kapan disetor, ke mana, berapa, dan hari mana saja yang tercakup."
+          description="Kapan disetor, ke mana, berapa, dan hari mana saja yang tercakup. Klik barisnya untuk melihat nilai per hari."
           class="mt-4"
           flush
         >
@@ -1243,6 +1270,12 @@ async function jalanHapusSetoran() {
                 <tr
                   v-for="x in setoranRows.slice().sort((a, b) => String(a.tgl) < String(b.tgl) ? 1 : -1)"
                   :key="x.id"
+                  class="cursor-pointer hover:bg-muted/50"
+                  tabindex="0"
+                  role="button"
+                  :aria-label="'Lihat rincian setoran ' + (x.tgl ?? '')"
+                  @click="bukaDetailSetoran(x)"
+                  @keydown.enter="bukaDetailSetoran(x)"
                 >
                   <td class="px-3 py-2.5 font-semibold text-highlighted">
                     {{ x.tgl ? new Date(x.tgl + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '—' }}
@@ -1259,15 +1292,9 @@ async function jalanHapusSetoran() {
                     {{ fmtRp(kNum(x.nominal)) }}
                   </td>
                   <td class="px-3 py-2.5">
-                    <!-- Many days scroll sideways instead of stacking. -->
-                    <div class="flex max-w-md gap-1 overflow-x-auto [scrollbar-width:thin]">
-                      <span
-                        v-for="h in (x.hari ?? [])"
-                        :key="h"
-                        class="rounded-full px-2 py-0.5 text-xs font-semibold"
-                        :class="x.jumlah?.[h] !== undefined && kNum(x.jumlah[h]) < cash(h) - 0.5 ? 'bg-warning/15 text-warning' : 'bg-muted text-muted'"
-                      >{{ labelHari(h) }}{{ x.jumlah?.[h] !== undefined && kNum(x.jumlah[h]) < cash(h) - 0.5 ? ' · ' + fmtRp(kNum(x.jumlah[h])) : '' }}</span>
-                    </div>
+                    <!-- Just the span "first – last" plus a count; the per-day values are in the detail sheet. -->
+                    <span class="font-semibold text-highlighted">{{ rentangHari(x) }}</span>
+                    <span class="ms-2 text-xs text-muted">{{ (x.hari ?? []).length }} hari</span>
                   </td>
                   <td class="px-3 py-2.5 text-xs text-muted">
                     {{ x.by || '—' }}
@@ -1280,7 +1307,7 @@ async function jalanHapusSetoran() {
                       variant="ghost"
                       size="xs"
                       aria-label="Batalkan setoran"
-                      @click="hapusSetoran = x; hapusSetoranOpen = true"
+                      @click.stop="hapusSetoran = x; hapusSetoranOpen = true"
                     />
                   </td>
                 </tr>
@@ -1290,6 +1317,81 @@ async function jalanHapusSetoran() {
         </AppPanel>
       </template>
     </template>
+
+    <ResponsiveSheet
+      v-model:open="detailSetoranOpen"
+      :title="detailSetoran ? `Setoran ${tglPanjang(detailSetoran.tgl)}` : 'Rincian setoran'"
+    >
+      <template v-if="detailSetoran">
+        <p class="text-sm text-muted">
+          Ke <b class="text-highlighted">{{ detailSetoran.tujuan || '—' }}</b>
+          <template v-if="detailSetoran.by">
+            · dicatat {{ detailSetoran.by }}
+          </template>
+          <template v-if="detailSetoran.catatan">
+            · {{ detailSetoran.catatan }}
+          </template>
+        </p>
+        <div class="mt-3 overflow-x-auto">
+          <table class="w-full whitespace-nowrap text-sm">
+            <thead class="bg-table-head text-table-head-text">
+              <tr class="text-xs font-bold uppercase tracking-wider">
+                <th class="px-3 py-2 text-start">
+                  Hari
+                </th>
+                <th class="px-3 py-2 text-end">
+                  Disetor
+                </th>
+                <th class="px-3 py-2 text-end">
+                  Cash hari itu
+                </th>
+                <th class="px-3 py-2 text-start">
+                  Status
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-default">
+              <tr
+                v-for="d in detailHari"
+                :key="d.tgl"
+              >
+                <td class="px-3 py-2 font-semibold text-highlighted">
+                  {{ new Date(d.tgl + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }) }}
+                </td>
+                <td class="px-3 py-2 text-end font-bold num">
+                  {{ fmtRp(d.nilai) }}
+                </td>
+                <td class="px-3 py-2 text-end num text-muted">
+                  {{ fmtRp(d.cash) }}
+                </td>
+                <td class="px-3 py-2 text-xs">
+                  <span
+                    v-if="d.sisa >= 1"
+                    class="font-semibold text-warning"
+                  >Sisa {{ fmtRp(d.sisa) }} belum disetor</span>
+                  <span
+                    v-else
+                    class="font-semibold text-success"
+                  >Lunas</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-3 flex items-center justify-between rounded-xl bg-muted px-4 py-3 text-sm">
+          <span class="text-muted">{{ detailHari.length }} hari</span>
+          <span class="text-muted">Total setoran <b class="ms-1 text-highlighted num">{{ fmtRp(detailTotal) }}</b></span>
+        </div>
+      </template>
+      <template #footer>
+        <UButton
+          label="Tutup"
+          color="neutral"
+          variant="ghost"
+          @click="detailSetoranOpen = false"
+        />
+      </template>
+    </ResponsiveSheet>
 
     <ResponsiveSheet
       v-model:open="hapusSetoranOpen"

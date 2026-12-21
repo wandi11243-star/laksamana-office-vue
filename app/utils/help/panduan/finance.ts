@@ -112,6 +112,9 @@ export default {
           'Pilih *bank tujuan*-nya.',
           'Simpan.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'Rincian setoran per hari',
+          isi: 'Di *Riwayat setoran*, klik satu baris untuk melihat hari-hari yang dicakup: berapa yang '
+            + 'disetor dari tiap hari, berapa cash hari itu, dan apakah hari itu sudah lunas atau masih ada sisa.' },
         { t: 'catatan', nada: 'awas', judul: 'Setoran boleh sebagian, dan hari itu belum lunas',
           isi: 'Hari yang baru disetor sebagian TETAP muncul di daftar "belum disetor" dengan '
             + 'sisanya. Kalau ia hilang begitu disebut satu baris setoran, sisanya lenyap dari '
