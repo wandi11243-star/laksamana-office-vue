@@ -17,7 +17,16 @@ import type { ClientMkt, EventMkt, FollowupMkt } from '~/utils/marketing'
 import { AKSI_FU_MKT, HASIL_FU_MKT, JENIS_EVENT_MKT, ingatTahapMkt, peluangClientMkt, tglFuBerikut, tglMkt } from '~/utils/marketing'
 import { hariIni } from '~/utils/format'
 
-const props = defineProps<{ clientId: string | null, eventId?: string | null }>()
+const props = defineProps<{
+  clientId: string | null
+  eventId?: string | null
+  /** Start on "Umum / after-sales" when the client has no open event (a nurture date, Antrian Follow Up). */
+  umum?: boolean
+  /** Start on a new opportunity filled with these (an annual event offered again, Antrian Follow Up). */
+  saran?: { nama: string, jenis?: string, tanggal?: string } | null
+  /** Stay on the page after saving instead of going to the pipeline (working down a queue). */
+  tetap?: boolean
+}>()
 const open = defineModel<boolean>('open', { default: false })
 
 const toast = useToast()
@@ -45,9 +54,12 @@ const opsiTarget = computed(() => [
 watch(open, (o) => {
   if (!o) return
   const hari = hariIni()
+  const s = props.saran
   Object.assign(f, {
-    target: props.eventId || terbuka.value[0]?.id || BARU,
-    nama: '', jenis: JENIS_EVENT_MKT[0], tanggal: hari, action: AKSI_FU_MKT[0], hasil: Object.keys(HASIL_FU_MKT)[0], note: '',
+    // An annual offer is a new opportunity even while another one is open.
+    target: props.eventId || (s ? BARU : terbuka.value[0]?.id || (props.umum ? UMUM : BARU)),
+    nama: s?.nama ?? '', jenis: s?.jenis && JENIS_EVENT_MKT.includes(s.jenis) ? s.jenis : JENIS_EVENT_MKT[0], tanggal: s?.tanggal || hari,
+    action: AKSI_FU_MKT[0], hasil: Object.keys(HASIL_FU_MKT)[0], note: '',
     next: tglFuBerikut(hari, +st.value.settings.fuNextDays),
   })
 }, { immediate: true })
@@ -115,7 +127,7 @@ async function simpan() {
   open.value = false
   toast.add({ title: 'Follow up dicatat', description: judulToast, color: 'success' })
   if (ingat) setTimeout(() => toast.add({ title: 'Data dasar belum lengkap', description: ingat, color: 'warning' }), 700)
-  router.push('/marketing/pipeline')
+  if (!props.tetap) router.push('/marketing/pipeline')
 }
 </script>
 

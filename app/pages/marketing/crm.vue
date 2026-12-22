@@ -1,7 +1,8 @@
 <!--
   Marketing › Database Client (old renderCRM + export/import, deploy/marketing/index.html:5543-5948;
   marketing.md D.2). Search (nama, perusahaan, hp, email, ig), the relation
-  filter and the Source filter (SOURCES + any typed source in use). Columns
+  filter and the Source filter (SOURCES + any typed source in use), then the grouping filters added
+  Dec 2026: Industri and Jumlah orang, each option with its number of clients. Columns
   KOL_CRM; a star marks a VIP client (spending on finished events above Rp20 juta).
 
   On top (owner request, Nov 2026 — "kasih seperti di dashboard"): stat cards
@@ -28,6 +29,7 @@ import { belanjaClientMkt, eventFinance } from '~/utils/marketing-uang'
 import { ikonStatusMkt, warnaStatusMkt } from '~/utils/status-marketing'
 import { hariIni, rupiah } from '~/utils/format'
 import { unduhCsv } from '~/utils/riwayat'
+import { cocokProfilMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt, perusahaanMkt } from '~/utils/marketing-profil'
 
 definePageMeta({ access: ['marketing'] })
 
@@ -36,13 +38,23 @@ const { data: st, error } = useStateMkt()
 const { saya, can } = useAksesMkt()
 
 const SEMUA = '__semua'
-const f = useState('mkt-crm-filter', () => ({ q: '', rel: '', source: '' }))
+const f = useState('mkt-crm-filter', () => ({ q: '', rel: '', source: '', industri: '', rombongan: '' }))
 const fRel = computed({ get: () => f.value.rel || SEMUA, set: (v: string) => {
   f.value.rel = v === SEMUA ? '' : v
 } })
 const fSource = computed({ get: () => f.value.source || SEMUA, set: (v: string) => {
   f.value.source = v === SEMUA ? '' : v
 } })
+// Select items cannot hold '', so "everyone" is SEMUA on screen and '' in the filter.
+const fIndustri = computed({ get: () => f.value.industri || SEMUA, set: (v: string) => {
+  f.value.industri = v === SEMUA ? '' : v
+} })
+const fRombongan = computed({ get: () => f.value.rombongan || SEMUA, set: (v: string) => {
+  f.value.rombongan = v === SEMUA ? '' : v
+} })
+const keSemua = (o: { value: string, label: string }) => ({ ...o, value: o.value || SEMUA })
+const opsiIndustri = computed(() => opsiSaringIndustriMkt(st.value.clients).map(keSemua))
+const opsiRombongan = computed(() => opsiSaringRombonganMkt(st.value.clients).map(keSemua))
 const opsiRel = [{ value: SEMUA, label: 'Semua Client' }, ...OPSI_RELASI_MKT]
 const opsiSource = computed(() => [
   { value: SEMUA, label: 'Semua Source' },
@@ -102,8 +114,8 @@ const KOL: KolomMkt<ClientMkt>[] = [
   { k: 'jml', t: 'Jumlah Event', v: c => jmlEvent(c.id), turun: true },
   { k: 'fu', t: 'Next FU', v: c => c.nextFU },
 ]
-const tbl = useTabelMkt('crm', KOL, () => `${f.value.q}|${f.value.rel}|${f.value.source}|${periode.value}`)
-const data = computed(() => saringClientMkt(st.value.clients, st.value.events, f.value))
+const tbl = useTabelMkt('crm', KOL, () => `${f.value.q}|${f.value.rel}|${f.value.source}|${f.value.industri}|${f.value.rombongan}|${periode.value}`)
+const data = computed(() => saringClientMkt(st.value.clients, st.value.events, f.value).filter(c => cocokProfilMkt(c, f.value)))
 const urut = computed(() => tbl.susun(data.value))
 const hal = computed(() => tbl.potong(urut.value))
 
@@ -130,7 +142,7 @@ const peringkat = computed(() => {
 })
 const ringkas = computed(() => {
   const rows = data.value
-  const pt = new Set(rows.map(c => (c.perusahaan ?? '').trim().toLowerCase()).filter(Boolean))
+  const pt = new Set(rows.map(c => perusahaanMkt(c).toLowerCase()).filter(Boolean))
   let omset = 0
   let nSelesai = 0
   let pernahDeal = 0
@@ -148,10 +160,10 @@ const ringkas = computed(() => {
     if (b > topOmsetN) [topOmset, topOmsetN] = [c, b]
     if (j > topJmlN) [topJml, topJmlN] = [c, j]
   }
-  const perorangan = rows.filter(c => !(c.perusahaan ?? '').trim()).length
+  const perorangan = rows.filter(c => !perusahaanMkt(c)).length
   return { total: rows.length, pt: pt.size, perorangan, omset, nSelesai, pernahDeal, topOmset, topJml, topOmsetN, topJmlN }
 })
-const namaTampil = (c: ClientMkt | null) => (c ? (c.perusahaan?.trim() ? `${c.perusahaan} · ${c.nama}` : c.nama) : '')
+const namaTampil = (c: ClientMkt | null) => (c ? (perusahaanMkt(c) ? `${perusahaanMkt(c)} · ${c.nama}` : c.nama) : '')
 const kolom: TableColumn<ClientMkt>[] = [
   { id: 'nama', header: tbl.kepala('nama', 'Client'), meta: { class: { th: 'min-w-[160px]', td: 'min-w-[160px] max-w-[240px]' } } },
   { id: 'kontak', header: tbl.kepala('kontak', 'Kontak'), meta: { class: { th: 'w-32', td: 'w-32' } } },
@@ -195,6 +207,7 @@ function ekspor() {
   const baris: unknown[][] = [KOLOM_CSV_CLIENT.map(k => k.k)]
   for (const c of rows) {
     baris.push(KOLOM_CSV_CLIENT.map((kol) => {
+      if (kol.tulis) return kol.tulis(c)
       if (kol.k === 'Marketing PIC') return c.mktPIC ? namaUser(c.mktPIC) : ''
       if (kol.k === 'Jumlah Event') return eventsClientMkt(st.value.events, c.id).length
       if (kol.k === 'Peluang Aktif') return peluangClientMkt(st.value.events, c.id).length
@@ -364,25 +377,38 @@ async function terapkan() {
             class="text-sm text-muted"
           >{{ mode === 'omset' ? `Omset event selesai terbesar · ${labelPeriode}.` : `Event terbanyak (Confirmed, Deal, Event Done) · ${labelPeriode}.` }}</span>
         </div>
-        <div class="flex flex-wrap items-center gap-3">
+        <!-- Search across the top, the four filters in even columns under it (two on a tablet, stacked on a phone). -->
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <UInput
             v-model="f.q"
             type="search"
             icon="i-lucide-search"
             placeholder="Cari nama, perusahaan, kontak..."
-            class="w-full sm:w-72"
+            class="w-full sm:col-span-2 xl:col-span-4"
           />
           <USelect
             v-model="fRel"
             :items="opsiRel"
-            class="w-full sm:w-60"
+            class="w-full"
             aria-label="Relasi"
           />
           <USelect
             v-model="fSource"
             :items="opsiSource"
-            class="w-full sm:w-48"
+            class="w-full"
             aria-label="Source"
+          />
+          <USelect
+            v-model="fIndustri"
+            :items="opsiIndustri"
+            class="w-full"
+            aria-label="Industri"
+          />
+          <USelect
+            v-model="fRombongan"
+            :items="opsiRombongan"
+            class="w-full"
+            aria-label="Jumlah orang"
           />
         </div>
       </AppPanel>
@@ -415,7 +441,7 @@ async function terapkan() {
                 >{{ peringkat.get(row.original.id) }}</span>
                 <div class="min-w-0">
                   <p class="flex items-center gap-1 text-base font-bold break-words text-highlighted [overflow-wrap:anywhere]">
-                    {{ row.original.perusahaan?.trim() || row.original.nama }}
+                    {{ perusahaanMkt(row.original) || row.original.nama }}
                     <UIcon
                       v-if="belanja(row.original.id) > BATAS_VIP_MKT"
                       name="i-lucide-star"
@@ -424,7 +450,7 @@ async function terapkan() {
                     />
                   </p>
                   <p class="text-xs break-words text-muted [overflow-wrap:anywhere]">
-                    {{ row.original.perusahaan?.trim() ? row.original.nama : 'Perorangan' }}
+                    {{ perusahaanMkt(row.original) ? row.original.nama : 'Perorangan' }}
                   </p>
                 </div>
               </div>
@@ -522,14 +548,14 @@ async function terapkan() {
                       v-if="peringkat.get(c.id)"
                       class="num text-gold-deep"
                     >#{{ peringkat.get(c.id) }}</span>
-                    {{ c.perusahaan?.trim() || c.nama }}
+                    {{ perusahaanMkt(c) || c.nama }}
                     <UIcon
                       v-if="belanja(c.id) > BATAS_VIP_MKT"
                       name="i-lucide-star"
                       class="size-3.5 text-primary-500"
                     />
                   </span>
-                  <span class="block text-xs text-muted">{{ c.perusahaan?.trim() ? c.nama : 'Perorangan' }} · {{ c.hp }}</span>
+                  <span class="block text-xs text-muted">{{ perusahaanMkt(c) ? c.nama : 'Perorangan' }} · {{ c.hp }}</span>
                   <span class="block text-xs text-muted">{{ [c.source, namaUser(c.mktPIC)].filter(Boolean).join(' · ') }}</span>
                   <span class="mt-1 flex flex-wrap gap-1">
                     <AppStatus

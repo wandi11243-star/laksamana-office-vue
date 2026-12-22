@@ -1,6 +1,8 @@
 <!--
   One client (old viewClient + delClient, deploy/marketing/index.html:6016-6122).
-  Tags, contact, Riwayat Event, Riwayat Follow Up; footer: delete (del_client),
+  Tags, contact, Profil & izin (Dec 2026, the answers marketing collects, in the form's order, with
+  "Lengkapi" when some are missing, and which recurring events the team is reminded of and from
+  when), Riwayat Event, Riwayat Follow Up; footer: delete (del_client),
   WhatsApp, Edit and Follow Up (edit_client).
 
   Deleting (F.6, F.7): a client that still holds events CANNOT be deleted — the
@@ -12,8 +14,10 @@ import type { ClientMkt } from '~/utils/marketing'
 import { BATAS_VIP_MKT, eventsClientMkt, menangClientMkt, namaCocok, peluangClientMkt, rentangTglMkt, selesaiClientMkt, tglMkt } from '~/utils/marketing'
 import { belanjaClientMkt, eventFinance } from '~/utils/marketing-uang'
 import { ikonStatusMkt, warnaStatusMkt } from '~/utils/status-marketing'
-import { rupiah } from '~/utils/format'
+import { hariIni, rupiah } from '~/utils/format'
 import { waTautan } from '~/utils/wa'
+import { bacaAcaraRutinMkt, bacaPaxMkt, perusahaanMkt, profilKosongMkt, tulisHutMkt } from '~/utils/marketing-profil'
+import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
 
 const props = defineProps<{ clientId: string | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -37,6 +41,19 @@ const grand = (id: string) => {
   return e ? eventFinance(e, st.value.settings).grand : 0
 }
 const wa = computed(() => (c.value ? waTautan(c.value.hp, `Halo ${c.value.nama}, dari tim Laksamana Muda 👋`) : ''))
+
+// ---- Profil & izin ----
+const kosong = computed(() => (c.value ? profilKosongMkt(c.value) : []))
+const izin = computed(() => {
+  const v = c.value?.izinWa
+  if (v === 'ya') return { label: 'Boleh dikirimi promo', color: 'success' as const, icon: 'i-lucide-circle-check' }
+  if (v === 'tidak') return { label: 'Tidak mau dikirimi promo', color: 'error' as const, icon: 'i-lucide-circle-x' }
+  return { label: 'Belum ditanya', color: 'neutral' as const, icon: 'i-lucide-circle-help' }
+})
+const acara = computed(() => bacaAcaraRutinMkt(c.value?.acaraRutin))
+const pax = computed(() => bacaPaxMkt(c.value?.paxBiasa))
+const hari = hariIni()
+const pengingat = computed(() => (c.value ? jadwalPengingatMkt(c.value, hari) : []))
 
 function buka(id: string) {
   open.value = false
@@ -74,7 +91,7 @@ async function hapus() {
   <ResponsiveSheet
     v-model:open="open"
     :title="c?.nama ?? 'Client'"
-    :description="c ? `${c.perusahaan || 'Perorangan'} · PIC ${namaUser(c.mktPIC)}${c.source ? ` · ${c.source}` : ''}` : ''"
+    :description="c ? `${perusahaanMkt(c) || 'Perorangan'} · PIC ${namaUser(c.mktPIC)}${c.source ? ` · ${c.source}` : ''}` : ''"
   >
     <template v-if="c">
       <div class="mb-4 flex flex-wrap gap-1.5">
@@ -153,6 +170,87 @@ async function hapus() {
         <dd class="whitespace-pre-line">
           {{ c.catatan || '—' }}
         </dd>
+      </dl>
+
+      <USeparator class="my-4" />
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h4 class="font-semibold text-highlighted">
+          Profil & izin
+        </h4>
+        <div
+          v-if="kosong.length"
+          class="flex items-center gap-2"
+        >
+          <span class="text-xs text-muted">{{ 6 - kosong.length }} dari 6 terisi</span>
+          <UButton
+            v-if="can('edit_client')"
+            label="Lengkapi"
+            icon="i-lucide-pencil"
+            color="neutral"
+            variant="soft"
+            size="xs"
+            :title="`Belum diisi: ${kosong.join(', ')}`"
+            @click="open = false; emit('edit', c)"
+          />
+        </div>
+      </div>
+      <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+        <dt class="text-muted">
+          Jabatan
+        </dt>
+        <dd>{{ c.jabatan || '—' }}</dd>
+        <dt class="text-muted">
+          Izin WhatsApp
+        </dt>
+        <dd>
+          <AppStatus
+            :color="izin.color"
+            :icon="izin.icon"
+            size="sm"
+          >
+            {{ izin.label }}
+          </AppStatus>
+        </dd>
+        <dt class="text-muted">
+          Industri
+        </dt>
+        <dd>{{ c.industri || '—' }}</dd>
+        <dt class="text-muted">
+          HUT perusahaan
+        </dt>
+        <dd>{{ tulisHutMkt(c.hut) || '—' }}</dd>
+        <dt class="text-muted">
+          Acara rutin
+        </dt>
+        <dd>{{ acara.length ? acara.join(', ') : '—' }}</dd>
+        <template v-if="pengingat.length">
+          <dt class="text-muted">
+            Pengingat
+          </dt>
+          <dd>
+            <ul class="space-y-1.5">
+              <li
+                v-for="r in pengingat"
+                :key="r.acara"
+                class="flex gap-1.5"
+              >
+                <UIcon
+                  :name="r.ingat && !r.kurang ? 'i-lucide-bell' : 'i-lucide-bell-off'"
+                  class="mt-0.5 size-4 shrink-0"
+                  :class="r.ingat && !r.kurang ? 'text-primary' : 'text-dimmed'"
+                />
+                <span class="min-w-0">
+                  <span class="block text-highlighted">{{ r.acara }}</span>
+                  <span class="block text-xs text-muted">{{ ketPengingatMkt(r, hari) }}</span>
+                </span>
+              </li>
+            </ul>
+          </dd>
+        </template>
+        <dt class="text-muted">
+          Jumlah orang
+        </dt>
+        <dd>{{ pax ? `±\u00A0${pax} orang` : '—' }}</dd>
       </dl>
 
       <USeparator class="my-4" />
@@ -268,7 +366,7 @@ async function hapus() {
     v-if="c"
     v-model:open="hapusBuka"
     title="Hapus Client Permanen"
-    :description="`${c.nama} · ${c.perusahaan || 'Perorangan'}`"
+    :description="`${c.nama} · ${perusahaanMkt(c) || 'Perorangan'}`"
   >
     <template v-if="evs.length">
       <UAlert

@@ -120,6 +120,9 @@ export default {
               'Bisa berarti nama yang diketik bukan nama yang terdaftar.',
               'Coba nama lengkap, lalu nama panggilan. Kalau tetap, hubungi admin.'],
           ] },
+        { t: 'catatan', nada: 'info', judul: 'Database Klien tampil lagi sebagai kartu uji coba',
+          isi: 'Kartu *Database Klien* di Marketing & Event berisi data contoh dan hanya terbuka untuk superadmin. '
+            + 'Daftar klien asli dan ulang tahunnya tetap ada di kartu *Database & Ulang Tahun Klien*, dengan data dari Marketing.' },
         { t: 'catatan', nada: 'awas', judul: 'Akses di Office dan akses di dalam modul itu dua hal',
           isi: 'Akses Office menentukan modul mana yang bisa kamu buka. Di dalam modulnya sendiri '
             + 'masih ada pengaturan siapa boleh melihat dan siapa boleh mengubah halaman tertentu. '

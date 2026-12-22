@@ -91,6 +91,8 @@ export default defineNuxtConfig({
       // Web Push handlers (review reminders open the installed app at the task).
       importScripts: ['/push-sw.js'],
       navigateFallback: '/',
+      // Database Klien is a page of its own inside a frame (public/database-klien): never the app shell.
+      navigateFallbackDenylist: [/^\/database-klien\//],
       // Precache the shell only (#147): html/css/icons/fonts. Route chunks
       // stay out, so a deploy stops re-downloading megabytes (TipTap et al.
       // ride only /homepage/berita/:id); they are fetched on demand and kept
@@ -102,7 +104,8 @@ export default defineNuxtConfig({
       // autoUpdate reloaded the open page mid-way. navigateFallback serves the
       // root shell for every route, so only that one is precached. The Help
       // screenshots (~2.4 MB) load when a chapter is opened (runtime cache below).
-      globIgnores: ['*/**/index.html', '200.html', '404.html', 'help/gambar/**'],
+      // Database Klien (~230 kB, superadmin only) loads when it is opened.
+      globIgnores: ['*/**/index.html', '200.html', '404.html', 'help/gambar/**', 'database-klien/**'],
       runtimeCaching: [
         {
           urlPattern: /\/help\/gambar\//,

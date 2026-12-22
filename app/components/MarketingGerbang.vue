@@ -8,11 +8,23 @@
 <script setup lang="ts">
 import { punyaLayarMkt } from '~/utils/marketing'
 
-const props = defineProps<{ layar: string }>()
+const props = defineProps<{
+  layar: string
+  /**
+   * Keep the screen while the state reloads after a save. By default it gives way to the skeleton
+   * each time, which drops its scroll position and whatever is open inside it.
+   */
+  tetap?: boolean
+}>()
 
 const { data: st, status, error } = useStateMkt()
 const { saya, canView } = useAksesMkt()
-const siap = computed(() => status.value === 'success' || !!error.value)
+const terjawab = computed(() => status.value === 'success' || !!error.value)
+const pernahSiap = ref(false)
+watchEffect(() => {
+  if (terjawab.value) pernahSiap.value = true
+})
+const siap = computed(() => terjawab.value || (props.tetap && pernahSiap.value))
 const boleh = computed(() => canView(props.layar))
 const adaLayar = computed(() => punyaLayarMkt(saya.value?.user, st.value.roleAcc))
 </script>

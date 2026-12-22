@@ -7,6 +7,7 @@
 // Field names are the old app's (`nama`, `mktPIC`, `tanggal`, …): the v1 API
 // stores each row's JSON as the old client wrote it (docs/api/marketing.md).
 import { BLN } from '~/utils/format'
+import { bacaAcaraRutinMkt, bacaHutMkt, bacaIndustriMkt, bacaIzinWaMkt, bacaPaxMkt, perusahaanMkt, tulisAcaraRutinMkt, tulisHutMkt, tulisIzinWaMkt } from '~/utils/marketing-profil'
 
 // ---------------------------------------------------------------- status & lists
 
@@ -77,6 +78,17 @@ export interface UserMkt {
   updatedAt?: number
 }
 
+/** What was done for one birthday of a client (module Ulang Tahun Klien). Stored on the client row, one year at a time. */
+export interface UltahMkt {
+  /** The year of that birthday: a note of an earlier year says nothing about the next one. */
+  tahun: number
+  /** The day the greeting went out, YYYY-MM-DD, and by whom. */
+  ucap?: string
+  ucapOleh?: string
+  /** The gift: prepared, or handed over. */
+  hadiah?: 'siap' | 'beri'
+}
+
 export interface ClientMkt {
   id: string
   nama: string
@@ -89,8 +101,27 @@ export interface ClientMkt {
   source?: string
   mktPIC?: string
   birthday?: string
+  ultah?: UltahMkt
   nextFU?: string
   catatan?: string
+  // ---- profile asked by marketing (Dec 2026, utils/marketing-profil.ts) ----
+  /** Job title of the contact person. */
+  jabatan?: string
+  /** May we send promotions on WhatsApp: 'ya' / 'tidak'; absent = not asked yet. Broadcast only sends to 'ya'. */
+  izinWa?: 'ya' | 'tidak' | ''
+  industri?: string
+  /** Company anniversary, "MM-DD" (no year). */
+  hut?: string
+  /** What was done for the company anniversary of one year (greeting), like `ultah` for the person. */
+  hutCatatan?: UltahMkt
+  /** Events the company holds every year, comma separated ("Bukber, Gathering akhir tahun"). */
+  acaraRutin?: string
+  /** Per recurring event (and "HUT perusahaan"): is the team reminded, and its month (and day, when known) when it has no season. */
+  pengingatAcara?: Record<string, { ingat: boolean, bulan?: number, tanggal?: number }>
+  /** Usual group size (people). */
+  paxBiasa?: number | ''
+  /** Broadcasts (utils/marketing-siaran.ts) by id: the day it was sent or skipped, by whom; `hasil` absent = sent. */
+  siaran?: Record<string, { tgl: string, oleh?: string, hasil?: 'lewati' | 'stop' }>
   createdAt?: string
   lastContact?: string
   /** Legacy: clients born as a Lead carry these; stages live on events. */
@@ -650,11 +681,29 @@ export function saringClientMkt(clients: ClientMkt[], events: EventMkt[], f: { q
 
 // ---- Export / Import Excel (CSV) — one column list both ways (:5662-5695) ----
 
-/** `b` = field; columns without `b` are read-once notes, written but never read back. */
-export interface KolomCsvClient { k: string, b?: keyof ClientMkt }
+/**
+ * `b` = field; columns without `b` are read-once notes, written but never read back. `baca` turns the
+ * cell into the stored value (null = unreadable: reported, the old value kept); `tulis` writes it.
+ */
+export interface KolomCsvClient {
+  k: string
+  b?: keyof ClientMkt
+  baca?: (v: string) => string | number | null
+  tulis?: (c: ClientMkt) => string | number
+}
 export const KOLOM_CSV_CLIENT: KolomCsvClient[] = [
-  { k: 'ID', b: 'id' }, { k: 'Nama', b: 'nama' }, { k: 'Perusahaan', b: 'perusahaan' }, { k: 'PIC Client', b: 'pic' },
-  { k: 'No. HP', b: 'hp' }, { k: 'Email', b: 'email' }, { k: 'Instagram', b: 'ig' }, { k: 'Alamat', b: 'alamat' },
+  { k: 'ID', b: 'id' }, { k: 'Nama', b: 'nama' },
+  // "Perorangan" or "-" in the cell means no company: stored empty, like the client form does.
+  { k: 'Perusahaan', b: 'perusahaan', baca: v => perusahaanMkt({ perusahaan: v }), tulis: c => perusahaanMkt(c) },
+  { k: 'PIC Client', b: 'pic' },
+  { k: 'Jabatan', b: 'jabatan' },
+  { k: 'No. HP', b: 'hp' },
+  { k: 'Izin WA', b: 'izinWa', baca: bacaIzinWaMkt, tulis: c => tulisIzinWaMkt(c.izinWa) },
+  { k: 'Email', b: 'email' }, { k: 'Instagram', b: 'ig' }, { k: 'Alamat', b: 'alamat' },
+  { k: 'Industri', b: 'industri', baca: bacaIndustriMkt },
+  { k: 'HUT Perusahaan', b: 'hut', baca: bacaHutMkt, tulis: c => tulisHutMkt(c.hut) },
+  { k: 'Acara Rutin', b: 'acaraRutin', baca: v => tulisAcaraRutinMkt(bacaAcaraRutinMkt(v)) },
+  { k: 'Jumlah Orang', b: 'paxBiasa', baca: bacaPaxMkt },
   { k: 'Source', b: 'source' }, { k: 'Marketing PIC', b: 'mktPIC' }, { k: 'Tanggal Lahir', b: 'birthday' },
   { k: 'Next Follow Up', b: 'nextFU' }, { k: 'Catatan', b: 'catatan' },
   { k: 'Jumlah Event' }, { k: 'Peluang Aktif' }, { k: 'Total Spending' },
@@ -777,16 +826,24 @@ export function rencanaImporClient(baris: string[][], clients: ClientMkt[], user
       return
     }
     const lama = cariClientMkt(clients, amb('id'), amb('hp'), nama)
-    const nilai: Record<string, string> = {}
+    const nilai: Record<string, string | number> = {}
     for (const kol of KOLOM_CSV_CLIENT) {
       if (!kol.b || kol.b === 'id' || idx[kol.b] === undefined) continue
-      let v = amb(kol.b)
+      let v: string | number = amb(kol.b)
+      if (kol.baca) {
+        const dibaca = kol.baca(v)
+        if (dibaca === null) {
+          out.ingat.push(`Baris ${no}: ${kol.k} "${v}" tidak terbaca — isinya tidak diubah.`)
+          continue
+        }
+        v = dibaca
+      }
       if (kol.b === 'mktPIC') {
         if (!v) {
           nilai.mktPIC = lama ? (lama.mktPIC || '') : sayaId
           continue
         }
-        const id = userId(v)
+        const id = userId(String(v))
         if (!id) {
           out.ingat.push(`Baris ${no}: Marketing PIC "${v}" tidak ada di daftar pegawai — PIC lamanya dipertahankan.`)
           nilai.mktPIC = lama ? (lama.mktPIC || '') : sayaId
@@ -799,10 +856,10 @@ export function rencanaImporClient(baris: string[][], clients: ClientMkt[], user
     if (lama) {
       const beda = Object.keys(nilai).filter(k => String(lama[k as keyof ClientMkt] ?? '') !== String(nilai[k]))
       if (!beda.length) out.sama.push(lama.nama)
-      else out.ubah.push({ c: lama, nilai, beda, n: no })
+      else out.ubah.push({ c: lama, nilai: nilai as Partial<ClientMkt>, beda, n: no })
     }
     else {
-      out.baru.push({ c: { status: 'Lead', pipeCol: 'Lead', nama: '', perusahaan: '', pic: '', hp: '', email: '', ig: '', alamat: '', source: '', mktPIC: sayaId, birthday: '', nextFU: '', catatan: '', ...nilai }, n: no })
+      out.baru.push({ c: { status: 'Lead', pipeCol: 'Lead', nama: '', perusahaan: '', pic: '', hp: '', email: '', ig: '', alamat: '', source: '', mktPIC: sayaId, birthday: '', nextFU: '', catatan: '', ...(nilai as Partial<ClientMkt>) }, n: no })
     }
   })
   return out

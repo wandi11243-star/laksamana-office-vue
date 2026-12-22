@@ -1,0 +1,165 @@
+<!--
+  One birthday on Ulang Tahun Klien: who, when, how close the client is, the suggested gift, the
+  gift's progress, and the greeting. "Ucapkan" appears on the day itself, as in the owner's file; it
+  opens WhatsApp with the text ready (still editable there) and the page notes it as sent.
+  A company anniversary (`b.hut`, Dec 2026) is the same row under the company's name, marked
+  "HUT perusahaan", with the contact person on the second line and no age.
+-->
+<script setup lang="ts">
+import type { UltahMkt } from '~/utils/marketing'
+import type { BarisUltah, HubunganKlien } from '~/utils/ulang-tahun'
+import { OPSI_HADIAH, USULAN_HADIAH, USULAN_HUT, namaBarisUltah } from '~/utils/ulang-tahun'
+import { perusahaanMkt } from '~/utils/marketing-profil'
+import { fTgl, fTglP } from '~/utils/format'
+import { waTautan } from '~/utils/wa'
+
+const props = defineProps<{
+  b: BarisUltah
+  hubungan: HubunganKlien
+  /** Finished events, and the date of the last one. */
+  nEvent: number
+  eventAkhir?: string
+  /** The greeting, filled in for this client. */
+  pesan: string
+  bolehUbah: boolean
+  /** This row is being saved. */
+  sibuk: boolean
+}>()
+const emit = defineEmits<{ lihat: [], ucap: [], batal: [], hadiah: [nilai: UltahMkt['hadiah'], label: string] }>()
+
+const nama = computed(() => namaBarisUltah(props.b))
+const inisial = computed(() => String(nama.value || '?').trim().split(/\s+/).slice(0, 2).map(k => k[0]).join('').toUpperCase())
+// Second line: the company under a person, the contact person under a company.
+const kedua = computed(() => (props.b.hut
+  ? (perusahaanMkt(props.b.c) && props.b.c.nama !== nama.value ? props.b.c.nama : '')
+  : perusahaanMkt(props.b.c)))
+const punyaHp = computed(() => String(props.b.c.hp ?? '').replace(/\D/g, '').length >= 9)
+// The day without its year: the group title already says how far away it is.
+const kapan = computed(() => (props.b.sisa === 0 ? 'Hari ini' : props.b.sisa === 1 ? 'Besok' : fTgl(props.b.tgl).replace(/ \d{4}$/, '')))
+const riwayat = computed(() => (props.nEvent
+  ? `${props.nEvent} event selesai${props.eventAkhir ? `, terakhir ${fTglP(props.eventAkhir)} ${props.eventAkhir.slice(0, 4)}` : ''}`
+  // a client with a coming event has dealt with us, only nothing is finished yet
+  : props.hubungan === 'baru' ? 'Belum pernah buat event' : 'Belum ada event selesai'))
+const LABEL: Record<HubunganKlien, { label: string, icon: string, color: 'gold' | 'success' } | null> = {
+  vip: { label: 'Klien VIP', icon: 'i-lucide-star', color: 'gold' },
+  repeat: { label: 'Repeat', icon: 'i-lucide-repeat', color: 'gold' },
+  deal: { label: 'Pernah deal', icon: 'i-lucide-handshake', color: 'success' },
+  baru: null,
+}
+const tanda = computed(() => LABEL[props.hubungan])
+
+const hadiah = computed({
+  get: () => props.b.catatan?.hadiah ?? 'belum',
+  set: (v) => {
+    if (v !== hadiah.value) emit('hadiah', v === 'belum' ? undefined : v, OPSI_HADIAH.find(o => o.value === v)!.label)
+  },
+})
+
+/** After the click: saving disables this link, and a link disabled before the browser follows it opens nothing. */
+const ucapkan = () => setTimeout(() => emit('ucap'), 0)
+</script>
+
+<template>
+  <li class="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3.5 first:pt-0 last:pb-0">
+    <button
+      type="button"
+      class="flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-field text-left"
+      :aria-label="`Buka data ${nama}`"
+      @click="emit('lihat')"
+    >
+      <span
+        class="grid size-9 shrink-0 place-items-center rounded-full bg-gold-soft text-xs font-bold text-gold-deep"
+        aria-hidden="true"
+      >{{ inisial }}</span>
+      <span class="min-w-0">
+        <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span class="font-semibold break-words text-highlighted">{{ nama }}<template v-if="b.umur">, ke-{{ b.umur }}</template></span>
+          <AppStatus
+            v-if="b.hut"
+            color="gold"
+            icon="i-lucide-party-popper"
+            size="sm"
+          >
+            HUT perusahaan
+          </AppStatus>
+          <AppStatus
+            v-if="tanda"
+            :color="tanda.color"
+            :icon="tanda.icon"
+            size="sm"
+          >
+            {{ tanda.label }}
+          </AppStatus>
+        </span>
+        <span class="mt-0.5 block text-sm text-muted">{{ [kapan, kedua, riwayat].filter(Boolean).join(' · ') }}</span>
+        <span class="block text-sm text-muted">Usulan: {{ b.hut ? USULAN_HUT : USULAN_HADIAH[hubungan] }}</span>
+      </span>
+    </button>
+
+    <div class="flex flex-wrap items-center gap-2 pl-12 sm:pl-0">
+      <USelect
+        v-if="bolehUbah"
+        v-model="hadiah"
+        :items="OPSI_HADIAH"
+        :disabled="sibuk"
+        icon="i-lucide-gift"
+        size="sm"
+        class="w-44"
+        :aria-label="`Hadiah untuk ${nama}`"
+      />
+      <AppStatus
+        v-else-if="hadiah !== 'belum'"
+        color="neutral"
+        icon="i-lucide-gift"
+        size="sm"
+      >
+        {{ OPSI_HADIAH.find(o => o.value === hadiah)?.label }}
+      </AppStatus>
+
+      <template v-if="b.catatan?.ucap">
+        <AppStatus
+          color="success"
+          icon="i-lucide-check"
+          size="sm"
+          :title="`${fTglP(b.catatan.ucap)}${b.catatan.ucapOleh ? ` oleh ${b.catatan.ucapOleh}` : ''}`"
+        >
+          Sudah diucapkan
+        </AppStatus>
+        <UButton
+          v-if="bolehUbah"
+          icon="i-lucide-undo-2"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          :loading="sibuk"
+          title="Tandai belum diucapkan"
+          :aria-label="`Tandai ${nama} belum diucapkan`"
+          @click="emit('batal')"
+        />
+      </template>
+      <template v-else-if="b.sisa === 0 && bolehUbah">
+        <!-- A link, not window.open: no browser blocks it as a pop-up. -->
+        <UButton
+          v-if="punyaHp"
+          label="Ucapkan"
+          icon="i-lucide-message-circle"
+          color="success"
+          size="sm"
+          :to="waTautan(b.c.hp, pesan)"
+          target="_blank"
+          rel="noopener"
+          :loading="sibuk"
+          @click="ucapkan"
+        />
+        <UButton
+          v-else
+          label="Tanpa nomor"
+          color="neutral"
+          variant="outline"
+          size="sm"
+          disabled
+        />
+      </template>
+    </div>
+  </li>
+</template>

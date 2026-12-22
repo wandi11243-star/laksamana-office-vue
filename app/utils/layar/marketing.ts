@@ -25,6 +25,11 @@ const l = (key: string, label: string, desc: string, icon: string, grup: string)
 
 export const LAYAR_MARKETING: Layar[] = [
   l('dashboard', 'Dashboard', 'Ringkasan aktivitas & target hari ini', 'i-lucide-layout-grid', 'Ruang Komando'),
+  // Not in the old Office (Dec 2026). Opens with Database Client's right, so the access matrix keeps
+  // the old screens and its stored rows stay as they are.
+  { key: 'followup', label: 'Antrian Follow Up', desc: 'Yang harus dihubungi hari ini, yang terlambat, lead baru, dan acara tahunan klien', icon: 'i-lucide-phone-call', to: '/marketing/followup', grup: 'Ruang Komando', boleh: boleh('crm') },
+  // Also new (Dec 2026), beside the follow-ups: both are how marketing reaches clients.
+  { key: 'broadcast', label: 'Broadcast WhatsApp', desc: 'Promo ke klien yang setuju dikirimi WhatsApp, satu per satu dan tanpa dobel', icon: 'i-lucide-megaphone', to: '/marketing/broadcast', grup: 'Ruang Komando', boleh: boleh('crm') },
   l('calendar', 'Kalender', 'Satu jadwal untuk seluruh venue', 'i-lucide-calendar', 'Ruang Komando'),
   l('pipeline', 'Sales Pipeline & Event', 'Papan peluang & daftar seluruh event — satu tempat', 'i-lucide-columns-3', 'Event'),
   l('vip', 'Reservasi VIP', 'Booking ruang VIP — langsung mengunci meja di modul Reservasi', 'i-lucide-star', 'Event'),
