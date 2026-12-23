@@ -6,20 +6,21 @@
     - Acara tahunan: clients whose event of last year comes round again (Ramadan by the Hijri date),
       plus what their profile says: company anniversary (HUT) and the recurring events whose
       reminder is switched on in the client form (an event without a season on the month picked there).
-  Opened with Database Client's right (layar crm); writing goes through the existing follow-up sheet,
+      Grouped as Jadwal follow up is (owner, 23 Dec 2026): Terlambat, 7 hari, 30 hari, and the weeks after.
+  Opened with the client data's right (layar crm, Database Klien); writing goes through the existing follow-up sheet,
   which stays on this page after saving so the queue can be worked from top to bottom.
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
-import type { BarisFuMkt, LeadTanpaJadwalMkt, SaranTahunanMkt, TandaAntrianMkt } from '~/utils/marketing-antrian'
+import type { BarisFuMkt, KelompokTahunanMkt, LeadTanpaJadwalMkt, SaranTahunanMkt, TandaAntrianMkt } from '~/utils/marketing-antrian'
 import {
-  acaraTahunanMkt, antrianFuMkt, jenisPeluangTahunanMkt, laluHariMkt, leadTanpaJadwalMkt, namaPeluangTahunanMkt, ringkasFuMkt, tanggalPeluangTahunanMkt,
+  acaraTahunanMkt, antrianFuMkt, jenisPeluangTahunanMkt, kelompokTahunanMkt, laluHariMkt, leadTanpaJadwalMkt, namaPeluangTahunanMkt, ringkasFuMkt, tanggalPeluangTahunanMkt,
   teksWaFuMkt, teksWaTahunanMkt, waktuFuMkt, waktuLeadMkt, waktuTahunanMkt,
 } from '~/utils/marketing-antrian'
 import { tglMkt } from '~/utils/marketing'
 import { eventFinance } from '~/utils/marketing-uang'
 import { hariIni, rupiah } from '~/utils/format'
-import { bacaPaxMkt, perusahaanMkt, tulisHutMkt } from '~/utils/marketing-profil'
+import { ULTAH_ACARA_MKT, bacaPaxMkt, bulanHariLahirMkt, orangMkt, perusahaanMkt, tulisHutMkt } from '~/utils/marketing-profil'
 
 definePageMeta({ access: ['marketing'] })
 
@@ -32,8 +33,8 @@ const bolehCatat = computed(() => can('edit_client'))
 const pengirim = computed(() => String(saya.value?.user.name ?? ''))
 const namaUser = (id?: string) => (id ? st.value.users.find(u => u.id === id)?.name ?? '' : '')
 const judulKlien = (c?: ClientMkt) => perusahaanMkt(c) || c?.nama || 'Klien tidak ditemukan'
-// The person under the company, as Database Client shows it.
-const orangKlien = (c?: ClientMkt) => (perusahaanMkt(c) && c?.nama ? c.nama : '')
+// The person under the company, as Database Klien shows it (the PIC when Nama only repeats the company).
+const orangKlien = (c?: ClientMkt) => (perusahaanMkt(c) ? orangMkt(c) : '')
 
 // ---- whose queue: a marketing person starts on their own, everyone else on all ----
 const SEMUA = '__semua__'
@@ -108,6 +109,19 @@ const kelompok = computed(() => {
   ]
 })
 
+// ---- Acara tahunan: the same groups, then up to 30 days and the weeks after (the list reaches 60 days) ----
+const kelompokTahunan = computed(() => {
+  const isi = (k: KelompokTahunanMkt) => tahunan.value.filter(s => kelompokTahunanMkt(s) === k)
+  // The most recently passed first, as in Jadwal follow up.
+  const telat = isi('telat').sort((a, b) => (b.akhir ?? b.perkiraan).localeCompare(a.akhir ?? a.perkiraan))
+  return [
+    { key: 'telat', judul: 'Terlambat', isi: telat, ket: 'Tanggal acaranya sudah lewat; tetap tampil sampai 7 hari setelahnya. Yang sudah dihubungi bertanda Dihubungi.', kosong: 'Tidak ada acara tahunan yang terlambat.' },
+    { key: 'pekan', judul: '7 hari ke depan', isi: isi('pekan'), ket: 'Mulai hari ini.', kosong: 'Tidak ada acara tahunan dalam 7 hari ke depan.' },
+    { key: 'bulan', judul: '30 hari ke depan', isi: isi('bulan'), ket: 'Hari ke-8 sampai ke-30.', kosong: 'Tidak ada acara tahunan dalam 30 hari ke depan.' },
+    { key: 'nanti', judul: 'Lebih dari 30 hari', isi: isi('nanti'), ket: 'Sampai 60 hari ke depan; bukber dan halal bihalal 90 hari.', kosong: 'Tidak ada acara tahunan setelah 30 hari ke depan.' },
+  ]
+})
+
 // ---- row contents ----
 function subFu(b: BarisFuMkt) {
   const orang = orangKlien(b.klien)
@@ -126,7 +140,9 @@ function subTahunan(s: SaranTahunanMkt) {
   if (!e) {
     // From the profile: say where it comes from, so nobody looks for last year's event.
     const pax = bacaPaxMkt(s.klien?.paxBiasa)
+    // The birthday says its day, as the anniversary does ("Ulang tahun 31 Desember").
     const rutin = String(s.acara ?? '').split(', ').filter(a => a && a !== 'HUT perusahaan')
+      .map(a => (a === ULTAH_ACARA_MKT ? [a, tulisHutMkt(bulanHariLahirMkt(s.klien?.birthday))].filter(Boolean).join(' ') : a))
     const apa = [s.hut && `HUT perusahaan ${tulisHutMkt(s.klien?.hut)}`, rutin.length && `Acara rutin: ${rutin.join(', ')}`].filter(Boolean).join(' · ')
     return [`${apa} (dari profil klien)`, pax ? `±\u00A0${pax} orang` : ''].filter(Boolean).join(' · ')
   }
@@ -336,40 +352,57 @@ function followUpDariDetail(id: string) {
         </ul>
       </AppPanel>
 
-      <AppPanel
-        v-else
-        title="Acara tahunan"
-        :count="tahunan.length || undefined"
-        description="Klien yang tahun lalu mengadakan acara di sekitar tanggal ini, ditambah HUT perusahaan dan acara rutin yang pengingatnya dinyalakan di profil klien. Bukber mengikuti kalender Hijriah, jadi tanggalnya maju sekitar 11 hari tiap tahun."
-      >
-        <p
-          v-if="!tahunan.length"
-          class="text-sm text-muted"
-        >
-          Tidak ada klien yang acara tahunannya jatuh dalam 60 hari ke depan (bukber dan halal bihalal: 90 hari).
-          Kapan seorang klien muncul di sini terlihat di kartu klien, baris Pengingat.
+      <template v-else>
+        <p class="mb-4 text-sm text-muted">
+          Klien yang tahun lalu mengadakan acara di sekitar tanggal ini, ditambah HUT perusahaan dan acara rutin yang pengingatnya
+          dinyalakan di profil klien. Bukber mengikuti kalender Hijriah, jadi tanggalnya maju sekitar 11 hari tiap tahun.
         </p>
-        <ul
-          v-else
-          class="divide-y divide-default"
+        <AppPanel
+          v-if="!tahunan.length"
+          title="Acara tahunan"
         >
-          <MarketingAntrianBaris
-            v-for="s in tahunan"
-            :key="s.kunci"
-            :judul="judulKlien(s.klien)"
-            :sub="subTahunan(s)"
-            :catatan="catatanTahunan(s)"
-            :waktu="waktuTahunanMkt(s)"
-            :tanda="tandaTahunan(s)"
-            :pic="namaUser(s.pic)"
-            :hp="s.klien?.hp"
-            :teks-wa="teksWaTahunanMkt(s, pengirim)"
-            :boleh-catat="bolehCatat"
-            @buka="lihatKlien(s.clientId)"
-            @catat="catatTahunan(s)"
-          />
-        </ul>
-      </AppPanel>
+          <p class="text-sm text-muted">
+            Tidak ada klien yang acara tahunannya jatuh dalam 60 hari ke depan (bukber dan halal bihalal: 90 hari).
+            Kapan seorang klien muncul di sini terlihat di kartu klien, baris Pengingat.
+          </p>
+        </AppPanel>
+        <template v-else>
+          <AppPanel
+            v-for="g in kelompokTahunan"
+            :key="g.key"
+            :title="g.judul"
+            :count="g.isi.length || undefined"
+            :description="g.isi.length ? g.ket : undefined"
+          >
+            <p
+              v-if="!g.isi.length"
+              class="text-sm text-muted"
+            >
+              {{ g.kosong }}
+            </p>
+            <ul
+              v-else
+              class="divide-y divide-default"
+            >
+              <MarketingAntrianBaris
+                v-for="s in g.isi"
+                :key="s.kunci"
+                :judul="judulKlien(s.klien)"
+                :sub="subTahunan(s)"
+                :catatan="catatanTahunan(s)"
+                :waktu="waktuTahunanMkt(s)"
+                :tanda="tandaTahunan(s)"
+                :pic="namaUser(s.pic)"
+                :hp="s.klien?.hp"
+                :teks-wa="teksWaTahunanMkt(s, pengirim)"
+                :boleh-catat="bolehCatat"
+                @buka="lihatKlien(s.clientId)"
+                @catat="catatTahunan(s)"
+              />
+            </ul>
+          </AppPanel>
+        </template>
+      </template>
     </MarketingGerbang>
 
     <MarketingClientDetail

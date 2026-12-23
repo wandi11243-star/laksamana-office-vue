@@ -10,7 +10,7 @@ import { hariAntaraMkt, STATUS_OMSET_MKT, TAHAP_TERBUKA_MKT, tglMkt } from '~/ut
 import { BULAN, tambahHari } from '~/utils/format'
 import { panggilanKlien } from '~/utils/ulang-tahun'
 import type { PengingatAcaraMkt } from '~/utils/marketing-profil'
-import { HUT_ACARA_MKT, WAKTU_ACARA_MKT, bacaAcaraRutinMkt, hutBerikutMkt, hutSahMkt, pengingatAcaraMkt, perusahaanMkt, punyaMusimMkt, tulisHutMkt } from '~/utils/marketing-profil'
+import { HUT_ACARA_MKT, ULTAH_ACARA_MKT, WAKTU_ACARA_MKT, bacaAcaraRutinMkt, bulanHariLahirMkt, hutBerikutMkt, hutSahMkt, pengingatAcaraMkt, perusahaanMkt, punyaMusimMkt, tulisHutMkt } from '~/utils/marketing-profil'
 
 /** "YYYY-MM-DD" when the value starts with a real date, else '' (imported sheets carry free text). */
 export function tglSahMkt(v?: string | null): string {
@@ -239,6 +239,21 @@ export interface SaranTahunanMkt {
   dihubungi?: FollowupMkt
 }
 
+/** The groups of the Acara tahunan list, as Jadwal follow up has them (owner, 23 Dec 2026). */
+export type KelompokTahunanMkt = 'telat' | 'pekan' | 'bulan' | 'nanti'
+
+/**
+ * Where an annual event sits: past its day (a whole month only once the month is over: the same
+ * "Lewat" as its label), from today to 7 days, up to 30 days, or further (the list reaches 60 days,
+ * 90 for Ramadan). A month that has begun counts as this week: the event can be any day now.
+ */
+export function kelompokTahunanMkt(s: Pick<SaranTahunanMkt, 'selisih' | 'perkiraan' | 'akhir'>): KelompokTahunanMkt {
+  const sisaAkhir = s.akhir ? s.selisih + hariAntaraMkt(s.perkiraan, s.akhir) : s.selisih
+  if (sisaAkhir < 0) return 'telat'
+  if (s.selisih <= 7) return 'pekan'
+  return s.selisih <= 30 ? 'bulan' : 'nanti'
+}
+
 /** The coming Ramadan (first day) and Idul Fitri (1 Syawal), the current one while it lasts. */
 function ramadanTerdekatMkt(hari: string): { awal: string, syawal: string } | null {
   for (let n = -40; n <= 400; n++) {
@@ -279,7 +294,8 @@ function bulanBerikutMkt(bulan: number, dari: string) {
 }
 
 /**
- * The next day of one recurring event, from `dari`: the anniversary on its date; Bukber mid-Ramadan;
+ * The next day of one recurring event, from `dari`: the anniversary on its date; the birthday party on the
+ * client's birth date (29 February on the 28th in an ordinary year); Bukber mid-Ramadan;
  * Halal bihalal a week after Idul Fitri; the year-end gathering on 15 December; Natal on 20 December;
  * any other event on the day marketing picked, or, with only its month, the whole month: counted from
  * the 1st so an early-month event is not reminded late (owner, Dec 2026). null while it has no month.
@@ -288,6 +304,10 @@ function perkiraanAcaraMkt(acara: string, p: PengingatAcaraMkt, c: ClientMkt, da
   if (acara === HUT_ACARA_MKT) {
     const hut = hutBerikutMkt(c.hut, dari)
     return hut ? { perkiraan: hut, ramadan: false } : null
+  }
+  if (acara === ULTAH_ACARA_MKT) {
+    const ultah = hutBerikutMkt(bulanHariLahirMkt(c.birthday), dari)
+    return ultah ? { perkiraan: ultah, ramadan: false } : null
   }
   switch (acara.toLowerCase()) {
     case 'bukber': return ramadanIni ? { perkiraan: tambahHari(ramadanIni.awal, 14), ramadan: true } : null
@@ -325,7 +345,7 @@ export interface JadwalPengingatMkt {
   tanggal?: number
   /** When it falls, in words: "4 April", "Pertengahan Ramadan", "3 Juni", "Juni"; '' while unknown. */
   waktu: string
-  /** What it still needs before it can be reminded: the HUT date, or a month. */
+  /** What it still needs before it can be reminded: the HUT date or the birth date (`tanggal`), or a month. */
   kurang?: 'tanggal' | 'bulan'
   /** On and known: its next day, and the first day it shows in Acara tahunan. */
   perkiraan?: string
@@ -342,16 +362,21 @@ export function jadwalPengingatMkt(c: ClientMkt, hari: string): JadwalPengingatM
   const ramadanIni = ramadanTerdekatMkt(hari)
   return acaraProfilMkt(c).map((acara) => {
     const p = pengingatAcaraMkt(c, acara)
-    const hut = acara === HUT_ACARA_MKT
+    // The anniversary and the birthday fall on a date of the client's own; the rest on a season or a picked month.
+    const bertanggal = acara === HUT_ACARA_MKT || acara === ULTAH_ACARA_MKT
     const musim = punyaMusimMkt(acara)
-    const waktu = hut ? tulisHutMkt(c.hut) : (WAKTU_ACARA_MKT[acara] ?? (p.bulan ? `${p.tanggal ? `${p.tanggal} ` : ''}${BULAN[p.bulan - 1]}` : ''))
-    const kurang = hut ? (waktu ? undefined : 'tanggal' as const) : (musim || p.bulan ? undefined : 'bulan' as const)
+    const waktu = acara === HUT_ACARA_MKT
+      ? tulisHutMkt(c.hut)
+      : acara === ULTAH_ACARA_MKT
+        ? tulisHutMkt(bulanHariLahirMkt(c.birthday))
+        : (WAKTU_ACARA_MKT[acara] ?? (p.bulan ? `${p.tanggal ? `${p.tanggal} ` : ''}${BULAN[p.bulan - 1]}` : ''))
+    const kurang = bertanggal ? (waktu ? undefined : 'tanggal' as const) : (musim || p.bulan ? undefined : 'bulan' as const)
     const t = p.ingat ? perkiraanAcaraMkt(acara, p, c, dari, ramadanIni) : null
     return {
       acara,
       ingat: p.ingat,
-      pakaiBulan: !hut && !musim,
-      ...(!hut && !musim && p.bulan ? { bulan: p.bulan, ...(p.tanggal ? { tanggal: p.tanggal } : {}) } : {}),
+      pakaiBulan: !bertanggal && !musim,
+      ...(!bertanggal && !musim && p.bulan ? { bulan: p.bulan, ...(p.tanggal ? { tanggal: p.tanggal } : {}) } : {}),
       waktu,
       ...(kurang ? { kurang } : {}),
       ...(t ? { perkiraan: t.perkiraan, mulai: tambahHari(t.perkiraan, -(t.ramadan ? JENDELA_RAMADAN_MKT : JENDELA_TAHUNAN_MKT)) } : {}),
@@ -455,7 +480,7 @@ export function acaraTahunanMkt(events: EventMkt[], clients: ClientMkt[], follow
 
 /** One reminder in words, the same in the form and on the card: "4 April · muncul di Acara tahunan mulai Rab, 3 Feb 2027". */
 export function ketPengingatMkt(r: JadwalPengingatMkt, hari: string): string {
-  if (r.kurang === 'tanggal') return 'Tanggal HUT belum diisi, jadi belum bisa diingatkan'
+  if (r.kurang === 'tanggal') return r.acara === ULTAH_ACARA_MKT ? 'Tanggal lahir belum diisi, jadi belum bisa diingatkan' : 'Tanggal HUT belum diisi, jadi belum bisa diingatkan'
   if (!r.ingat) return 'Tidak diingatkan'
   if (r.kurang === 'bulan') return 'Bulannya belum dipilih, jadi belum bisa diingatkan'
   if (!r.mulai) return `${r.waktu} · tanggalnya belum bisa dihitung`
@@ -510,7 +535,7 @@ const KATA_ACARA_MKT: Record<string, string> = {
   'Rapat / meeting rutin': 'rapat rutin',
   'Seminar / pelatihan': 'seminar atau pelatihan',
   'Arisan / komunitas': 'arisan atau acara komunitas',
-  'Ulang tahun karyawan': 'acara ulang tahun karyawan',
+  'Ulang tahun': 'acara ulang tahun',
 }
 
 /** The offer for an annual event: what they held and when (or what their profile says), then the question for this year. */
@@ -535,6 +560,11 @@ export function teksWaTahunanMkt(s: SaranTahunanMkt, pengirim: string): string {
   if (s.sumber && lalu) {
     return `${awal} Pada ${bulanTahunMkt(lalu)}, ${siapa} mengadakan ${s.sumber.nama} bersama kami. `
       + `Apakah tahun ini ada rencana mengadakannya lagi? ${tutup}`
+  }
+  // Only the birthday from the profile: its day is known, so say it ("Sebentar lagi ulang tahun Kakak, 31 Desember").
+  if (s.acara === ULTAH_ACARA_MKT) {
+    const tgl = tulisHutMkt(bulanHariLahirMkt(s.klien?.birthday)) || `${+s.perkiraan.slice(8, 10)} ${BULAN[+s.perkiraan.slice(5, 7) - 1]}`
+    return `${awal} Sebentar lagi ulang tahun ${siapa}, ${tgl}. Apakah ada rencana merayakannya? ${tutup}`
   }
   // "bukber dan halal bihalal", "acara Natal": the profile's names as a sentence says them.
   const acara = String(s.acara || 'Acara').split(', ').map(a => KATA_ACARA_MKT[a] ?? a.toLowerCase()).join(' dan ')
@@ -565,7 +595,8 @@ export function jenisPeluangTahunanMkt(s: SaranTahunanMkt): string {
   if (s.sumber?.jenis) return s.sumber.jenis
   const acara = String(s.acara ?? '').split(', ')[0]!
   if (/seminar|pelatihan/i.test(acara)) return 'Seminar'
-  return /gathering|bukber|halal|natal|arisan|komunitas|ulang tahun karyawan/i.test(acara) ? 'Gathering' : 'Corporate Event'
+  if (acara === ULTAH_ACARA_MKT) return 'Birthday'
+  return /gathering|bukber|halal|natal|arisan|komunitas/i.test(acara) ? 'Gathering' : 'Corporate Event'
 }
 
 // ---------------------------------------------------------------- row labels

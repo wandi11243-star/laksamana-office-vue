@@ -1,7 +1,8 @@
 <!--
-  Ulang Tahun Klien › Lengkapi tanggal lahir: every Marketing client without a usable birth date, the
+  Marketing › Ulang tahun klien › Lengkapi tanggal lahir (until 23 Dec 2026 a screen of the card Database & Ulang
+  Tahun Klien, /ulang_tahun/lengkapi): every Marketing client without a usable birth date, the
   ones with the most events first. Picking a date saves it at once and the row leaves the list; a
-  wrong pick is corrected in the client's own form (Database Client, or the name on the birthday page).
+  wrong pick is corrected in the client's own form (Database Klien, or the name on the birthday page).
 -->
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
@@ -62,7 +63,7 @@ const MULAI = '1995-01-01'
         color="info"
         variant="subtle"
         icon="i-lucide-info"
-        title="Kamu hanya bisa melihat daftar ini. Mengisinya butuh hak ubah Database Client di Marketing."
+        title="Kamu hanya bisa melihat daftar ini. Mengisinya butuh hak ubah Database Klien (Marketing › Kelola Akses)."
         class="mb-5"
       />
 

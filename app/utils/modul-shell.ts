@@ -80,7 +80,6 @@ const MUAT_SHELL: Record<string, () => Promise<{ default: ModulShell }>> = {
   analytics: () => import('~/utils/shell/analytics'),
   investor: () => import('~/utils/shell/investor'),
   kantor: () => import('~/utils/shell/kantor'),
-  ulang_tahun: () => import('~/utils/shell/ulang_tahun'),
   klien: () => import('~/utils/shell/klien'),
 }
 

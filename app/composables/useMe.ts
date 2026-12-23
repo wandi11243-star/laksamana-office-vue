@@ -71,9 +71,6 @@ export const isAdminOf = (me: Me | null, key: string): boolean =>
 /** Admin of at least one module: the people who may also open Kantor Virtual (kantor.laksamanamuda.id uses the same rule). */
 export const adminModulApa = (me: Me | null): boolean => !!me && me.adminModules.length > 0
 
-/** Superadmin (admin of every module): the people who may open Database Klien while it holds sample data only. */
-export const superadminSaja = (me: Me | null): boolean => isAdminOf(me, '*')
-
 /** One `GET /me/badges` (api#311): `{modul: {layar: n}}` for the Beranda
  *  "Perlu tindakan" list, so it no longer opens 8–15 full states for a few
  *  numbers. Refreshed on every Beranda visit (tiny answer); module screens

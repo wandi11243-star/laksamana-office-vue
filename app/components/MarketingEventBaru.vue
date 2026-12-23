@@ -96,7 +96,7 @@ async function simpan() {
       <UFormField
         label="Client"
         required
-        help="Ketik untuk mencari. Belum terdaftar? Pilih + Client baru — nanti otomatis masuk Database Client sebagai Lead."
+        help="Ketik untuk mencari. Belum terdaftar? Pilih + Client baru — nanti otomatis masuk Database Klien sebagai Lead."
         class="sm:col-span-2"
       >
         <USelectMenu

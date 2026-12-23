@@ -1,15 +1,17 @@
 <!DOCTYPE html>
 <!--
-  Database Klien: the owner's CRM prototype (Laksamana_Muda_Database_Klien.html, 21 Dec 2026), shown
-  inside the Office by app/pages/klien/[[halaman]].vue. Sample data only, kept in this browser's
-  IndexedDB (lm_klien_v1); no API behind it.
+  Database Klien: the owner's CRM prototype (Laksamana_Muda_Database_Klien.html, 21 Dec 2026). The Office
+  showed it in a frame from 21 to 23 Dec 2026. Since 23 Dec 2026 (owner) the Database Klien card is one Office
+  page of client data (app/pages/klien/[[halaman]].vue) and this file is shown nowhere: it stays as the design
+  reference for its features (member & points, who to offer what, guest visits, analytics, ...) that move into
+  Marketing one by one. Sample data only, kept in this browser's IndexedDB (lm_klien_v1); no API behind it.
 
   This is the original file except for the parts marked "Office:". For a newer version, copy it over
   this one and redo those parts.
 -->
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Database Klien Laksamana Teams</title>
 <script>
-/* Office: only shown inside the Office page, which checks the login and who may open it. */
+/* Office: never opened on its own; its address leads to the Database Klien page. */
 if(self===top) location.replace('/klien');
 </script>
 <style>

@@ -16,7 +16,7 @@ import { belanjaClientMkt, eventFinance } from '~/utils/marketing-uang'
 import { ikonStatusMkt, warnaStatusMkt } from '~/utils/status-marketing'
 import { hariIni, rupiah } from '~/utils/format'
 import { waTautan } from '~/utils/wa'
-import { bacaAcaraRutinMkt, bacaPaxMkt, perusahaanMkt, profilKosongMkt, tulisHutMkt } from '~/utils/marketing-profil'
+import { bacaAcaraRutinMkt, bacaPaxMkt, orangMkt, perusahaanMkt, profilDitanyaMkt, profilKosongMkt, tulisHutMkt } from '~/utils/marketing-profil'
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
 
 const props = defineProps<{ clientId: string | null }>()
@@ -44,6 +44,19 @@ const wa = computed(() => (c.value ? waTautan(c.value.hp, `Halo ${c.value.nama},
 
 // ---- Profil & izin ----
 const kosong = computed(() => (c.value ? profilKosongMkt(c.value) : []))
+/** How many questions this client is asked: six for a company, three for a person (perorangan). */
+const ditanya = computed(() => (c.value ? profilDitanyaMkt(c.value).length : 0))
+/** A person without a company: industry and company anniversary rows show only when something is filled in. */
+const perorangan = computed(() => !perusahaanMkt(c.value))
+// The same two lines as the Database Klien table: the company on top and the person to talk to under it, or the
+// person and "Perorangan"; then the marketing person in charge and the source.
+const judul = computed(() => (c.value ? perusahaanMkt(c.value) || c.value.nama : 'Client'))
+const keterangan = computed(() => {
+  const x = c.value
+  if (!x) return ''
+  const orang = perusahaanMkt(x) ? orangMkt(x) || 'PIC belum diisi' : 'Perorangan'
+  return [orang, `Marketing PIC ${namaUser(x.mktPIC)}`, x.source].filter(Boolean).join(' · ')
+})
 const izin = computed(() => {
   const v = c.value?.izinWa
   if (v === 'ya') return { label: 'Boleh dikirimi promo', color: 'success' as const, icon: 'i-lucide-circle-check' }
@@ -90,8 +103,8 @@ async function hapus() {
 <template>
   <ResponsiveSheet
     v-model:open="open"
-    :title="c?.nama ?? 'Client'"
-    :description="c ? `${perusahaanMkt(c) || 'Perorangan'} · PIC ${namaUser(c.mktPIC)}${c.source ? ` · ${c.source}` : ''}` : ''"
+    :title="judul"
+    :description="keterangan"
   >
     <template v-if="c">
       <div class="mb-4 flex flex-wrap gap-1.5">
@@ -181,7 +194,7 @@ async function hapus() {
           v-if="kosong.length"
           class="flex items-center gap-2"
         >
-          <span class="text-xs text-muted">{{ 6 - kosong.length }} dari 6 terisi</span>
+          <span class="text-xs text-muted">{{ ditanya - kosong.length }} dari {{ ditanya }} terisi</span>
           <UButton
             v-if="can('edit_client')"
             label="Lengkapi"
@@ -211,14 +224,18 @@ async function hapus() {
             {{ izin.label }}
           </AppStatus>
         </dd>
-        <dt class="text-muted">
-          Industri
-        </dt>
-        <dd>{{ c.industri || '—' }}</dd>
-        <dt class="text-muted">
-          HUT perusahaan
-        </dt>
-        <dd>{{ tulisHutMkt(c.hut) || '—' }}</dd>
+        <template v-if="!perorangan || c.industri">
+          <dt class="text-muted">
+            Industri
+          </dt>
+          <dd>{{ c.industri || '—' }}</dd>
+        </template>
+        <template v-if="!perorangan || tulisHutMkt(c.hut)">
+          <dt class="text-muted">
+            HUT perusahaan
+          </dt>
+          <dd>{{ tulisHutMkt(c.hut) || '—' }}</dd>
+        </template>
         <dt class="text-muted">
           Acara rutin
         </dt>

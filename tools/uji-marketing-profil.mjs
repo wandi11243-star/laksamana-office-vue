@@ -58,8 +58,49 @@ cek('acara rutin: dipisah koma / titik koma / baris, tanpa dobel, ejaan baku', P
 cek('jumlah orang: angka pertama, titik ribuan, kosong bila tak ada angka', ['40', '± 40 orang', '40-50', '1.200', 'banyak', '0', ''].map(P.bacaPaxMkt), [40, 40, 40, 1200, '', '', ''])
 cek('rombongan per ukuran', [5, 19, 20, 49, 50, 99, 100, 0, ''].map(P.rombonganMkt), ['kecil', 'kecil', 'sedang', 'sedang', 'besar', 'besar', 'akbar', '', ''])
 cek('industri: ejaan daftar dipakai, ketikan lain dibiarkan', ['f&b', ' perbankan  &  keuangan ', 'Konsultan pajak', ''].map(P.bacaIndustriMkt), ['F&B', 'Perbankan & keuangan', 'Konsultan pajak', ''])
-cek('profil kosong: urutan seperti di form', P.profilKosongMkt({ jabatan: 'HRD', izinWa: 'ya', hut: '03-14' }), ['Industri', 'Acara rutin', 'Jumlah orang'])
-cek('profil lengkap tidak menyisakan apa pun', P.profilKosongMkt({ jabatan: 'HRD', izinWa: 'tidak', industri: 'BUMN', hut: '03-14', acaraRutin: 'Bukber', paxBiasa: 40 }), [])
+cek('profil kosong: urutan seperti di form', P.profilKosongMkt({ perusahaan: 'PT Maju', jabatan: 'HRD', izinWa: 'ya', hut: '03-14' }), ['Industri', 'Acara rutin', 'Jumlah orang'])
+cek('profil lengkap tidak menyisakan apa pun', P.profilKosongMkt({ perusahaan: 'PT Maju', jabatan: 'HRD', izinWa: 'tidak', industri: 'BUMN', hut: '03-14', acaraRutin: 'Bukber', paxBiasa: 40 }), [])
+cek('perusahaan: enam pertanyaan', P.profilDitanyaMkt({ perusahaan: 'PT Maju' }).length, 6)
+cek('perorangan: tanpa jabatan, industri, dan HUT perusahaan', P.profilDitanyaMkt({ perusahaan: '' }), ['Izin WhatsApp', 'Acara rutin', 'Jumlah orang'])
+cek('perorangan ("Perorangan" di kolom perusahaan = kosong) yang lengkap tidak diminta melengkapi',
+  P.profilKosongMkt({ perusahaan: 'Perorangan', izinWa: 'ya', acaraRutin: 'Arisan', paxBiasa: 15 }), [])
+cek('perorangan: yang kosong hanya dari tiga pertanyaannya', P.profilKosongMkt({ izinWa: 'ya' }), ['Acara rutin', 'Jumlah orang'])
+
+cek('acara rutin: "Ulang tahun karyawan" terbaca "Ulang tahun", tanpa dobel', P.bacaAcaraRutinMkt('Ulang tahun karyawan, ulang tahun, Natal'), ['Ulang tahun', 'Natal'])
+cek('pilihan acara: perorangan tanpa HUT perusahaan, perusahaan tanpa Ulang tahun',
+  [P.opsiAcaraRutinMkt(true).includes('HUT perusahaan'), P.opsiAcaraRutinMkt(true).includes('Ulang tahun'), P.opsiAcaraRutinMkt(false).includes('Ulang tahun'), P.opsiAcaraRutinMkt(false).includes('HUT perusahaan')],
+  [false, true, false, true])
+cek('pilihan acara: yang sudah dicentang tetap tampil supaya bisa dilepas', P.opsiAcaraRutinMkt(true, ['HUT perusahaan']).includes('HUT perusahaan'), true)
+
+console.log('\nprofil: acara rutin yang ditambah marketing sendiri (+ Acara lain)')
+{
+  const klien = [
+    { acaraRutin: 'Bukber, family day' }, { acaraRutin: 'Family Day' }, { acaraRutin: 'Outbound' },
+    { acaraRutin: 'Ulang tahun karyawan, Natal' }, { acaraRutin: '' }, {},
+  ]
+  cek('daftar tambahan: dari semua klien, tanpa acara bawaan dan nama lamanya, yang paling banyak dipakai dulu',
+    P.acaraTambahanMkt(klien), ['family day', 'Outbound'])
+  cek('pilihan form: bawaan dulu, lalu tambahan, tanpa dobel',
+    P.opsiAcaraRutinMkt(false, [], ['Outbound', 'bukber']).slice(-2), ['Arisan / komunitas', 'Outbound'])
+  cek('pilihan form perorangan tetap tanpa HUT perusahaan walau ada tambahan',
+    P.opsiAcaraRutinMkt(true, [], ['Outbound']).includes('HUT perusahaan'), false)
+  cek('nama baru: spasi dirapikan, huruf pertama besar', P.acaraBaruMkt('  family   day ', false), { nama: 'Family day' })
+  cek('nama baru dengan koma tidak terpecah jadi dua acara', P.acaraBaruMkt('Rapat, evaluasi', false), { nama: 'Rapat evaluasi' })
+  cek('nama yang sudah ada di daftar: ejaan daftar dipakai', P.acaraBaruMkt('BUKBER', false), { nama: 'Bukber' })
+  cek('nama yang sudah ditambah orang lain: ejaannya dipakai, tidak jadi dua', P.acaraBaruMkt('OUTBOUND', false, ['Outbound']), { nama: 'Outbound' })
+  cek('kosong ditolak', 'galat' in P.acaraBaruMkt('   ', true), true)
+  cek('terlalu panjang ditolak', 'galat' in P.acaraBaruMkt('x'.repeat(P.PANJANG_ACARA_MKT + 1), true), true)
+  cek('ulang tahun hanya untuk perorangan, HUT perusahaan hanya untuk perusahaan',
+    ['galat' in P.acaraBaruMkt('ulang tahun karyawan', false), 'galat' in P.acaraBaruMkt('hut perusahaan', true), P.acaraBaruMkt('Ulang Tahun', true)],
+    [true, true, { nama: 'Ulang tahun' }])
+  cek('acara tambahan tersimpan dan terbaca lagi utuh',
+    P.bacaAcaraRutinMkt(P.tulisAcaraRutinMkt(['Bukber', 'Family day', 'Rapat evaluasi'])), ['Bukber', 'Family day', 'Rapat evaluasi'])
+}
+cek('tanggal lahir → bulan-hari; tanggal yang tidak ada ditolak', ['2002-12-31', '2004-02-29', '2003-02-29', '31/12/2002', ''].map(P.bulanHariLahirMkt), ['12-31', '02-29', '', '', ''])
+cek('pengingat: nama lama terbaca nama baru; nama baru menang kalau keduanya ada',
+  [P.bacaPengingatAcaraMkt({ 'Ulang tahun karyawan': { ingat: false, bulan: 12 } }), P.bacaPengingatAcaraMkt({ 'Ulang tahun karyawan': { ingat: false }, 'Ulang tahun': { ingat: true } })],
+  [{ 'Ulang tahun': { ingat: false, bulan: 12 } }, { 'Ulang tahun': { ingat: true } }])
+cek('ulang tahun belum diatur: menyala kalau tanggal lahirnya ada', [P.pengingatAcaraMkt({ birthday: '2002-12-31' }, 'Ulang tahun').ingat, P.pengingatAcaraMkt({}, 'Ulang tahun').ingat], [true, false])
 
 console.log('\nprofil: pengingat acara tahunan')
 {
@@ -85,7 +126,7 @@ console.log('\nprofil: pengingat acara tahunan')
     [{}, {}, {}, {}])
 }
 
-console.log('\nprofil: saringan Database Client')
+console.log('\nprofil: saringan Database Klien')
 {
   const cs = [
     { id: 'a', nama: 'A', industri: 'F&B', paxBiasa: 25 },
@@ -135,6 +176,19 @@ console.log('\nprofil: Export / Import Excel')
   const r3 = M.rencanaImporClient([kolom, rusak], [lama], [], 'u1')
   cek('isian yang tidak terbaca: datanya tidak diubah, dan disebut', [r3.ubah.length, r3.ingat.length, r3.ingat.every(t => t.includes('tidak terbaca'))], [0, 2, true])
 }
+
+console.log('\nprofil: orang yang dihubungi di klien perusahaan (Database Klien)')
+cek('perorangan: namanya sendiri', P.orangMkt({ nama: 'Andi Pratama' }), 'Andi Pratama')
+cek('perusahaan dengan orangnya di Nama: Nama itu', P.orangMkt({ nama: 'Bapak Ujang', perusahaan: 'PT. Tamaddun Riau', pic: 'Pak Ujang' }), 'Bapak Ujang')
+cek('Nama mengulang perusahaannya: PIC-nya', P.orangMkt({ nama: 'CV Melati Jaya', perusahaan: 'CV Melati Jaya', pic: 'Bu Melati' }), 'Bu Melati')
+cek('"PT", titik, dan huruf besar tidak membedakan', P.orangMkt({ nama: 'Bahari Nusantara', perusahaan: 'PT. BAHARI NUSANTARA', pic: 'Pak Rudi' }), 'Pak Rudi')
+cek('PIC belum diisi: kosong, bukan nama perusahaannya', P.orangMkt({ nama: 'PT Sawit Lestari', perusahaan: 'PT Sawit Lestari' }), '')
+cek('"Perorangan" di kolom perusahaan: tetap orangnya', P.orangMkt({ nama: 'Rina', perusahaan: 'Perorangan', pic: 'X' }), 'Rina')
+cek('nama yang hanya mirip perusahaannya tetap Nama', P.orangMkt({ nama: 'Komunitas Lari Pekanbaru', perusahaan: 'Komunitas Lari', pic: 'Dedi' }), 'Komunitas Lari Pekanbaru')
+cek('cari lewat nama PIC menemukan kliennya',
+  M.saringClientMkt([{ id: 'c1', nama: 'CV Melati Jaya', perusahaan: 'CV Melati Jaya', pic: 'Bu Melati' }, { id: 'c2', nama: 'Andi' }], [], { q: 'bu melati', rel: '', source: '' }).map(c => c.id), ['c1'])
+cek('cari tanpa perusahaan tidak cocok dengan kata "undefined"',
+  M.saringClientMkt([{ id: 'c2', nama: 'Andi' }], [], { q: 'undefined', rel: '', source: '' }).length, 0)
 
 console.log(`\n${ok} OK, ${gagal} GAGAL`)
 if (gagal) process.exit(1)

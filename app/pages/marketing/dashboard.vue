@@ -353,7 +353,7 @@ const namaDepan = computed(() => String(saya.value?.user.name ?? '').split(' ')[
 
     <MarketingClientForm
       v-model:open="leadBaru"
-      @tersimpan="router.push('/marketing/crm')"
+      @tersimpan="router.push('/klien')"
     />
   </AppPage>
 </template>

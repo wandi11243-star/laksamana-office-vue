@@ -28,8 +28,13 @@ export default {
             ['Event', 'Sales Pipeline & Event, Reservasi VIP, Request Design & Video', 'Dari peluang sampai acaranya siap jalan. Event Brief & Quotation dibuka dari detail sebuah event.'],
             ['Finance & Kontrol', 'Menu Kalkulator, Invoice & Payment, Approval Flow, Purchase Order', 'Uangnya. Purchase Order mengirim kebutuhan pembelian ke papan Purchasing BD OS.'],
             ['Analitik', 'Performa Omset & Bonus, Reporting', 'Hasilnya.'],
-            ['Sistem', 'Database Client, Katalog, Notification Center, Kelola Akses, Pengaturan, Log Activity', 'Data induk yang jarang diubah, pengingat penting, dan jejak perubahan.'],
+            ['Sistem', 'Ulang tahun klien (tab Ulang tahun klien dan Lengkapi tanggal lahir), Katalog, Notification Center, Kelola Akses, Pengaturan, Log Activity', 'Ulang tahun klien, materi presentasi, pengingat penting, dan jejak perubahan.'],
           ] },
+        { t: 'catatan', nada: 'info', judul: 'Data klien ada di kartu Database Klien',
+          isi: 'Sejak 23 Desember 2026 menu *Database Client* tidak ada lagi di Marketing. Daftar semua klien pindah ke kartu *Database Klien* '
+            + '(Beranda, kelompok Marketing & Event), lengkap dengan saringan *Perorangan* dan *Perusahaan*. Modul ini tinggal berisi fiturnya: '
+            + 'Antrian Follow Up, Broadcast WhatsApp, Ulang tahun klien, serta Sales Pipeline & Event, dan semuanya memakai klien dari kartu itu. '
+            + 'Hak *Database Klien* tetap diatur di *Kelola Akses* modul ini.' },
         { t: 'gambar', berkas: 'marketing/pipeline.png',
           teks: 'Sales Pipeline & Event: papan Kanban dan Daftar Event dalam satu halaman, satu baris penyaring PIC di atasnya.',
           tandai: [
@@ -72,13 +77,13 @@ export default {
       isi: [
         { t: 'teks', isi: 'Menu *Antrian Follow Up* di Ruang Komando mengumpulkan semua klien yang perlu dihubungi dalam satu daftar. '
           + 'Marketing langsung melihat antreannya sendiri; pilih *Semua marketing* untuk melihat milik seluruh tim. '
-          + 'Yang boleh membuka Database Client bisa membuka menu ini.' },
+          + 'Yang boleh membuka *Database Klien* bisa membuka menu ini.' },
         { t: 'tabel',
           kepala: ['Tab', 'Isinya'],
           baris: [
             ['Jadwal follow up', 'Jadwal follow up yang terlambat, yang jatuh hari ini, dan 7 hari ke depan. Yang terlambat tetap ada sampai hasilnya dicatat.'],
             ['Lead belum di-follow up', 'Peluang terbuka (Lead sampai Quotation Terkirim) yang belum punya jadwal follow up, biasanya lead baru yang belum pernah dihubungi. Acara terdekat ada di atas.'],
-            ['Acara tahunan', 'Klien yang tahun lalu mengadakan acara (Confirmed, Deal, atau Event Done) di sekitar tanggal ini, ditambah HUT perusahaan dan acara rutin yang pengingatnya menyala di profil klien. Muncul 60 hari sebelumnya; bukber, halal bihalal, dan acara Ramadan lain 90 hari sebelumnya.'],
+            ['Acara tahunan', 'Klien yang tahun lalu mengadakan acara (Confirmed, Deal, atau Event Done) di sekitar tanggal ini, ditambah HUT perusahaan dan acara rutin yang pengingatnya menyala di profil klien. Muncul 60 hari sebelumnya; bukber, halal bihalal, dan acara Ramadan lain 90 hari sebelumnya. Dikelompokkan seperti Jadwal follow up: *Terlambat*, *7 hari ke depan* (mulai hari ini), *30 hari ke depan*, dan *Lebih dari 30 hari*.'],
           ] },
         { t: 'langkah', judul: 'Mengerjakan antrean', isi: [
           'Mulai dari panel *Terlambat*, lalu *Hari ini*.',
@@ -91,9 +96,10 @@ export default {
           'Kartu *Hari ini* menunjukkan berapa follow up yang sudah dicatat hari ini. Saat satu orang dipilih, angkanya dibandingkan dengan target harian di Pengaturan.',
           'Di *Acara tahunan*, *Catat hasil* langsung menyiapkan peluang baru dengan nama, jenis, dan perkiraan tanggal dari acara tahun lalu, atau dari profil klien (misalnya *HUT PT Maju 2027*). Begitu peluangnya disimpan, klien itu pindah ke Jadwal follow up.',
           'Baris dari profil klien bertuliskan *dari profil klien*. Tanggal Natal dihitung 20 Desember dan gathering akhir tahun 15 Desember; acara tanpa musim (rapat, seminar) dihitung dari tanggal yang dipilih, atau dari tanggal 1 kalau hanya bulannya yang dipilih; barisnya bertuliskan nama bulan dan tetap ada sampai seminggu setelah bulan itu habis. Mana yang diingatkan diatur di form klien, bagian *Pengingat acara tahunan* (lihat Profil Klien & Izin WhatsApp).',
+          'Di *Acara tahunan*, panel *Terlambat* berisi acara yang tanggalnya sudah lewat, paling lama 7 hari; acara yang hanya diketahui bulannya baru terlambat setelah bulan itu habis. Yang sudah dihubungi tetap di sana dengan tanda *Dihubungi*.',
           'Klien yang sudah punya event lain di sekitar tanggal itu, termasuk yang Lost, tidak ditawarkan lagi. Wedding tidak dihitung sebagai acara tahunan.',
           '*Notification Center* sekarang juga menunjukkan jumlah follow up yang terlambat, bukan hanya yang jatuh hari ini.',
-          'Mencatat hasil butuh hak ubah *Database Client*. Tanpa hak itu, antreannya hanya bisa dilihat.',
+          'Mencatat hasil butuh hak ubah *Database Klien*. Tanpa hak itu, antreannya hanya bisa dilihat.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Tanggal bukber adalah perkiraan',
           isi: 'Bukber dan acara Ramadan lain mengikuti kalender Hijriah, jadi tanggalnya maju sekitar 11 hari setiap tahun. '
@@ -113,14 +119,14 @@ export default {
           baris: [
             ['Jabatan', 'Jabatan PIC di sisi klien, misalnya HRD atau Sekretaris. Letaknya di sebelah PIC (sisi client).', 'Tahu siapa yang memutuskan.'],
             ['Izin WhatsApp', '*Boleh dikirimi promo*, *Tidak mau*, atau kosong (belum ditanya). Tekan pilihannya lagi untuk mengosongkan.', 'Broadcast WhatsApp hanya ke yang *Boleh*.'],
-            ['Industri', 'Pilih dari daftar, atau *Lainnya* lalu ketik sendiri.', 'Saringan di Database Client dan pilihan penerima broadcast.'],
-            ['HUT perusahaan', 'Tanggal dan bulan berdirinya perusahaan, tanpa tahun.', 'Ucapan di halaman Ulang Tahun pada harinya, dan tawaran acara HUT di Antrian Follow Up 60 hari sebelumnya (kalau pengingatnya menyala).'],
-            ['Acara rutin', 'Acara yang diadakan klien setiap tahun. Pilih semua yang berlaku.', 'Pilihan penerima broadcast, dan daftar di *Pengingat acara tahunan*.'],
+            ['Industri', 'Pilih dari daftar, atau *Lainnya* lalu ketik sendiri.', 'Saringan di Database Klien dan pilihan penerima broadcast.'],
+            ['HUT perusahaan', 'Tanggal dan bulan berdirinya perusahaan, tanpa tahun.', 'Ucapan di Marketing › Ulang tahun klien pada harinya, dan tawaran acara HUT di Antrian Follow Up 60 hari sebelumnya (kalau pengingatnya menyala).'],
+            ['Acara rutin', 'Acara yang diadakan klien setiap tahun. Pilih semua yang berlaku. *Ulang tahun* hanya untuk klien perorangan yang biasa merayakan ulang tahunnya sendiri; *HUT perusahaan* hanya untuk klien perusahaan. Tidak ada di daftar? Tekan *+ Acara lain*.', 'Pilihan penerima broadcast, dan daftar di *Pengingat acara tahunan*.'],
             ['Pengingat acara tahunan', 'Satu baris untuk HUT perusahaan dan setiap acara rutin, masing-masing dengan tombol *Ingatkan*. Acara tanpa musim (rapat, seminar, arisan) minta bulannya.', 'Yang menyala muncul di Antrian Follow Up › Acara tahunan.'],
             ['Jumlah orang biasanya', 'Perkiraan jumlah orang di acaranya.', 'Saringan jumlah orang.'],
           ] },
         { t: 'langkah', judul: 'Mengisi profil', isi: [
-          'Buka *Database Client* dan tekan nama kliennya.',
+          'Buka kartu *Database Klien* dan tekan nama kliennya.',
           'Di kartu klien, bagian *Profil & izin* menunjukkan berapa yang sudah terisi. Tekan *Lengkapi* (atau *Edit*).',
           'Gulir ke bagian *Profil & izin*, isi yang sudah ditanyakan, lalu simpan.',
         ] },
@@ -131,11 +137,16 @@ export default {
           'Di bawah setiap acara tertulis mulai kapan klien itu muncul di Antrian Follow Up › Acara tahunan. Simpan.',
         ] },
         { t: 'daftar', isi: [
-          'Di Database Client ada dua saringan baru: *Industri* dan *Jumlah orang*. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
+          'Di Database Klien ada saringan *Industri* dan *Jumlah orang*. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
           'Pengingat yang belum pernah diatur: Bukber, Halal bihalal, Gathering akhir tahun, Natal, dan HUT perusahaan (yang tanggalnya terisi) menyala; acara lain mati sampai dinyalakan dan dipilih bulannya.',
           'Kartu klien menunjukkan pengingatnya di baris *Pengingat*: menyala atau tidak, dan mulai kapan muncul.',
-          'Mematikan pengingat HUT hanya menghentikan tawaran acara di Antrian Follow Up. Ucapan HUT di halaman Ulang Tahun tetap ada.',
+          'Mematikan pengingat HUT hanya menghentikan tawaran acara di Antrian Follow Up. Ucapan HUT di Ulang tahun klien tetap ada.',
           'Klien perorangan: kosongkan *Perusahaan / Organisasi*. Tulisan seperti "Perorangan" atau "-" di kolom itu dianggap kosong, jadi tidak pernah ikut ke pesan WhatsApp sebagai nama perusahaan.',
+          'Klien perorangan hanya ditanya tiga hal: *Izin WhatsApp*, *Acara rutin*, dan *Jumlah orang*. Kartunya menghitung dari tiga itu (misalnya *3 dari 3 terisi*). *Industri* dan *HUT perusahaan* tidak muncul di form sampai *Perusahaan / Organisasi* diisi; *Jabatan* boleh dikosongkan, misalnya kalau kliennya tidak bekerja.',
+          'Klien perorangan yang terlanjur punya Industri atau HUT perusahaan tetap menampilkannya, dengan saran untuk mengosongkannya. HUT perusahaan yang terisi tetap memunculkan ucapan dan tawaran acara HUT, jadi kosongkan kalau kliennya tidak punya perusahaan.',
+          'Acara yang tidak ada di daftar: tekan *+ Acara lain*, tulis namanya (misalnya *Family day*), lalu *Tambah*. Acara itu langsung dicentang untuk klien ini. Setelah disimpan, acara itu ikut menjadi pilihan di form klien lain dan di Broadcast, selama masih ada klien yang memakainya. Nama yang sudah ada (misalnya *bukber*) tidak dibuat dua kali.',
+          'Acara tambahan diingatkan seperti rapat atau seminar: nyalakan pengingatnya, lalu pilih bulannya.',
+          'Acara rutin *Ulang tahun* (dulu *Ulang tahun karyawan*) berarti kliennya biasa merayakan ulang tahunnya sendiri, misalnya bersama keluarga atau teman. Tanggalnya diambil dari *Tanggal Lahir*, jadi tidak perlu memilih bulan; tanpa tanggal lahir, pengingatnya belum bisa dinyalakan. Ucapan ulang tahun di tab *Ulang tahun klien* tetap muncul untuk semua klien yang tanggal lahirnya terisi, dicentang atau tidak.',
           'Export Excel memuat kolom Jabatan, Izin WA, Industri, HUT Perusahaan, Acara Rutin, dan Jumlah Orang, jadi bisa diisi di Excel lalu di-Import lagi.',
           'Di Excel, Izin WA diisi *Ya* atau *Tidak*. HUT diisi seperti *14 Maret* atau *14/03* (tanggal dulu, baru bulan). Acara rutin dipisah koma.',
           'Pengingat hanya diatur di form klien. Kolom Acara Rutin di Excel berisi nama acaranya saja, dan Import tidak mengubah pengingat yang sudah diatur.',
@@ -173,7 +184,7 @@ export default {
           'Klien membalas tertarik? Di tab *Sudah dikirim*, tekan *Catat hasil*: follow up-nya tercatat, dan bisa langsung jadi peluang baru.',
           'Klien minta berhenti? Tekan ⋯ lalu *Klien minta berhenti*. Izin WhatsApp di datanya menjadi *Tidak mau*, dan ia tidak masuk broadcast berikutnya.',
           '*Ubah* hanya mengubah nama dan isi pesan; daftar penerimanya tetap. Untuk kelompok lain, buat broadcast baru.',
-          'Membuat broadcast dan mengirim butuh hak ubah *Database Client*.',
+          'Membuat broadcast dan mengirim butuh hak ubah *Database Klien*.',
         ] },
         { t: 'catatan', nada: 'awas', judul: 'Menekan Kirim belum berarti terkirim',
           isi: 'Office mencatat terkirim saat tombol *Kirim* ditekan, karena Office tidak bisa melihat WhatsApp. Kalau pesannya ternyata tidak jadi dikirim, '
@@ -396,35 +407,42 @@ export default {
     },
 
     {
-      id: 'ulang-tahun', judul: 'Database & Ulang Tahun Klien',
+      id: 'ulang-tahun', judul: 'Ulang Tahun Klien',
       isi: [
-        { t: 'teks', isi: 'Kartu *Database & Ulang Tahun Klien* di Office memakai klien yang sama dengan *Database Client*. Yang boleh '
-          + 'membuka Database Client di modul ini juga bisa membukanya. Semuanya ada di satu halaman, menu *Klien & ulang tahun*, '
-          + 'dengan dua panel yang dipilih lewat tombol di atas: *Ulang tahun* dan *Database klien*.' },
+        { t: 'teks', isi: 'Menu *Ulang tahun klien* di kelompok Sistem punya dua tab di atas halamannya: *Ulang tahun klien* dan *Lengkapi tanggal lahir*. '
+          + 'Yang boleh membuka Database Klien bisa membuka keduanya. Angka merah di menu dan di tab *Ulang tahun klien* adalah klien '
+          + 'yang ulang tahun hari ini dan belum diucapkan.' },
+        { t: 'catatan', nada: 'info', judul: 'Dulu kartu Database & Ulang Tahun Klien',
+          isi: 'Sejak 23 Desember 2026 kartu *Database & Ulang Tahun Klien* tidak ada lagi di Office. Ulang tahunnya pindah ke menu ini, '
+            + 'dan daftar semua kliennya ke kartu *Database Klien*.' },
+        { t: 'tabel',
+          kepala: ['Dulu', 'Sekarang'],
+          baris: [
+            ['Kartu Database & Ulang Tahun Klien, panel *Ulang tahun*', 'Marketing › *Ulang tahun klien*'],
+            ['Kartu Database & Ulang Tahun Klien, menu *Lengkapi tanggal lahir*', 'Marketing › *Ulang tahun klien*, tab *Lengkapi tanggal lahir*'],
+            ['Kartu Database & Ulang Tahun Klien, panel *Database klien*', 'Kartu *Database Klien*: ulang tahun di bawah nama klien, urutan *Ultah terdekat*, dan saringan tanggal lahir'],
+            ['Marketing › *Database Client*', 'Kartu *Database Klien*'],
+          ] },
         { t: 'langkah', judul: 'Mengirim ucapan', isi: [
-          'Buka kartu *Database & Ulang Tahun Klien*, panel *Ulang tahun*. Yang ulang tahun hari ini ada di paling atas; angka merah di menu dan di tombol panelnya adalah yang belum diucapkan.',
+          'Buka Marketing › *Ulang tahun klien*. Yang ulang tahun hari ini ada di paling atas.',
           'Tekan *Ucapkan*. WhatsApp terbuka dengan pesan yang sudah terisi, dan masih bisa diubah sebelum dikirim.',
           'Kirim pesannya di WhatsApp. Di Office, klien itu langsung ditandai *Sudah diucapkan* untuk semua kru.',
           'Tidak jadi dikirim? Tekan tombol panah balik di sebelah tandanya supaya kembali belum diucapkan.',
         ] },
         { t: 'langkah', judul: 'Melengkapi tanggal lahir', isi: [
-          'Buka menu *Lengkapi tanggal lahir*. Isinya klien yang tanggal lahirnya kosong atau tidak terbaca, yang paling banyak event-nya di atas.',
+          'Buka tab *Lengkapi tanggal lahir*. Isinya klien yang tanggal lahirnya kosong atau tidak terbaca, yang paling banyak event-nya di atas.',
           'Pilih tanggalnya. Tekan judul kalender (bulan dan tahun) untuk melompat ke pilihan bulan, sekali lagi untuk pilihan tahun.',
-          'Begitu dipilih langsung tersimpan, dan klien itu masuk ke panel *Ulang tahun* di menu *Klien & ulang tahun*.',
+          'Begitu dipilih langsung tersimpan, dan klien itu masuk ke tab *Ulang tahun klien*.',
+          'Satu klien saja? Bisa juga lewat form kliennya: buka kartu *Database Klien*, tekan nama kliennya, *Edit*, lalu isi *Tanggal Lahir*.',
         ] },
-        { t: 'langkah', judul: 'Melihat dan menambah klien', isi: [
-          'Tekan panel *Database klien* di atas halaman. Angka di tombolnya adalah jumlah semua klien.',
-          'Cari nama, perusahaan, atau nomor. Saring menurut hubungan (misalnya *Pernah deal*) atau tanggal lahir (*Ulang tahun 30 hari ke depan*, *Tanggal lahir belum diisi*).',
-          'Tekan judul kolom untuk mengurutkan, misalnya *Ulang tahun* untuk yang paling dekat lebih dulu.',
-          'Tekan satu klien untuk membuka datanya. Dari situ bisa diubah atau dicatat follow up-nya, sama seperti di Database Client.',
-          'Klien baru: tekan *Tambah klien* di kanan atas.',
-        ] },
+        { t: 'teks', isi: 'Mencari klien menurut ulang tahunnya (baris bertanda kue, urutan *Ultah terdekat*, saringan *Tanggal lahir*) '
+          + 'ada di kartu *Database Klien*; caranya di bab Database Klien.' },
         { t: 'daftar', isi: [
           '*Hadiah* dicatat per klien: Belum disiapkan, Sudah disiapkan, Sudah diberikan. Usulannya mengikuti hubungan klien: Klien VIP, Repeat, Pernah deal, lalu yang belum pernah deal.',
           '*HUT perusahaan* dari profil klien ikut muncul di daftar dan kalender yang sama, atas nama perusahaannya dan bertanda *HUT perusahaan*. Ucapan dan hadiahnya dicatat terpisah dari ulang tahun PIC-nya.',
-          '*Pesan ucapan* mengubah isi pesan untuk semua kru; pilih *Ulang tahun klien* atau *HUT perusahaan* di atasnya. Tulisan {panggilan} diganti nama depan klien, {nama} nama lengkapnya, dan {perusahaan} nama perusahaannya.',
+          '*Pesan ucapan* (tombol di kanan atas tab *Ulang tahun klien*) mengubah isi pesan untuk semua kru; pilih *Ulang tahun klien* atau *HUT perusahaan* di atasnya. Tulisan {panggilan} diganti nama depan klien, {nama} nama lengkapnya, dan {perusahaan} nama perusahaannya.',
           'Tanda ucapan dan hadiah berlaku untuk satu tahun, jadi tahun depan mulai kosong lagi.',
-          'Mencatat ucapan, hadiah, dan tanggal lahir butuh hak ubah *Database Client*. Tanpa hak itu, halamannya hanya bisa dilihat.',
+          'Mencatat ucapan, hadiah, dan tanggal lahir butuh hak ubah *Database Klien*. Tanpa hak itu, halamannya hanya bisa dilihat.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Ucapan tidak terkirim sendiri',
           isi: 'Office tidak mengirim ucapan secara otomatis. Setiap ucapan tetap ditekan dan dikirim orang lewat WhatsApp.' },
@@ -460,9 +478,9 @@ export default {
               'Buka kartu kliennya dan lihat baris *Pengingat*: di situ tertulis menyala atau tidak, dan mulai kapan muncul. Ubah lewat Edit kalau perlu.'],
             ['Klien tidak masuk daftar broadcast',
               'Izin WhatsApp-nya belum *Boleh*, nomornya kosong atau sama dengan klien lain, atau ia baru menerima broadcast kurang dari 7 hari lalu.',
-              'Kotak di Buat broadcast menyebut alasannya. Lengkapi Profil & izin di Database Client, lalu buat broadcast baru.'],
+              'Kotak di Buat broadcast menyebut alasannya. Lengkapi Profil & izin di Database Klien, lalu buat broadcast baru.'],
             ['Tombol Kirim di Broadcast hilang',
-              'Batas aman 80 pesan hari ini sudah tercapai, atau tidak punya hak ubah Database Client.',
+              'Batas aman 80 pesan hari ini sudah tercapai, atau tidak punya hak ubah Database Klien.',
               'Lanjutkan besok. Untuk hak ubah, hubungi yang mengatur Kelola Akses.'],
             ['Event lama PIC-nya tertulis jabatan, bukan nama',
               'Data lama dari sebelum kolom PIC dikunci.',

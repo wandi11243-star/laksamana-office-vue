@@ -217,6 +217,11 @@ console.log('\nantrian: pengingat acara tahunan (toggle di form klien)')
     [A.teksWaTahunanMkt(r('T3'), 'Dimas'), A.namaPeluangTahunanMkt(r('T3')), A.jenisPeluangTahunanMkt(r('T3')), A.namaPeluangTahunanMkt(r('T5')), A.jenisPeluangTahunanMkt(r('T5'))],
     ['Halo Kak Tia, saya Dimas dari Laksamana Muda. Biasanya PT Tia mengadakan rapat rutin sekitar Februari. Apakah tahun ini sudah ada rencananya? Kami siap bantu menyiapkan tempat dan paketnya.',
       'Rapat PT Tia 2027', 'Corporate Event', 'Seminar PT Tina 2027', 'Seminar'])
+  // An event marketing added themselves (+ Acara lain) is reminded like a meeting: by the month picked.
+  const tambah = A.acaraTahunanMkt([], [kl('F1', { nama: 'Bu Fani', perusahaan: 'PT Fani', acaraRutin: 'Family day', pengingatAcara: { 'Family day': { ingat: true, bulan: 2 } } })], [], HARI)[0]
+  cek('acara tambahan marketing: muncul di bulannya, dengan pesan dan nama peluang dari namanya',
+    [tambah?.acara, tambah?.perkiraan, A.teksWaTahunanMkt(tambah, 'Dimas').includes('mengadakan family day sekitar Februari'), A.namaPeluangTahunanMkt(tambah)],
+    ['Family day', '2027-02-01', true, 'Family day PT Fani 2027'])
   cek('rapat yang bulannya jatuh di Ramadan bukan bukber: tanpa tanda dan pesan Ramadan', [r('T3')?.awalRamadan, A.teksWaTahunanMkt(r('T3'), 'Dimas').includes('buka bersama')], [undefined, false])
   // Last year's seminar (15 Feb 2026, before Ramadan) falls in Ramadan this year: still a seminar.
   const sem = A.acaraTahunanMkt([ev('s1', 'S1', 'Event Done', { nama: 'Seminar Tahunan', tanggal: '2026-02-15' })], [kl('S1', { nama: 'PT Sinar' })], [], HARI)[0]
@@ -257,6 +262,37 @@ console.log('\nantrian: pengingat acara tahunan (toggle di form klien)')
     tanpaTgl.map(x => [x.acara, x.kurang, A.ketPengingatMkt(x, HARI)]),
     [['HUT perusahaan', 'tanggal', 'Tanggal HUT belum diisi, jadi belum bisa diingatkan'], ['Rapat / meeting rutin', 'bulan', 'Bulannya belum dipilih, jadi belum bisa diingatkan']])
   cek('tanpa HUT dan acara rutin: tidak ada jadwal', A.jadwalPengingatMkt(kl('J7'), HARI), [])
+
+  // "Ulang tahun" (23 Dec 2026): a person's own party, on their birth date; "Ulang tahun karyawan" is read as it.
+  const kevin = kl('U1', { nama: 'Kevin Ardian', birthday: '2002-02-10', acaraRutin: 'Ulang tahun' })
+  const ju = A.jadwalPengingatMkt(kevin, HARI)
+  cek('ulang tahun: dari tanggal lahir, menyala tanpa memilih bulan, 60 hari sebelumnya',
+    ju.map(x => [x.acara, x.ingat, x.pakaiBulan, x.waktu, x.perkiraan, x.mulai, x.kurang]),
+    [['Ulang tahun', true, false, '10 Februari', '2027-02-10', '2026-12-12', undefined]])
+  const ut = A.acaraTahunanMkt([], [kevin], [], HARI)
+  cek('ulang tahun masuk Acara tahunan, dengan pesan, nama, dan jenis peluangnya',
+    [ut.map(x => [x.acara, x.perkiraan, x.hut]), A.teksWaTahunanMkt(ut[0], 'Dimas'), A.namaPeluangTahunanMkt(ut[0]), A.jenisPeluangTahunanMkt(ut[0])],
+    [[['Ulang tahun', '2027-02-10', false]],
+      'Halo Kak Kevin, saya Dimas dari Laksamana Muda. Sebentar lagi ulang tahun Kakak, 10 Februari. Apakah ada rencana merayakannya? Kami siap bantu menyiapkan tempat dan paketnya.',
+      'Ulang tahun Kevin Ardian 2027', 'Birthday'])
+  const tanpaLahir = A.jadwalPengingatMkt(kl('U2', { acaraRutin: 'Ulang tahun' }), HARI)
+  cek('ulang tahun tanpa tanggal lahir: dikatakan yang kurang',
+    tanpaLahir.map(x => [x.kurang, A.ketPengingatMkt(x, HARI)]), [['tanggal', 'Tanggal lahir belum diisi, jadi belum bisa diingatkan']])
+  const lama = kl('U3', { nama: 'Fauzi', birthday: '2003-02-27', acaraRutin: 'Bukber, Ulang tahun karyawan',
+    pengingatAcara: { 'Ulang tahun karyawan': { ingat: false, bulan: 12 } } })
+  cek('nama lama "Ulang tahun karyawan" terbaca "Ulang tahun"; pilihan matinya tetap, bulan lamanya tidak dipakai',
+    A.jadwalPengingatMkt(lama, HARI).map(x => [x.acara, x.ingat, x.pakaiBulan, x.bulan, x.waktu]),
+    [['Bukber', true, false, undefined, 'Pertengahan Ramadan'], ['Ulang tahun', false, false, undefined, '27 Februari']])
+  const kabisat = A.jadwalPengingatMkt(kl('U4', { birthday: '2004-02-29', acaraRutin: 'Ulang tahun' }), HARI)
+  // Grouped as Jadwal follow up (23 Dec 2026): Terlambat, 7 hari (from today), 30 hari, and the weeks after.
+  const kt = (selisih, perkiraan, akhir) => A.kelompokTahunanMkt({ selisih, perkiraan, akhir })
+  cek('kelompok acara tahunan: lewat, hari ini sampai 7 hari, 8–30 hari, sesudahnya',
+    [kt(-1, '2026-12-21'), kt(0, HARI), kt(7, '2026-12-29'), kt(8, '2026-12-30'), kt(30, '2027-01-21'), kt(31, '2027-01-22'), kt(60, '2027-02-20')],
+    ['telat', 'pekan', 'pekan', 'bulan', 'bulan', 'nanti', 'nanti'])
+  cek('kelompok acara tahunan: yang hanya bulannya terlambat setelah bulannya habis, dan "minggu ini" selama bulannya berjalan',
+    [kt(-21, '2026-12-01', '2026-12-31'), kt(-30, '2026-11-01', '2026-11-30'), kt(10, '2027-01-01', '2027-01-31')],
+    ['pekan', 'telat', 'bulan'])
+  cek('lahir 29 Februari: diingatkan 28 Februari di tahun biasa', kabisat.map(x => [x.waktu, x.perkiraan]), [['29 Februari', '2027-02-28']])
 }
 
 console.log('\nantrian: pengingat di Notification Center')

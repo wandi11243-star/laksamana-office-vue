@@ -652,7 +652,7 @@ export const peluangClientMkt = (events: EventMkt[], id: string) => events.filte
 export const menangClientMkt = (events: EventMkt[], id: string) => events.filter(e => e.clientId === id && STATUS_OMSET_MKT.includes(e.status))
 export const selesaiClientMkt = (events: EventMkt[], id: string) => events.filter(e => e.clientId === id && e.status === 'Event Done')
 
-/** The relation filter of Database Client (:5562-5567, crmData :5582-5594). */
+/** The relation filter of the client table (Database Klien, pages/klien; old :5562-5567, crmData :5582-5594). */
 export const OPSI_RELASI_MKT = [
   { value: 'open', label: 'Punya peluang aktif' },
   ...TAHAP_TERBUKA_MKT.map(s => ({ value: `stage:${s}`, label: `↳ tahap ${s}` })),
@@ -674,7 +674,8 @@ export function saringClientMkt(clients: ClientMkt[], events: EventMkt[], f: { q
     if (r === 'repeat' && selesaiClientMkt(events, c.id).length < 2) return false
     if (r === 'nodeal' && menangClientMkt(events, c.id).length) return false
     if (f.source && c.source !== f.source) return false
-    if (q && !`${c.nama} ${c.perusahaan} ${c.hp} ${c.email || ''} ${c.ig || ''}`.toLowerCase().includes(q)) return false
+    // The PIC too: a company client whose Nama repeats the company is listed under its PIC's name (orangMkt).
+    if (q && !`${c.nama} ${c.perusahaan || ''} ${c.pic || ''} ${c.hp || ''} ${c.email || ''} ${c.ig || ''}`.toLowerCase().includes(q)) return false
     return true
   })
 }

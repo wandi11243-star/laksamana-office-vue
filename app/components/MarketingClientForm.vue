@@ -18,11 +18,15 @@
   row says from when it shows in Antrian Follow Up › Acara tahunan. An event without a season
   (meetings, seminars) asks for its month once switched on, and optionally its day (without one the
   whole month counts, from the 1st). Rules: jadwalPengingatMkt.
+
+  "+ Acara lain" (owner, 23 Dec 2026): marketing adds a recurring event the list lacks. It is ticked for this client,
+  and once saved it is offered to every client (and in Broadcast) while one still holds it (acaraTambahanMkt).
+  Anyone who may edit the client may add one. Rules: acaraBaruMkt.
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
 import { SOURCE_CLIENT_MKT } from '~/utils/marketing'
-import { ACARA_RUTIN_MKT, INDUSTRI_MKT, bacaAcaraRutinMkt, bacaIndustriMkt, bacaPaxMkt, bacaPengingatAcaraMkt, hutSahMkt, perusahaanMkt, tulisAcaraRutinMkt } from '~/utils/marketing-profil'
+import { INDUSTRI_MKT, PANJANG_ACARA_MKT, acaraBaruMkt, acaraTambahanMkt, bacaAcaraRutinMkt, bacaIndustriMkt, bacaPaxMkt, bacaPengingatAcaraMkt, hutSahMkt, opsiAcaraRutinMkt, perusahaanMkt, tulisAcaraRutinMkt } from '~/utils/marketing-profil'
 import type { JadwalPengingatMkt } from '~/utils/marketing-antrian'
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
 import { BULAN, hariIni } from '~/utils/format'
@@ -53,9 +57,30 @@ const opsiIzin = [{ value: 'ya' as const, label: 'Boleh dikirimi promo', icon: '
 const opsiHari = [{ label: 'Tgl', value: KOSONG }, ...Array.from({ length: 31 }, (_, i) => ({ label: String(i + 1), value: String(i + 1) }))]
 const opsiBulan = [{ label: 'Bulan', value: KOSONG }, ...BULAN.map((b, i) => ({ label: b, value: String(i + 1) }))]
 const pad = (n: string) => n.padStart(2, '0')
+/**
+ * Industry and company anniversary belong to a company: for a person (Perusahaan empty) they appear only
+ * when something is already filled in, with a hint to clear it (owner, 23 Dec 2026).
+ */
+const perorangan = computed(() => !perusahaanMkt({ perusahaan: f.perusahaan }))
+const adaIndustri = computed(() => f.industri !== KOSONG)
+const adaHut = computed(() => f.hutHari !== KOSONG || f.hutBulan !== KOSONG)
+const SARAN_PERORANGAN = 'Klien perorangan tidak punya ini. Kosongkan, atau isi Perusahaan / Organisasi di atas.'
+/** A person is offered "Ulang tahun" (their own party, on the birth date), a company "HUT perusahaan". */
+const opsiAcara = computed(() => opsiAcaraRutinMkt(perorangan.value, f.acara, acaraTambahanMkt(st.value.clients)))
+
+// ---- "+ Acara lain": null = the button, text = the open field ----
+const acaraLain = ref<string | null>(null)
+function tambahAcara() {
+  const r = acaraBaruMkt(acaraLain.value ?? '', perorangan.value, [...opsiAcara.value, ...f.acara])
+  if ('galat' in r) return toast.add({ title: r.galat, color: 'error' })
+  if (f.acara.some(a => a.toLowerCase() === r.nama.toLowerCase())) toast.add({ title: `${r.nama} sudah dipilih.`, color: 'info' })
+  else f.acara = [...f.acara, r.nama]
+  acaraLain.value = null
+}
 
 watch(open, (o) => {
   if (!o) return
+  acaraLain.value = null
   const c = props.client
   const lain = !!c?.source && !SOURCE_CLIENT_MKT.includes(c.source)
   const sayaId = saya.value?.user.id ?? ''
@@ -88,7 +113,7 @@ const barisPengingat = computed(() => {
     const t = Number(f.tglAcara[a])
     return [a, b ? (t ? { ingat, bulan: b, tanggal: t } : { ingat, bulan: b }) : { ingat }]
   }))
-  return jadwalPengingatMkt({ id: props.client?.id ?? '', nama: f.nama, hut, acaraRutin: tulisAcaraRutinMkt(f.acara), pengingatAcara } as ClientMkt, hari)
+  return jadwalPengingatMkt({ id: props.client?.id ?? '', nama: f.nama, hut, birthday: f.birthday, acaraRutin: tulisAcaraRutinMkt(f.acara), pengingatAcara } as ClientMkt, hari)
 })
 const ketBaris = (r: JadwalPengingatMkt) => ketPengingatMkt(r, hari)
 
@@ -251,7 +276,11 @@ async function simpan() {
           bisa-kosong
         />
       </UFormField>
-      <UFormField label="Industri">
+      <UFormField
+        v-if="!perorangan || adaIndustri"
+        label="Industri"
+        :help="perorangan ? SARAN_PERORANGAN : undefined"
+      >
         <USelect
           v-model="f.industri"
           :items="opsiIndustri"
@@ -277,8 +306,9 @@ async function simpan() {
         />
       </UFormField>
       <UFormField
+        v-if="!perorangan || adaHut"
         label="HUT perusahaan"
-        help="Tanggal dan bulan berdirinya, tanpa tahun."
+        :help="perorangan ? SARAN_PERORANGAN : 'Tanggal dan bulan berdirinya, tanpa tahun.'"
       >
         <div class="grid grid-cols-[5.5rem_1fr] gap-2">
           <USelect
@@ -295,17 +325,60 @@ async function simpan() {
       </UFormField>
       <UFormField
         label="Acara rutin"
-        help="Acara yang biasa mereka adakan setiap tahun. Boleh pilih lebih dari satu."
+        :help="perorangan
+          ? 'Acara yang biasa mereka adakan setiap tahun. Boleh pilih lebih dari satu. Ulang tahun = merayakan ulang tahunnya sendiri; tanggalnya dari Tanggal Lahir. Tidak ada di daftar? Tekan + Acara lain.'
+          : 'Acara yang biasa mereka adakan setiap tahun. Boleh pilih lebih dari satu. Tidak ada di daftar? Tekan + Acara lain.'"
         class="sm:col-span-2"
       >
         <AppChipsBanyak
           v-model="f.acara"
-          :options="ACARA_RUTIN_MKT"
-        />
+          :options="opsiAcara"
+        >
+          <!-- Dashed, so it reads as "add one" and not as one more event to tick. -->
+          <button
+            v-if="acaraLain === null"
+            type="button"
+            class="chip-btn inline-flex items-center gap-1 rounded-field border border-dashed border-accented px-3 py-1.5 text-[13px] font-semibold text-muted transition-[color,border-color,transform] duration-150 ease-laks hover:border-gold hover:text-gold-deep active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-primary"
+            @click="acaraLain = ''"
+          >
+            <UIcon
+              name="i-lucide-plus"
+              class="size-3.5"
+            />
+            Acara lain
+          </button>
+          <div
+            v-else
+            class="flex w-full items-center gap-1.5 sm:w-auto"
+          >
+            <UInput
+              v-model="acaraLain"
+              autofocus
+              :maxlength="PANJANG_ACARA_MKT"
+              placeholder="Nama acaranya, mis. Family day"
+              aria-label="Nama acara rutin lain"
+              class="min-w-0 flex-1 sm:w-60"
+              @keydown.enter.prevent="tambahAcara"
+            />
+            <UButton
+              label="Tambah"
+              size="sm"
+              @click="tambahAcara"
+            />
+            <UButton
+              icon="i-lucide-x"
+              size="sm"
+              color="neutral"
+              variant="ghost"
+              aria-label="Batal menambah acara"
+              @click="acaraLain = null"
+            />
+          </div>
+        </AppChipsBanyak>
       </UFormField>
       <UFormField
         label="Pengingat acara tahunan"
-        help="Nyalakan untuk acara yang memang diulang klien setiap tahun. Yang menyala muncul di Antrian Follow Up › Acara tahunan 60 hari sebelumnya; bukber dan halal bihalal 90 hari. Untuk rapat, seminar, dan sejenisnya pilih bulannya; tanggal boleh kosong, nanti dihitung dari awal bulan."
+        help="Nyalakan untuk acara yang memang diulang klien setiap tahun. Yang menyala muncul di Antrian Follow Up › Acara tahunan 60 hari sebelumnya; bukber dan halal bihalal 90 hari. HUT perusahaan dan ulang tahun memakai tanggalnya sendiri. Untuk rapat, seminar, dan sejenisnya pilih bulannya; tanggal boleh kosong, nanti dihitung dari awal bulan."
         class="sm:col-span-2"
       >
         <ul
@@ -365,7 +438,7 @@ async function simpan() {
           v-else
           class="text-sm text-muted"
         >
-          Isi HUT perusahaan atau pilih acara rutin di atas, lalu atur di sini mana yang diingatkan.
+          {{ perorangan ? 'Pilih acara rutin di atas' : 'Isi HUT perusahaan atau pilih acara rutin di atas' }}, lalu atur di sini mana yang diingatkan.
         </p>
       </UFormField>
     </div>

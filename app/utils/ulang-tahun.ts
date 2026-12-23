@@ -1,4 +1,4 @@
-// Client birthdays (module Ulang Tahun Klien, pages/ulang_tahun): whose is next, what was done for
+// Client birthdays (Marketing › Ulang tahun klien, pages/marketing/ultah): whose is next, what was done for
 // it, and the greeting. The rules and the wording come from the owner's Database Klien file
 // (public/database-klien/app.html: ultahBerikut, panggilan, setelan.ultah); the clients are
 // Marketing's own rows. Pure: no Vue, no API. Guard: tools/uji-ulang-tahun.mjs.

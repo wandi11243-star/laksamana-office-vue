@@ -143,7 +143,7 @@ export function cekPesanSiaranMkt(teks: string): string {
 
 // ---------------------------------------------------------------- who gets it
 
-/** The groups a broadcast can go to; '' = everyone (KOSONG_PROFIL_MKT = not filled in, as in Database Client). */
+/** The groups a broadcast can go to; '' = everyone (KOSONG_PROFIL_MKT = not filled in, as in Database Klien). */
 export interface SaringSiaranMkt { industri?: string, rombongan?: string, acara?: string, pic?: string }
 
 export function cocokSaringSiaranMkt(c: ClientMkt, s: SaringSiaranMkt): boolean {

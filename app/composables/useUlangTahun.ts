@@ -19,7 +19,7 @@ export function useUlangTahun() {
   const clients = computed(() => st.value.clients)
   const baris = computed(() => daftarUcapan(clients.value, hari))
   const belumLengkap = computed(() => clients.value.filter(c => !tglLahirSah(c.birthday)))
-  /** Recording a greeting or a gift changes the client row, so it follows Database Client's own right to edit. */
+  /** Recording a greeting or a gift changes the client row, so it follows the right to edit client data (Database Klien, `edit_client`). */
   const bolehUbah = computed(() => can('edit_client'))
 
   const selesai = (c: ClientMkt) => selesaiClientMkt(st.value.events, c.id)
@@ -71,8 +71,11 @@ export function useUlangTahun() {
   }
 }
 
-/** Red count in the menu: birthdays and company anniversaries today that nobody has greeted yet. */
+/**
+ * Red count on Marketing's menu row Ulang tahun klien and on its tab of that name (key `ultah`):
+ * birthdays and company anniversaries today that nobody has greeted yet.
+ */
 export function useLencanaUlangTahun() {
   const { data: st } = useStateMkt()
-  return computed(() => ({ daftar: daftarUcapan(st.value.clients, hariIni(), 0).filter(b => !b.catatan?.ucap).length }))
+  return computed(() => ({ ultah: daftarUcapan(st.value.clients, hariIni(), 0).filter(b => !b.catatan?.ucap).length }))
 }

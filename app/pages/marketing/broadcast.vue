@@ -26,7 +26,7 @@ const router = useRouter()
 const { data: st, error } = useStateMkt()
 const { saya, can } = useAksesMkt()
 const hari = hariIni()
-/** Marking a send changes the client row, so it follows Database Client's own right to edit. */
+/** Marking a send changes the client row, so it follows the right to edit client data (Database Klien, `edit_client`). */
 const bolehUbah = computed(() => can('edit_client'))
 const namaSaya = computed(() => String(saya.value?.user.name ?? ''))
 const namaUser = (id?: string) => (id ? st.value.users.find(u => u.id === id)?.name ?? '' : '')
@@ -142,7 +142,7 @@ async function hapus(k: KampanyeWaMkt) {
   if (ok) kId.value = ''
 }
 
-// ---- the client's own sheets, as in Database Client ----
+// ---- the client's own sheets, as in Database Klien ----
 const detailId = ref<string | null>(null)
 const detailBuka = ref(false)
 const klienBuka = ref(false)
@@ -375,9 +375,9 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
           variant="subtle"
           icon="i-lucide-info"
           title="Belum ada klien yang setuju dikirimi promo"
-          description="Tanyakan izinnya saat menghubungi klien, lalu isi Izin WhatsApp di datanya: Database Client › Edit › Profil & izin. Hanya yang menjawab Boleh yang bisa dikirimi broadcast."
+          description="Tanyakan izinnya saat menghubungi klien, lalu isi Izin WhatsApp di datanya: Database Klien › Edit › Profil & izin. Hanya yang menjawab Boleh yang bisa dikirimi broadcast."
           class="mb-5"
-          :actions="[{ label: 'Buka Database Client', to: '/marketing/crm', color: 'neutral', variant: 'outline' }]"
+          :actions="[{ label: 'Buka Database Klien', to: '/klien', color: 'neutral', variant: 'outline' }]"
         />
         <AppPanel
           title="Semua broadcast"

@@ -1,35 +1,18 @@
-// The screens of Database Klien, as the Office sidebar shows them.
+// The screen of Database Klien: one page, the client table (pages/klien), owner 23 Dec 2026: "cukup di satu
+// page", individuals and companies told apart by a filter instead of pages of their own. The features that use the
+// clients (follow up, broadcast, birthdays, pipeline) are Marketing's screens.
 //
-// The module is one self-contained page in a frame (public/database-klien/app.html, see
-// pages/klien/[[halaman]].vue); its own sidebar is off, so these rows are its menu, in its order
-// and groups. `key` is the page name that file uses (its HAL list): keep the two in step.
-//
-// The page has a role switch of its own (sample users). Until it has reported which screens the
-// current role may open, every row shows.
+// It opens with Marketing's `crm` right (Kelola Akses › Database Klien), the right Marketing › Database Client had
+// before it moved here; the matrix is loaded by this module's `siapkan` (utils/shell/klien.ts).
+import type { Me } from '~/composables/useMe'
 import type { Layar } from '~/utils/layar'
+import { bolehLihatMkt, usePeranMkt } from '~/composables/useMarketing'
 
-const l = (key: string, label: string, desc: string, icon: string, grup: string, jalur: string): Layar => ({
-  key,
-  label,
-  desc,
-  icon,
-  to: jalur ? `/klien/${jalur}` : '/klien',
-  grup,
-  boleh: () => useMenuKlien().value?.some(b => b.halaman === key) ?? true,
-})
+const bolehCrm = (me: Me) => {
+  const p = usePeranMkt().value
+  return bolehLihatMkt(me, p.users, p.roleAcc, 'crm')
+}
 
 export const LAYAR_KLIEN: Layar[] = [
-  l('ringkasan', 'Ringkasan', 'Angka utama dan pekerjaan hari ini.', 'i-lucide-layout-dashboard', 'Database', ''),
-  l('klien', 'Semua klien', 'Daftar klien dengan filter dan segmen.', 'i-lucide-users', 'Database', 'semua'),
-  l('brand', 'Perusahaan & brand', 'Klien perusahaan, sponsor, dan partner.', 'i-lucide-building-2', 'Database', 'perusahaan'),
-  l('grup', 'Kategori & event', 'Klien per kategori kedatangan dan per event.', 'i-lucide-layers', 'Database', 'kategori'),
-  l('data', 'Tarik data', 'Import Excel atau CSV, form tamu, dan data dobel.', 'i-lucide-upload', 'Database', 'tarik-data'),
-  l('ultah', 'Ulang tahun', 'Ucapan dan hadiah ulang tahun klien.', 'i-lucide-cake', 'Loyalty', 'ulang-tahun'),
-  l('member', 'Member & poin', 'Daftar member, saldo poin, dan penukaran hadiah.', 'i-lucide-star', 'Loyalty', 'member'),
-  l('tawar', 'Siapa ditawari apa', 'Klien yang cocok untuk tiap produk.', 'i-lucide-target', 'Penjualan', 'tawaran'),
-  l('lanjut', 'Follow up', 'Papan peluang dan jadwal follow up.', 'i-lucide-phone', 'Penjualan', 'follow-up'),
-  l('siar', 'Broadcast', 'Pesan WhatsApp ke banyak klien.', 'i-lucide-megaphone', 'Penjualan', 'broadcast'),
-  l('analitik', 'Analitik', 'Nilai per kategori dan klien yang kembali.', 'i-lucide-chart-column', 'Analisa', 'analitik'),
-  l('atur', 'Pengaturan & akses', 'Aturan tingkat, poin, pesan, dan pengguna.', 'i-lucide-sliders-horizontal', 'Kontrol', 'pengaturan'),
-  l('log', 'Log activity', 'Siapa mengubah apa, termasuk unduhan data.', 'i-lucide-history', 'Kontrol', 'log'),
+  { key: 'crm', label: 'Database Klien', desc: 'Semua klien, perorangan dan perusahaan, dalam satu tabel', icon: 'i-lucide-contact', to: '/klien', boleh: bolehCrm },
 ]

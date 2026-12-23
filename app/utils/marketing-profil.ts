@@ -38,11 +38,39 @@ export function perusahaanMkt(c?: { perusahaan?: string | null } | null): string
   return !k || TANPA_PERUSAHAAN.has(k) ? '' : v
 }
 
-/** Events a company tends to hold every year; free text beyond these is kept as typed. */
+/** A name without case, punctuation and the legal form ("PT", "CV" ...), to tell whether two names are one. */
+const intiNamaMkt = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ')
+  .replace(/\b(pt|cv|ud|pd|tbk|persero)\b/g, ' ').replace(/\s+/g, ' ').trim()
+
+/**
+ * The person to talk to at a client. Marketing enters a company client two ways (seen on 23 Dec 2026): the
+ * person in Nama, or the company's own name again in Nama with the person in PIC (sisi client). For the second
+ * it is the PIC, '' while nobody filled that in. A client with no company is their own Nama.
+ */
+export function orangMkt(c?: { nama?: string | null, pic?: string | null, perusahaan?: string | null } | null): string {
+  const nama = String(c?.nama ?? '').trim()
+  const pt = perusahaanMkt(c)
+  if (!pt || intiNamaMkt(nama) !== intiNamaMkt(pt)) return nama
+  return String(c?.pic ?? '').trim()
+}
+
+/**
+ * Events a company tends to hold every year; free text beyond these is kept as typed. Marketing may add their own
+ * in the client form (owner, 23 Dec 2026), and those are offered to every client while one still holds them
+ * (acaraTambahanMkt): the list is what the clients hold, so nothing else needs to be stored.
+ */
 export const ACARA_RUTIN_MKT = [
   'Bukber', 'Halal bihalal', 'HUT perusahaan', 'Gathering akhir tahun', 'Rapat / meeting rutin',
-  'Ulang tahun karyawan', 'Natal', 'Seminar / pelatihan', 'Arisan / komunitas',
+  'Ulang tahun', 'Natal', 'Seminar / pelatihan', 'Arisan / komunitas',
 ]
+
+/**
+ * Old names of a recurring event, read as today's. "Ulang tahun karyawan" (a company's party for its staff)
+ * became "Ulang tahun" on 23 Dec 2026 (owner): a person who celebrates their own birthday with us, so it is
+ * for a client without a company and falls on their birth date.
+ */
+const ACARA_LAMA_MKT: Record<string, string> = { 'ulang tahun karyawan': 'Ulang tahun' }
+const acaraBakuMkt = (t: string) => ACARA_LAMA_MKT[t.toLowerCase()] ?? ACARA_RUTIN_MKT.find(a => a.toLowerCase() === t.toLowerCase()) ?? t
 
 /** Usual group size, for grouping (#8): one bucket per kind of room and package. */
 export const ROMBONGAN_MKT = [
@@ -139,7 +167,7 @@ export function bacaAcaraRutinMkt(v: unknown): string[] {
   for (const bagian of String(v ?? '').split(/[,;\n]/)) {
     const t = bagian.trim().replace(/\s+/g, ' ')
     if (!t) continue
-    const baku = ACARA_RUTIN_MKT.find(a => a.toLowerCase() === t.toLowerCase()) ?? t
+    const baku = acaraBakuMkt(t)
     if (!out.some(x => x.toLowerCase() === baku.toLowerCase())) out.push(baku)
   }
   return out
@@ -150,6 +178,63 @@ export const tulisAcaraRutinMkt = (daftar: string[]) => daftar.join(', ')
 
 /** The anniversary as a recurring event: its day is the HUT date above, not a season. */
 export const HUT_ACARA_MKT = 'HUT perusahaan'
+/** The client's own birthday party as a recurring event: its day is the birth date (Tanggal Lahir), not a season. */
+export const ULTAH_ACARA_MKT = 'Ulang tahun'
+
+/** Month and day ("12-31") of a birth date stored as YYYY-MM-DD; '' when it is not a real calendar day. */
+export function bulanHariLahirMkt(lahir: unknown): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(lahir ?? '').trim().slice(0, 10))
+  if (!m) return ''
+  const [y, b, h] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const d = new Date(Date.UTC(y, b - 1, h))
+  return d.getUTCFullYear() === y && d.getUTCMonth() === b - 1 && d.getUTCDate() === h ? `${m[2]}-${m[3]}` : ''
+}
+
+/**
+ * The recurring events to offer in the client form: a company has no birthday party and a person no
+ * company anniversary, so each sees only its own (owner, 23 Dec 2026). One already ticked stays, so it
+ * can be unticked.
+ */
+export function opsiAcaraRutinMkt(perorangan: boolean, dipilih: string[] = [], tambahan: string[] = []): string[] {
+  const lain = perorangan ? HUT_ACARA_MKT : ULTAH_ACARA_MKT
+  const baku = ACARA_RUTIN_MKT.filter(a => a !== lain || dipilih.includes(a))
+  return [...baku, ...tambahan.filter(t => !baku.some(a => a.toLowerCase() === t.toLowerCase()))]
+}
+
+/** The recurring events marketing added themselves, from every client: the one most clients hold first. */
+export function acaraTambahanMkt(clients: { acaraRutin?: unknown }[]): string[] {
+  const hitung = new Map<string, { nama: string, n: number }>()
+  for (const c of clients) {
+    for (const a of bacaAcaraRutinMkt(c.acaraRutin)) {
+      if (ACARA_RUTIN_MKT.includes(a)) continue
+      const x = hitung.get(a.toLowerCase()) ?? { nama: a, n: 0 }
+      x.n++
+      hitung.set(a.toLowerCase(), x)
+    }
+  }
+  return [...hitung.values()].sort((a, b) => b.n - a.n || a.nama.localeCompare(b.nama, 'id')).map(x => x.nama)
+}
+
+/** Longest name of an added recurring event: it is shown as a chip and in messages. */
+export const PANJANG_ACARA_MKT = 40
+
+/**
+ * A recurring event typed in "+ Acara lain": one name (a comma would split it into two when stored), spaces tidied,
+ * the first letter capitalised. A name already on the list, or one of its old names, becomes that entry, and
+ * `pilihan` (what the form offers) gives an added event the spelling it already has. Birthday and anniversary
+ * keep their rule: each belongs to one kind of client.
+ */
+export function acaraBaruMkt(teks: string, perorangan: boolean, pilihan: string[] = []): { nama: string } | { galat: string } {
+  const t = String(teks ?? '').replace(/[,;\n]+/g, ' ').trim().replace(/\s+/g, ' ')
+  if (!t) return { galat: 'Tulis nama acaranya.' }
+  if (t.length > PANJANG_ACARA_MKT) return { galat: `Nama acara paling panjang ${PANJANG_ACARA_MKT} huruf.` }
+  const baku = acaraBakuMkt(t)
+  if (perorangan && baku === HUT_ACARA_MKT) return { galat: 'HUT perusahaan hanya untuk klien perusahaan. Isi Perusahaan / Organisasi dulu.' }
+  if (!perorangan && baku === ULTAH_ACARA_MKT) return { galat: 'Ulang tahun hanya untuk klien perorangan. Untuk perusahaan, pilih HUT perusahaan.' }
+  const ada = pilihan.find(a => a.toLowerCase() === baku.toLowerCase())
+  if (ada) return { nama: ada }
+  return { nama: ACARA_RUTIN_MKT.includes(baku) ? baku : baku.charAt(0).toUpperCase() + baku.slice(1) }
+}
 
 /** Recurring events with a season, and when they fall in words: they need no month from marketing. */
 export const WAKTU_ACARA_MKT: Record<string, string> = {
@@ -167,7 +252,10 @@ export interface PengingatAcaraMkt { ingat: boolean, bulan?: number, tanggal?: n
 export function bacaPengingatAcaraMkt(v: unknown): Record<string, PengingatAcaraMkt> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
   const out: Record<string, PengingatAcaraMkt> = {}
-  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+  // An old name gives way to today's when both are stored.
+  for (const [lama, x] of Object.entries(v as Record<string, unknown>).sort(([a], [b]) => Number(a !== acaraBakuMkt(a)) - Number(b !== acaraBakuMkt(b)))) {
+    const k = acaraBakuMkt(lama)
+    if (Object.hasOwn(out, k)) continue
     if (!x || typeof x !== 'object') continue
     const { ingat, bulan, tanggal } = x as { ingat?: unknown, bulan?: unknown, tanggal?: unknown }
     const b = Number(bulan)
@@ -182,13 +270,15 @@ export function bacaPengingatAcaraMkt(v: unknown): Record<string, PengingatAcara
 /**
  * Is the team reminded of this recurring event of the client? Marketing switches it in the client form
  * (owner, Dec 2026: not every client wants to be asked again, so nobody has to guess what the system
- * does). Not switched yet: on for an event with a season and for the anniversary with its date, off for
- * the rest, which have no month to remind in until marketing picks one.
+ * does). Not switched yet: on for an event with a season, for the anniversary with its date and for the
+ * birthday with a birth date; off for the rest, which have no month to remind in until marketing picks one.
  */
-export function pengingatAcaraMkt(c: Pick<ClientMkt, 'hut' | 'pengingatAcara'>, acara: string): PengingatAcaraMkt {
+export function pengingatAcaraMkt(c: Pick<ClientMkt, 'hut' | 'pengingatAcara'> & { birthday?: string }, acara: string): PengingatAcaraMkt {
   const p = bacaPengingatAcaraMkt(c.pengingatAcara)[acara]
   if (p) return p
-  return { ingat: acara === HUT_ACARA_MKT ? !!hutSahMkt(c.hut) : punyaMusimMkt(acara) }
+  if (acara === HUT_ACARA_MKT) return { ingat: !!hutSahMkt(c.hut) }
+  if (acara === ULTAH_ACARA_MKT) return { ingat: !!bulanHariLahirMkt(c.birthday) }
+  return { ingat: punyaMusimMkt(acara) }
 }
 
 /** Usual group size from "40", "± 40 orang" or "40-50" (the first number). '' when there is none. */
@@ -200,16 +290,28 @@ export function bacaPaxMkt(v: unknown): number | '' {
 
 // ---------------------------------------------------------------- completeness
 
-/** The profile questions still unanswered, in the order the form asks them. */
+/**
+ * The profile questions that apply to this client, in the order the form asks them. A person without a
+ * company (perorangan) is not asked for a job title, an industry or a company anniversary (owner, 23 Dec
+ * 2026): counting them kept such a client "incomplete" forever, and marketing filled them in anyway.
+ */
+export function profilDitanyaMkt(c: Partial<ClientMkt>): string[] {
+  return perusahaanMkt(c)
+    ? ['Jabatan', 'Izin WhatsApp', 'Industri', 'HUT perusahaan', 'Acara rutin', 'Jumlah orang']
+    : ['Izin WhatsApp', 'Acara rutin', 'Jumlah orang']
+}
+
+/** The profile questions (of profilDitanyaMkt) still unanswered, in the order the form asks them. */
 export function profilKosongMkt(c: Partial<ClientMkt>): string[] {
-  const kosong: string[] = []
-  if (!String(c.jabatan ?? '').trim()) kosong.push('Jabatan')
-  if (c.izinWa !== 'ya' && c.izinWa !== 'tidak') kosong.push('Izin WhatsApp')
-  if (!String(c.industri ?? '').trim()) kosong.push('Industri')
-  if (!hutSahMkt(c.hut)) kosong.push('HUT perusahaan')
-  if (!bacaAcaraRutinMkt(c.acaraRutin).length) kosong.push('Acara rutin')
-  if (!bacaPaxMkt(c.paxBiasa)) kosong.push('Jumlah orang')
-  return kosong
+  const terisi: Record<string, boolean> = {
+    'Jabatan': !!String(c.jabatan ?? '').trim(),
+    'Izin WhatsApp': c.izinWa === 'ya' || c.izinWa === 'tidak',
+    'Industri': !!String(c.industri ?? '').trim(),
+    'HUT perusahaan': !!hutSahMkt(c.hut),
+    'Acara rutin': !!bacaAcaraRutinMkt(c.acaraRutin).length,
+    'Jumlah orang': !!bacaPaxMkt(c.paxBiasa),
+  }
+  return profilDitanyaMkt(c).filter(k => !terisi[k])
 }
 
 // ---------------------------------------------------------------- grouping (#8)
