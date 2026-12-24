@@ -237,6 +237,8 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 
 /** One order as the booking sheet and the order list show it. */
 export interface PesananTiket {
+  /** tickets of this order already scanned in at the door */
+  arrived?: number
   id: string
   name: string
   phone: string

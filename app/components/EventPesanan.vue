@@ -60,7 +60,10 @@ const { data, error, status: muat, refresh } = useAsyncData(`event-tix-pesanan-$
 
 const baris = computed(() => data.value?.data ?? [])
 const total = computed(() => Number(data.value?.meta?.total ?? 0))
-const pilihanKelas = computed(() => [{ value: 'semua', label: 'Semua kategori tiket' }, ...((data.value?.meta?.categories ?? []) as { key: string, name: string }[]).map(k => ({ value: k.key, label: k.name }))])
+const kategori = computed(() => (data.value?.meta?.categories ?? []) as { key: string, name: string, tickets: number, arrived: number }[])
+const totalTiket = computed(() => kategori.value.reduce((a, k) => a + k.tickets, 0))
+const totalMasuk = computed(() => kategori.value.reduce((a, k) => a + k.arrived, 0))
+const pilihanKelas = computed(() => [{ value: 'semua', label: 'Semua kategori tiket' }, ...kategori.value.map(k => ({ value: k.key, label: k.name }))])
 const KOLOM = [
   { value: 'semua', label: 'Semua kolom' },
   { value: 'meja', label: 'Meja' },
@@ -105,6 +108,8 @@ const tempat = (p: PesananTiket) => [
   })),
   ...(p.standing ? [{ lantai: '', teks: `${p.standing} standing` }] : []),
 ]
+/** "Sudah masuk 2/10", empty until someone of the order is scanned in. */
+const masuk = (p: PesananTiket) => (p.arrived ? `Sudah masuk ${angka(p.arrived)}/${angka(p.seats.length + p.standing)}` : '')
 </script>
 
 <template>
@@ -113,6 +118,36 @@ const tempat = (p: PesananTiket) => [
     icon="i-lucide-receipt-text"
     :count="total"
   >
+    <div
+      v-if="kategori.length"
+      class="mb-3 grid grid-cols-2 gap-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none"
+    >
+      <AppStat
+        label="Total tiket"
+        :value="angka(totalTiket)"
+        satuan="tiket"
+        :sub="`${angka(totalMasuk)} sudah masuk`"
+      />
+      <AppStat
+        v-for="k in kategori"
+        :key="k.key"
+        :label="k.name"
+        :value="angka(k.tickets)"
+        satuan="tiket"
+        :sub="`${angka(k.arrived)} sudah masuk`"
+        tone="info"
+      />
+    </div>
+    <UButton
+      to="/event/checkin"
+      color="neutral"
+      variant="outline"
+      icon="i-lucide-scan-line"
+      class="mb-3 min-h-11"
+    >
+      Check-in tamu
+    </UButton>
+
     <div class="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
       <UInput
         v-model="ketik"
@@ -263,6 +298,10 @@ const tempat = (p: PesananTiket) => [
                 </template><template v-if="p.ticket_only">
                   · Ticket Only
                 </template></span>
+                <span
+                  v-if="masuk(p)"
+                  class="mt-1 block text-xs font-semibold text-success num"
+                >{{ masuk(p) }}</span>
               </td>
               <td class="px-3 py-3 text-right">
                 <UButton
@@ -314,6 +353,10 @@ const tempat = (p: PesananTiket) => [
                 · dibayar {{ rupiah(p.paid) }} · <b class="text-error">sisa {{ rupiah(p.remaining) }}</b>
               </template>
             </span>
+            <span
+              v-if="masuk(p)"
+              class="text-xs font-semibold text-success num"
+            >{{ masuk(p) }}</span>
           </div>
           <div class="grid gap-2">
             <UButton
