@@ -201,6 +201,7 @@ export default {
         ] },
         { t: 'langkah', judul: 'Menjual atau memesankan kursi', isi: [
           'Di tab *Denah & booking* seluruh lantai langsung terlihat (di HP denahnya digeser; di laptop bisa diperbesar). Ketuk kursi kosong. Ketuk mejanya untuk memilih semua kursi kosong di meja itu.',
+          'Meja berwarna cokelat kayu dan kursi kosong putih. Warna kursi menunjukkan statusnya (lihat keterangan di bawah denah); meja yang penuh ikut diberi warna tipis.',
           'Tekan *Booking*, pilih *On The Spot* atau *Pesan dulu*, isi nama dan nomor HP.',
           'Harga kursi boleh diubah, dengan alasan. Centang *Ticket Only* kalau tanpa makanan/minuman.',
           'Pilih pembayarannya, atau *Belum bayar* untuk menahan kursi. *Compliment* wajib mencantumkan pemberi izin dan alasan.',

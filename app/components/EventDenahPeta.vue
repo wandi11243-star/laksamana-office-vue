@@ -4,7 +4,7 @@
   tap a table to pick all its free seats.
 -->
 <script setup lang="ts">
-import { STATUS_KURSI, kunciMeja, rapatkanDenah, ringkasMeja, titikWajik, ukuranDenah } from '~/utils/event-denah'
+import { STATUS_KURSI, kunciMeja, rapatkanDenah, ringkasMeja, titikWajik, ukuranDenah, warnaArea } from '~/utils/event-denah'
 import type { ObjekDenah } from '~/utils/event-denah'
 
 const props = defineProps<{
@@ -42,18 +42,19 @@ function yNama(a: ObjekDenah) {
 }
 const kursi = computed(() => tampil.value.filter(o => o.kind !== 'area' && o.kind !== 'table'))
 
+/** A table stays furniture: wood while it has room, only tinted by its status once full. */
 const WARNA_MEJA = {
   tanpa: ['fill-white stroke-meja-kosong-line', 'fill-meja-lain'],
-  kosong: ['fill-meja-kosong stroke-meja-kosong-line', 'fill-meja-kosong-ink'],
-  sisa: ['fill-meja-sisa stroke-meja-sisa', 'fill-white'],
-  unpaid: ['fill-meja-pending stroke-meja-kosong-ink', 'fill-meja-pending-ink'],
-  paid: ['fill-meja-confirmed stroke-meja-kosong-ink', 'fill-white'],
-  checked_in: ['fill-meja-datang stroke-meja-kosong-ink', 'fill-white'],
-  locked: ['fill-meja-lain stroke-meja-kosong-ink', 'fill-white'],
-  online: ['fill-meja-sharing stroke-meja-kosong-ink', 'fill-white'],
-  penuh: ['fill-meja-kosong-ink stroke-meja-kosong-ink', 'fill-white'],
+  kosong: ['fill-seat-wood stroke-meja-kosong-ink', 'fill-meja-kosong-ink'],
+  sisa: ['fill-seat-wood stroke-meja-sisa', 'fill-meja-kosong-ink'],
+  unpaid: ['fill-meja-pending/35 stroke-meja-pending', 'fill-meja-kosong-ink'],
+  paid: ['fill-meja-confirmed/30 stroke-meja-confirmed', 'fill-meja-kosong-ink'],
+  checked_in: ['fill-meja-datang/30 stroke-meja-datang', 'fill-meja-kosong-ink'],
+  locked: ['fill-meja-lain/35 stroke-meja-lain', 'fill-meja-kosong-ink'],
+  online: ['fill-meja-sharing/30 stroke-meja-sharing', 'fill-meja-kosong-ink'],
+  penuh: ['fill-meja-kosong-ink/35 stroke-meja-kosong-ink', 'fill-meja-kosong-ink'],
 } as const
-const penuh = (keadaan: string) => !['tanpa', 'kosong', 'sisa'].includes(keadaan)
+const tebal = (keadaan: string) => (['tanpa', 'kosong'].includes(keadaan) ? 2 : 7)
 
 /** Plans differ in units (old ones draw seats 18 wide): sizes and zoom follow the seat. */
 const lebarKursi = computed(() => kursi.value[0]?.w ?? 44)
@@ -135,15 +136,16 @@ defineExpose({ keObjek })
             :width="a.w"
             :height="a.h"
             rx="14"
-            class="fill-meja-kosong-line"
+            :class="warnaArea(a.label).isi"
           />
           <text
             :x="a.x + a.w / 2"
             :y="yNama(a)"
             text-anchor="middle"
             dominant-baseline="central"
-            class="fill-meja-kosong-ink font-bold"
-            :font-size="Math.min(44, a.w / 9)"
+            class="font-bold"
+            :class="warnaArea(a.label).tulis"
+            :font-size="Math.max(30, Math.min(44, a.w / 9))"
           >{{ a.label }}</text>
         </g>
         <g
@@ -181,14 +183,14 @@ defineExpose({ keObjek })
             :rx="m.o.w / 2"
             :ry="m.o.h / 2"
             :class="WARNA_MEJA[m.keadaan][0]"
-            :stroke-width="penuh(m.keadaan) ? 5 : 2"
+            :stroke-width="tebal(m.keadaan)"
             :stroke-dasharray="m.keadaan === 'tanpa' ? '8 6' : undefined"
           />
           <polygon
             v-else-if="m.o.shape === 'diamond'"
             :points="titikWajik(m.o)"
             :class="WARNA_MEJA[m.keadaan][0]"
-            :stroke-width="penuh(m.keadaan) ? 5 : 2"
+            :stroke-width="tebal(m.keadaan)"
             :stroke-dasharray="m.keadaan === 'tanpa' ? '8 6' : undefined"
           />
           <rect
@@ -199,7 +201,7 @@ defineExpose({ keObjek })
             :height="m.o.h"
             rx="12"
             :class="WARNA_MEJA[m.keadaan][0]"
-            :stroke-width="penuh(m.keadaan) ? 5 : 2"
+            :stroke-width="tebal(m.keadaan)"
             :stroke-dasharray="m.keadaan === 'tanpa' ? '8 6' : undefined"
           />
           <text
@@ -288,7 +290,14 @@ defineExpose({ keObjek })
       </li>
       <li class="flex items-center gap-1.5">
         <span
-          class="size-4 rounded bg-meja-sisa"
+          class="size-4 rounded border border-meja-kosong-ink bg-seat-wood"
+          aria-hidden="true"
+        />
+        Meja
+      </li>
+      <li class="flex items-center gap-1.5">
+        <span
+          class="size-4 rounded border-2 border-meja-sisa bg-seat-wood"
           aria-hidden="true"
         />
         Meja terisi sebagian

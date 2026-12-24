@@ -62,12 +62,26 @@ export const METODE_TIKET = [
 ]
 
 export const STATUS_KURSI: Record<StatusKursi, { label: string, tanda: string, isi: string, tulis: string }> = {
-  free: { label: 'Kosong', tanda: '', isi: 'fill-meja-kosong stroke-meja-kosong-line', tulis: 'fill-meja-kosong-ink' },
+  free: { label: 'Kursi kosong', tanda: '', isi: 'fill-white stroke-meja-kosong-ink', tulis: 'fill-meja-kosong-ink' },
   unpaid: { label: 'Belum bayar', tanda: '!', isi: 'fill-meja-pending stroke-meja-pending', tulis: 'fill-meja-pending-ink' },
   paid: { label: 'Lunas', tanda: '', isi: 'fill-meja-confirmed stroke-meja-confirmed-line', tulis: 'fill-white' },
   checked_in: { label: 'Sudah datang', tanda: '✓', isi: 'fill-meja-datang stroke-meja-datang', tulis: 'fill-white' },
   locked: { label: 'Dikunci panitia', tanda: '×', isi: 'fill-meja-lain stroke-meja-lain', tulis: 'fill-white' },
   online: { label: 'Dipesan online', tanda: '…', isi: 'fill-meja-sharing stroke-meja-sharing', tulis: 'fill-white' },
+}
+
+/** Stage, stairs and the other signs, each in its own colour: fill and text. Tables are wood, chairs white. */
+const WARNA_AREA: [RegExp, string, string][] = [
+  [/STAGE|PANGGUNG/, 'fill-table-head', 'fill-white'],
+  [/VIDEOTRON|LAYAR/, 'fill-lilac-light', 'fill-meja-kosong-ink'],
+  [/VOID/, 'fill-steel-light', 'fill-meja-kosong-ink'],
+  [/PINTU/, 'fill-mint-light', 'fill-meja-kosong-ink'],
+  [/TANGGA/, 'fill-brand-orange-light', 'fill-meja-kosong-ink'],
+  [/FOH/, 'fill-rose-light', 'fill-meja-kosong-ink'],
+]
+export function warnaArea(label: string): { isi: string, tulis: string } {
+  const [, isi, tulis] = WARNA_AREA.find(([pola]) => pola.test(label.toUpperCase())) ?? [/./, 'fill-sky-light', 'fill-meja-kosong-ink']
+  return { isi, tulis }
 }
 
 export const kunciMeja = (o: Pick<ObjekDenah, 'floor' | 'meja'>) => `${o.floor}|${o.meja}`

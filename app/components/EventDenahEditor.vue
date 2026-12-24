@@ -6,12 +6,13 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { STATUS_KURSI, titikWajik, ukuranDenah } from '~/utils/event-denah'
+import { STATUS_KURSI, titikWajik, ukuranDenah, warnaArea } from '~/utils/event-denah'
 import type { DenahTiket } from '~/utils/event-denah'
 import { aturKursi, bertumpuk, kirimanDenah, kursiMejaIni, namaMejaBaru, nomorBerikut, tempatKosong, terpakai } from '~/utils/event-editor'
 import type { Benda } from '~/utils/event-editor'
 import { angka } from '~/utils/format'
 
+const MEJA = 'fill-seat-wood stroke-meja-kosong-ink'
 const props = defineProps<{ eventId: string, denah: DenahTiket }>()
 const emit = defineEmits<{ selesai: [], tutup: [] }>()
 
@@ -309,14 +310,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                 :cy="o.y + o.h / 2"
                 :rx="o.w / 2"
                 :ry="o.h / 2"
-                :class="[o.kind === 'seat' ? STATUS_KURSI[o.status ?? 'free'].isi : 'fill-white stroke-meja-kosong-line', tumpuk.has(o.kunci) ? 'stroke-error' : '']"
+                :class="[o.kind === 'seat' ? STATUS_KURSI[o.status ?? 'free'].isi : o.kind === 'table' ? MEJA : 'fill-white stroke-meja-kosong-line', tumpuk.has(o.kunci) ? 'stroke-error' : '']"
                 :stroke-width="tumpuk.has(o.kunci) ? 4 : 2"
               />
               <polygon
                 v-else-if="o.shape === 'diamond'"
                 :points="titikWajik(o)"
-                class="fill-white"
-                :class="tumpuk.has(o.kunci) ? 'stroke-error' : 'stroke-meja-kosong-line'"
+                :class="[MEJA, tumpuk.has(o.kunci) ? 'stroke-error' : '']"
                 :stroke-width="tumpuk.has(o.kunci) ? 4 : 2"
               />
               <rect
@@ -326,7 +326,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                 :width="o.w"
                 :height="o.h"
                 rx="12"
-                :class="[o.kind === 'area' ? 'fill-meja-kosong-line' : 'fill-white stroke-meja-kosong-line', tumpuk.has(o.kunci) ? 'stroke-error' : '']"
+                :class="[o.kind === 'area' ? warnaArea(o.label).isi : MEJA, tumpuk.has(o.kunci) ? 'stroke-error' : '']"
                 :stroke-width="tumpuk.has(o.kunci) ? 4 : 2"
               />
               <ellipse
@@ -344,7 +344,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                 text-anchor="middle"
                 dominant-baseline="central"
                 class="font-bold"
-                :class="o.kind === 'seat' ? ['text-[15px]', STATUS_KURSI[o.status ?? 'free'].tulis] : 'fill-meja-kosong-ink text-[20px]'"
+                :class="o.kind === 'seat' ? ['text-[15px]', STATUS_KURSI[o.status ?? 'free'].tulis] : [o.kind === 'area' ? warnaArea(o.label).tulis : 'fill-meja-kosong-ink', 'text-[20px]']"
               >{{ o.label }}</text>
             </g>
           </svg>
