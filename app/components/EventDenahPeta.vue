@@ -1,7 +1,7 @@
 <!--
   One floor of a ticketed event, drawn at a fixed scale: on a phone the plan is
   panned inside its box, never squeezed to the screen. Tap a seat to pick it,
-  tap a table to pick all its free seats.
+  tap a table to act on its seats.
 -->
 <script setup lang="ts">
 import { STATUS_KURSI, kunciMeja, rapatkanDenah, ringkasMeja, bernama, titikWajik, ukuranDenah, urutArea, warnaArea } from '~/utils/event-denah'
@@ -71,11 +71,9 @@ onMounted(skalaAwal)
 watch(() => props.objek[0]?.floor, skalaAwal, { flush: 'post' })
 
 const zoom = (kali: number) => (skala.value = Math.min(3, Math.max(0.2, skala.value * kali)))
-/** A table picks its free seats; a full one opens what its first seat holds. */
+/** The screen decides what a table tap does; it gets every seat of the table. */
 function tekanMeja(isi: ObjekDenah[]) {
-  const bebas = isi.filter(k => k.status === 'free')
-  if (bebas.length) emit('meja', bebas)
-  else if (isi[0]) emit('kursi', isi[0])
+  if (isi.length) emit('meja', isi)
 }
 function lihatSemua() {
   if (kotak.value) skala.value = Math.min(1.6, (kotak.value.clientWidth - 2) / ukuran.value.w)
