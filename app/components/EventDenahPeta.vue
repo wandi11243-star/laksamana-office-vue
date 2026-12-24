@@ -4,7 +4,7 @@
   tap a table to pick all its free seats.
 -->
 <script setup lang="ts">
-import { STATUS_KURSI, kunciMeja, rapatkanDenah, ringkasMeja, titikWajik, ukuranDenah, warnaArea } from '~/utils/event-denah'
+import { STATUS_KURSI, kunciMeja, rapatkanDenah, ringkasMeja, bernama, titikWajik, ukuranDenah, urutArea, warnaArea } from '~/utils/event-denah'
 import type { ObjekDenah } from '~/utils/event-denah'
 
 const props = defineProps<{
@@ -32,7 +32,9 @@ const meja = computed(() => tampil.value.filter(o => o.kind === 'table').map((o)
   const kursi = kursiMeja.value.get(kunciMeja({ floor: o.floor, meja: o.label })) ?? []
   return { o, kursi, ...ringkasMeja(kursi) }
 }))
-const area = computed(() => tampil.value.filter(o => o.kind === 'area' && o.shape !== 'circle'))
+const area = computed(() => urutArea(tampil.value.filter(o => o.kind === 'area' && o.shape !== 'circle')))
+/** A name in a tall narrow strip reads from bottom to top. */
+const tegak = (a: ObjekDenah) => a.h > a.w * 2.5
 /** Chairs drawn on the plan but not numbered yet: shown, never sold. */
 const kursiTakDijual = computed(() => tampil.value.filter(o => o.kind === 'area' && o.shape === 'circle'))
 /** A room's name moves to its foot when tables stand in the middle of it. */
@@ -135,17 +137,19 @@ defineExpose({ keObjek })
             :y="a.y"
             :width="a.w"
             :height="a.h"
-            rx="14"
+            :rx="Math.min(14, a.w / 4)"
             :class="warnaArea(a.label).isi"
           />
           <text
+            v-if="bernama(a)"
             :x="a.x + a.w / 2"
             :y="yNama(a)"
+            :transform="tegak(a) ? `rotate(-90 ${a.x + a.w / 2} ${yNama(a)})` : undefined"
             text-anchor="middle"
             dominant-baseline="central"
             class="font-bold"
             :class="warnaArea(a.label).tulis"
-            :font-size="Math.max(30, Math.min(44, a.w / 9))"
+            :font-size="Math.max(30, Math.min(44, (tegak(a) ? a.h : a.w) / 9))"
           >{{ a.label }}</text>
         </g>
         <g
@@ -288,14 +292,20 @@ defineExpose({ keObjek })
           ({{ s.tanda }})
         </template>
       </li>
-      <li class="flex items-center gap-1.5">
+      <li
+        v-if="meja.length"
+        class="flex items-center gap-1.5"
+      >
         <span
           class="size-4 rounded border border-meja-kosong-ink bg-seat-wood"
           aria-hidden="true"
         />
         Meja
       </li>
-      <li class="flex items-center gap-1.5">
+      <li
+        v-if="meja.length"
+        class="flex items-center gap-1.5"
+      >
         <span
           class="size-4 rounded border-2 border-meja-sisa bg-seat-wood"
           aria-hidden="true"

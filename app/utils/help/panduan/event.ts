@@ -195,7 +195,7 @@ export default {
         { t: 'langkah', judul: 'Menyiapkan tiket', isi: [
           'Buka acaranya di *Event Management*, lalu pastikan acaranya bertanda *Berbayar* (pilihan Free/Berbayar saat membuat acara).',
           'Buka menu *Ticketing*, pilih acaranya.',
-          'Di tab *Denah & booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 Regular+, Regular tanpa kursi). Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
+          'Di tab *Denah & booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 kursi satuan 1–83 Regular+, Regular tanpa nomor kursi: kursi abu-abu di denah hanya gambar). Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
           'Di tab *Kelas tiket*, isi harga tiap kelas. Kursi dengan harga Rp0 tidak bisa dijual, kecuali sebagai Compliment.',
           'Kuota kelas berkursi mengikuti jumlah kursinya di denah, jadi diubah lewat denah. Hanya kelas tanpa kursi yang kuotanya diketik.',
         ] },
@@ -224,7 +224,7 @@ export default {
           'Geser dengan menyeret di laptop, atau dengan tombol panah di HP. Garis merah berarti ada yang bertumpuk. *Urungkan* membatalkan langkah terakhir.',
           'Kursi yang sudah dipesan, terjual, atau dikunci boleh digeser, tetapi nomor dan kelasnya tetap dan tidak bisa dihapus.',
           'Lewat *Template*, denah event ini bisa disimpan untuk dipakai event lain. Mengganti denah dengan template hanya bisa selama belum ada kursi yang dipesan atau dikunci. Harga tidak ikut: isi di tab *Kelas tiket*.',
-          'Kalau denah bawaan berubah, buka *Template* lalu *Perbarui dari denah bawaan*: tampil dulu apa yang digeser dan dihapus. Nomor kursi dan pesanan tidak berubah.',
+          'Kalau denah bawaan berubah, buka *Template* lalu *Perbarui dari denah bawaan*: tampil dulu apa yang digeser, ditambah, dan dihapus. Nomor kursi dan pesanan tidak berubah.',
         ] },
         { t: 'langkah', judul: 'Hari acara: scan, pindah kursi, dan Reservasi', isi: [
           'Tiket yang di-scan di *Check-In* membuat kursinya merah di denah. Denah membaca ulang sendiri tiap 20 detik.',

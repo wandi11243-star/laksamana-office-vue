@@ -111,15 +111,15 @@ function hapus(t: TemplatDenah) {
       >
         <b class="text-highlighted">Perbarui dari denah bawaan</b>
         <p class="mt-1 text-muted">
-          Posisi meja dan kursi disamakan dengan denah bawaan terbaru. Nomor kursi dan pesanan tidak berubah.
+          Meja, kursi, dan area disamakan dengan denah bawaan terbaru. Nomor kursi yang sudah ada dan pesanan tidak berubah.
         </p>
         <p
           v-if="ringkasan"
           class="mt-2 num"
           role="status"
         >
-          <template v-if="ringkasan.moved || ringkasan.removed">
-            {{ angka(ringkasan.moved) }} benda digeser, {{ angka(ringkasan.removed) }} benda dihapus<template v-if="ringkasan.removed_tables.length">
+          <template v-if="ringkasan.moved || ringkasan.added || ringkasan.removed">
+            {{ angka(ringkasan.moved) }} benda digeser, {{ angka(ringkasan.added) }} ditambah, {{ angka(ringkasan.removed) }} dihapus<template v-if="ringkasan.removed_tables.length">
               (meja {{ ringkasan.removed_tables.join(', ') }})
             </template>.
           </template>
@@ -140,7 +140,7 @@ function hapus(t: TemplatDenah) {
           Lihat perubahannya
         </UButton>
         <UButton
-          v-else-if="ringkasan.moved || ringkasan.removed"
+          v-else-if="ringkasan.moved || ringkasan.added || ringkasan.removed"
           color="primary"
           class="mt-2 min-h-11"
           :loading="sibuk === 'perbarui'"

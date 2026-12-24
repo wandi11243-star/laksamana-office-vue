@@ -36,7 +36,7 @@ export interface BookingDenah {
 export interface KelasDenah { id: string, name: string, price: number, seated: boolean, total: number, free: number }
 export interface TemplatDenah { id: string, name: string, created: string | null, by: string, seats: number, tables: number, floors: string[], builtin: boolean }
 /** What bringing a plan up to the house plan changes; `applied` once it was done. */
-export interface PerbaruanDenah { moved: number, removed: number, removed_tables: string[], version: string, applied: boolean }
+export interface PerbaruanDenah { moved: number, added: number, removed: number, removed_tables: string[], version: string, applied: boolean }
 export interface DenahTiket {
   /** of the drawing; sent back when the plan is saved */
   version: string
@@ -75,6 +75,10 @@ const WARNA_AREA: [RegExp, string, string][] = [
   [/STAGE|PANGGUNG/, 'fill-table-head', 'fill-white'],
   [/VIDEOTRON|LAYAR/, 'fill-lilac-light', 'fill-meja-kosong-ink'],
   [/VOID/, 'fill-steel-light', 'fill-meja-kosong-ink'],
+  [/REGULER\s*\+|REGULAR\s*\+/, 'fill-seat-blue', 'fill-meja-kosong-ink'],
+  [/REGUL/, 'fill-seat-diamond', 'fill-meja-kosong-ink'],
+  [/KURSI/, 'fill-meja-lain', 'fill-white'],
+  [/OPERATOR/, 'fill-table-head', 'fill-white'],
   [/PINTU/, 'fill-mint-light', 'fill-meja-kosong-ink'],
   [/TANGGA/, 'fill-brand-orange-light', 'fill-meja-kosong-ink'],
   [/FOH/, 'fill-rose-light', 'fill-meja-kosong-ink'],
@@ -83,6 +87,11 @@ export function warnaArea(label: string): { isi: string, tulis: string } {
   const [, isi, tulis] = WARNA_AREA.find(([pola]) => pola.test(label.toUpperCase())) ?? [/./, 'fill-sky-light', 'fill-meja-kosong-ink']
   return { isi, tulis }
 }
+
+/** Signs as they are painted: the biggest first, so a name or a chair is not hidden under its room. */
+export const urutArea = <T extends { w: number, h: number }>(area: T[]) => [...area].sort((a, b) => b.w * b.h - a.w * a.h)
+/** `plain` is a background and `chair` a drawn, unnumbered chair: neither carries its name. */
+export const bernama = (o: { shape?: string }) => o.shape !== 'plain' && o.shape !== 'chair'
 
 export const kunciMeja = (o: Pick<ObjekDenah, 'floor' | 'meja'>) => `${o.floor}|${o.meja}`
 
@@ -148,6 +157,8 @@ function petaSumbu(rentang: [number, number][]) {
  * tables come out bigger on screen. Only the drawing; saved positions stay.
  */
 export function rapatkanDenah(objek: ObjekDenah[]): ObjekDenah[] {
+  // a floor traced with its chairs from the owner's drawing is shown exactly as drawn
+  if (objek.some(o => o.shape === 'chair')) return objek
   // small signs (stairs, FOH, the door) keep their size; only rooms and the stage may shrink
   const benda = objek.filter(o => o.kind !== 'area' || o.shape === 'circle' || (o.w <= 320 && o.h <= 340))
   if (!benda.length) return objek

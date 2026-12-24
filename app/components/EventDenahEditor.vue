@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { STATUS_KURSI, titikWajik, ukuranDenah, warnaArea } from '~/utils/event-denah'
+import { STATUS_KURSI, bernama, titikWajik, ukuranDenah, urutArea, warnaArea } from '~/utils/event-denah'
 import type { DenahTiket } from '~/utils/event-denah'
 import { aturKursi, bertumpuk, kirimanDenah, kursiMejaIni, namaMejaBaru, nomorBerikut, tempatKosong, terpakai } from '~/utils/event-editor'
 import type { Benda } from '~/utils/event-editor'
@@ -42,7 +42,8 @@ const lantaiAda = computed(() => [...new Set(benda.value.map(o => o.floor))].sor
 const lantai = ref(lantaiAda.value[0] ?? '1')
 const diLantai = computed(() => benda.value.filter(o => o.floor === lantai.value))
 const urutan = { area: 0, table: 1, seat: 2 } as const
-const gambar = computed(() => [...diLantai.value].sort((a, b) => urutan[a.kind] - urutan[b.kind]))
+// among signs the biggest is painted first, as on the plan itself
+const gambar = computed(() => urutArea(diLantai.value).sort((a, b) => urutan[a.kind] - urutan[b.kind]))
 const ukuran = computed(() => {
   const u = ukuranDenah(diLantai.value)
   return { w: u.w + 300, h: u.h + 300 }
@@ -339,9 +340,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                 stroke-width="5"
               />
               <text
+                v-if="bernama(o)"
                 :x="o.x + o.w / 2"
                 :y="o.y + o.h / 2"
                 text-anchor="middle"
+                :transform="o.kind === 'area' && o.h > o.w * 2.5 ? `rotate(-90 ${o.x + o.w / 2} ${o.y + o.h / 2})` : undefined"
                 dominant-baseline="central"
                 class="font-bold"
                 :class="o.kind === 'seat' ? ['text-[15px]', STATUS_KURSI[o.status ?? 'free'].tulis] : [o.kind === 'area' ? warnaArea(o.label).tulis : 'fill-meja-kosong-ink', 'text-[20px]']"
