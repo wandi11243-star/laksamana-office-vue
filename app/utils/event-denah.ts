@@ -101,6 +101,49 @@ export function cocokKursi(k: ObjekDenah, s: SaringDenah, b?: BookingDenah): boo
   return s.kolom === 'semua' ? Object.values(uji).some(f => f()) : uji[s.kolom]()
 }
 
+const CELAH = 36
+
+/** A map of one axis that shrinks every stretch with no table or chair in it to at most CELAH. */
+function petaSumbu(rentang: [number, number][]) {
+  const isi: [number, number][] = []
+  for (const [a, b] of [...rentang].sort((x, y) => x[0] - y[0])) {
+    const akhir = isi.at(-1)
+    if (akhir && a <= akhir[1]) akhir[1] = Math.max(akhir[1], b)
+    else isi.push([a, b])
+  }
+  return (v: number) => {
+    let buang = 0
+    let ujung = 0
+    for (const [a, b] of isi) {
+      const celah = a - ujung
+      const lebih = Math.max(0, celah - CELAH)
+      // inside the gap before this stretch: squeeze in proportion
+      if (v < a) return v - buang - (celah > 0 ? lebih * (v - ujung) / celah : 0)
+      buang += lebih
+      if (v <= b) return v - buang
+      ujung = b
+    }
+    return v - buang - Math.max(0, v - ujung - CELAH)
+  }
+}
+
+/**
+ * One floor as it is shown: a small stage and no wide empty aisles, so the
+ * tables come out bigger on screen. Only the drawing; saved positions stay.
+ */
+export function rapatkanDenah(objek: ObjekDenah[]): ObjekDenah[] {
+  const benda = objek.filter(o => o.kind !== 'area' || o.shape === 'circle')
+  if (!benda.length) return objek
+  const x = petaSumbu(benda.map(o => [o.x, o.x + o.w]))
+  const y = petaSumbu(benda.map(o => [o.y, o.y + o.h]))
+  return objek.map((o) => {
+    const b = { ...o, x: x(o.x), y: y(o.y), w: x(o.x + o.w) - x(o.x), h: y(o.y + o.h) - y(o.y) }
+    return o.kind === 'area' && o.label.toUpperCase() === 'STAGE'
+      ? { ...b, x: b.x + b.w * 0.2, w: b.w * 0.6, h: b.h * 0.45 }
+      : b
+  })
+}
+
 /** Canvas size of one floor, with a margin. */
 export function ukuranDenah(objek: ObjekDenah[]) {
   return {

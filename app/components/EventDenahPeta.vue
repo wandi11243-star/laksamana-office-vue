@@ -4,7 +4,7 @@
   tap a table to pick all its free seats.
 -->
 <script setup lang="ts">
-import { STATUS_KURSI, kunciMeja, ringkasMeja, titikWajik, ukuranDenah } from '~/utils/event-denah'
+import { STATUS_KURSI, kunciMeja, rapatkanDenah, ringkasMeja, titikWajik, ukuranDenah } from '~/utils/event-denah'
 import type { ObjekDenah } from '~/utils/event-denah'
 
 const props = defineProps<{
@@ -18,28 +18,29 @@ const emit = defineEmits<{ kursi: [ObjekDenah], meja: [ObjekDenah[]] }>()
 
 const skala = ref(1)
 const kotak = ref<HTMLElement>()
-const ukuran = computed(() => ukuranDenah(props.objek))
+const tampil = computed(() => rapatkanDenah(props.objek))
+const ukuran = computed(() => ukuranDenah(tampil.value))
 const kursiMeja = computed(() => {
   const m = new Map<string, ObjekDenah[]>()
-  for (const o of props.objek) {
+  for (const o of tampil.value) {
     if (o.kind !== 'seat' || !o.meja) continue
     m.set(kunciMeja(o), [...(m.get(kunciMeja(o)) ?? []), o])
   }
   return m
 })
-const meja = computed(() => props.objek.filter(o => o.kind === 'table').map((o) => {
+const meja = computed(() => tampil.value.filter(o => o.kind === 'table').map((o) => {
   const kursi = kursiMeja.value.get(kunciMeja({ floor: o.floor, meja: o.label })) ?? []
   return { o, kursi, ...ringkasMeja(kursi) }
 }))
-const area = computed(() => props.objek.filter(o => o.kind === 'area' && o.shape !== 'circle'))
+const area = computed(() => tampil.value.filter(o => o.kind === 'area' && o.shape !== 'circle'))
 /** Chairs drawn on the plan but not numbered yet: shown, never sold. */
-const kursiTakDijual = computed(() => props.objek.filter(o => o.kind === 'area' && o.shape === 'circle'))
+const kursiTakDijual = computed(() => tampil.value.filter(o => o.kind === 'area' && o.shape === 'circle'))
 /** A room's name moves to its foot when tables stand in the middle of it. */
 function yNama(a: ObjekDenah) {
-  const isi = props.objek.some(o => o.kind === 'table' && o.x > a.x && o.x < a.x + a.w && o.y > a.y && o.y < a.y + a.h)
+  const isi = tampil.value.some(o => o.kind === 'table' && o.x > a.x && o.x < a.x + a.w && o.y > a.y && o.y < a.y + a.h)
   return isi ? a.y + a.h - 28 : a.y + a.h / 2
 }
-const kursi = computed(() => props.objek.filter(o => o.kind !== 'area' && o.kind !== 'table'))
+const kursi = computed(() => tampil.value.filter(o => o.kind !== 'area' && o.kind !== 'table'))
 
 const WARNA_MEJA = {
   tanpa: ['fill-white stroke-meja-kosong-line', 'fill-meja-lain'],
@@ -59,9 +60,8 @@ const lebarKursi = computed(() => kursi.value[0]?.w ?? 44)
 function skalaAwal() {
   const lebar = kotak.value?.clientWidth
   if (!lebar) return
-  // a seat is about 40px on a phone (fingers) and at least 32px elsewhere, more if the whole plan fits
-  const nyaman = (lebar < 640 ? 40 : 32) / lebarKursi.value
-  skala.value = Math.min(2, Math.max(nyaman, Math.min(1, lebar / ukuran.value.w)))
+  // a phone keeps seats finger sized and pans; anything wider opens on the whole floor
+  skala.value = lebar < 640 ? Math.min(2, 40 / lebarKursi.value) : Math.min(1.6, (lebar - 2) / ukuran.value.w)
 }
 onMounted(skalaAwal)
 watch(() => props.objek[0]?.floor, skalaAwal, { flush: 'post' })
@@ -74,12 +74,13 @@ function tekanMeja(isi: ObjekDenah[]) {
   else if (isi[0]) emit('kursi', isi[0])
 }
 function lihatSemua() {
-  if (kotak.value) skala.value = Math.min(1, (kotak.value.clientWidth - 2) / ukuran.value.w)
+  if (kotak.value) skala.value = Math.min(1.6, (kotak.value.clientWidth - 2) / ukuran.value.w)
 }
 /** Centre the box on an object (search result). */
-function keObjek(o: ObjekDenah) {
+function keObjek(asli: ObjekDenah) {
   const el = kotak.value
-  if (!el) return
+  const o = tampil.value.find(x => x.id === asli.id)
+  if (!el || !o) return
   el.scrollTo({ left: (o.x + o.w / 2) * skala.value - el.clientWidth / 2, top: (o.y + o.h / 2) * skala.value - el.clientHeight / 2, behavior: 'smooth' })
 }
 defineExpose({ keObjek })
@@ -112,11 +113,11 @@ defineExpose({ keObjek })
       >
         Lihat semua
       </UButton>
-      <span class="text-xs text-muted">Geser denah ke samping atau ke bawah.</span>
+      <span class="text-xs text-muted">Perbesar lalu geser untuk melihat lebih dekat.</span>
     </div>
     <div
       ref="kotak"
-      class="max-h-[70dvh] overflow-auto overscroll-contain rounded-panel border border-default bg-muted"
+      class="max-h-[70dvh] overflow-auto lg:max-h-none overscroll-contain rounded-panel border border-default bg-muted"
     >
       <svg
         :width="ukuran.w * skala"
@@ -207,7 +208,7 @@ defineExpose({ keObjek })
             text-anchor="middle"
             dominant-baseline="central"
             class="font-extrabold"
-            :font-size="lebarKursi * 0.68"
+            :font-size="lebarKursi * 0.78"
             :class="WARNA_MEJA[m.keadaan][1]"
           >{{ m.o.label }}</text>
           <text
@@ -216,7 +217,7 @@ defineExpose({ keObjek })
             text-anchor="middle"
             dominant-baseline="central"
             class="font-semibold"
-            :font-size="lebarKursi * 0.4"
+            :font-size="lebarKursi * 0.45"
             :class="WARNA_MEJA[m.keadaan][1]"
           >{{ m.teks }}</text>
         </g>
@@ -232,7 +233,7 @@ defineExpose({ keObjek })
           <circle
             :cx="k.x + k.w / 2"
             :cy="k.y + k.h / 2"
-            :r="k.w / 2"
+            :r="k.w * 0.57"
             :class="STATUS_KURSI[k.status ?? 'free'].isi"
             stroke-width="2"
           />
@@ -240,7 +241,7 @@ defineExpose({ keObjek })
             v-if="dipilih.has(k.id)"
             :cx="k.x + k.w / 2"
             :cy="k.y + k.h / 2"
-            :r="k.w / 2 + 4"
+            :r="k.w * 0.57 + 3"
             class="fill-none stroke-primary"
             stroke-width="5"
           />
@@ -250,7 +251,7 @@ defineExpose({ keObjek })
             text-anchor="middle"
             dominant-baseline="central"
             class="font-bold"
-            :font-size="k.w * 0.45"
+            :font-size="k.w * 0.52"
             :class="STATUS_KURSI[k.status ?? 'free'].tulis"
           >{{ k.label }}</text>
           <text
