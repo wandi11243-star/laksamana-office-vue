@@ -1,6 +1,6 @@
 # Rencana revisi 3: ticketing event per kursi
 
-Status: **disetujui** (24 Desember 2026). Tahap A dipasang di dev; Tahap B selesai ditulis. Keputusan 2 dan 3 memakai usulan. Lanjutan dari `rencana.md`.
+Status: **disetujui** (24 Desember 2026). Tahap A dan B dipasang di dev; Tahap C selesai ditulis (tombol Refund di lembar pesanan menyusul di Tahap D). Keputusan 2 dan 3 memakai usulan. Lanjutan dari `rencana.md`.
 
 Hosting tetap: API di cPanel Rumahweb, Office di VPS. Tidak ada tabel baru dan tidak ada migrasi (ADR-0006): pembayaran dan refund disimpan di data pesanan dan `refunds` yang sudah ada.
 

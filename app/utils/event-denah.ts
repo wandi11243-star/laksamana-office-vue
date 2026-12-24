@@ -268,3 +268,33 @@ export const waktuWib = (s: string) =>
 /** Points of a diamond table drawn inside its box; its chairs sit at the box corners. */
 export const titikWajik = (o: Pick<ObjekDenah, 'x' | 'y' | 'w' | 'h'>) =>
   `${o.x + o.w / 2},${o.y} ${o.x + o.w},${o.y + o.h / 2} ${o.x + o.w / 2},${o.y + o.h} ${o.x},${o.y + o.h / 2}`
+
+type KursiPesanan = PesananTiket['seats'][number]
+const namaMeja = (m: string) => (/^\d+$/.test(m) ? `Meja ${m}` : m)
+const urutAngka = (a: string, b: string) => a.localeCompare(b, 'id', { numeric: true })
+
+/** An order's seats by floor and table; `meja` is '' for chairs without one. */
+export function kelompokKursi(kursi: KursiPesanan[]) {
+  const peta = new Map<string, { floor: string, meja: string, nomor: string[] }>()
+  for (const k of kursi) {
+    const kunci = `${k.floor}|${k.meja ?? ''}`
+    const g = peta.get(kunci) ?? { floor: k.floor, meja: k.meja ?? '', nomor: [] }
+    g.nomor.push(k.label)
+    peta.set(kunci, g)
+  }
+  return [...peta.values()]
+    .map(g => ({ ...g, nama: g.meja ? namaMeja(g.meja) : 'Kursi', nomor: g.nomor.sort(urutAngka) }))
+    .sort((a, b) => urutAngka(a.floor, b.floor) || urutAngka(a.meja, b.meja))
+}
+
+/** One line for the order list: "Lt.1 · Meja 32 (6), U1 (7) · Lt.2 · Kursi 4, 5". */
+export function ringkasKursi(kursi: KursiPesanan[]) {
+  const lantai = new Map<string, string[]>()
+  for (const g of kelompokKursi(kursi)) {
+    const teks = g.meja
+      ? `${g.nama} (${g.nomor.length})`
+      : g.nomor.length > 4 ? `${g.nomor.length} kursi` : `Kursi ${g.nomor.join(', ')}`
+    lantai.set(g.floor, [...(lantai.get(g.floor) ?? []), teks])
+  }
+  return [...lantai].map(([f, isi]) => `Lt.${f} · ${isi.join(', ')}`).join(' · ')
+}

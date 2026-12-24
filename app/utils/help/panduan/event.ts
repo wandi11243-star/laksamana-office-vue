@@ -210,13 +210,13 @@ export default {
         ] },
         { t: 'langkah', judul: 'Menerima pembayaran atau membatalkan', isi: [
           'Ketuk kursi bertanda *!* (belum bayar) atau *½* (DP), atau nama di daftar *Standing belum lunas*.',
-          'Nominal sudah terisi sisa tagihan (atau *DP 50%*). Pilih metode lalu *Terima bayar*. E-ticket dan QR terbit setelah lunas.',
-          'Untuk membatalkan, isi alasannya lalu *Batalkan*. Kursinya kosong lagi. Kursi yang lewat batas bayar tidak lepas sendiri.',
+          'Lembar pesanan menampilkan total, sudah dibayar, sisa, kursi per meja, dan riwayat pembayaran. Tekan *Terima bayar*; nominal sudah terisi sisa tagihan (atau *DP 50%*). Pilih metode lalu *Terima lunas* atau *Terima DP*. E-ticket dan QR terbit setelah lunas.',
+          'Untuk membatalkan, tekan *Batalkan*, isi alasannya, lalu *Batalkan pesanan*. Kursinya kosong lagi. Kursi yang lewat batas bayar tidak lepas sendiri.',
           'Pesanan yang sudah DP: Manajemen mencentang *DP hangus* sebelum membatalkan. Kalau DP dikembalikan, batalkan dulu pembayarannya di *Rekap uang*.',
         ] },
         { t: 'langkah', judul: 'Daftar pesanan dan rekap uang', isi: [
           'Tab *Pesanan*: cari menurut meja, kursi, nama, atau HP, dan saring status, area, atau metode. Yang lewat batas bayar ditandai merah.',
-          'Buka pesanan belum bayar untuk *Terima bayar*, membatalkan, atau mengingatkan lewat WhatsApp.',
+          'Kursi diringkas per meja, misalnya *Lt.1 · Meja 32 (6)*. Tombol *Terima bayar* langsung membuka pembayaran; *Rincian* untuk melihat kursi, membatalkan, pindah kursi, atau mengirim WhatsApp.',
           'Tab *Rekap uang*: jumlah per metode, kelas, dan sumber menurut tanggal uang diterima, bisa diunduh CSV. Uang ini sudah termasuk omset kasir, jadi jangan dijumlahkan lagi.',
           'Pembayaran yang salah dicatat bisa *Batalkan* per baris oleh Manajemen atau Finance. DP dan pelunasan tercatat sendiri-sendiri pada tanggal uangnya diterima.',
         ] },
@@ -230,7 +230,8 @@ export default {
         ] },
         { t: 'langkah', judul: 'Hari acara: scan, pindah kursi, dan Reservasi', isi: [
           'Tiket yang di-scan di *Check-In* membuat kursinya merah di denah. Denah membaca ulang sendiri tiap 20 detik.',
-          'Tamu minta pindah: buka pesanannya lalu *Pindah kursi*. Tujuannya kursi kosong di kelas yang sama; uang dan QR tiket tidak berubah.',
+          'Tamu minta pindah: buka pesanannya lalu *Pindah kursi*. Di denah, ketuk kursi tamu lalu kursi kosong tujuannya; mengetuk meja kosong memindahkan sebanyak kursinya. Tekan *Simpan*.',
+          'Tujuan harus kelas yang sama. Beberapa kursi pindah sekaligus: semua berhasil atau tidak sama sekali. Uang dan QR tiket tidak berubah.',
           'Selama event bertiket punya denah, Reservasi menolak booking meja di lantai yang dipakai pada tanggal itu, mulai 3 jam sebelum acara.',
           'Reservasi yang dibuat sebelum denah dipasang tidak dibatalkan otomatis: daftarnya muncul di atas denah supaya dipindahkan.',
         ] },
