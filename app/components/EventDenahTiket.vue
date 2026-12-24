@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { STATUS_KURSI, cocokKursi, denahDisaring, sudahDibayar } from '~/utils/event-denah'
+import { STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar } from '~/utils/event-denah'
 import type { BuktiBayar, ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
 import { angka, rupiah } from '~/utils/format'
 
@@ -81,7 +81,27 @@ function tekanKursi(k: ObjekDenah) {
   else if (k.status === 'locked') lihatKunci.value = k
   else toast.add({ title: `Kursi ${k.label}: ${STATUS_KURSI[k.status!].label}.` })
 }
-function tekanMeja(bebas: ObjekDenah[]) {
+/** An empty table picks all its seats; a used one first shows who sits there. */
+function tekanMeja(kursi: ObjekDenah[]) {
+  if (kursi.some(k => k.status !== 'free')) lihatMeja.value = { floor: kursi[0]!.floor, meja: kursi[0]!.meja }
+  else pilihKursi(kursi)
+}
+const lihatMeja = ref<{ floor: string, meja: string }>()
+const mejaBuka = computed({ get: () => Boolean(lihatMeja.value), set: (v) => {
+  if (!v) lihatMeja.value = undefined
+} })
+const kursiMeja = computed(() => semuaKursi.value.filter(k => k.floor === lihatMeja.value?.floor && k.meja === lihatMeja.value.meja))
+const tamuMeja = computed(() => isiMeja(kursiMeja.value))
+const kosongMeja = computed(() => kursiMeja.value.filter(k => k.status === 'free'))
+function bukaDariMeja(orderId: string) {
+  lihatMeja.value = undefined
+  bukaBooking(orderId)
+}
+function pilihDariMeja() {
+  pilihKursi(kosongMeja.value)
+  lihatMeja.value = undefined
+}
+function pilihKursi(bebas: ObjekDenah[]) {
   if (!props.bolehUbah) return
   const s = new Set(dipilih.value)
   const semua = bebas.every(k => s.has(k.id))
@@ -706,6 +726,59 @@ async function sesudahDenah() {
       @tutup="lihatBooking = ''"
       @selesai="sesudahUbah"
     />
+
+    <ResponsiveSheet
+      v-model:open="mejaBuka"
+      :title="namaMeja(lihatMeja?.meja ?? '')"
+      :description="`${angka(kursiMeja.length - kosongMeja.length)} dari ${angka(kursiMeja.length)} kursi terisi`"
+      detail
+    >
+      <ul class="divide-y divide-default">
+        <li
+          v-for="t in tamuMeja"
+          :key="t.orderId || t.status"
+        >
+          <component
+            :is="bookingById.has(t.orderId) ? 'button' : 'div'"
+            :type="bookingById.has(t.orderId) ? 'button' : undefined"
+            class="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"
+            @click="bookingById.has(t.orderId) && bukaDariMeja(t.orderId)"
+          >
+            <span class="min-w-0">
+              <b class="block truncate text-sm text-highlighted">{{ bookingById.get(t.orderId)?.name ?? STATUS_KURSI[t.status].label }}</b>
+              <span class="num block text-xs text-muted">Kursi {{ t.nomor.join(', ') }}</span>
+              <span
+                v-if="bookingById.has(t.orderId)"
+                class="num block text-xs text-muted"
+              >{{ STATUS_KURSI[t.status].label }}<template v-if="bookingById.get(t.orderId)!.remaining"> · sisa {{ rupiah(bookingById.get(t.orderId)!.remaining) }}</template></span>
+            </span>
+            <UIcon
+              v-if="bookingById.has(t.orderId)"
+              name="i-lucide-chevron-right"
+              class="size-5 shrink-0 text-muted"
+            />
+          </component>
+        </li>
+      </ul>
+      <template #footer>
+        <UButton
+          v-if="bolehUbah && kosongMeja.length"
+          color="primary"
+          class="min-h-11"
+          @click="pilihDariMeja"
+        >
+          Pilih {{ angka(kosongMeja.length) }} kursi kosong
+        </UButton>
+        <UButton
+          color="neutral"
+          variant="outline"
+          class="min-h-11"
+          @click="lihatMeja = undefined"
+        >
+          Tutup
+        </UButton>
+      </template>
+    </ResponsiveSheet>
 
     <ResponsiveSheet
       v-model:open="kunciBuka"

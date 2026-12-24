@@ -200,7 +200,7 @@ export default {
           'Kuota kelas berkursi mengikuti jumlah kursinya di denah, jadi diubah lewat denah. Hanya kelas tanpa kursi yang kuotanya diketik.',
         ] },
         { t: 'langkah', judul: 'Menjual atau memesankan kursi', isi: [
-          'Di tab *Denah & Booking* seluruh lantai langsung terlihat (di HP denahnya digeser; di laptop bisa diperbesar). Ketuk kursi kosong. Ketuk mejanya untuk memilih semua kursi kosong di meja itu.',
+          'Di tab *Denah & Booking* seluruh lantai langsung terlihat (di HP denahnya digeser; di laptop bisa diperbesar). Ketuk kursi kosong. Ketuk meja yang masih kosong untuk memilih semua kursinya. Ketuk meja yang sudah terisi untuk melihat siapa saja yang duduk di situ: nama, nomor kursi, status, dan sisa tagihan; ketuk namanya untuk membuka pesanan, atau *Pilih kursi kosong*.',
           'Meja berwarna cokelat kayu dan kursi kosong putih. Warna kursi menunjukkan statusnya (lihat keterangan di bawah denah); meja yang penuh ikut diberi warna tipis.',
           'Tekan *Booking*, pilih *On The Spot* atau *Pesan dulu*, isi nama dan nomor HP.',
           'Harga kursi boleh diubah, dengan alasan. Centang *Ticket Only* kalau tanpa makanan/minuman.',

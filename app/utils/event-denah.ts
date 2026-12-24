@@ -315,7 +315,7 @@ export const titikWajik = (o: Pick<ObjekDenah, 'x' | 'y' | 'w' | 'h'>) =>
   `${o.x + o.w / 2},${o.y} ${o.x + o.w},${o.y + o.h / 2} ${o.x + o.w / 2},${o.y + o.h} ${o.x},${o.y + o.h / 2}`
 
 type KursiPesanan = PesananTiket['seats'][number]
-const namaMeja = (m: string) => (/^\d+$/.test(m) ? `Meja ${m}` : m)
+export const namaMeja = (m: string) => (/^\d+$/.test(m) ? `Meja ${m}` : m)
 const urutAngka = (a: string, b: string) => a.localeCompare(b, 'id', { numeric: true })
 
 /** An order's seats by floor and table; `meja` is '' for chairs without one. */
@@ -330,6 +330,22 @@ export function kelompokKursi(kursi: KursiPesanan[]) {
   return [...peta.values()]
     .map(g => ({ ...g, nama: g.meja ? namaMeja(g.meja) : 'Kursi', nomor: g.nomor.sort(urutAngka) }))
     .sort((a, b) => urutAngka(a.floor, b.floor) || urutAngka(a.meja, b.meja))
+}
+
+/** Who sits at a table: one row per order, and one per status for seats without an order. */
+export function isiMeja(kursi: ObjekDenah[]) {
+  const peta = new Map<string, { orderId: string, status: StatusKursi, nomor: string[] }>()
+  for (const k of kursi) {
+    const status = k.status ?? 'free'
+    if (status === 'free') continue
+    const kunci = k.order_id || status
+    const g = peta.get(kunci) ?? { orderId: k.order_id ?? '', status, nomor: [] }
+    g.nomor.push(k.label)
+    peta.set(kunci, g)
+  }
+  return [...peta.values()]
+    .map(g => ({ ...g, nomor: g.nomor.sort(urutAngka) }))
+    .sort((a, b) => urutAngka(a.nomor[0]!, b.nomor[0]!))
 }
 
 /** One line for the order list: "Lt.1 · Meja 32 (6), U1 (7) · Lt.2 · Kursi 4, 5". */
