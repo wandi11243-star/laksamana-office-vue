@@ -44,7 +44,7 @@ const pilihanAcara = computed(() => [{ value: 'semua', label: 'Semua event' }, .
 const METODE = [{ value: 'semua', label: 'Semua metode' }, ...METODE_TIKET, { value: 'xendit', label: 'Online (Xendit)' }]
 const kelompok = computed(() => s.value
   ? [
-      { judul: 'Per metode', baris: s.value.methods.map(m => ({ ...m, nama: labelMetode(m.key) })) },
+      { judul: 'Uang masuk per metode', baris: s.value.methods.map(m => ({ ...m, nama: labelMetode(m.key) })) },
       { judul: 'Per kelas', baris: s.value.classes.map(m => ({ ...m, nama: m.key })) },
       { judul: 'Per sumber', baris: s.value.channels.map(m => ({ ...m, nama: labelSumber(m.key) })) },
     ]
@@ -189,6 +189,20 @@ async function batalkan() {
           tone="gold"
         />
         <AppStat
+          label="Refund"
+          :value="rupiah(s.refund.amount)"
+          :sub="`${angka(s.refund.count)} pesanan, uang keluar`"
+          icon="i-lucide-undo-2"
+          tone="error"
+        />
+        <AppStat
+          label="Bersih"
+          :value="rupiah(s.net)"
+          sub="uang masuk dikurangi refund"
+          icon="i-lucide-wallet"
+          tone="success"
+        />
+        <AppStat
           label="Sisa tagihan (saat ini)"
           :value="rupiah(s.unpaid.amount)"
           :sub="`${angka(s.unpaid.count)} pesanan`"
@@ -209,13 +223,6 @@ async function batalkan() {
           sub="tanpa uang masuk"
           icon="i-lucide-gift"
           tone="vip"
-        />
-        <AppStat
-          label="Direfund"
-          :value="rupiah(s.refunded.amount)"
-          :sub="`${angka(s.refunded.count)} pembayaran, masih ada di uang masuk`"
-          icon="i-lucide-undo-2"
-          tone="error"
         />
       </AppStatGrid>
 
@@ -264,10 +271,13 @@ async function batalkan() {
             <span class="min-w-0 flex-1 basis-56">
               <b class="text-highlighted">{{ b.name }}</b>
               <span class="block text-xs text-muted">
-                {{ b.at ? waktuWib(b.at) : '—' }}<template v-if="!eventId"> · {{ b.event }}</template> · {{ labelMetode(b.method) }}<template v-if="b.kind !== 'Lunas'"> · {{ b.kind }}</template><template v-if="b.remaining"> · sisa {{ rupiah(b.remaining) }}</template><template v-if="b.tickets"> · {{ angka(b.tickets) }} tiket</template><template v-if="b.by"> · {{ b.by }}</template><template v-if="b.approver"> · izin {{ b.approver }}: {{ b.reason }}</template><template v-if="b.refunded"> · direfund</template>
+                {{ b.at ? waktuWib(b.at) : '—' }}<template v-if="!eventId"> · {{ b.event }}</template> · {{ labelMetode(b.method) }}<template v-if="b.kind !== 'Lunas'"> · {{ b.kind }}</template><template v-if="b.out && b.reason"> · {{ b.reason }}</template><template v-if="b.remaining"> · sisa {{ rupiah(b.remaining) }}</template><template v-if="b.tickets"> · {{ angka(b.tickets) }} tiket</template><template v-if="b.by"> · {{ b.by }}</template><template v-if="b.approver"> · izin {{ b.approver }}: {{ b.reason }}</template><template v-if="b.refunded && !b.out"> · direfund</template>
               </span>
             </span>
-            <b class="num">{{ rupiah(b.amount) }}</b>
+            <b
+              class="num"
+              :class="b.out ? 'text-error' : ''"
+            >{{ b.out ? '−' : '' }}{{ rupiah(b.amount) }}</b>
             <UButton
               v-if="bolehBatal && b.box_office && !b.refunded && !b.cancelled"
               color="error"

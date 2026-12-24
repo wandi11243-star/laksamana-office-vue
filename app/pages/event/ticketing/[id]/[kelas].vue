@@ -102,7 +102,7 @@ const halaman = computed(() => urut.terapkan(ringkas.value.pembeli).slice(mulai.
     <AppPage
       :title="`${kelas?.name ?? 'Kategori tiket'} — ${acara?.title ?? ''}`"
       :description="`Ticketing / ${acara?.title ?? ''} / ${kelas?.name ?? ''}`"
-      :back="{ label: 'Kembali ke Penjualan', to: `/event/ticketing/${id}` }"
+      :back="{ label: 'Kembali ke Ticketing', to: `/event/ticketing/${id}` }"
     >
       <UAlert
         v-if="error"

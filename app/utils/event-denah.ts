@@ -21,10 +21,16 @@ export interface ObjekDenah {
   order_id?: string
   lock_reason?: string
 }
+/** A refund asked for, or done (`Approved` on a refunded order). */
+export interface RefundTiket { status: string, amount: number, method: string, reason: string }
+/** One live ticket of an order, for the e-ticket screen. */
+export interface TiketPesanan { id: string, number: string, qr: string, status: string, class: string, seat: string, table: string, floor: string }
 export interface BookingDenah {
   id: string
   name: string
   phone: string
+  email?: string
+  refund?: RefundTiket | null
   status: string
   total: number
   channel: string
@@ -200,6 +206,8 @@ export interface PesananTiket {
   id: string
   name: string
   phone: string
+  email?: string
+  refund?: RefundTiket | null
   status: string
   total: number
   channel: string
@@ -236,6 +244,8 @@ export interface BarisRekap {
   reason: string
   refunded: boolean
   box_office: boolean
+  /** money going back to the guest */
+  out: boolean
   key: string
   /** DP, Pelunasan, Lunas or DP hangus */
   kind: string
@@ -251,7 +261,8 @@ export interface RekapTiket {
     channels: (JumlahRekap & { key: string })[]
     ticket_only: JumlahRekap
     compliment: JumlahRekap
-    refunded: JumlahRekap
+    refund: JumlahRekap
+    net: number
     unpaid: { count: number, amount: number }
     voided: { count: number, amount: number }
   }

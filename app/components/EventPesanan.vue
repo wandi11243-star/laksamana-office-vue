@@ -68,13 +68,13 @@ const KOLOM = [
   { value: 'nama', label: 'Nama' },
   { value: 'hp', label: 'Nomor HP' },
 ]
-const STATUS = [{ value: 'semua', label: 'Semua status' }, { value: 'belum', label: 'Belum bayar' }, { value: 'dp', label: 'DP' }, { value: 'lunas', label: 'Lunas' }, { value: 'batal', label: 'Dibatalkan' }]
+const STATUS = [{ value: 'semua', label: 'Semua status' }, { value: 'belum', label: 'Belum bayar' }, { value: 'dp', label: 'DP' }, { value: 'lunas', label: 'Lunas' }, { value: 'batal', label: 'Dibatalkan' }, { value: 'refund', label: 'Direfund' }]
 const METODE = [{ value: 'semua', label: 'Semua metode' }, ...METODE_TIKET]
 
 const lihat = ref('')
 /** The row's "Terima bayar" opens the sheet straight on the payment. */
 const langsungBayar = ref(false)
-const bisaBayar = (p: PesananTiket) => p.status === 'Pending' && p.box_office && props.bolehUbah
+const bisaBayar = (p: PesananTiket) => p.status === 'Pending' && p.box_office && props.bolehUbah && !p.refund
 function buka(p: PesananTiket, bayar = false) {
   langsungBayar.value = bayar
   lihat.value = p.id
@@ -86,15 +86,17 @@ async function sesudahUbah() {
 }
 
 const lewat = (p: PesananTiket) => p.status === 'Pending' && Boolean(p.due_at && Date.parse(p.due_at) < Date.now())
-const tampilStatus = (p: PesananTiket) => p.status === 'Paid'
-  ? { teks: 'Lunas', color: 'success' as const, icon: 'i-lucide-check' }
-  : p.status === 'Pending'
-    ? lewat(p)
-      ? { teks: 'Lewat batas', color: 'error' as const, icon: 'i-lucide-alarm-clock' }
-      : p.paid
-        ? { teks: 'DP', color: 'info' as const, icon: 'i-lucide-circle-dashed' }
-        : { teks: 'Belum bayar', color: 'warning' as const, icon: 'i-lucide-clock' }
-    : { teks: p.status === 'Refunded' ? 'Direfund' : 'Dibatalkan', color: 'neutral' as const, icon: 'i-lucide-x' }
+const tampilStatus = (p: PesananTiket) => p.refund && p.status !== 'Refunded'
+  ? { teks: 'Refund diajukan', color: 'warning' as const, icon: 'i-lucide-hourglass' }
+  : p.status === 'Paid'
+    ? { teks: 'Lunas', color: 'success' as const, icon: 'i-lucide-check' }
+    : p.status === 'Pending'
+      ? lewat(p)
+        ? { teks: 'Lewat batas', color: 'error' as const, icon: 'i-lucide-alarm-clock' }
+        : p.paid
+          ? { teks: 'DP', color: 'info' as const, icon: 'i-lucide-circle-dashed' }
+          : { teks: 'Belum bayar', color: 'warning' as const, icon: 'i-lucide-clock' }
+      : { teks: p.status === 'Refunded' ? 'Direfund' : 'Dibatalkan', color: 'neutral' as const, icon: 'i-lucide-x' }
 const tempat = (p: PesananTiket) => [ringkasKursi(p.seats), p.standing ? `${p.standing} standing` : '']
   .filter(Boolean).join(' · ') || '—'
 </script>

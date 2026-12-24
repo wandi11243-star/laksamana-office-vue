@@ -1,6 +1,6 @@
 // The office ticket counter (laksamana-api docs/api/event.md "Box office").
 import type { Envelope } from '~/composables/useApi'
-import type { DenahTiket, OrderLoket, PerbaruanDenah, PesananTiket, RekapTiket, TemplatDenah } from '~/utils/event-denah'
+import type { DenahTiket, OrderLoket, PerbaruanDenah, PesananTiket, RekapTiket, TemplatDenah, TiketPesanan } from '~/utils/event-denah'
 
 export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
   const api = useApi()
@@ -24,6 +24,9 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     rekap: (query: Record<string, unknown>) => api<Envelope<RekapTiket>>('/event/ticket-recap', { query }),
     rekapCsv: (query: Record<string, unknown>) => api<Blob>('/event/ticket-recap.csv', { query, responseType: 'blob' }),
     pindah: (orderId: string, moves: { from: string, to: string }[]) => kirim(`/event/bookings/${orderId}/move`, { moves }),
+    ajukanRefund: (orderId: string, body: { amount: number, method: string, reason: string }) => kirim(`/event/bookings/${orderId}/refunds`, body),
+    setujuiRefund: (refundId: string) => kirim(`/event/refunds/${refundId}/approve`),
+    tiket: (orderId: string) => api<Envelope<TiketPesanan[]>>(`/event/bookings/${orderId}/tickets`).then(r => r.data),
     batalBayar: (orderId: string, reason: string, key?: string) => kirim(`/event/bookings/${orderId}/void`, { reason, key }),
   }
 }

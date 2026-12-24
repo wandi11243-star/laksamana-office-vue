@@ -95,14 +95,21 @@ const hargaKursi = (k: ObjekDenah) => kelasById.value.get(k.class_id ?? '')?.pri
 const totalDipilih = computed(() => kursiDipilih.value.reduce((a, k) => a + hargaKursi(k), 0))
 
 // ── the booking form ──
-const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', tiketOnly: false, metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '' })
+const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', email: '', tiketOnly: false, metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '' })
 const form = ref(baru())
 const lembar = ref<'' | 'kursi' | 'berdiri'>('')
 const lembarBuka = computed({ get: () => lembar.value !== '', set: v => (lembar.value = v ? lembar.value : '') })
 /** One key per booking attempt: pressing again after a lost answer cannot book twice. */
 let kunciKirim = ''
 const kunciBaru = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-const kelasStanding = computed(() => kelasBerdiri.value.find(k => k.free > 0) ?? kelasBerdiri.value[0])
+const kelasDipilih = ref('')
+const kelasStanding = computed(() => kelasBerdiri.value.find(k => k.id === kelasDipilih.value)
+  ?? kelasBerdiri.value.find(k => k.free > 0) ?? kelasBerdiri.value[0])
+const tombolStanding = computed(() => (kelasBerdiri.value.length > 1 ? 'Tiket standing' : `${kelasStanding.value?.name} standing`))
+function gantiKelas(id: string) {
+  kelasDipilih.value = id
+  form.value.hargaBerdiri = String(kelasStanding.value?.price ?? 0)
+}
 function bukaForm(jenis: 'kursi' | 'berdiri') {
   form.value = baru()
   for (const k of kursiDipilih.value) form.value.harga[k.id] = String(hargaKursi(k))
@@ -172,6 +179,7 @@ async function simpan() {
     channel: f.channel,
     name: f.nama.trim(),
     phone: f.hp.trim(),
+    email: f.email.trim() || undefined,
     ticket_only: f.tiketOnly,
     seats: berdiri ? [] : kursiDipilih.value.map(k => ({ id: k.id, ...harga(Number(f.harga[k.id]) || 0, hargaKursi(k)) })),
     general: berdiri && kelasStanding.value
@@ -304,6 +312,16 @@ async function sesudahDenah() {
         {{ sibuk === 'denah' ? 'Memproses…' : 'Pasang denah bawaan' }}
       </UButton>
       <UButton
+        v-if="bolehUbah && kelasStanding"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-plus"
+        class="ms-2 mt-3 min-h-11"
+        @click="bukaForm('berdiri')"
+      >
+        {{ tombolStanding }}
+      </UButton>
+      <UButton
         v-if="bolehAturDenah"
         color="neutral"
         variant="outline"
@@ -376,7 +394,7 @@ async function sesudahDenah() {
             class="min-h-11"
             @click="bukaForm('berdiri')"
           >
-            {{ kelasStanding.name }} standing
+            {{ tombolStanding }}
           </UButton>
           <template v-if="bolehAturDenah">
             <UButton
@@ -525,7 +543,30 @@ async function sesudahDenah() {
           </UFormField>
         </div>
 
+        <UFormField
+          label="Email (opsional)"
+          help="Kalau diisi, pembeli bisa membuka tiketnya di situs tiket dengan email ini."
+        >
+          <UInput
+            v-model="form.email"
+            type="email"
+            inputmode="email"
+            class="w-full"
+          />
+        </UFormField>
+
         <template v-if="lembar === 'berdiri'">
+          <UFormField
+            v-if="kelasBerdiri.length > 1"
+            label="Kelas tiket"
+          >
+            <USelect
+              :model-value="kelasStanding?.id"
+              :items="kelasBerdiri.map(k => ({ value: k.id, label: `${k.name} — ${rupiah(k.price)} (sisa ${k.free})` }))"
+              class="w-full"
+              @update:model-value="gantiKelas"
+            />
+          </UFormField>
           <div class="grid gap-3 sm:grid-cols-2">
             <UFormField :label="`Jumlah tiket (sisa ${kelasStanding?.free ?? 0})`">
               <UInput

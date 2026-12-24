@@ -294,7 +294,7 @@ async function hapus() {
       class="mt-2 text-sm text-muted"
     >
       <b class="text-highlighted num">{{ angka(infoHapus.gantung) }}</b> di antaranya refundnya sudah
-      disetujui tapi belum diselesaikan — buka Ticketing › Penjualan lalu tekan Selesaikan refund (manajemen).
+      disetujui tapi belum diselesaikan — buka Event › Approval, riwayat refund, lalu tekan Selesaikan (manajemen).
     </p>
     <p
       v-if="infoHapus.lunas"
