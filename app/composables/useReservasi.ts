@@ -424,6 +424,11 @@ export function useReservasiHariIni() {
 /** GET /reservations/{id} — one row, with the authoritative `meta.version`. */
 export const getReservation = (id: string) => useApi()<Envelope<Reservasi>>(`/reservasi/reservations/${id}`)
 
+/** A ticketed event that closes floors on a date; the API refuses table bookings there. */
+export interface TutupEvent { event_id: string, title: string, date: string, from: string, floors: number[] }
+export const getTutupEvent = (date: string) =>
+  useApi()<Envelope<TutupEvent[]>>('/reservasi/event-closures', { query: { date } }).then(r => r.data)
+
 // ---------------------------------------------------------------- G-07: guest summary
 
 /**

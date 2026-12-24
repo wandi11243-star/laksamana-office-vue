@@ -223,6 +223,12 @@ export default {
           'Kursi yang sudah dipesan, terjual, atau dikunci boleh digeser, tetapi nomor dan kelasnya tetap dan tidak bisa dihapus.',
           'Lewat *Template*, denah event ini bisa disimpan untuk dipakai event lain. Mengganti denah dengan template hanya bisa selama belum ada kursi yang dipesan atau dikunci. Harga tidak ikut: isi di tab *Kelas tiket*.',
         ] },
+        { t: 'langkah', judul: 'Hari acara: scan, pindah kursi, dan Reservasi', isi: [
+          'Tiket yang di-scan di *Check-In* membuat kursinya merah di denah. Denah membaca ulang sendiri tiap 20 detik.',
+          'Tamu minta pindah: buka pesanannya lalu *Pindah kursi*. Tujuannya kursi kosong di kelas yang sama; uang dan QR tiket tidak berubah.',
+          'Selama event bertiket punya denah, Reservasi menolak booking meja di lantai yang dipakai pada tanggal itu, mulai 3 jam sebelum acara.',
+          'Reservasi yang dibuat sebelum denah dipasang tidak dibatalkan otomatis: daftarnya muncul di atas denah supaya dipindahkan.',
+        ] },
         { t: 'catatan', nada: 'info', judul: 'Mencari dan mengunci',
           isi: 'Cari menurut meja, nomor kursi, nama, atau nomor HP, dan saring menurut area atau status. '
             + 'Kursi yang tidak dijual (sponsor, undangan) bisa *dikunci* dari form booking; peran Kasir tidak bisa mengunci.' },

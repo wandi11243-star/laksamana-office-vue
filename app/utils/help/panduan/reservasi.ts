@@ -211,6 +211,19 @@ export default {
     },
 
     {
+      id: 'malam-event', judul: 'Tanggal Event Bertiket',
+      isi: [
+        { t: 'teks', isi: 'Saat ada event bertiket, lantai yang kursinya dijual ditutup untuk reservasi meja mulai 3 jam sebelum acara sampai '
+          + 'hari itu selesai, supaya satu meja tidak terpakai dua kali. Form input menampilkan peringatannya, dan penyimpanan ditolak.' },
+        { t: 'daftar', isi: [
+          'Jam yang lebih awal, tanggal lain, dan lantai yang tidak dipakai event tetap bisa dipesan.',
+          'Tamu yang mau duduk di acara itu dibookingkan lewat menu *Tiket event*.',
+          'Reservasi yang sudah ada sebelum event dipasang tetap tersimpan dan bisa ditandai datang; pindahkan mejanya atau jadwalnya.',
+        ] },
+      ],
+    },
+
+    {
       id: 'masalah', judul: 'Masalah Umum',
       isi: [
         { t: 'tabel',

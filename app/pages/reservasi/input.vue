@@ -17,6 +17,7 @@
 <script setup lang="ts">
 import type { Reservasi, ReservasiArrival } from '~/composables/useReservasi'
 import {
+  getTutupEvent,
   SECTION_LAYOUT, createReservation, deleteReservation, getReservation, listReservations,
   patchReservation, useDaftarReservasi, useDenah, useRingkasanTamu, useSection,
 } from '~/composables/useReservasi'
@@ -516,6 +517,8 @@ const sheetHapus = ref(false)
 const sheetDPKurang = ref(false)
 const kurang = ref<string[]>([])
 const { data: penutupan } = useSection<{ from: string, to: string }[]>('publicClosures')
+/** Ticketed events on the chosen date. Only a warning here: the API does the refusing. */
+const { data: tutupEvent } = useAsyncData('reservasi-tutup-event', () => (form.date ? getTutupEvent(form.date).catch(() => []) : Promise.resolve([])), { watch: [() => form.date], default: () => [] })
 const tutupAktif = computed(() => {
   const jam = normTime(form.time)
   const slot = form.date + 'T' + jam
@@ -902,6 +905,17 @@ async function hapus() {
       :title="'Ada Reservasi VIP di tanggal ini: ' + vipHariIni.map(fmtVip).join('; ')"
       icon="i-lucide-crown"
       color="info"
+      variant="subtle"
+      class="mb-4"
+    />
+
+    <UAlert
+      v-for="t in tutupEvent"
+      :key="t.event_id"
+      :title="`Lantai ${t.floors.join(' & ')} dipakai event “${t.title}” mulai jam ${t.from}`"
+      description="Meja di lantai itu tidak bisa dipesan pada jam tersebut. Jual kursinya lewat menu Tiket event."
+      icon="i-lucide-ticket"
+      color="warning"
       variant="subtle"
       class="mb-4"
     />

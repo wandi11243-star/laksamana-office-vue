@@ -42,6 +42,8 @@ export interface DenahTiket {
   bookings: BookingDenah[]
   classes: KelasDenah[]
   unpaid: { count: number, amount: number }
+  /** table reservations sitting on a floor this event sells */
+  reservations: { name: string, time: string, table: string, pax: number }[]
 }
 export interface OrderLoket { id: string, total: number, payment_status: string }
 
@@ -117,7 +119,7 @@ export interface PesananTiket {
   ticket_only: boolean
   due_at: string | null
   standing: number
-  seats: { label: string, floor: string, meja?: string }[]
+  seats: { id: string, label: string, floor: string, meja?: string }[]
   /** false = online shop or the old sales form: read only here */
   box_office: boolean
   ref?: string

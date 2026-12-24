@@ -204,6 +204,15 @@ async function sesudahUbah() {
   emit('berubah')
 }
 
+// the door scan and other counters change seats: read again while the tab is being looked at
+let detak: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  detak = setInterval(() => {
+    if (document.visibilityState === 'visible' && !sibuk.value && !lembar.value && !ubahDenah.value && !lihatBooking.value) void refresh()
+  }, 20000)
+})
+onBeforeUnmount(() => clearInterval(detak))
+
 const pasang = () => jalankan('denah', () => loket.pasangDenah(), 'Denah Lantai 1 dan 2 terpasang. Isi harga di tab Kelas tiket.')
 
 // ── the plan itself (planners only) ──
@@ -281,6 +290,21 @@ async function sesudahDenah() {
     </AppPanel>
 
     <template v-else>
+      <UAlert
+        v-if="data!.reservations.length"
+        color="warning"
+        variant="soft"
+        icon="i-lucide-triangle-alert"
+        :title="`${angka(data!.reservations.length)} reservasi meja ada di lantai yang dijual acara ini`"
+        class="mb-4"
+      >
+        <template #description>
+          Pindahkan di Reservasi supaya meja tidak terpakai dua kali:
+          {{ data!.reservations.slice(0, 8).map(r => `${r.name} (${r.time}, meja ${r.table || '—'}, ${r.pax} orang)`).join('; ') }}<template v-if="data!.reservations.length > 8">
+            ; dan {{ angka(data!.reservations.length - 8) }} lagi
+          </template>.
+        </template>
+      </UAlert>
       <AppStatGrid class="mb-4">
         <AppStat
           v-for="k in data!.classes"

@@ -22,6 +22,7 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     pesanan: (query: Record<string, unknown>) => api<Envelope<PesananTiket[]>>(`${acara()}/bookings`, { query }),
     rekap: (query: Record<string, unknown>) => api<Envelope<RekapTiket>>('/event/ticket-recap', { query }),
     rekapCsv: (query: Record<string, unknown>) => api<Blob>('/event/ticket-recap.csv', { query, responseType: 'blob' }),
+    pindah: (orderId: string, from: string, to: string) => kirim(`/event/bookings/${orderId}/move`, { from, to }),
     batalBayar: (orderId: string, reason: string) => kirim(`/event/bookings/${orderId}/void`, { reason }),
   }
 }
