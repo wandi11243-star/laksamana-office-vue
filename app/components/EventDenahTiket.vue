@@ -222,6 +222,13 @@ const ubahDenah = ref(false)
 const adaTerpakai = computed(() => semuaKursi.value.some(k => k.status !== 'free'))
 /** Drawn before this feature: seats are not tied to a table, so tables cannot be clicked. */
 const denahLama = computed(() => semuaKursi.value.length > 0 && semuaKursi.value.every(k => !k.meja))
+const pesanDenahLama = computed(() => {
+  const terpakai = semuaKursi.value.filter(k => k.status !== 'free').length
+  if (terpakai) return `Denah ini hanya bisa diganti selama belum ada kursi terpakai, padahal ${angka(terpakai)} kursi sudah terjual, dipesan, atau dikunci. Acara ini tetap memakai denah lama.`
+  return bolehAturDenah.value
+    ? 'Denah tiket berisi Lantai 1 dan Lantai 2, dengan meja yang bisa diklik. Tekan Ganti denah lalu pilih Denah bawaan.'
+    : 'Denah tiket berisi Lantai 1 dan Lantai 2. Gantinya lewat menu Event, Ticketing, oleh tim Event.'
+})
 /** The editor starts from what the server has now, not from a screen left open. */
 async function bukaEditor() {
   await refresh()
@@ -313,9 +320,7 @@ async function sesudahDenah() {
         variant="soft"
         icon="i-lucide-layout-grid"
         title="Event ini masih memakai denah lama"
-        :description="adaTerpakai
-          ? 'Denah tiket (Lantai 1 dan 2) tidak bisa dipasang karena sudah ada kursi yang terjual, dipesan, atau dikunci.'
-          : 'Denah tiket berisi Lantai 1 dan Lantai 2, dengan meja yang bisa diklik. Tekan Ganti denah lalu pilih Denah bawaan.'"
+        :description="pesanDenahLama"
         :actions="bolehAturDenah && !adaTerpakai ? [{ label: 'Ganti denah', color: 'primary', onClick: () => { templatBuka = true } }] : []"
         class="mb-4"
       />
