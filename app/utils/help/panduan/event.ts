@@ -210,6 +210,12 @@ export default {
           'Pilih metode lalu *Terima bayar*. Tiket terbit saat itu juga.',
           'Untuk membatalkan, isi alasannya lalu *Batalkan*. Kursinya kosong lagi. Kursi yang lewat batas bayar tidak lepas sendiri.',
         ] },
+        { t: 'langkah', judul: 'Daftar pesanan dan rekap uang', isi: [
+          'Tab *Pesanan*: cari menurut meja, kursi, nama, atau HP, dan saring status, area, atau metode. Yang lewat batas bayar ditandai merah.',
+          'Buka pesanan belum bayar untuk *Terima bayar*, membatalkan, atau mengingatkan lewat WhatsApp.',
+          'Tab *Rekap uang*: jumlah per metode, kelas, dan sumber menurut tanggal uang diterima, bisa diunduh CSV. Uang ini sudah termasuk omset kasir, jadi jangan dijumlahkan lagi.',
+          'Pembayaran yang salah dicatat bisa *Batalkan* oleh Manajemen atau Finance; pesanannya kembali belum bayar.',
+        ] },
         { t: 'catatan', nada: 'info', judul: 'Mencari dan mengunci',
           isi: 'Cari menurut meja, nomor kursi, nama, atau nomor HP, dan saring menurut area atau status. '
             + 'Kursi yang tidak dijual (sponsor, undangan) bisa *dikunci* dari form booking; peran Kasir tidak bisa mengunci.' },

@@ -196,6 +196,21 @@ export default {
     },
 
     {
+      id: 'tiket', judul: 'Tiket Event',
+      isi: [
+        { t: 'teks', isi: 'Menu *Tiket event* berisi denah kursi dan pesanan yang sama dengan Event › Ticketing. '
+          + 'Kursi yang dijual di sini langsung terlihat terjual di sana, begitu juga sebaliknya.' },
+        { t: 'langkah', judul: 'Booking kursi dan terima bayar', isi: [
+          'Pilih acaranya, lalu di *Denah & booking* ketuk kursi yang diminta tamu.',
+          'Isi nama dan nomor HP. Bisa simpan belum bayar, atau langsung terima pembayaran.',
+          'Di tab *Pesanan* cari menurut meja, kursi, nama, atau HP untuk menerima bayar atau membatalkan yang belum bayar.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Yang tidak bisa dari Reservasi',
+          isi: 'Harga, kunci kursi, pasang denah, dan pembatalan pembayaran yang sudah masuk diurus Event dan Finance.' },
+      ],
+    },
+
+    {
       id: 'masalah', judul: 'Masalah Umum',
       isi: [
         { t: 'tabel',

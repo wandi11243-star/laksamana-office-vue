@@ -27,13 +27,20 @@ const id = computed(() => String(route.params.id ?? ''))
 const bolehUbah = computed(() => bolehUbahEvent('ticketing', peranEvent(me.value)))
 const manajemen = computed(() => bolehSetujui(peranEvent(me.value)))
 
-const tab = ref<'kelas' | 'denah' | 'jual' | 'sales'>('kelas')
+type Tab = 'kelas' | 'denah' | 'pesanan' | 'jual' | 'sales' | 'rekap'
+// the tab is in the address, so a reload keeps it
+const tab = ref<Tab>((['denah', 'pesanan', 'jual', 'sales', 'rekap'] as const).find(t => t === route.query.tab) ?? 'kelas')
 const TABS = [
   { value: 'kelas', label: 'Kelas tiket' },
   { value: 'denah', label: 'Denah & booking' },
+  { value: 'pesanan', label: 'Pesanan' },
   { value: 'jual', label: 'Jual tiket' },
   { value: 'sales', label: 'Penjualan & refund' },
-] as { value: 'kelas' | 'denah' | 'jual' | 'sales', label: string }[]
+  { value: 'rekap', label: 'Rekap uang' },
+] as { value: Tab, label: string }[]
+const router = useRouter()
+watch(tab, t => router.replace({ query: { tab: t === 'kelas' ? undefined : t } }))
+const bolehBatalBayar = computed(() => manajemen.value || Boolean(me.value?.modules.includes('finance')))
 
 const { data: envAcara, error } = useAsyncData(`event-tix-acara-${id.value}`, () => getEvent('events', id.value))
 const acara = computed(() => envAcara.value?.data as Record<string, unknown> | undefined)
@@ -688,6 +695,22 @@ function labelKursiTiket(sid?: string) {
           :event-id="id"
           :boleh-ubah="bolehUbah"
           :kasir="peranEvent(me) === 'kasir'"
+          @berubah="muatUlang"
+        />
+      </template>
+
+      <template v-else-if="tab === 'pesanan'">
+        <EventPesanan
+          :event-id="id"
+          :boleh-ubah="bolehUbah"
+          @berubah="muatUlang"
+        />
+      </template>
+
+      <template v-else-if="tab === 'rekap'">
+        <EventTiketRekap
+          :event-id="id"
+          :boleh-batal="bolehBatalBayar"
           @berubah="muatUlang"
         />
       </template>

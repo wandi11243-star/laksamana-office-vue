@@ -7,7 +7,7 @@
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
 import { METODE_TIKET, STATUS_KURSI, cocokKursi, denahDisaring } from '~/utils/event-denah'
-import type { ObjekDenah, SaringDenah, StatusKursi } from '~/utils/event-denah'
+import type { ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
 import { angka, rupiah } from '~/utils/format'
 
 const props = defineProps<{ eventId: string, bolehUbah: boolean, kasir: boolean }>()
@@ -193,33 +193,18 @@ async function bukaKunci() {
 }
 
 // ── an existing booking ──
-const booking = computed(() => bookingById.value.get(lihatBooking.value))
-const bookingBuka = computed({ get: () => Boolean(booking.value), set: (v) => {
-  if (!v) lihatBooking.value = ''
-} })
-const kursiBooking = computed(() => semuaKursi.value.filter(k => k.order_id === lihatBooking.value))
-const terima = ref({ metode: 'qris_bri', izin: '', alasan: '', batal: '' })
-let kunciBayar = ''
-function bukaBooking(id: string) {
-  terima.value = { metode: 'qris_bri', izin: '', alasan: '', batal: '' }
-  kunciBayar = kunciBaru()
-  lihatBooking.value = id
-}
-async function terimaBayar() {
-  const t = terima.value
-  if (t.metode === 'compliment' && (!t.izin.trim() || !t.alasan.trim())) return toast.add({ title: 'Compliment wajib mencantumkan pemberi izin dan alasan.', color: 'error' })
-  const id = lihatBooking.value
-  if (await jalankan('bayar', () => loket.bayar(id, { key: kunciBayar, method: t.metode, approver: t.izin.trim(), reason: t.alasan.trim() }), 'Pembayaran diterima. Tiket sudah terbit.')) lihatBooking.value = ''
-}
-async function batalkan() {
-  if (!terima.value.batal.trim()) return toast.add({ title: 'Isi alasan pembatalan.', color: 'error' })
-  const id = lihatBooking.value
-  if (await jalankan('batal', () => loket.batal(id, terima.value.batal.trim()), 'Pesanan dibatalkan, kursinya kosong lagi.')) lihatBooking.value = ''
+const pesanan = computed<PesananTiket | undefined>(() => {
+  const b = bookingById.value.get(lihatBooking.value)
+  if (!b) return undefined
+  return { ...b, box_office: b.channel !== '', seats: semuaKursi.value.filter(k => k.order_id === b.id) }
+})
+const bukaBooking = (id: string) => (lihatBooking.value = id)
+async function sesudahUbah() {
+  await refresh()
+  emit('berubah')
 }
 
 const pasang = () => jalankan('denah', () => loket.pasangDenah(), 'Denah Lantai 1 dan 2 terpasang. Isi harga di tab Kelas tiket.')
-const waktu = (s: string) => new Date(s).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
-const labelMetode = (m: string) => METODE_TIKET.find(x => x.value === m)?.label ?? m
 </script>
 
 <template>
@@ -559,114 +544,13 @@ const labelMetode = (m: string) => METODE_TIKET.find(x => x.value === m)?.label 
       </template>
     </ResponsiveSheet>
 
-    <ResponsiveSheet
-      v-model:open="bookingBuka"
-      :title="booking?.name ?? 'Pesanan'"
-      :description="booking?.phone"
-      detail
-    >
-      <div
-        v-if="booking"
-        class="grid gap-3 text-sm"
-      >
-        <div class="flex flex-wrap items-center gap-2">
-          <AppStatus
-            :color="booking.status === 'Paid' ? 'success' : 'warning'"
-            :icon="booking.status === 'Paid' ? 'i-lucide-check' : 'i-lucide-clock'"
-          >
-            {{ booking.status === 'Paid' ? 'Lunas' : 'Belum bayar' }}
-          </AppStatus>
-          <AppStatus v-if="booking.ticket_only">
-            Ticket Only
-          </AppStatus>
-          <b class="ms-auto text-base text-highlighted num">{{ rupiah(booking.total) }}</b>
-        </div>
-        <p class="text-muted">
-          <template v-if="kursiBooking.length">
-            Kursi {{ kursiBooking.map(k => `${k.label} (Lt.${k.floor})`).join(', ') }}
-          </template>
-          <template v-if="booking.standing">
-            {{ booking.standing }} tiket standing
-          </template>
-          · {{ booking.channel === 'on_the_spot' ? 'On The Spot' : booking.channel === 'pesan_dulu' ? 'Pesan dulu' : 'Online' }}<template v-if="booking.status === 'Paid' && booking.method">
-            · {{ labelMetode(booking.method) }}
-          </template>
-        </p>
-        <template v-if="booking.status === 'Pending' && bolehUbah">
-          <p
-            v-if="booking.due_at"
-            :class="Date.parse(booking.due_at) < Date.now() ? 'font-semibold text-error' : 'text-muted'"
-          >
-            Batas bayar {{ waktu(booking.due_at) }} WIB<template v-if="Date.parse(booking.due_at) < Date.now()">
-              — sudah lewat
-            </template>
-          </p>
-          <UFormField label="Metode pembayaran">
-            <USelect
-              v-model="terima.metode"
-              :items="METODE_TIKET"
-              class="w-full"
-            />
-          </UFormField>
-          <div
-            v-if="terima.metode === 'compliment'"
-            class="grid gap-3 sm:grid-cols-2"
-          >
-            <UFormField label="Pemberi izin">
-              <UInput
-                v-model="terima.izin"
-                class="w-full"
-              />
-            </UFormField>
-            <UFormField label="Alasan compliment">
-              <UInput
-                v-model="terima.alasan"
-                class="w-full"
-              />
-            </UFormField>
-          </div>
-          <div class="flex flex-wrap items-end gap-2 border-t border-default pt-3">
-            <UFormField
-              label="Batalkan pesanan"
-              class="min-w-48 flex-1"
-            >
-              <UInput
-                v-model="terima.batal"
-                placeholder="Alasan batal"
-                class="w-full"
-              />
-            </UFormField>
-            <UButton
-              color="error"
-              variant="outline"
-              :loading="sibuk === 'batal'"
-              :disabled="Boolean(sibuk)"
-              @click="batalkan"
-            >
-              Batalkan
-            </UButton>
-          </div>
-        </template>
-      </div>
-      <template #footer>
-        <UButton
-          v-if="booking?.status === 'Pending' && bolehUbah"
-          color="primary"
-          :loading="sibuk === 'bayar'"
-          :disabled="Boolean(sibuk)"
-          @click="terimaBayar"
-        >
-          {{ sibuk === 'bayar' ? 'Memproses…' : 'Terima bayar' }}
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          @click="lihatBooking = ''"
-        >
-          Tutup
-        </UButton>
-      </template>
-    </ResponsiveSheet>
+    <EventPesananLembar
+      :pesanan="pesanan"
+      :event-id="eventId"
+      :boleh-ubah="bolehUbah"
+      @tutup="lihatBooking = ''"
+      @selesai="sesudahUbah"
+    />
 
     <ResponsiveSheet
       v-model:open="kunciBuka"

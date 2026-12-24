@@ -101,3 +101,65 @@ export function ukuranDenah(objek: ObjekDenah[]) {
     h: Math.max(240, ...objek.map(o => o.y + o.h + 40)),
   }
 }
+
+/** One order as the booking sheet and the order list show it. */
+export interface PesananTiket {
+  id: string
+  name: string
+  phone: string
+  status: string
+  total: number
+  channel: string
+  method: string
+  ticket_only: boolean
+  due_at: string | null
+  standing: number
+  seats: { label: string, floor: string, meja?: string }[]
+  /** false = online shop or the old sales form: read only here */
+  box_office: boolean
+  ref?: string
+  created?: string | null
+  by?: string
+}
+
+export interface BarisRekap {
+  order_id: string
+  event_id: string
+  event: string
+  date: string
+  at: string
+  name: string
+  phone: string
+  method: string
+  amount: number
+  tickets: number
+  channel: string
+  ticket_only: boolean
+  by: string
+  approver: string
+  reason: string
+  refunded: boolean
+  box_office: boolean
+}
+export interface JumlahRekap { count: number, tickets: number, amount: number }
+export interface RekapTiket {
+  summary: {
+    total: JumlahRekap
+    methods: (JumlahRekap & { key: string })[]
+    classes: (JumlahRekap & { key: string })[]
+    channels: (JumlahRekap & { key: string })[]
+    ticket_only: JumlahRekap
+    compliment: JumlahRekap
+    refunded: JumlahRekap
+    unpaid: { count: number, amount: number }
+    voided: { count: number, amount: number }
+  }
+  events: { id: string, title: string }[]
+  rows: BarisRekap[]
+}
+
+export const labelMetode = (m: string) =>
+  METODE_TIKET.find(x => x.value === m)?.label ?? (m === 'xendit' ? 'Online (Xendit)' : m || 'Tanpa metode')
+export const labelSumber = (c: string) => (c === 'on_the_spot' ? 'On The Spot' : c === 'pesan_dulu' ? 'Pesan dulu' : 'Online / form lama')
+export const waktuWib = (s: string) =>
+  new Date(s).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
