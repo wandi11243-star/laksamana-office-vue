@@ -50,6 +50,7 @@ const WARNA_MEJA = {
   kosong: ['fill-seat-wood stroke-meja-kosong-ink', 'fill-meja-kosong-ink'],
   sisa: ['fill-seat-wood stroke-meja-sisa', 'fill-meja-kosong-ink'],
   unpaid: ['fill-meja-pending/35 stroke-meja-pending', 'fill-meja-kosong-ink'],
+  partial: ['fill-brand-teal/30 stroke-brand-teal', 'fill-meja-kosong-ink'],
   paid: ['fill-meja-confirmed/30 stroke-meja-confirmed', 'fill-meja-kosong-ink'],
   checked_in: ['fill-meja-datang/30 stroke-meja-datang', 'fill-meja-kosong-ink'],
   locked: ['fill-meja-lain/35 stroke-meja-lain', 'fill-meja-kosong-ink'],

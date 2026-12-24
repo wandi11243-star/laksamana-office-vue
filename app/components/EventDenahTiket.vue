@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { METODE_TIKET, STATUS_KURSI, cocokKursi, denahDisaring } from '~/utils/event-denah'
-import type { ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
+import { STATUS_KURSI, cocokKursi, denahDisaring, sudahDibayar } from '~/utils/event-denah'
+import type { BuktiBayar, ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
 import { angka, rupiah } from '~/utils/format'
 
 const props = defineProps<{ eventId: string, bolehUbah: boolean, kasir: boolean }>()
@@ -95,7 +95,7 @@ const hargaKursi = (k: ObjekDenah) => kelasById.value.get(k.class_id ?? '')?.pri
 const totalDipilih = computed(() => kursiDipilih.value.reduce((a, k) => a + hargaKursi(k), 0))
 
 // ── the booking form ──
-const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', tiketOnly: false, metode: 'belum', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '' })
+const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', tiketOnly: false, metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '' })
 const form = ref(baru())
 const lembar = ref<'' | 'kursi' | 'berdiri'>('')
 const lembarBuka = computed({ get: () => lembar.value !== '', set: v => (lembar.value = v ? lembar.value : '') })
@@ -121,7 +121,15 @@ const totalForm = computed(() => {
 const hargaDiubah = computed(() => !gratis.value && (lembar.value === 'berdiri'
   ? (Number(form.value.hargaBerdiri) || 0) !== (kelasStanding.value?.price ?? 0)
   : kursiDipilih.value.some(k => (Number(form.value.harga[k.id]) || 0) !== hargaKursi(k))))
-const pilihanBayar = [{ value: 'belum', label: 'Belum bayar' }, ...METODE_TIKET]
+const pesanDulu = computed(() => form.value.channel === 'pesan_dulu')
+/** A counter sale is paid on the spot; a booking ahead may wait or pay a part. */
+watch(() => form.value.channel, (c) => {
+  form.value.metode = c === 'pesan_dulu' ? 'belum' : 'qris_bri'
+  form.value.nominal = ''
+})
+const dibayar = computed(() => (['belum', 'compliment'].includes(form.value.metode) ? 0 : Number(form.value.nominal) || totalForm.value))
+/** shown after a booking that took money */
+const bukti = ref<BuktiBayar>()
 
 const sibuk = ref('')
 /** Run one write; the button stays busy until the plan has been read again. */
@@ -151,12 +159,15 @@ async function simpan() {
     ? 'Nama pemesan wajib diisi.'
     : gratis.value && (!f.izin.trim() || !f.alasanBayar.trim())
       ? 'Compliment wajib mencantumkan pemberi izin dan alasan.'
-      : hargaDiubah.value && !f.alasanHarga.trim() ? 'Harga diubah: alasan wajib diisi.' : ''
+      : hargaDiubah.value && !f.alasanHarga.trim()
+        ? 'Harga diubah: alasan wajib diisi.'
+        : dibayar.value > totalForm.value ? `Nominal melebihi total ${rupiah(totalForm.value)}.` : ''
   if (salah) return toast.add({ title: salah, color: 'error' })
 
   const berdiri = lembar.value === 'berdiri'
   const harga = (nilai: number, asal: number) => (!gratis.value && nilai !== asal ? { price: nilai, reason: f.alasanHarga.trim() } : {})
-  const ok = await jalankan('simpan', () => loket.booking({
+  let hasil: BuktiBayar | undefined
+  const kirim = () => loket.booking({
     key: kunciKirim,
     channel: f.channel,
     name: f.nama.trim(),
@@ -166,9 +177,15 @@ async function simpan() {
     general: berdiri && kelasStanding.value
       ? [{ class_id: kelasStanding.value.id, qty: qtyBerdiri.value, ...harga(Number(f.hargaBerdiri) || 0, kelasStanding.value.price) }]
       : [],
-    ...(f.metode === 'belum' ? {} : { payment: { method: f.metode, approver: f.izin.trim(), reason: f.alasanBayar.trim() } }),
-  }), f.metode === 'belum' ? 'Kursi ditahan — belum bayar.' : 'Tersimpan dan lunas. Tiket sudah terbit.')
+    ...(f.metode === 'belum' ? {} : { payment: { method: f.metode, amount: pesanDulu.value && f.nominal ? Number(f.nominal) : undefined, approver: f.izin.trim(), reason: f.alasanBayar.trim() } }),
+  })
+  const ok = await jalankan('simpan', async () => {
+    const o = await kirim()
+    const paid = sudahDibayar(o)
+    if (paid) hasil = { nama: f.nama.trim(), hp: f.hp.trim(), dibayar: paid, sisa: o.payment_status === 'Paid' ? 0 : o.total - paid }
+  }, f.metode === 'belum' ? 'Kursi ditahan — belum bayar.' : 'Tersimpan.')
   if (ok) {
+    bukti.value = hasil
     lembar.value = ''
     dipilih.value = new Set()
   }
@@ -334,7 +351,7 @@ async function sesudahDenah() {
           :tone="k.free ? 'success' : 'error'"
         />
         <AppStat
-          label="Belum bayar"
+          label="Belum lunas"
           :value="angka(data!.unpaid.count)"
           satuan="pesanan"
           :sub="rupiah(data!.unpaid.amount)"
@@ -431,7 +448,7 @@ async function sesudahDenah() {
           v-if="berdiriBelumBayar.length"
           class="mt-4"
         >
-          <AppSectionTitle title="Standing belum bayar" />
+          <AppSectionTitle title="Standing belum lunas" />
           <ul class="divide-y divide-default">
             <li
               v-for="b in berdiriBelumBayar"
@@ -443,7 +460,7 @@ async function sesudahDenah() {
                 @click="bukaBooking(b.id)"
               >
                 <span class="min-w-0 truncate"><b class="text-highlighted">{{ b.name }}</b> · {{ b.standing }} tiket</span>
-                <span class="num shrink-0">{{ rupiah(b.total) }}</span>
+                <span class="num shrink-0">{{ rupiah(b.remaining) }}</span>
               </button>
             </li>
           </ul>
@@ -485,6 +502,9 @@ async function sesudahDenah() {
           v-model="form.channel"
           :options="[{ value: 'on_the_spot', label: 'On The Spot' }, { value: 'pesan_dulu', label: 'Pesan dulu' }]"
         />
+        <p class="text-xs text-muted">
+          {{ pesanDulu ? 'Tamu memesan sekarang dan boleh bayar nanti atau DP, ada batas bayarnya.' : 'Tamu ada di tempat dan membayar lunas sekarang.' }}
+        </p>
         <div class="grid gap-3 sm:grid-cols-2">
           <UFormField
             label="Nama"
@@ -554,39 +574,18 @@ async function sesudahDenah() {
           label="Ticket Only (tanpa makanan/minuman)"
           class="min-h-11 items-center"
         />
-        <UFormField label="Pembayaran">
-          <USelect
-            v-model="form.metode"
-            :items="pilihanBayar"
-            class="w-full"
-          />
-        </UFormField>
-        <div
-          v-if="gratis"
-          class="grid gap-3 sm:grid-cols-2"
-        >
-          <UFormField
-            label="Pemberi izin"
-            required
-          >
-            <UInput
-              v-model="form.izin"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField
-            label="Alasan compliment"
-            required
-          >
-            <UInput
-              v-model="form.alasanBayar"
-              class="w-full"
-            />
-          </UFormField>
-        </div>
         <p class="text-sm">
           Total <b class="text-base text-highlighted num">{{ rupiah(totalForm) }}</b>
         </p>
+        <EventBayarPilih
+          v-model:metode="form.metode"
+          v-model:nominal="form.nominal"
+          v-model:izin="form.izin"
+          v-model:alasan="form.alasanBayar"
+          :sisa="totalForm"
+          :boleh-dp="pesanDulu"
+          :boleh-belum="pesanDulu"
+        />
 
         <div
           v-if="lembar === 'kursi' && !kasir"
@@ -617,21 +616,28 @@ async function sesudahDenah() {
       <template #footer>
         <UButton
           color="primary"
+          class="col-span-2 min-h-12 justify-center"
           :loading="sibuk === 'simpan'"
           :disabled="Boolean(sibuk)"
           @click="simpan"
         >
-          {{ sibuk === 'simpan' ? 'Memproses…' : form.metode === 'belum' ? 'Tahan kursi (belum bayar)' : 'Simpan & lunas' }}
+          {{ sibuk === 'simpan' ? 'Memproses…' : form.metode === 'belum' ? 'Tahan kursi (belum bayar)' : form.metode === 'compliment' ? 'Simpan compliment' : `${dibayar < totalForm ? 'Terima DP' : 'Terima lunas'} ${rupiah(dibayar)}` }}
         </UButton>
         <UButton
           color="neutral"
           variant="outline"
+          class="max-lg:hidden"
           @click="lembar = ''"
         >
           Batal
         </UButton>
       </template>
     </ResponsiveSheet>
+
+    <EventBayarSelesai
+      :bukti="bukti"
+      @tutup="bukti = undefined"
+    />
 
     <EventDenahEditor
       v-if="ubahDenah && data"

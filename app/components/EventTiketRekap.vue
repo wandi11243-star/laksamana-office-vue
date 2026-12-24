@@ -85,11 +85,11 @@ async function batalkan() {
   if (!alasan.value.trim()) return toast.add({ title: 'Isi alasan pembatalan.', color: 'error' })
   sibuk.value = true
   try {
-    await loket.batalBayar(b.order_id, alasan.value.trim())
+    await loket.batalBayar(b.order_id, alasan.value.trim(), b.key || undefined)
     await refresh()
     emit('berubah')
     dibatalkan.value = undefined
-    toast.add({ title: 'Pembayaran dibatalkan. Pesanan kembali belum bayar.', color: 'success' })
+    toast.add({ title: 'Pembayaran dibatalkan.', color: 'success' })
   }
   catch (e) {
     toast.add({ title: apiErrorMessage(e), color: 'error' })
@@ -189,7 +189,7 @@ async function batalkan() {
           tone="gold"
         />
         <AppStat
-          label="Belum bayar (saat ini)"
+          label="Sisa tagihan (saat ini)"
           :value="rupiah(s.unpaid.amount)"
           :sub="`${angka(s.unpaid.count)} pesanan`"
           icon="i-lucide-clock"
@@ -258,18 +258,18 @@ async function batalkan() {
         <ul class="divide-y divide-default text-sm">
           <li
             v-for="b in baris"
-            :key="`${b.order_id}-${b.at}`"
+            :key="`${b.order_id}-${b.key || b.at}`"
             class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5"
           >
             <span class="min-w-0 flex-1 basis-56">
               <b class="text-highlighted">{{ b.name }}</b>
               <span class="block text-xs text-muted">
-                {{ b.at ? waktuWib(b.at) : '—' }}<template v-if="!eventId"> · {{ b.event }}</template> · {{ labelMetode(b.method) }} · {{ angka(b.tickets) }} tiket<template v-if="b.by"> · {{ b.by }}</template><template v-if="b.approver"> · izin {{ b.approver }}: {{ b.reason }}</template><template v-if="b.refunded"> · direfund</template>
+                {{ b.at ? waktuWib(b.at) : '—' }}<template v-if="!eventId"> · {{ b.event }}</template> · {{ labelMetode(b.method) }}<template v-if="b.kind !== 'Lunas'"> · {{ b.kind }}</template><template v-if="b.remaining"> · sisa {{ rupiah(b.remaining) }}</template><template v-if="b.tickets"> · {{ angka(b.tickets) }} tiket</template><template v-if="b.by"> · {{ b.by }}</template><template v-if="b.approver"> · izin {{ b.approver }}: {{ b.reason }}</template><template v-if="b.refunded"> · direfund</template>
               </span>
             </span>
             <b class="num">{{ rupiah(b.amount) }}</b>
             <UButton
-              v-if="bolehBatal && b.box_office && !b.refunded"
+              v-if="bolehBatal && b.box_office && !b.refunded && !b.cancelled"
               color="error"
               variant="ghost"
               size="sm"
@@ -301,7 +301,7 @@ async function batalkan() {
       :description="dibatalkan ? `${dibatalkan.name} · ${rupiah(dibatalkan.amount)} · ${labelMetode(dibatalkan.method)}` : ''"
     >
       <p class="mb-3 text-sm text-muted">
-        Pesanan kembali belum bayar dan tiketnya tidak berlaku. Kursinya tetap ditahan untuk pemesan ini.
+        Uang ini tidak lagi dihitung. Kalau pesanannya sudah lunas, tiketnya jadi tidak berlaku sampai dilunasi lagi; kursinya tetap ditahan untuk pemesan ini.
       </p>
       <UFormField
         label="Alasan"

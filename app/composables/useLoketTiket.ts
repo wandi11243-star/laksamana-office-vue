@@ -12,7 +12,7 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     denah: () => api<Envelope<DenahTiket>>(`${acara()}/seat-map`).then(r => r.data),
     booking: (body: Record<string, unknown>) => kirim(`${acara()}/bookings`, body),
     bayar: (orderId: string, body: Record<string, unknown>) => kirim(`/event/bookings/${orderId}/payments`, body),
-    batal: (orderId: string, reason: string) => kirim(`/event/bookings/${orderId}/cancel`, { reason }),
+    batal: (orderId: string, reason: string, forfeit = false) => kirim(`/event/bookings/${orderId}/cancel`, { reason, forfeit }),
     kunci: (seat_ids: string[], locked: boolean, reason: string) => kirim(`${acara()}/seat-locks`, { seat_ids, locked, reason }),
     pasangDenah: (template_id?: string, replace = false) => kirim(`${acara()}/seat-map/template`, { template_id, replace }),
     simpanDenah: (version: string, objects: unknown[]) => api(`${acara()}/seat-map`, { method: 'PUT', body: { version, objects } }),
@@ -24,6 +24,6 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     rekap: (query: Record<string, unknown>) => api<Envelope<RekapTiket>>('/event/ticket-recap', { query }),
     rekapCsv: (query: Record<string, unknown>) => api<Blob>('/event/ticket-recap.csv', { query, responseType: 'blob' }),
     pindah: (orderId: string, from: string, to: string) => kirim(`/event/bookings/${orderId}/move`, { from, to }),
-    batalBayar: (orderId: string, reason: string) => kirim(`/event/bookings/${orderId}/void`, { reason }),
+    batalBayar: (orderId: string, reason: string, key?: string) => kirim(`/event/bookings/${orderId}/void`, { reason, key }),
   }
 }

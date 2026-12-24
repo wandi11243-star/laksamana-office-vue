@@ -68,7 +68,7 @@ const KOLOM = [
   { value: 'nama', label: 'Nama' },
   { value: 'hp', label: 'Nomor HP' },
 ]
-const STATUS = [{ value: 'semua', label: 'Semua status' }, { value: 'belum', label: 'Belum bayar' }, { value: 'lunas', label: 'Lunas' }, { value: 'batal', label: 'Dibatalkan' }]
+const STATUS = [{ value: 'semua', label: 'Semua status' }, { value: 'belum', label: 'Belum bayar' }, { value: 'dp', label: 'DP' }, { value: 'lunas', label: 'Lunas' }, { value: 'batal', label: 'Dibatalkan' }]
 const METODE = [{ value: 'semua', label: 'Semua metode' }, ...METODE_TIKET]
 
 const lihat = ref('')
@@ -84,7 +84,9 @@ const tampilStatus = (p: PesananTiket) => p.status === 'Paid'
   : p.status === 'Pending'
     ? lewat(p)
       ? { teks: 'Lewat batas', color: 'error' as const, icon: 'i-lucide-alarm-clock' }
-      : { teks: 'Belum bayar', color: 'warning' as const, icon: 'i-lucide-clock' }
+      : p.paid
+        ? { teks: 'DP', color: 'info' as const, icon: 'i-lucide-circle-dashed' }
+        : { teks: 'Belum bayar', color: 'warning' as const, icon: 'i-lucide-clock' }
     : { teks: p.status === 'Refunded' ? 'Direfund' : 'Dibatalkan', color: 'neutral' as const, icon: 'i-lucide-x' }
 const tempat = (p: PesananTiket) => [
   p.seats.map(k => `${k.meja ? `${k.meja} · ` : ''}${k.label} (Lt.${k.floor})`).join(', '),
@@ -197,6 +199,10 @@ const tempat = (p: PesananTiket) => [
             </td>
             <td class="py-2 pe-3 text-right font-semibold num">
               {{ rupiah(p.total) }}
+              <span
+                v-if="p.paid && p.remaining"
+                class="block text-xs font-normal text-muted"
+              >sisa {{ rupiah(p.remaining) }}</span>
             </td>
             <td class="py-2 pe-3">
               <AppStatus
@@ -242,6 +248,10 @@ const tempat = (p: PesananTiket) => [
               <b class="shrink-0 num">{{ rupiah(p.total) }}</b>
             </span>
             <span class="truncate text-xs text-muted">{{ tempat(p) }}</span>
+            <span
+              v-if="p.paid && p.remaining"
+              class="text-xs text-muted num"
+            >Dibayar {{ rupiah(p.paid) }} · sisa {{ rupiah(p.remaining) }}</span>
             <AppStatus
               :color="tampilStatus(p).color"
               :icon="tampilStatus(p).icon"

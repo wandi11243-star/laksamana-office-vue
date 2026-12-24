@@ -1,7 +1,7 @@
 // The ticketed event's seat map: types of GET /event/events/{id}/seat-map and
 // the rules the screen derives from it (a table's state, what a search matches).
 
-export type StatusKursi = 'free' | 'unpaid' | 'paid' | 'checked_in' | 'locked' | 'online'
+export type StatusKursi = 'free' | 'unpaid' | 'partial' | 'paid' | 'checked_in' | 'locked' | 'online'
 
 export interface ObjekDenah {
   id: string
@@ -32,6 +32,18 @@ export interface BookingDenah {
   due_at: string | null
   method: string
   standing: number
+  paid: number
+  remaining: number
+  payments: PembayaranTiket[]
+}
+/** One payment received; `void` = recorded wrongly, no longer counted. */
+export interface PembayaranTiket { key: string, method: string, amount: number, at: string | null, by: string, void: boolean }
+/** What the "money received" sheet shows and sends on WhatsApp. */
+export interface BuktiBayar { nama: string, hp: string, dibayar: number, sisa: number }
+/** wa.me link to an Indonesian number; '' when there is no usable number. */
+export function tautanWa(hp: string, baris: string[]) {
+  const nomor = hp.replace(/\D/g, '').replace(/^0/, '62')
+  return nomor.length < 9 ? '' : `https://wa.me/${nomor}?text=${encodeURIComponent(baris.join('\n'))}`
 }
 export interface KelasDenah { id: string, name: string, price: number, seated: boolean, total: number, free: number }
 export interface TemplatDenah { id: string, name: string, created: string | null, by: string, seats: number, tables: number, floors: string[], builtin: boolean }
@@ -48,7 +60,9 @@ export interface DenahTiket {
   /** table reservations sitting on a floor this event sells */
   reservations: { name: string, time: string, table: string, pax: number }[]
 }
-export interface OrderLoket { id: string, total: number, payment_status: string }
+export interface OrderLoket { id: string, total: number, payment_status: string, payments?: { amount: number, void?: unknown }[] }
+/** Rupiah received on an order the server just answered with. */
+export const sudahDibayar = (o: OrderLoket) => (o.payments ?? []).reduce((a, p) => a + (p.void ? 0 : p.amount), 0)
 
 /** The API's method keys, the same as Cashier's. */
 export const METODE_TIKET = [
@@ -64,6 +78,7 @@ export const METODE_TIKET = [
 export const STATUS_KURSI: Record<StatusKursi, { label: string, tanda: string, isi: string, tulis: string }> = {
   free: { label: 'Kursi kosong', tanda: '', isi: 'fill-white stroke-meja-kosong-ink', tulis: 'fill-meja-kosong-ink' },
   unpaid: { label: 'Belum bayar', tanda: '!', isi: 'fill-meja-pending stroke-meja-pending', tulis: 'fill-meja-pending-ink' },
+  partial: { label: 'DP', tanda: '½', isi: 'fill-brand-teal stroke-moss-dark', tulis: 'fill-white' },
   paid: { label: 'Lunas', tanda: '', isi: 'fill-meja-confirmed stroke-meja-confirmed-line', tulis: 'fill-white' },
   checked_in: { label: 'Sudah datang', tanda: '✓', isi: 'fill-meja-datang stroke-meja-datang', tulis: 'fill-white' },
   locked: { label: 'Dikunci panitia', tanda: '×', isi: 'fill-meja-lain stroke-meja-lain', tulis: 'fill-white' },
@@ -192,6 +207,9 @@ export interface PesananTiket {
   ticket_only: boolean
   due_at: string | null
   standing: number
+  paid: number
+  remaining: number
+  payments: PembayaranTiket[]
   seats: { id: string, label: string, floor: string, meja?: string }[]
   /** false = online shop or the old sales form: read only here */
   box_office: boolean
@@ -218,6 +236,11 @@ export interface BarisRekap {
   reason: string
   refunded: boolean
   box_office: boolean
+  key: string
+  /** DP, Pelunasan, Lunas or DP hangus */
+  kind: string
+  cancelled: boolean
+  remaining: number
 }
 export interface JumlahRekap { count: number, tickets: number, amount: number }
 export interface RekapTiket {
