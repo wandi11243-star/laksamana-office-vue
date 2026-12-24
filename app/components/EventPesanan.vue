@@ -27,7 +27,7 @@ const diAlamat = (kunci: string, bawaan: string) => computed({
 const q = diAlamat('q', '')
 const kolom = diAlamat('kolom', 'semua')
 const status = diAlamat('status', 'semua')
-const area = diAlamat('area', 'semua')
+const kelas = diAlamat('kelas', 'semua')
 const metode = diAlamat('metode', 'semua')
 const halQ = diAlamat('hal', '1')
 const hal = computed({ get: () => Number(halQ.value) || 1, set: v => (halQ.value = String(v)) })
@@ -54,13 +54,13 @@ onBeforeUnmount(() => clearTimeout(tunda))
 
 const pilih = (v: string) => (v === 'semua' ? undefined : v)
 const query = computed(() => ({
-  q: q.value || undefined, kolom: kolom.value, status: pilih(status.value), area: pilih(area.value), method: pilih(metode.value), sort: sort.value, dir: dir.value, page: hal.value, perPage: per.value,
+  q: q.value || undefined, kolom: kolom.value, status: pilih(status.value), category: pilih(kelas.value), method: pilih(metode.value), sort: sort.value, dir: dir.value, page: hal.value, perPage: per.value,
 }))
 const { data, error, status: muat, refresh } = useAsyncData(`event-tix-pesanan-${props.eventId}`, () => loket.pesanan(query.value), { watch: [query] })
 
 const baris = computed(() => data.value?.data ?? [])
 const total = computed(() => Number(data.value?.meta?.total ?? 0))
-const pilihanArea = computed(() => [{ value: 'semua', label: 'Semua area' }, ...((data.value?.meta?.areas ?? []) as string[]).map(a => ({ value: a, label: a }))])
+const pilihanKelas = computed(() => [{ value: 'semua', label: 'Semua kategori tiket' }, ...((data.value?.meta?.categories ?? []) as { key: string, name: string }[]).map(k => ({ value: k.key, label: k.name }))])
 const KOLOM = [
   { value: 'semua', label: 'Semua kolom' },
   { value: 'meja', label: 'Meja' },
@@ -134,9 +134,9 @@ const tempat = (p: PesananTiket) => [
         class="w-full"
       />
       <USelect
-        v-model="area"
-        :items="pilihanArea"
-        aria-label="Area"
+        v-model="kelas"
+        :items="pilihanKelas"
+        aria-label="Kategori tiket"
         class="w-full"
       />
       <USelect
