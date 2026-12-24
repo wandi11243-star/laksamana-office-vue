@@ -102,7 +102,7 @@ const lembarBuka = computed({ get: () => lembar.value !== '', set: v => (lembar.
 /** One key per booking attempt: pressing again after a lost answer cannot book twice. */
 let kunciKirim = ''
 const kunciBaru = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
-const kelasStanding = computed(() => kelasBerdiri.value[0])
+const kelasStanding = computed(() => kelasBerdiri.value.find(k => k.free > 0) ?? kelasBerdiri.value[0])
 function bukaForm(jenis: 'kursi' | 'berdiri') {
   form.value = baru()
   for (const k of kursiDipilih.value) form.value.harga[k.id] = String(hargaKursi(k))
@@ -220,6 +220,8 @@ const bolehAturDenah = computed(() => props.bolehUbah && !props.kasir)
 const templatBuka = ref(false)
 const ubahDenah = ref(false)
 const adaTerpakai = computed(() => semuaKursi.value.some(k => k.status !== 'free'))
+/** Drawn before this feature: seats are not tied to a table, so tables cannot be clicked. */
+const denahLama = computed(() => semuaKursi.value.length > 0 && semuaKursi.value.every(k => !k.meja))
 /** The editor starts from what the server has now, not from a screen left open. */
 async function bukaEditor() {
   await refresh()
@@ -265,7 +267,7 @@ async function sesudahDenah() {
       icon="i-lucide-armchair"
     >
       <p class="text-sm text-muted">
-        Event ini belum punya denah. Denah bawaan berisi Lantai 1 (kursi VIP) dan Lantai 2 (kursi Reguler+), dengan Reguler tanpa kursi.
+        Event ini belum punya denah. Denah bawaan berisi Lantai 1 (kursi VIP) dan Lantai 2 (kursi Regular+), dengan Regular tanpa kursi.
       </p>
       <UButton
         v-if="bolehUbah && !kasir"
@@ -305,14 +307,25 @@ async function sesudahDenah() {
           </template>.
         </template>
       </UAlert>
-      <AppStatGrid class="mb-4">
+      <UAlert
+        v-if="denahLama"
+        color="warning"
+        variant="soft"
+        icon="i-lucide-layout-grid"
+        title="Event ini masih memakai denah lama"
+        :description="adaTerpakai
+          ? 'Denah tiket (Lantai 1 dan 2) tidak bisa dipasang karena sudah ada kursi yang terjual, dipesan, atau dikunci.'
+          : 'Denah tiket berisi Lantai 1 dan Lantai 2, dengan meja yang bisa diklik. Tekan Ganti denah lalu pilih Denah bawaan.'"
+        :actions="bolehAturDenah && !adaTerpakai ? [{ label: 'Ganti denah', color: 'primary', onClick: () => { templatBuka = true } }] : []"
+        class="mb-4"
+      />
+      <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
         <AppStat
-          v-for="k in data!.classes"
-          :key="k.id"
-          :label="k.seated ? `${k.name} kosong` : `${k.name} (standing) sisa`"
+          v-for="k in data!.categories"
+          :key="k.key"
+          :label="`${k.name} tersedia`"
           :value="angka(k.free)"
-          :sub="`dari ${angka(k.total)} ${k.seated ? 'kursi' : 'tiket'} · ${rupiah(k.price)}`"
-          :icon="k.seated ? 'i-lucide-armchair' : 'i-lucide-users'"
+          :sub="`dari ${angka(k.total)} · ${k.price_min === k.price_max ? '' : 'mulai '}${rupiah(k.price_min)}`"
           :tone="k.free ? 'success' : 'error'"
         />
         <AppStat
@@ -320,10 +333,9 @@ async function sesudahDenah() {
           :value="angka(data!.unpaid.count)"
           satuan="pesanan"
           :sub="rupiah(data!.unpaid.amount)"
-          icon="i-lucide-clock"
           tone="warning"
         />
-      </AppStatGrid>
+      </div>
 
       <AppPanel
         title="Denah & booking"

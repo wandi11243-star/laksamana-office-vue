@@ -41,6 +41,7 @@ export interface DenahTiket {
   objects: ObjekDenah[]
   bookings: BookingDenah[]
   classes: KelasDenah[]
+  categories: { key: string, name: string, total: number, free: number, price_min: number, price_max: number }[]
   unpaid: { count: number, amount: number }
   /** table reservations sitting on a floor this event sells */
   reservations: { name: string, time: string, table: string, pax: number }[]
@@ -69,14 +70,15 @@ export const STATUS_KURSI: Record<StatusKursi, { label: string, tanda: string, i
 
 export const kunciMeja = (o: Pick<ObjekDenah, 'floor' | 'meja'>) => `${o.floor}|${o.meja}`
 
-/** A table's caption from its seats: free, partly filled or full (locked for booking). */
+/** A table's colour and caption from its seats: free, partly filled, or full in the colour of its one status. */
 export function ringkasMeja(kursi: ObjekDenah[]) {
   const total = kursi.length
   const kosong = kursi.filter(k => k.status === 'free').length
-  if (!total) return { total, kosong, keadaan: 'tanpa' as const, teks: 'belum dijual' }
+  if (!total) return { total, kosong, keadaan: 'tanpa' as const, teks: '' }
   if (kosong === total) return { total, kosong, keadaan: 'kosong' as const, teks: `${total} kursi` }
   if (kosong) return { total, kosong, keadaan: 'sisa' as const, teks: `sisa ${kosong}/${total}` }
-  return { total, kosong, keadaan: 'penuh' as const, teks: 'PENUH' }
+  const satu = kursi.every(k => k.status === kursi[0]!.status) ? kursi[0]!.status! : 'penuh'
+  return { total, kosong, keadaan: satu as Exclude<StatusKursi, 'free'> | 'penuh', teks: 'PENUH' }
 }
 
 export interface SaringDenah { q: string, kolom: 'semua' | 'meja' | 'kursi' | 'nama' | 'hp', area: string, status: StatusKursi | '' }

@@ -31,17 +31,48 @@ const meja = computed(() => props.objek.filter(o => o.kind === 'table').map((o) 
   const kursi = kursiMeja.value.get(kunciMeja({ floor: o.floor, meja: o.label })) ?? []
   return { o, kursi, ...ringkasMeja(kursi) }
 }))
-const area = computed(() => props.objek.filter(o => o.kind === 'area'))
+const area = computed(() => props.objek.filter(o => o.kind === 'area' && o.shape !== 'circle'))
+/** Chairs drawn on the plan but not numbered yet: shown, never sold. */
+const kursiTakDijual = computed(() => props.objek.filter(o => o.kind === 'area' && o.shape === 'circle'))
+/** A room's name moves to its foot when tables stand in the middle of it. */
+function yNama(a: ObjekDenah) {
+  const isi = props.objek.some(o => o.kind === 'table' && o.x > a.x && o.x < a.x + a.w && o.y > a.y && o.y < a.y + a.h)
+  return isi ? a.y + a.h - 28 : a.y + a.h / 2
+}
 const kursi = computed(() => props.objek.filter(o => o.kind !== 'area' && o.kind !== 'table'))
 
 const WARNA_MEJA = {
   tanpa: ['fill-white stroke-meja-kosong-line', 'fill-meja-lain'],
   kosong: ['fill-meja-kosong stroke-meja-kosong-line', 'fill-meja-kosong-ink'],
   sisa: ['fill-meja-sisa stroke-meja-sisa', 'fill-white'],
-  penuh: ['fill-meja-confirmed stroke-meja-kosong-ink', 'fill-white'],
+  unpaid: ['fill-meja-pending stroke-meja-kosong-ink', 'fill-meja-pending-ink'],
+  paid: ['fill-meja-confirmed stroke-meja-kosong-ink', 'fill-white'],
+  checked_in: ['fill-meja-datang stroke-meja-kosong-ink', 'fill-white'],
+  locked: ['fill-meja-lain stroke-meja-kosong-ink', 'fill-white'],
+  online: ['fill-meja-sharing stroke-meja-kosong-ink', 'fill-white'],
+  penuh: ['fill-meja-kosong-ink stroke-meja-kosong-ink', 'fill-white'],
 } as const
+const penuh = (keadaan: string) => !['tanpa', 'kosong', 'sisa'].includes(keadaan)
 
-const zoom = (kali: number) => (skala.value = Math.min(1.6, Math.max(0.2, skala.value * kali)))
+/** Plans differ in units (old ones draw seats 18 wide): sizes and zoom follow the seat. */
+const lebarKursi = computed(() => kursi.value[0]?.w ?? 44)
+function skalaAwal() {
+  const lebar = kotak.value?.clientWidth
+  if (!lebar) return
+  // a seat is about 40px on a phone (fingers) and at least 32px elsewhere, more if the whole plan fits
+  const nyaman = (lebar < 640 ? 40 : 32) / lebarKursi.value
+  skala.value = Math.min(2, Math.max(nyaman, Math.min(1, lebar / ukuran.value.w)))
+}
+onMounted(skalaAwal)
+watch(() => props.objek[0]?.floor, skalaAwal, { flush: 'post' })
+
+const zoom = (kali: number) => (skala.value = Math.min(3, Math.max(0.2, skala.value * kali)))
+/** A table picks its free seats; a full one opens what its first seat holds. */
+function tekanMeja(isi: ObjekDenah[]) {
+  const bebas = isi.filter(k => k.status === 'free')
+  if (bebas.length) emit('meja', bebas)
+  else if (isi[0]) emit('kursi', isi[0])
+}
 function lihatSemua() {
   if (kotak.value) skala.value = Math.min(1, (kotak.value.clientWidth - 2) / ukuran.value.w)
 }
@@ -107,7 +138,7 @@ defineExpose({ keObjek })
           />
           <text
             :x="a.x + a.w / 2"
-            :y="a.y + a.h / 2"
+            :y="yNama(a)"
             text-anchor="middle"
             dominant-baseline="central"
             class="fill-meja-kosong-ink font-bold"
@@ -115,11 +146,32 @@ defineExpose({ keObjek })
           >{{ a.label }}</text>
         </g>
         <g
+          v-for="t in kursiTakDijual"
+          :key="t.id"
+        >
+          <circle
+            :cx="t.x + t.w / 2"
+            :cy="t.y + t.h / 2"
+            :r="t.w / 2"
+            class="fill-white stroke-meja-kosong-line"
+            stroke-width="2"
+            stroke-dasharray="6 4"
+          />
+          <text
+            :x="t.x + t.w / 2"
+            :y="t.y + t.h / 2"
+            text-anchor="middle"
+            dominant-baseline="central"
+            class="fill-meja-lain font-semibold"
+            :font-size="t.w * 0.45"
+          >{{ t.label }}</text>
+        </g>
+        <g
           v-for="m in meja"
           :key="m.o.id"
-          :class="m.kosong ? 'cursor-pointer' : ''"
+          :class="m.kursi.length ? 'cursor-pointer' : ''"
           :opacity="cocok && !m.kursi.some(k => cocok!.has(k.id)) ? 0.25 : 1"
-          @click="m.kosong && emit('meja', m.kursi.filter(k => k.status === 'free'))"
+          @click="tekanMeja(m.kursi)"
         >
           <ellipse
             v-if="m.o.shape === 'circle'"
@@ -128,13 +180,15 @@ defineExpose({ keObjek })
             :rx="m.o.w / 2"
             :ry="m.o.h / 2"
             :class="WARNA_MEJA[m.keadaan][0]"
-            :stroke-width="m.keadaan === 'penuh' ? 5 : 2"
+            :stroke-width="penuh(m.keadaan) ? 5 : 2"
+            :stroke-dasharray="m.keadaan === 'tanpa' ? '8 6' : undefined"
           />
           <polygon
             v-else-if="m.o.shape === 'diamond'"
             :points="titikWajik(m.o)"
             :class="WARNA_MEJA[m.keadaan][0]"
-            :stroke-width="m.keadaan === 'penuh' ? 5 : 2"
+            :stroke-width="penuh(m.keadaan) ? 5 : 2"
+            :stroke-dasharray="m.keadaan === 'tanpa' ? '8 6' : undefined"
           />
           <rect
             v-else
@@ -144,22 +198,25 @@ defineExpose({ keObjek })
             :height="m.o.h"
             rx="12"
             :class="WARNA_MEJA[m.keadaan][0]"
-            :stroke-width="m.keadaan === 'penuh' ? 5 : 2"
+            :stroke-width="penuh(m.keadaan) ? 5 : 2"
+            :stroke-dasharray="m.keadaan === 'tanpa' ? '8 6' : undefined"
           />
           <text
             :x="m.o.x + m.o.w / 2"
-            :y="m.o.y + m.o.h / 2 - 8"
+            :y="m.o.y + m.o.h / 2 - (m.teks ? lebarKursi * 0.2 : 0)"
             text-anchor="middle"
             dominant-baseline="central"
-            class="text-[20px] font-extrabold"
+            class="font-extrabold"
+            :font-size="lebarKursi * 0.68"
             :class="WARNA_MEJA[m.keadaan][1]"
           >{{ m.o.label }}</text>
           <text
             :x="m.o.x + m.o.w / 2"
-            :y="m.o.y + m.o.h / 2 + 14"
+            :y="m.o.y + m.o.h / 2 + lebarKursi * 0.36"
             text-anchor="middle"
             dominant-baseline="central"
-            class="text-[13px] font-semibold"
+            class="font-semibold"
+            :font-size="lebarKursi * 0.4"
             :class="WARNA_MEJA[m.keadaan][1]"
           >{{ m.teks }}</text>
         </g>
@@ -192,7 +249,8 @@ defineExpose({ keObjek })
             :y="k.y + k.h / 2"
             text-anchor="middle"
             dominant-baseline="central"
-            class="text-[15px] font-bold"
+            class="font-bold"
+            :font-size="k.w * 0.45"
             :class="STATUS_KURSI[k.status ?? 'free'].tulis"
           >{{ k.label }}</text>
           <text
@@ -201,7 +259,8 @@ defineExpose({ keObjek })
             :y="k.y + 6"
             text-anchor="middle"
             dominant-baseline="central"
-            class="fill-meja-kosong-ink text-[16px] font-extrabold"
+            class="fill-meja-kosong-ink font-extrabold"
+            :font-size="k.w * 0.4"
           >{{ STATUS_KURSI[k.status ?? 'free'].tanda }}</text>
         </g>
       </svg>
@@ -225,6 +284,20 @@ defineExpose({ keObjek })
         {{ s.label }}<template v-if="s.tanda">
           ({{ s.tanda }})
         </template>
+      </li>
+      <li class="flex items-center gap-1.5">
+        <span
+          class="size-4 rounded bg-meja-sisa"
+          aria-hidden="true"
+        />
+        Meja terisi sebagian
+      </li>
+      <li class="flex items-center gap-1.5">
+        <span
+          class="size-4 rounded-full border border-dashed border-meja-kosong-line bg-white"
+          aria-hidden="true"
+        />
+        Belum dijual
       </li>
     </ul>
   </div>

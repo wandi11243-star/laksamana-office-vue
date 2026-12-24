@@ -195,7 +195,7 @@ export default {
         { t: 'langkah', judul: 'Menyiapkan tiket', isi: [
           'Buka acaranya di *Event Management*, lalu pastikan acaranya bertanda *Berbayar* (pilihan Free/Berbayar saat membuat acara).',
           'Buka menu *Ticketing*, pilih acaranya.',
-          'Di tab *Denah & booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 Reguler+, Reguler tanpa kursi).',
+          'Di tab *Denah & booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 Regular+, Regular tanpa kursi). Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
           'Di tab *Kelas tiket*, isi harga tiap kelas. Kursi dengan harga Rp0 tidak bisa dijual, kecuali sebagai Compliment.',
         ] },
         { t: 'langkah', judul: 'Menjual atau memesankan kursi', isi: [
@@ -203,7 +203,7 @@ export default {
           'Tekan *Booking*, pilih *On The Spot* atau *Pesan dulu*, isi nama dan nomor HP.',
           'Harga kursi boleh diubah, dengan alasan. Centang *Ticket Only* kalau tanpa makanan/minuman.',
           'Pilih pembayarannya, atau *Belum bayar* untuk menahan kursi. *Compliment* wajib mencantumkan pemberi izin dan alasan.',
-          'Untuk tiket tanpa kursi, tekan tombol *Reguler standing*.',
+          'Untuk tiket tanpa kursi, tekan tombol *Regular standing*.',
         ] },
         { t: 'langkah', judul: 'Menerima pembayaran atau membatalkan', isi: [
           'Ketuk kursi bertanda *!* (belum bayar), atau nama di daftar *Standing belum bayar*.',
