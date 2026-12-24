@@ -1,6 +1,6 @@
 # Rencana: ticketing event per kursi (versi 2)
 
-Status: disetujui 24 Desember 2026 dengan usulan bawaan untuk ketujuh keputusan. Tahap 1 (API), Tahap 2 (denah dan booking di Office), dan Tahap 3 (daftar pesanan, rekap uang, menu Tiket Event di Reservasi) selesai ditulis, belum di-deploy.
+Status: disetujui 24 Desember 2026 dengan usulan bawaan untuk ketujuh keputusan. Tahap 1 (API), Tahap 2 (denah dan booking di Office), Tahap 3 (daftar pesanan, rekap uang, menu Tiket Event di Reservasi), dan Tahap 4 (editor denah dan template) selesai ditulis, belum di-deploy.
 
 Lampiran:
 - `simulasi-denah.html`: rancangan yang bisa dicoba (denah, booking, belum bayar, rekap, tambah kursi). Data tamunya contoh dan hilang saat dimuat ulang.

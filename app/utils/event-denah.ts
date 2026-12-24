@@ -34,7 +34,10 @@ export interface BookingDenah {
   standing: number
 }
 export interface KelasDenah { id: string, name: string, price: number, seated: boolean, total: number, free: number }
+export interface TemplatDenah { id: string, name: string, created: string | null, by: string, seats: number, tables: number, floors: string[], builtin: boolean }
 export interface DenahTiket {
+  /** of the drawing; sent back when the plan is saved */
+  version: string
   objects: ObjekDenah[]
   bookings: BookingDenah[]
   classes: KelasDenah[]
@@ -163,3 +166,7 @@ export const labelMetode = (m: string) =>
 export const labelSumber = (c: string) => (c === 'on_the_spot' ? 'On The Spot' : c === 'pesan_dulu' ? 'Pesan dulu' : 'Online / form lama')
 export const waktuWib = (s: string) =>
   new Date(s).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
+
+/** Points of a diamond table drawn inside its box; its chairs sit at the box corners. */
+export const titikWajik = (o: Pick<ObjekDenah, 'x' | 'y' | 'w' | 'h'>) =>
+  `${o.x + o.w / 2},${o.y} ${o.x + o.w},${o.y + o.h / 2} ${o.x + o.w / 2},${o.y + o.h} ${o.x},${o.y + o.h / 2}`

@@ -1,6 +1,6 @@
 // The office ticket counter (laksamana-api docs/api/event.md "Box office").
 import type { Envelope } from '~/composables/useApi'
-import type { DenahTiket, OrderLoket, PesananTiket, RekapTiket } from '~/utils/event-denah'
+import type { DenahTiket, OrderLoket, PesananTiket, RekapTiket, TemplatDenah } from '~/utils/event-denah'
 
 export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
   const api = useApi()
@@ -14,7 +14,11 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     bayar: (orderId: string, body: Record<string, unknown>) => kirim(`/event/bookings/${orderId}/payments`, body),
     batal: (orderId: string, reason: string) => kirim(`/event/bookings/${orderId}/cancel`, { reason }),
     kunci: (seat_ids: string[], locked: boolean, reason: string) => kirim(`${acara()}/seat-locks`, { seat_ids, locked, reason }),
-    pasangDenah: () => kirim(`${acara()}/seat-map/template`),
+    pasangDenah: (template_id?: string, replace = false) => kirim(`${acara()}/seat-map/template`, { template_id, replace }),
+    simpanDenah: (version: string, objects: unknown[]) => api(`${acara()}/seat-map`, { method: 'PUT', body: { version, objects } }),
+    templat: () => api<Envelope<TemplatDenah[]>>('/event/seat-templates'),
+    simpanTemplat: (name: string) => kirim('/event/seat-templates', { name, event_id: toValue(eventId) }),
+    hapusTemplat: (id: string) => api(`/event/seat-templates/${id}`, { method: 'DELETE' }),
     pesanan: (query: Record<string, unknown>) => api<Envelope<PesananTiket[]>>(`${acara()}/bookings`, { query }),
     rekap: (query: Record<string, unknown>) => api<Envelope<RekapTiket>>('/event/ticket-recap', { query }),
     rekapCsv: (query: Record<string, unknown>) => api<Blob>('/event/ticket-recap.csv', { query, responseType: 'blob' }),

@@ -4,7 +4,7 @@
   tap a table to pick all its free seats.
 -->
 <script setup lang="ts">
-import { STATUS_KURSI, kunciMeja, ringkasMeja, ukuranDenah } from '~/utils/event-denah'
+import { STATUS_KURSI, kunciMeja, ringkasMeja, titikWajik, ukuranDenah } from '~/utils/event-denah'
 import type { ObjekDenah } from '~/utils/event-denah'
 
 const props = defineProps<{
@@ -127,6 +127,12 @@ defineExpose({ keObjek })
             :cy="m.o.y + m.o.h / 2"
             :rx="m.o.w / 2"
             :ry="m.o.h / 2"
+            :class="WARNA_MEJA[m.keadaan][0]"
+            :stroke-width="m.keadaan === 'penuh' ? 5 : 2"
+          />
+          <polygon
+            v-else-if="m.o.shape === 'diamond'"
+            :points="titikWajik(m.o)"
             :class="WARNA_MEJA[m.keadaan][0]"
             :stroke-width="m.keadaan === 'penuh' ? 5 : 2"
           />

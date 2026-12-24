@@ -205,6 +205,24 @@ async function sesudahUbah() {
 }
 
 const pasang = () => jalankan('denah', () => loket.pasangDenah(), 'Denah Lantai 1 dan 2 terpasang. Isi harga di tab Kelas tiket.')
+
+// ── the plan itself (planners only) ──
+const bolehAturDenah = computed(() => props.bolehUbah && !props.kasir)
+const templatBuka = ref(false)
+const ubahDenah = ref(false)
+const adaTerpakai = computed(() => semuaKursi.value.some(k => k.status !== 'free'))
+/** The editor starts from what the server has now, not from a screen left open. */
+async function bukaEditor() {
+  await refresh()
+  if (!error.value) {
+    dipilih.value = new Set()
+    ubahDenah.value = true
+  }
+}
+async function sesudahDenah() {
+  await sesudahUbah()
+  ubahDenah.value = false
+}
 </script>
 
 <template>
@@ -250,6 +268,16 @@ const pasang = () => jalankan('denah', () => loket.pasangDenah(), 'Denah Lantai 
       >
         {{ sibuk === 'denah' ? 'Memproses…' : 'Pasang denah bawaan' }}
       </UButton>
+      <UButton
+        v-if="bolehAturDenah"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-copy"
+        class="ms-2 mt-3 min-h-11"
+        @click="templatBuka = true"
+      >
+        Pakai template lain
+      </UButton>
     </AppPanel>
 
     <template v-else>
@@ -292,6 +320,26 @@ const pasang = () => jalankan('denah', () => loket.pasangDenah(), 'Denah Lantai 
           >
             {{ kelasStanding.name }} standing
           </UButton>
+          <template v-if="bolehAturDenah">
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-pencil-ruler"
+              class="min-h-11 lg:ms-auto"
+              @click="bukaEditor"
+            >
+              Ubah denah
+            </UButton>
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-copy"
+              class="min-h-11"
+              @click="templatBuka = true"
+            >
+              Template
+            </UButton>
+          </template>
         </div>
         <div class="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[10rem_minmax(0,1fr)_12rem_12rem]">
           <USelect
@@ -543,6 +591,22 @@ const pasang = () => jalankan('denah', () => loket.pasangDenah(), 'Denah Lantai 
         </UButton>
       </template>
     </ResponsiveSheet>
+
+    <EventDenahEditor
+      v-if="ubahDenah && data"
+      :event-id="eventId"
+      :denah="data"
+      @selesai="sesudahDenah"
+      @tutup="ubahDenah = false"
+    />
+    <EventDenahTemplat
+      v-if="bolehAturDenah"
+      v-model:open="templatBuka"
+      :event-id="eventId"
+      :ada-denah="Boolean(semuaKursi.length)"
+      :ada-terpakai="adaTerpakai"
+      @selesai="sesudahUbah"
+    />
 
     <EventPesananLembar
       :pesanan="pesanan"

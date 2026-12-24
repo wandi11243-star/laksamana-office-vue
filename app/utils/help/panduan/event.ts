@@ -216,6 +216,13 @@ export default {
           'Tab *Rekap uang*: jumlah per metode, kelas, dan sumber menurut tanggal uang diterima, bisa diunduh CSV. Uang ini sudah termasuk omset kasir, jadi jangan dijumlahkan lagi.',
           'Pembayaran yang salah dicatat bisa *Batalkan* oleh Manajemen atau Finance; pesanannya kembali belum bayar.',
         ] },
+        { t: 'langkah', judul: 'Mengubah denah dan menambah kursi', isi: [
+          'Di tab *Denah & booking* tekan *Ubah denah*. Perubahan hanya berlaku untuk event itu, setelah *Simpan denah*.',
+          'Pilih sebuah meja untuk *Tambah kursi* (nomornya lanjut dari nomor terakhir dan kursinya diatur ulang), mengurangi kursi, mengganti nama, area, atau kelas tiketnya. *Tambah meja* menaruh meja baru berisi 4 kursi.',
+          'Geser dengan menyeret di laptop, atau dengan tombol panah di HP. Garis merah berarti ada yang bertumpuk. *Urungkan* membatalkan langkah terakhir.',
+          'Kursi yang sudah dipesan, terjual, atau dikunci boleh digeser, tetapi nomor dan kelasnya tetap dan tidak bisa dihapus.',
+          'Lewat *Template*, denah event ini bisa disimpan untuk dipakai event lain. Mengganti denah dengan template hanya bisa selama belum ada kursi yang dipesan atau dikunci. Harga tidak ikut: isi di tab *Kelas tiket*.',
+        ] },
         { t: 'catatan', nada: 'info', judul: 'Mencari dan mengunci',
           isi: 'Cari menurut meja, nomor kursi, nama, atau nomor HP, dan saring menurut area atau status. '
             + 'Kursi yang tidak dijual (sponsor, undangan) bisa *dikunci* dari form booking; peran Kasir tidak bisa mengunci.' },
