@@ -27,6 +27,8 @@ const buka = computed({ get: () => Boolean(props.pesanan) && !lain.value, set: (
 
 const terima = ref({ metode: 'qris_bri', nominal: '', izin: '', alasan: '', batal: '', hangus: false })
 const refund = ref({ nominal: '', metode: 'transfer_uob', alasan: '' })
+/** an action as a tile: icon above the word, easy to hit with a thumb */
+const KOTAK = 'min-h-16 flex-col justify-center gap-1.5 text-center'
 const METODE_KEMBALI = METODE_TIKET.filter(m => m.value !== 'compliment')
 /** shown after the order sheet closed */
 const bukti = ref<BuktiBayar>()
@@ -51,6 +53,16 @@ const dp = computed(() => Boolean(belum.value && props.pesanan?.paid))
 const status = computed(() => (dp.value
   ? { label: 'DP', color: 'info' as const, icon: 'i-lucide-circle-dashed' }
   : STATUS[props.pesanan?.status as keyof typeof STATUS] ?? { label: props.pesanan?.status ?? '', color: 'neutral' as const, icon: 'i-lucide-circle' }))
+/** the summary card and the seat numbers take the colour of the order's state */
+const RUPA: Record<string, { kartu: string, ikon: string, kursi: string }> = {
+  success: { kartu: 'border-success/30 bg-success/10', ikon: 'bg-success text-white', kursi: 'bg-meja-confirmed text-white' },
+  info: { kartu: 'border-info/30 bg-info/10', ikon: 'bg-info text-white', kursi: 'bg-brand-teal text-white' },
+  warning: { kartu: 'border-warning/30 bg-warning/10', ikon: 'bg-warning text-white', kursi: 'bg-meja-pending text-meja-pending-ink' },
+  neutral: { kartu: 'border-default bg-muted', ikon: 'bg-elevated text-muted', kursi: 'bg-elevated text-muted' },
+}
+const rupa = computed(() => RUPA[status.value.color] ?? RUPA.neutral!)
+const jumlahTiket = computed(() => (props.pesanan?.seats.length ?? 0) + (props.pesanan?.standing ?? 0))
+const persen = computed(() => (props.pesanan?.total ? Math.min(100, Math.round((props.pesanan.paid / props.pesanan.total) * 100)) : 0))
 const riwayat = computed(() => props.pesanan?.payments ?? [])
 
 const kursi = computed(() => kelompokKursi(props.pesanan?.seats ?? []))
@@ -164,61 +176,65 @@ function batalkan() {
       >
         Kembali ke pesanan
       </UButton>
+
       <div
-        v-else
-        class="flex flex-wrap items-center gap-2"
+        class="rounded-panel border p-4"
+        :class="rupa.kartu"
       >
-        <AppStatus
-          :color="status.color"
-          :icon="status.icon"
-        >
-          {{ status.label }}
-        </AppStatus>
-        <AppStatus v-if="pesanan.ticket_only">
-          Ticket Only
-        </AppStatus>
+        <div class="flex items-center gap-3">
+          <span
+            class="flex size-11 shrink-0 items-center justify-center rounded-full"
+            :class="rupa.ikon"
+          >
+            <UIcon
+              :name="status.icon"
+              class="size-5"
+            />
+          </span>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-highlighted">
+              {{ status.label }} · {{ jumlahTiket }} tiket<template v-if="pesanan.ticket_only">
+                · Ticket Only
+              </template>
+            </p>
+            <p class="text-2xl font-bold text-highlighted num">
+              {{ rupiah(pesanan.total) }}
+            </p>
+          </div>
+        </div>
+        <template v-if="belum">
+          <div
+            class="mt-3 h-2 overflow-hidden rounded-full bg-default"
+            aria-hidden="true"
+          >
+            <div
+              class="h-full rounded-full bg-success"
+              :style="{ width: `${persen}%` }"
+            />
+          </div>
+          <div class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 num">
+            <span class="text-muted">Dibayar <b class="text-highlighted">{{ rupiah(pesanan.paid) }}</b></span>
+            <span class="text-muted">Sisa <b class="text-error">{{ rupiah(pesanan.remaining) }}</b></span>
+          </div>
+          <p
+            v-if="pesanan.due_at"
+            class="mt-1 text-xs"
+            :class="lewat ? 'font-semibold text-error' : 'text-muted'"
+          >
+            Batas bayar {{ waktuWib(pesanan.due_at) }} WIB<template v-if="lewat">
+              — sudah lewat
+            </template>
+          </p>
+        </template>
         <AppStatus
           v-if="menunggu"
           color="warning"
           icon="i-lucide-hourglass"
+          class="mt-3"
         >
           Refund diajukan
         </AppStatus>
-        <span
-          v-if="belum && pesanan.due_at"
-          class="text-xs"
-          :class="lewat ? 'font-semibold text-error' : 'text-muted'"
-        >Batas bayar {{ waktuWib(pesanan.due_at) }} WIB<template v-if="lewat">
-          — sudah lewat
-        </template></span>
       </div>
-
-      <dl class="grid grid-cols-3 gap-2 rounded-panel border border-default p-3 text-center">
-        <div>
-          <dt class="text-xs text-muted">
-            Total
-          </dt>
-          <dd class="font-semibold text-highlighted num">
-            {{ rupiah(pesanan.total) }}
-          </dd>
-        </div>
-        <div>
-          <dt class="text-xs text-muted">
-            Dibayar
-          </dt>
-          <dd class="font-semibold text-highlighted num">
-            {{ rupiah(pesanan.paid) }}
-          </dd>
-        </div>
-        <div>
-          <dt class="text-xs text-muted">
-            Sisa
-          </dt>
-          <dd :class="belum && pesanan.remaining ? 'font-semibold text-error num' : 'font-semibold text-highlighted num'">
-            {{ belum ? rupiah(pesanan.remaining) : '—' }}
-          </dd>
-        </div>
-      </dl>
 
       <template v-if="!langkah">
         <UAlert
@@ -231,37 +247,56 @@ function batalkan() {
         />
         <section v-if="kursi.length || pesanan.standing">
           <AppSectionTitle title="Kursi" />
-          <ul class="divide-y divide-default">
+          <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <li
               v-for="g in kursi"
               :key="`${g.floor}|${g.meja}`"
-              class="flex gap-3 py-1.5"
+              class="min-w-0 rounded-panel border border-default p-3"
             >
-              <span class="w-28 shrink-0 text-muted">Lt.{{ g.floor }} · {{ g.nama }}</span>
-              <span class="min-w-0 font-semibold text-highlighted num">{{ g.nomor.join(', ') }}</span>
+              <p class="mb-2 flex items-center justify-between gap-2">
+                <b class="min-w-0 truncate text-highlighted">{{ g.nama }}</b>
+                <span class="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs text-muted">Lantai {{ g.floor }} · {{ g.nomor.length }} kursi</span>
+              </p>
+              <span class="flex flex-wrap gap-1.5">
+                <span
+                  v-for="n in g.nomor"
+                  :key="n"
+                  class="flex size-9 items-center justify-center rounded-full text-xs font-bold num"
+                  :class="rupa.kursi"
+                >{{ n }}</span>
+              </span>
             </li>
             <li
               v-if="pesanan.standing"
-              class="flex gap-3 py-1.5"
+              class="rounded-panel border border-default p-3"
             >
-              <span class="w-28 shrink-0 text-muted">Standing</span>
-              <span class="font-semibold text-highlighted num">{{ pesanan.standing }} tiket</span>
+              <b class="block text-highlighted">Standing</b>
+              <span class="num">{{ pesanan.standing }} tiket</span>
             </li>
           </ul>
         </section>
 
         <section v-if="riwayat.length">
           <AppSectionTitle title="Pembayaran" />
-          <ul class="divide-y divide-default text-xs">
+          <ul class="grid gap-2">
             <li
               v-for="r in riwayat"
               :key="r.key"
-              class="flex items-center justify-between gap-3 py-1.5"
+              class="flex items-center gap-3 rounded-panel bg-muted p-3"
             >
-              <span
-                class="min-w-0 text-muted"
-                :class="r.void ? 'line-through' : ''"
-              >{{ r.at ? waktuWib(r.at) : '—' }} · {{ labelMetode(r.method) }}<template v-if="r.by"> · {{ r.by }}</template><template v-if="r.void"> · dibatalkan</template></span>
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-default text-muted">
+                <UIcon
+                  :name="r.void ? 'i-lucide-ban' : 'i-lucide-banknote'"
+                  class="size-4"
+                />
+              </span>
+              <span class="min-w-0 flex-1">
+                <b
+                  class="block text-highlighted"
+                  :class="r.void ? 'line-through' : ''"
+                >{{ labelMetode(r.method) }}</b>
+                <span class="block text-xs text-muted">{{ r.at ? waktuWib(r.at) : '—' }}<template v-if="r.by"> · {{ r.by }}</template><template v-if="r.void"> · dibatalkan</template></span>
+              </span>
               <b
                 class="shrink-0 num"
                 :class="r.void ? 'text-muted line-through' : 'text-highlighted'"
@@ -272,24 +307,24 @@ function batalkan() {
 
         <div
           v-if="wa || bisaPindah || bisaRefund || pesanan.status === 'Paid' || (belum && bolehUbah)"
-          class="grid grid-cols-2 gap-2 border-t border-default pt-3 sm:flex sm:flex-wrap"
+          class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]"
         >
           <UButton
             v-if="pesanan.status === 'Paid'"
-            color="neutral"
-            variant="outline"
+            color="primary"
+            variant="soft"
             icon="i-lucide-qr-code"
-            class="min-h-11 justify-center"
+            :class="KOTAK"
             @click="langkah = 'tiket'"
           >
             E-ticket
           </UButton>
           <UButton
             v-if="bisaPindah"
-            color="neutral"
-            variant="outline"
+            color="info"
+            variant="soft"
             icon="i-lucide-arrow-left-right"
-            class="min-h-11 justify-center"
+            :class="KOTAK"
             @click="langkah = 'pindah'"
           >
             Pindah kursi
@@ -299,18 +334,18 @@ function batalkan() {
             :to="wa"
             target="_blank"
             color="success"
-            variant="outline"
+            variant="soft"
             icon="i-lucide-message-circle"
-            class="min-h-11 justify-center"
+            :class="KOTAK"
           >
             WhatsApp
           </UButton>
           <UButton
             v-if="bisaRefund"
-            color="neutral"
-            variant="outline"
+            color="warning"
+            variant="soft"
             icon="i-lucide-undo-2"
-            class="min-h-11 justify-center"
+            :class="KOTAK"
             @click="langkah = 'refund'"
           >
             Refund
@@ -318,9 +353,9 @@ function batalkan() {
           <UButton
             v-if="belum && bolehUbah && !menunggu"
             color="error"
-            variant="outline"
+            variant="soft"
             icon="i-lucide-x"
-            class="min-h-11 justify-center"
+            :class="KOTAK"
             @click="langkah = 'batal'"
           >
             Batalkan

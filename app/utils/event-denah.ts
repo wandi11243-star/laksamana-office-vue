@@ -148,7 +148,7 @@ export function cocokKursi(k: ObjekDenah, s: SaringDenah, b?: BookingDenah): boo
 }
 
 /** empty space left between two neighbouring groups */
-const CELAH = 24
+const CELAH = 44
 
 /** A table with its chairs moves as one piece; anything else moves alone. */
 interface Blok { isi: ObjekDenah[], cx: number, cy: number, w: number, h: number }

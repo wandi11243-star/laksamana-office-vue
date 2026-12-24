@@ -211,7 +211,7 @@ defineExpose({ keObjek })
           />
           <text
             :x="m.o.x + m.o.w / 2"
-            :y="m.o.y + m.o.h / 2 - (m.teks ? lebarKursi * 0.2 : 0)"
+            :y="m.o.y + m.o.h / 2 - (m.teks ? lebarKursi * 0.24 : 0)"
             text-anchor="middle"
             dominant-baseline="central"
             class="font-extrabold"
@@ -220,11 +220,11 @@ defineExpose({ keObjek })
           >{{ m.o.label }}</text>
           <text
             :x="m.o.x + m.o.w / 2"
-            :y="m.o.y + m.o.h / 2 + lebarKursi * 0.36"
+            :y="m.o.y + m.o.h / 2 + lebarKursi * 0.42"
             text-anchor="middle"
             dominant-baseline="central"
             class="font-semibold"
-            :font-size="lebarKursi * 0.45"
+            :font-size="lebarKursi * 0.55"
             :class="WARNA_MEJA[m.keadaan][1]"
           >{{ m.teks }}</text>
         </g>
