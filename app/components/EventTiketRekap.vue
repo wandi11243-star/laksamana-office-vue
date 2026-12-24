@@ -139,7 +139,7 @@ async function batalkan() {
         <UButton
           v-if="dari || sampai"
           color="neutral"
-          variant="ghost"
+          variant="outline"
           class="min-h-11"
           @click="dari = ''; sampai = ''"
         >
@@ -281,7 +281,7 @@ async function batalkan() {
             <UButton
               v-if="bolehBatal && b.box_office && !b.refunded && !b.cancelled"
               color="error"
-              variant="ghost"
+              variant="outline"
               size="sm"
               @click="mauBatal(b)"
             >

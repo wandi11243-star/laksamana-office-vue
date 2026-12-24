@@ -28,10 +28,10 @@ type Tab = 'kelas' | 'denah' | 'pesanan' | 'rekap'
 const TAB_LAMA: Record<string, Tab> = { jual: 'denah', sales: 'pesanan' }
 const tab = ref<Tab>(TAB_LAMA[String(route.query.tab)] ?? (['denah', 'pesanan', 'rekap'] as const).find(t => t === route.query.tab) ?? 'kelas')
 const TABS = [
-  { value: 'kelas', label: 'Kelas tiket' },
-  { value: 'denah', label: 'Denah & booking' },
+  { value: 'kelas', label: 'Kelas Tiket' },
+  { value: 'denah', label: 'Denah & Booking' },
   { value: 'pesanan', label: 'Pesanan' },
-  { value: 'rekap', label: 'Rekap uang' },
+  { value: 'rekap', label: 'Rekap Uang' },
 ] as { value: Tab, label: string }[]
 const router = useRouter()
 watch(tab, t => router.replace({ query: { tab: t === 'kelas' ? undefined : t } }))
@@ -248,14 +248,14 @@ async function hapusKelas() {
               <span class="flex gap-1">
                 <UButton
                   color="neutral"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   icon="i-lucide-pencil"
                   @click="bukaKelasSunting(row.original)"
                 />
                 <UButton
                   color="error"
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   icon="i-lucide-x"
                   @click="hapusKelasId = row.original.id"
@@ -279,7 +279,7 @@ async function hapusKelas() {
           </ul>
         </AppPanel>
         <p class="mt-3 text-xs text-muted">
-          Untuk menjual atau memesankan kursi, buka tab <b>Denah & booking</b>.
+          Untuk menjual atau memesankan kursi, buka tab <b>Denah & Booking</b>.
         </p>
       </template>
 

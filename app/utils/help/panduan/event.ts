@@ -195,12 +195,12 @@ export default {
         { t: 'langkah', judul: 'Menyiapkan tiket', isi: [
           'Buka acaranya di *Event Management*, lalu pastikan acaranya bertanda *Berbayar* (pilihan Free/Berbayar saat membuat acara).',
           'Buka menu *Ticketing*, pilih acaranya.',
-          'Di tab *Denah & booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 kursi satuan 1–83 Regular+, Regular tanpa nomor kursi: kursi abu-abu di denah hanya gambar). Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
-          'Di tab *Kelas tiket*, isi harga tiap kelas. Kursi dengan harga Rp0 tidak bisa dijual, kecuali sebagai Compliment.',
+          'Di tab *Denah & Booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 kursi satuan 1–83 Regular+, Regular tanpa nomor kursi: kursi abu-abu di denah hanya gambar). Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
+          'Di tab *Kelas Tiket*, isi harga tiap kelas. Kursi dengan harga Rp0 tidak bisa dijual, kecuali sebagai Compliment.',
           'Kuota kelas berkursi mengikuti jumlah kursinya di denah, jadi diubah lewat denah. Hanya kelas tanpa kursi yang kuotanya diketik.',
         ] },
         { t: 'langkah', judul: 'Menjual atau memesankan kursi', isi: [
-          'Di tab *Denah & booking* seluruh lantai langsung terlihat (di HP denahnya digeser; di laptop bisa diperbesar). Ketuk kursi kosong. Ketuk mejanya untuk memilih semua kursi kosong di meja itu.',
+          'Di tab *Denah & Booking* seluruh lantai langsung terlihat (di HP denahnya digeser; di laptop bisa diperbesar). Ketuk kursi kosong. Ketuk mejanya untuk memilih semua kursi kosong di meja itu.',
           'Meja berwarna cokelat kayu dan kursi kosong putih. Warna kursi menunjukkan statusnya (lihat keterangan di bawah denah); meja yang penuh ikut diberi warna tipis.',
           'Tekan *Booking*, pilih *On The Spot* atau *Pesan dulu*, isi nama dan nomor HP.',
           'Harga kursi boleh diubah, dengan alasan. Centang *Ticket Only* kalau tanpa makanan/minuman.',
@@ -216,8 +216,8 @@ export default {
         ] },
         { t: 'langkah', judul: 'Daftar pesanan dan rekap uang', isi: [
           'Tab *Pesanan*: cari menurut meja, kursi, nama, atau HP, dan saring status, area, atau metode. Yang lewat batas bayar ditandai merah.',
-          'Kursi diringkas per meja, misalnya *Lt.1 · Meja 32 (6)*. Tombol *Terima bayar* langsung membuka pembayaran; *Rincian* untuk melihat kursi, *E-ticket* (QR, unduh, kirim WhatsApp), pindah kursi, refund, atau membatalkan.',
-          'Tab *Rekap uang*: uang masuk, refund, dan bersih; rincian per metode, kelas, dan sumber menurut tanggal uang diterima atau dikembalikan, bisa diunduh CSV. Uang ini sudah termasuk omset kasir, jadi jangan dijumlahkan lagi.',
+          'Ketuk baris pesanan untuk membuka rinciannya. Kursi diringkas per meja, misalnya *Lt.1 · Meja 32 (6)*. Tombol *Terima bayar* langsung membuka pembayaran; *Rincian* untuk melihat kursi, *E-ticket* (QR, unduh, kirim WhatsApp), pindah kursi, refund, atau membatalkan.',
+          'Tab *Rekap Uang*: uang masuk, refund, dan bersih; rincian per metode, kelas, dan sumber menurut tanggal uang diterima atau dikembalikan, bisa diunduh CSV. Uang ini sudah termasuk omset kasir, jadi jangan dijumlahkan lagi.',
           'Pembayaran yang salah dicatat bisa *Batalkan* per baris oleh Manajemen atau Finance. DP dan pelunasan tercatat sendiri-sendiri pada tanggal uangnya diterima.',
         ] },
         { t: 'langkah', judul: 'Refund', isi: [
@@ -227,11 +227,11 @@ export default {
           'DP tamu yang batal: ajukan *Refund* kalau dikembalikan, atau *Batalkan* dengan *DP hangus* kalau tidak.',
         ] },
         { t: 'langkah', judul: 'Mengubah denah dan menambah kursi', isi: [
-          'Di tab *Denah & booking* tekan *Ubah denah*. Perubahan hanya berlaku untuk event itu, setelah *Simpan denah*.',
+          'Di tab *Denah & Booking* tekan *Ubah denah*. Perubahan hanya berlaku untuk event itu, setelah *Simpan denah*.',
           'Pilih sebuah meja untuk *Tambah kursi* (nomornya lanjut dari nomor terakhir dan kursinya diatur ulang), mengurangi kursi, mengganti nama, area, atau kelas tiketnya. *Tambah meja* menaruh meja baru berisi 4 kursi.',
           'Geser dengan menyeret di laptop, atau dengan tombol panah di HP. Garis merah berarti ada yang bertumpuk. *Urungkan* membatalkan langkah terakhir.',
           'Kursi yang sudah dipesan, terjual, atau dikunci boleh digeser, tetapi nomor dan kelasnya tetap dan tidak bisa dihapus.',
-          'Lewat *Template*, denah event ini bisa disimpan untuk dipakai event lain. Mengganti denah dengan template hanya bisa selama belum ada kursi yang dipesan atau dikunci. Harga tidak ikut: isi di tab *Kelas tiket*.',
+          'Lewat *Template*, denah event ini bisa disimpan untuk dipakai event lain. Mengganti denah dengan template hanya bisa selama belum ada kursi yang dipesan atau dikunci. Harga tidak ikut: isi di tab *Kelas Tiket*.',
           'Kalau denah bawaan berubah, buka *Template* lalu *Perbarui dari denah bawaan*: tampil dulu apa yang digeser, ditambah, dan dihapus. Nomor kursi dan pesanan tidak berubah.',
         ] },
         { t: 'langkah', judul: 'Hari acara: scan, pindah kursi, dan Reservasi', isi: [

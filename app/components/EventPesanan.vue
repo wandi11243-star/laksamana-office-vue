@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { METODE_TIKET, labelMetode, labelSumber, ringkasKursi, waktuWib } from '~/utils/event-denah'
+import { METODE_TIKET, labelMetode, kelompokKursi, labelSumber, waktuWib } from '~/utils/event-denah'
 import type { PesananTiket } from '~/utils/event-denah'
 import type { UrutKolom } from '~/utils/urut-tabel'
 import { angka, rupiah } from '~/utils/format'
@@ -33,7 +33,7 @@ const halQ = diAlamat('hal', '1')
 const hal = computed({ get: () => Number(halQ.value) || 1, set: v => (halQ.value = String(v)) })
 
 // Column headers sort on the server: the plugin's own sort would only order this page.
-const URUT = ['name', 'seats', 'total', 'paid', 'remaining', 'status']
+const URUT = ['name', 'seats', 'total', 'remaining', 'status']
 const sort = computed(() => (URUT.includes(String(route.query.sort)) ? String(route.query.sort) : undefined))
 const dir = computed(() => (sort.value ? (route.query.dir === 'desc' ? 'desc' : 'asc') : undefined))
 function urutkan(e: Event) {
@@ -97,8 +97,14 @@ const tampilStatus = (p: PesananTiket) => p.refund && p.status !== 'Refunded'
           ? { teks: 'DP', color: 'info' as const, icon: 'i-lucide-circle-dashed' }
           : { teks: 'Belum bayar', color: 'warning' as const, icon: 'i-lucide-clock' }
       : { teks: p.status === 'Refunded' ? 'Direfund' : 'Dibatalkan', color: 'neutral' as const, icon: 'i-lucide-x' }
-const tempat = (p: PesananTiket) => [ringkasKursi(p.seats), p.standing ? `${p.standing} standing` : '']
-  .filter(Boolean).join(' · ') || '—'
+/** One entry per table (or loose chairs) of a floor, shown as a small label each. */
+const tempat = (p: PesananTiket) => [
+  ...kelompokKursi(p.seats).map(g => ({
+    lantai: `Lt.${g.floor}`,
+    teks: g.meja ? `${g.nama} · ${g.nomor.length} kursi` : g.nomor.length > 4 ? `${g.nomor.length} kursi` : `Kursi ${g.nomor.join(', ')}`,
+  })),
+  ...(p.standing ? [{ lantai: '', teks: `${p.standing} standing` }] : []),
+]
 </script>
 
 <template>
@@ -168,119 +174,119 @@ const tempat = (p: PesananTiket) => [ringkasKursi(p.seats), p.standing ? `${p.st
       Tidak ada pesanan yang cocok.
     </p>
     <template v-else>
-      <table
-        class="hidden w-full table-fixed text-sm xl:table"
-        @urut-kolom="urutkan"
-      >
-        <colgroup>
-          <col class="w-48">
-          <col>
-          <col class="w-28">
-          <col class="w-28">
-          <col class="w-28">
-          <col class="w-36">
-          <col class="w-36">
-        </colgroup>
-        <thead class="text-left text-xs text-muted">
-          <tr class="border-b border-default">
-            <th class="py-2 pe-3 font-semibold">
-              Pemesan
-            </th>
-            <th class="py-2 pe-3 font-semibold">
-              Kursi
-            </th>
-            <th class="py-2 pe-3 text-right font-semibold">
-              Total
-            </th>
-            <th class="py-2 pe-3 text-right font-semibold">
-              Dibayar
-            </th>
-            <th class="py-2 pe-3 text-right font-semibold">
-              Sisa
-            </th>
-            <th class="py-2 pe-3 font-semibold">
-              Status
-            </th>
-            <th class="py-2" />
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-default">
-          <tr
-            v-for="p in baris"
-            :key="p.id"
-            class="align-top"
-          >
-            <td class="py-2 pe-3">
-              <b class="block truncate text-highlighted">{{ p.name }}</b>
-              <span class="block truncate text-xs text-muted">{{ p.phone || '—' }}</span>
-              <span
-                v-if="p.created"
-                class="block truncate text-xs text-muted"
-              >{{ waktuWib(p.created) }}</span>
-            </td>
-            <td class="py-2 pe-3 text-xs">
-              {{ tempat(p) }}
-            </td>
-            <td class="py-2 pe-3 text-right font-semibold num">
-              {{ rupiah(p.total) }}
-            </td>
-            <td class="py-2 pe-3 text-right num">
-              {{ rupiah(p.paid) }}
-            </td>
-            <td
-              class="py-2 pe-3 text-right num"
-              :class="p.status === 'Pending' && p.remaining ? 'font-semibold text-error' : 'text-muted'"
+      <div class="hidden overflow-hidden rounded-panel border border-default xl:block">
+        <table
+          class="w-full table-fixed text-sm"
+          @urut-kolom="urutkan"
+        >
+          <colgroup>
+            <col class="w-52">
+            <col>
+            <col class="w-32">
+            <col class="w-36">
+            <col class="w-36">
+            <col class="w-40">
+          </colgroup>
+          <thead class="bg-muted text-left text-xs text-muted">
+            <tr class="border-b border-default">
+              <th class="px-3 py-3 font-semibold">
+                Pemesan
+              </th>
+              <th class="px-3 py-3 font-semibold">
+                Kursi
+              </th>
+              <th class="px-3 py-3 text-right font-semibold">
+                Total
+              </th>
+              <th class="px-3 py-3 text-right font-semibold">
+                Sisa
+              </th>
+              <th class="px-3 py-3 font-semibold">
+                Status
+              </th>
+              <th class="px-3 py-3" />
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-default">
+            <tr
+              v-for="p in baris"
+              :key="p.id"
+              class="cursor-pointer hover:bg-muted"
+              @click="buka(p)"
             >
-              {{ p.status === 'Pending' ? rupiah(p.remaining) : '—' }}
-            </td>
-            <td class="py-2 pe-3">
-              <AppStatus
-                :color="tampilStatus(p).color"
-                :icon="tampilStatus(p).icon"
-                size="sm"
-              >
-                {{ tampilStatus(p).teks }}
-              </AppStatus>
-              <span class="mt-1 block text-xs text-muted">{{ labelSumber(p.channel) }}<template v-if="p.method">
-                · {{ labelMetode(p.method) }}
-              </template><template v-if="p.ticket_only">
-                · Ticket Only
-              </template></span>
-            </td>
-            <td class="py-2 text-right">
-              <UButton
-                :color="bisaBayar(p) ? 'primary' : 'neutral'"
-                :variant="bisaBayar(p) ? 'solid' : 'ghost'"
-                size="sm"
-                class="whitespace-nowrap"
-                @click="buka(p, bisaBayar(p))"
-              >
-                {{ bisaBayar(p) ? 'Terima bayar' : 'Rincian' }}
-              </UButton>
-              <UButton
-                v-if="bisaBayar(p)"
-                color="neutral"
-                variant="link"
-                size="sm"
-                @click="buka(p)"
-              >
-                Rincian
-              </UButton>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              <td class="px-3 py-3">
+                <b class="block truncate text-highlighted">{{ p.name }}</b>
+                <span class="block truncate text-xs text-muted">{{ p.phone || 'Tanpa nomor HP' }}</span>
+                <span
+                  v-if="p.created"
+                  class="block truncate text-xs text-muted"
+                >{{ waktuWib(p.created) }}</span>
+              </td>
+              <td class="px-3 py-3">
+                <span class="flex flex-wrap gap-1.5">
+                  <span
+                    v-for="(t, i) in tempat(p)"
+                    :key="i"
+                    class="rounded-md border border-default bg-elevated px-2 py-1 text-xs"
+                  ><b
+                    v-if="t.lantai"
+                    class="me-1 text-muted"
+                  >{{ t.lantai }}</b>{{ t.teks }}</span>
+                </span>
+              </td>
+              <td class="px-3 py-3 text-right font-semibold text-highlighted num">
+                {{ rupiah(p.total) }}
+              </td>
+              <td class="px-3 py-3 text-right num">
+                <template v-if="p.status === 'Pending'">
+                  <b class="block text-error">{{ rupiah(p.remaining) }}</b>
+                  <span
+                    v-if="p.paid"
+                    class="block text-xs text-muted"
+                  >dibayar {{ rupiah(p.paid) }}</span>
+                </template>
+                <span
+                  v-else
+                  class="text-muted"
+                >—</span>
+              </td>
+              <td class="px-3 py-3">
+                <AppStatus
+                  :color="tampilStatus(p).color"
+                  :icon="tampilStatus(p).icon"
+                  size="sm"
+                >
+                  {{ tampilStatus(p).teks }}
+                </AppStatus>
+                <span class="mt-1 block text-xs text-muted">{{ labelSumber(p.channel) }}<template v-if="p.method">
+                  · {{ labelMetode(p.method) }}
+                </template><template v-if="p.ticket_only">
+                  · Ticket Only
+                </template></span>
+              </td>
+              <td class="px-3 py-3 text-right">
+                <UButton
+                  :color="bisaBayar(p) ? 'primary' : 'neutral'"
+                  :variant="bisaBayar(p) ? 'solid' : 'outline'"
+                  size="sm"
+                  class="whitespace-nowrap"
+                  @click.stop="buka(p, bisaBayar(p))"
+                >
+                  {{ bisaBayar(p) ? 'Terima bayar' : 'Rincian' }}
+                </UButton>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:hidden">
         <li
           v-for="p in baris"
           :key="p.id"
-          class="grid min-w-0 content-between gap-2 rounded-panel border border-default p-3"
+          class="grid min-w-0 cursor-pointer grid-cols-1 content-between gap-3 rounded-panel border border-default p-3 text-sm"
+          @click="buka(p)"
         >
-          <button
-            type="button"
-            class="grid min-w-0 grid-cols-1 gap-1 text-left text-sm"
-            @click="buka(p)"
-          >
+          <div class="grid min-w-0 grid-cols-1 gap-2">
             <span class="flex items-start justify-between gap-2">
               <b class="min-w-0 truncate text-highlighted">{{ p.name }}</b>
               <AppStatus
@@ -292,22 +298,41 @@ const tempat = (p: PesananTiket) => [ringkasKursi(p.seats), p.standing ? `${p.st
                 {{ tampilStatus(p).teks }}
               </AppStatus>
             </span>
-            <span class="text-xs text-muted">{{ tempat(p) }}</span>
+            <span class="flex flex-wrap gap-1.5">
+              <span
+                v-for="(t, i) in tempat(p)"
+                :key="i"
+                class="rounded-md border border-default bg-elevated px-2 py-1 text-xs"
+              ><b
+                v-if="t.lantai"
+                class="me-1 text-muted"
+              >{{ t.lantai }}</b>{{ t.teks }}</span>
+            </span>
             <span class="text-xs text-muted num">
               Total <b class="text-highlighted">{{ rupiah(p.total) }}</b>
               <template v-if="p.status === 'Pending'">
                 · dibayar {{ rupiah(p.paid) }} · <b class="text-error">sisa {{ rupiah(p.remaining) }}</b>
               </template>
             </span>
-          </button>
-          <UButton
-            v-if="bisaBayar(p)"
-            color="primary"
-            class="min-h-11 justify-center"
-            @click="buka(p, true)"
-          >
-            Terima bayar
-          </UButton>
+          </div>
+          <div class="grid gap-2">
+            <UButton
+              v-if="bisaBayar(p)"
+              color="primary"
+              class="min-h-11 justify-center"
+              @click.stop="buka(p, true)"
+            >
+              Terima bayar
+            </UButton>
+            <UButton
+              color="neutral"
+              variant="outline"
+              class="min-h-11 justify-center"
+              @click.stop="buka(p)"
+            >
+              Rincian
+            </UButton>
+          </div>
         </li>
       </ul>
       <AppPager

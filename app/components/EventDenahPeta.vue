@@ -258,7 +258,7 @@ defineExpose({ keObjek })
             text-anchor="middle"
             dominant-baseline="central"
             class="font-bold"
-            :font-size="k.w * 0.52"
+            :font-size="k.w * 0.6"
             :class="STATUS_KURSI[k.status ?? 'free'].tulis"
           >{{ k.label }}</text>
           <text

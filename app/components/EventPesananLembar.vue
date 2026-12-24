@@ -157,9 +157,9 @@ function batalkan() {
       <UButton
         v-if="langkah"
         color="neutral"
-        variant="link"
+        variant="outline"
         icon="i-lucide-arrow-left"
-        class="min-h-11 justify-self-start px-0"
+        class="min-h-11 justify-self-start"
         @click="langkah = ''"
       >
         Kembali ke pesanan

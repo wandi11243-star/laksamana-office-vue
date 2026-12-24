@@ -478,7 +478,10 @@ async function sesudahDenah() {
                 @click="bukaBooking(b.id)"
               >
                 <span class="min-w-0 truncate"><b class="text-highlighted">{{ b.name }}</b> · {{ b.standing }} tiket</span>
-                <span class="num shrink-0">{{ rupiah(b.remaining) }}</span>
+                <span class="num flex shrink-0 items-center gap-1">{{ rupiah(b.remaining) }}<UIcon
+                  name="i-lucide-chevron-right"
+                  class="size-4 text-muted"
+                /></span>
               </button>
             </li>
           </ul>

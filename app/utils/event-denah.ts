@@ -147,49 +147,83 @@ export function cocokKursi(k: ObjekDenah, s: SaringDenah, b?: BookingDenah): boo
   return s.kolom === 'semua' ? Object.values(uji).some(f => f()) : uji[s.kolom]()
 }
 
-const CELAH = 36
+/** empty space left between two neighbouring groups */
+const CELAH = 24
 
-/** A map of one axis that shrinks every stretch with no table or chair in it to at most CELAH. */
-function petaSumbu(rentang: [number, number][]) {
-  const isi: [number, number][] = []
-  for (const [a, b] of [...rentang].sort((x, y) => x[0] - y[0])) {
-    const akhir = isi.at(-1)
-    if (akhir && a <= akhir[1]) akhir[1] = Math.max(akhir[1], b)
-    else isi.push([a, b])
+/** A table with its chairs moves as one piece; anything else moves alone. */
+interface Blok { isi: ObjekDenah[], cx: number, cy: number, w: number, h: number }
+
+function susunBlok(objek: ObjekDenah[]): Blok[] {
+  const kelompok = new Map<string, ObjekDenah[]>()
+  for (const o of objek) {
+    const meja = o.kind === 'table' ? o.label : o.kind === 'seat' ? o.meja : ''
+    const kunci = meja ? `meja ${meja}` : o.id
+    kelompok.set(kunci, [...(kelompok.get(kunci) ?? []), o])
   }
-  return (v: number) => {
-    let buang = 0
-    let ujung = 0
-    for (const [a, b] of isi) {
-      const celah = a - ujung
-      const lebih = Math.max(0, celah - CELAH)
-      // inside the gap before this stretch: squeeze in proportion
-      if (v < a) return v - buang - (celah > 0 ? lebih * (v - ujung) / celah : 0)
-      buang += lebih
-      if (v <= b) return v - buang
-      ujung = b
-    }
-    return v - buang - Math.max(0, v - ujung - CELAH)
-  }
+  return [...kelompok.values()].map((isi) => {
+    const x = Math.min(...isi.map(o => o.x))
+    const y = Math.min(...isi.map(o => o.y))
+    const w = Math.max(...isi.map(o => o.x + o.w)) - x
+    const h = Math.max(...isi.map(o => o.y + o.h)) - y
+    return { isi, cx: x + w / 2, cy: y + h / 2, w, h }
+  })
 }
 
 /**
- * One floor as it is shown: a small stage and no wide empty aisles, so the
- * tables come out bigger on screen. Only the drawing; saved positions stay.
+ * Pull the groups together along one axis. Order is kept, groups that were in
+ * line stay in line, two that stand side by side never overlap, and nothing
+ * moves further apart than it was.
+ */
+function rapatkanSumbu(blok: Blok[], pusat: 'cx' | 'cy', lebar: 'w' | 'h', lain: 'cx' | 'cy', tinggi: 'w' | 'h') {
+  const baris: { asal: number, isi: Blok[] }[] = []
+  for (const b of [...blok].sort((p, q) => p[pusat] - q[pusat])) {
+    const akhir = baris.at(-1)
+    if (akhir && b[pusat] - akhir.asal <= 12) akhir.isi.push(b)
+    else baris.push({ asal: b[pusat], isi: [b] })
+  }
+  const bersisian = (a: Blok, b: Blok) => Math.abs(a[lain] - b[lain]) < (a[tinggi] + b[tinggi]) / 2
+  const baru: number[] = []
+  baris.forEach((r, i) => {
+    let p = i ? baru[i - 1]! + Math.min(r.asal - baris[i - 1]!.asal, CELAH) : Math.max(...r.isi.map(b => b[lebar] / 2)) + CELAH
+    for (let j = 0; j < i; j++) {
+      for (const a of baris[j]!.isi) {
+        for (const b of r.isi) {
+          if (bersisian(a, b)) p = Math.max(p, baru[j]! + Math.min(b[pusat] - a[pusat], (a[lebar] + b[lebar]) / 2 + CELAH))
+        }
+      }
+    }
+    baru.push(p)
+  })
+  // applied afterwards: the constraints above read the original positions
+  baris.forEach((r, i) => {
+    for (const b of r.isi) b[pusat] = baru[i]!
+  })
+}
+
+/**
+ * One floor as it is shown: a small stage and the tables pulled together, so
+ * they come out bigger on screen. Only the drawing; saved positions stay.
  */
 export function rapatkanDenah(objek: ObjekDenah[]): ObjekDenah[] {
   // a floor traced with its chairs from the owner's drawing is shown exactly as drawn
   if (objek.some(o => o.shape === 'chair')) return objek
-  // small signs (stairs, FOH, the door) keep their size; only rooms and the stage may shrink
-  const benda = objek.filter(o => o.kind !== 'area' || o.shape === 'circle' || (o.w <= 320 && o.h <= 340))
-  if (!benda.length) return objek
-  const x = petaSumbu(benda.map(o => [o.x, o.x + o.w]))
-  const y = petaSumbu(benda.map(o => [o.y, o.y + o.h]))
-  return objek.map((o) => {
-    const b = { ...o, x: x(o.x), y: y(o.y), w: x(o.x + o.w) - x(o.x), h: y(o.y + o.h) - y(o.y) }
-    return o.kind === 'area' && o.label.toUpperCase() === 'STAGE'
-      ? { ...b, x: b.x + b.w * 0.2, w: b.w * 0.6, h: b.h * 0.45 }
-      : b
+  const kecil = objek.map(o => (o.kind === 'area' && o.label.toUpperCase() === 'STAGE'
+    ? { ...o, x: o.x + o.w * 0.2, w: o.w * 0.6, h: o.h * 0.45 }
+    : o))
+  // a room drawn around tables would be torn from them: such a plan stays as it is
+  const ruang = kecil.filter(o => o.kind === 'area' && kecil.some(t => t.kind === 'table' && t.x > o.x && t.x < o.x + o.w && t.y > o.y && t.y < o.y + o.h))
+  if (ruang.length) return kecil
+  const blok = susunBlok(kecil)
+  const asal = blok.map(b => ({ cx: b.cx, cy: b.cy }))
+  rapatkanSumbu(blok, 'cx', 'w', 'cy', 'h')
+  rapatkanSumbu(blok, 'cy', 'h', 'cx', 'w')
+  const geser = new Map<string, [number, number]>()
+  blok.forEach((b, i) => {
+    for (const o of b.isi) geser.set(o.id, [b.cx - asal[i]!.cx, b.cy - asal[i]!.cy])
+  })
+  return kecil.map((o) => {
+    const [dx, dy] = geser.get(o.id)!
+    return { ...o, x: o.x + dx, y: o.y + dy }
   })
 }
 
