@@ -194,9 +194,25 @@ export default {
       isi: [
         { t: 'langkah', judul: 'Menyiapkan tiket', isi: [
           'Buka acaranya di *Event Management*, lalu pastikan acaranya bertanda *Berbayar* (pilihan Free/Berbayar saat membuat acara).',
-          'Buka menu *Ticketing*, atur jenis tiket dan harganya.',
-          'Simpan. Tiket sudah bisa dijual.',
+          'Buka menu *Ticketing*, pilih acaranya.',
+          'Di tab *Denah & booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 Reguler+, Reguler tanpa kursi).',
+          'Di tab *Kelas tiket*, isi harga tiap kelas. Kursi dengan harga Rp0 tidak bisa dijual, kecuali sebagai Compliment.',
         ] },
+        { t: 'langkah', judul: 'Menjual atau memesankan kursi', isi: [
+          'Di tab *Denah & booking*, ketuk kursi kosong. Ketuk mejanya untuk memilih semua kursi kosong di meja itu.',
+          'Tekan *Booking*, pilih *On The Spot* atau *Pesan dulu*, isi nama dan nomor HP.',
+          'Harga kursi boleh diubah, dengan alasan. Centang *Ticket Only* kalau tanpa makanan/minuman.',
+          'Pilih pembayarannya, atau *Belum bayar* untuk menahan kursi. *Compliment* wajib mencantumkan pemberi izin dan alasan.',
+          'Untuk tiket tanpa kursi, tekan tombol *Reguler standing*.',
+        ] },
+        { t: 'langkah', judul: 'Menerima pembayaran atau membatalkan', isi: [
+          'Ketuk kursi bertanda *!* (belum bayar), atau nama di daftar *Standing belum bayar*.',
+          'Pilih metode lalu *Terima bayar*. Tiket terbit saat itu juga.',
+          'Untuk membatalkan, isi alasannya lalu *Batalkan*. Kursinya kosong lagi. Kursi yang lewat batas bayar tidak lepas sendiri.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Mencari dan mengunci',
+          isi: 'Cari menurut meja, nomor kursi, nama, atau nomor HP, dan saring menurut area atau status. '
+            + 'Kursi yang tidak dijual (sponsor, undangan) bisa *dikunci* dari form booking; peran Kasir tidak bisa mengunci.' },
         { t: 'langkah', judul: 'Check-in di hari H', isi: [
           'Buka menu *Check-In*.',
           'Pilih acaranya.',
@@ -235,6 +251,9 @@ export default {
             ['Penampil terlihat tidak menyumbang omset apa pun',
               'Jam tampilnya kosong atau tidak terbaca.',
               'Lengkapi jam mulai dan durasinya di Talent Schedule.'],
+            ['Kursi tidak bisa dipilih di denah',
+              'Kursinya sudah dipesan, sedang dibeli online, atau dikunci panitia.',
+              'Ketuk kursinya untuk melihat siapa pemesannya.'],
             ['Tamu sudah bayar tapi tiketnya ditolak saat check-in',
               'Tiketnya sudah pernah dipakai masuk.',
               'Cek riwayat check-in tiket itu sebelum menerbitkan yang baru.'],

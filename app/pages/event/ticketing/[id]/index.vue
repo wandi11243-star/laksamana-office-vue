@@ -2,10 +2,8 @@
   Ticket detail — four tabs: ticket classes, seat map & booking, sell ticket,
   sales & refund (`renderTicketDetail :6755`).
 
-  The canvas seat-map editor (2 floors, templates, drag, undo/redo) is a
-  dedicated build of its own: the Denah tab lists seats by status and class,
-  and the full editor shows "Segera". Class CRUD, selling, sales recap,
-  refunds and e-ticket handoff (WA + QR download) work fully.
+  The Denah tab is EventDenahTiket (seat map + counter); editing the plan
+  itself (drag, add seats) is not built yet.
 -->
 <script setup lang="ts">
 import type { KelasTiket, Kursi, OrderTiket, Refund, Tiket } from '~/composables/useEvent'
@@ -43,10 +41,10 @@ const acara = computed(() => envAcara.value?.data as Record<string, unknown> | u
 const q = computed<Record<string, string>>(() => ({ event_id: id.value }))
 const { data: daftarKelas, status, refresh: refreshKelas } = useDaftarEvent<KelasTiket>('ticket-classes', q, `event-tix-kelas-${id.value}`)
 const { data: daftarTiket, refresh: refreshTiket, status: statusTiket } = useDaftarEvent<Tiket>('tickets', q, `event-tix-tiket-${id.value}`)
-const { data: daftarKursi } = useDaftarEvent<Kursi>('seats', q, `event-tix-kursi-${id.value}`)
+const { data: daftarKursi, refresh: refreshKursi } = useDaftarEvent<Kursi>('seats', q, `event-tix-kursi-${id.value}`)
 const { data: daftarRefundSemua, refresh: refreshRefund } = useDaftarEvent<Refund>('refunds', {}, `event-tix-refund-${id.value}`)
 const { data: daftarOrder, refresh: refreshOrder } = useDaftarEvent<OrderTiket>('orders', q, `event-tix-order-${id.value}`)
-const muatUlang = () => Promise.all([refreshKelas(), refreshTiket(), refreshRefund(), refreshOrder()])
+const muatUlang = () => Promise.all([refreshKelas(), refreshTiket(), refreshRefund(), refreshOrder(), refreshKursi()])
 
 /** First-load skeleton for the sales recap cards below: skeleton cells stand
  *  in until the first ticket list lands. Refetch keeps old numbers, so
@@ -86,25 +84,6 @@ function infoKat(nama: string, n: number) {
     .map(t => String(t.order_item_id ?? t.order_id ?? ''))).size
   return { id: k?.id ?? '', kuota, harga: Number(k?.price) || 0, pembeli, w: kuota ? Math.min(100, Math.round(n / kuota * 100)) : (n ? 100 : 0), penuh: kuota > 0 && n >= kuota }
 }
-
-const kursi = computed(() => {
-  const m = new Map<string, { total: number, terjual: number }>()
-  for (const s of daftarKursi.value.rows) {
-    const cid = String(s.class_id ?? '')
-    const g = m.get(cid) ?? { total: 0, terjual: 0 }
-    g.total += 1
-    m.set(cid, g)
-  }
-  for (const t of daftarTiket.value.rows) {
-    if (!t.seat_id) continue
-    const s = daftarKursi.value.rows.find(x => String(x.id) === String(t.seat_id))
-    const cid = String(s?.class_id ?? t.ticket_class_id ?? '')
-    const g = m.get(cid) ?? { total: 0, terjual: 0 }
-    g.terjual += 1
-    m.set(cid, g)
-  }
-  return m
-})
 
 // --- class form ---
 const sheetKelas = ref(false)
@@ -254,7 +233,7 @@ async function simpanJual() {
   }
   // seats are picked on the seat map, which this build does not draw yet
   if (k.is_seated) {
-    toast.add({ title: 'Kelas ini bertanda Seated — kursinya dipilih di denah, yang belum tersedia di versi ini.', color: 'error' })
+    toast.add({ title: 'Kelas ini bertanda Seated — pilih kursinya di tab Denah & booking.', color: 'error' })
     return
   }
   const jumlah = qtyJual.value
@@ -700,41 +679,17 @@ function labelKursiTiket(sid?: string) {
           </ul>
         </AppPanel>
         <p class="mt-3 text-xs text-muted">
-          Untuk mencatat penjualan atau memesankan kursi, buka tab <b>Jual tiket</b>.
+          Untuk menjual atau memesankan kursi, buka tab <b>Denah & booking</b>.
         </p>
       </template>
 
       <template v-else-if="tab === 'denah'">
-        <AppPanel
-          title="Denah & booking"
-          icon="i-lucide-armchair"
-        >
-          <ul class="grid gap-2 lg:grid-cols-2">
-            <li
-              v-for="k in kelas"
-              :key="k.id"
-              class="rounded-panel border border-default px-3 py-2 text-sm"
-            >
-              <b class="text-highlighted">{{ k.name }}</b>
-              <span class="mt-0.5 block text-xs text-muted num">
-                {{ (kursi.get(k.id)?.terjual ?? 0) }} terjual dari {{ (kursi.get(k.id)?.total ?? 0) }} titik
-              </span>
-            </li>
-          </ul>
-          <p
-            v-if="!kelas.length"
-            class="py-4 text-center text-sm text-dimmed"
-          >
-            Belum ada kelas tiket.
-          </p>
-          <UAlert
-            color="info"
-            variant="soft"
-            title="Editor denah kanvas Segera"
-            description="Denah 2 lantai, template, drag & mode jual butuh build tersendiri. Penjualan tanpa nomor kursi jalan penuh di tab Jual tiket."
-            class="mt-3"
-          />
-        </AppPanel>
+        <EventDenahTiket
+          :event-id="id"
+          :boleh-ubah="bolehUbah"
+          :kasir="peranEvent(me) === 'kasir'"
+          @berubah="muatUlang"
+        />
       </template>
 
       <template v-else-if="tab === 'jual'">
@@ -820,7 +775,7 @@ function labelKursiTiket(sid?: string) {
             v-if="kelasJual.is_seated"
             class="text-xs text-error"
           >
-            Kelas ini bertanda <b>Seated</b> — kursinya dipilih di denah. Lepas tanda Seated untuk menjualnya sebagai bebas berdiri.
+            Kelas ini bertanda <b>Seated</b> — pilih kursinya di tab <b>Denah & booking</b>.
           </p>
           <UFormField
             v-else
