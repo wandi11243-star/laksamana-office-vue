@@ -110,13 +110,17 @@ function bukaKelasSunting(k: KelasTiket) {
     benefit: k.benefit ?? '',
     description: String(k.description ?? ''),
     price: Number(k.price) || 0,
-    quota: Number(k.quota) || 1,
+    quota: Number(k.quota) || 0,
     sale_start: keTgl(k.sale_start),
     sale_end: keTgl(k.sale_end),
     is_seated: Boolean(k.is_seated),
   }
   sheetKelas.value = true
 }
+/** Seats drawn for the class being edited: when there are any, the plan sets the quota. */
+const kursiDenah = computed(() => (kelasId.value
+  ? daftarKursi.value.rows.filter(s => s.ticket_class_id === kelasId.value && (s.kind ?? 'seat') === 'seat').length
+  : 0))
 async function simpanKelas() {
   // saveTicketClass (:9789): the same checks, in the same order
   const f = fk.value
@@ -130,21 +134,22 @@ async function simpanKelas() {
               ? `Sale End (${f.sale_end}) tidak boleh sebelum Sale Start (${f.sale_start}).`
               : f.price < 0
                 ? 'Harga tidak boleh minus.'
-                : f.quota < 1 ? 'Kuota minimal 1.' : ''
+                : !f.is_seated && f.quota < 1 ? 'Kuota minimal 1.' : ''
   if (salah) {
     toast.add({ title: salah, color: 'error' })
     return
   }
   const lama = kelasId.value ? daftarKelas.value.rows.find(k => k.id === kelasId.value) : undefined
   // the quota may not drop below what is already sold — "remaining" would go negative
-  if (lama && f.quota < (Number(lama.sold) || 0)) {
+  if (lama && !kursiDenah.value && !f.is_seated && f.quota < (Number(lama.sold) || 0)) {
     toast.add({ title: `Sudah terjual ${Number(lama.sold) || 0} tiket — kuota tidak boleh di bawah itu.`, color: 'error' })
     return
   }
   const isi = {
     name: f.name.trim(),
     price: f.price,
-    quota: f.quota,
+    // left out when the plan sets it: the server refuses another number
+    ...(kursiDenah.value ? {} : { quota: f.is_seated && !kelasId.value ? 0 : f.quota }),
     benefit: f.benefit,
     description: f.description,
     is_seated: f.is_seated,
@@ -627,12 +632,19 @@ function labelKursiTiket(sid?: string) {
               <span class="num">{{ rupiah(Number(row.original.price) || 0) }}</span>
             </template>
             <template #kuota-cell="{ row }">
-              <span class="num">{{ angka(Number(row.original.quota) || 0) }}</span>
+              <span
+                v-if="row.original.is_seated && !Number(row.original.quota)"
+                class="text-xs text-muted"
+              >Belum ada kursi</span>
+              <span
+                v-else
+                class="num"
+              >{{ angka(Number(row.original.quota) || 0) }}</span>
             </template>
             <template #laku-cell="{ row }">
               <span class="num">{{ angka(Number(row.original.sold) || 0) }}</span>
               <AppStatus
-                v-if="(Number(row.original.sold) || 0) >= (Number(row.original.quota) || 0)"
+                v-if="Number(row.original.quota) && (Number(row.original.sold) || 0) >= Number(row.original.quota)"
                 color="error"
                 size="sm"
                 class="ms-1.5"
@@ -1293,18 +1305,21 @@ function labelKursiTiket(sid?: string) {
           </UFormField>
           <div class="grid grid-cols-2 gap-3">
             <UFormField label="Harga">
-              <UInput
-                v-model.number="fk.price"
-                type="number"
-                min="0"
+              <AppNominal
+                :model-value="fk.price"
                 class="w-full"
+                @update:model-value="fk.price = Number($event)"
               />
             </UFormField>
-            <UFormField label="Kuota">
+            <UFormField
+              label="Kuota"
+              :help="fk.is_seated ? 'Sebanyak kursinya di denah.' : undefined"
+            >
               <UInput
                 v-model.number="fk.quota"
                 type="number"
                 min="0"
+                :disabled="fk.is_seated"
                 class="w-full"
               />
             </UFormField>
@@ -1325,9 +1340,10 @@ function labelKursiTiket(sid?: string) {
           <UCheckbox
             v-model="fk.is_seated"
             label="Seated (pilih kursi)"
+            :disabled="kursiDenah > 0"
           />
           <p
-            v-if="kelasId && (Number(daftarKelas.rows.find(k => k.id === kelasId)?.sold) || 0) > 0"
+            v-if="!fk.is_seated && kelasId && (Number(daftarKelas.rows.find(k => k.id === kelasId)?.sold) || 0) > 0"
             class="text-xs text-muted"
           >
             Sudah {{ Number(daftarKelas.rows.find(k => k.id === kelasId)?.sold) || 0 }} tiket terjual — kuota tidak bisa diturunkan di bawah angka itu.

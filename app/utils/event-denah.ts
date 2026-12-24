@@ -35,6 +35,8 @@ export interface BookingDenah {
 }
 export interface KelasDenah { id: string, name: string, price: number, seated: boolean, total: number, free: number }
 export interface TemplatDenah { id: string, name: string, created: string | null, by: string, seats: number, tables: number, floors: string[], builtin: boolean }
+/** What bringing a plan up to the house plan changes; `applied` once it was done. */
+export interface PerbaruanDenah { moved: number, removed: number, removed_tables: string[], version: string, applied: boolean }
 export interface DenahTiket {
   /** of the drawing; sent back when the plan is saved */
   version: string
@@ -132,7 +134,8 @@ function petaSumbu(rentang: [number, number][]) {
  * tables come out bigger on screen. Only the drawing; saved positions stay.
  */
 export function rapatkanDenah(objek: ObjekDenah[]): ObjekDenah[] {
-  const benda = objek.filter(o => o.kind !== 'area' || o.shape === 'circle')
+  // small signs (stairs, FOH, the door) keep their size; only rooms and the stage may shrink
+  const benda = objek.filter(o => o.kind !== 'area' || o.shape === 'circle' || (o.w <= 320 && o.h <= 340))
   if (!benda.length) return objek
   const x = petaSumbu(benda.map(o => [o.x, o.x + o.w]))
   const y = petaSumbu(benda.map(o => [o.y, o.y + o.h]))

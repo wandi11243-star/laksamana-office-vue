@@ -197,6 +197,7 @@ export default {
           'Buka menu *Ticketing*, pilih acaranya.',
           'Di tab *Denah & booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 Regular+, Regular tanpa kursi). Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
           'Di tab *Kelas tiket*, isi harga tiap kelas. Kursi dengan harga Rp0 tidak bisa dijual, kecuali sebagai Compliment.',
+          'Kuota kelas berkursi mengikuti jumlah kursinya di denah, jadi diubah lewat denah. Hanya kelas tanpa kursi yang kuotanya diketik.',
         ] },
         { t: 'langkah', judul: 'Menjual atau memesankan kursi', isi: [
           'Di tab *Denah & booking* seluruh lantai langsung terlihat (di HP denahnya digeser; di laptop bisa diperbesar). Ketuk kursi kosong. Ketuk mejanya untuk memilih semua kursi kosong di meja itu.',
@@ -222,6 +223,7 @@ export default {
           'Geser dengan menyeret di laptop, atau dengan tombol panah di HP. Garis merah berarti ada yang bertumpuk. *Urungkan* membatalkan langkah terakhir.',
           'Kursi yang sudah dipesan, terjual, atau dikunci boleh digeser, tetapi nomor dan kelasnya tetap dan tidak bisa dihapus.',
           'Lewat *Template*, denah event ini bisa disimpan untuk dipakai event lain. Mengganti denah dengan template hanya bisa selama belum ada kursi yang dipesan atau dikunci. Harga tidak ikut: isi di tab *Kelas tiket*.',
+          'Kalau denah bawaan berubah, buka *Template* lalu *Perbarui dari denah bawaan*: tampil dulu apa yang digeser dan dihapus. Nomor kursi dan pesanan tidak berubah.',
         ] },
         { t: 'langkah', judul: 'Hari acara: scan, pindah kursi, dan Reservasi', isi: [
           'Tiket yang di-scan di *Check-In* membuat kursinya merah di denah. Denah membaca ulang sendiri tiap 20 detik.',

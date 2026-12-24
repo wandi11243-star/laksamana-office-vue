@@ -293,7 +293,10 @@ defineExpose({ keObjek })
         />
         Meja terisi sebagian
       </li>
-      <li class="flex items-center gap-1.5">
+      <li
+        v-if="kursiTakDijual.length"
+        class="flex items-center gap-1.5"
+      >
         <span
           class="size-4 rounded-full border border-dashed border-meja-kosong-line bg-white"
           aria-hidden="true"

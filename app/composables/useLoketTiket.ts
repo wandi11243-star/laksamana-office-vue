@@ -1,6 +1,6 @@
 // The office ticket counter (laksamana-api docs/api/event.md "Box office").
 import type { Envelope } from '~/composables/useApi'
-import type { DenahTiket, OrderLoket, PesananTiket, RekapTiket, TemplatDenah } from '~/utils/event-denah'
+import type { DenahTiket, OrderLoket, PerbaruanDenah, PesananTiket, RekapTiket, TemplatDenah } from '~/utils/event-denah'
 
 export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
   const api = useApi()
@@ -16,6 +16,7 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     kunci: (seat_ids: string[], locked: boolean, reason: string) => kirim(`${acara()}/seat-locks`, { seat_ids, locked, reason }),
     pasangDenah: (template_id?: string, replace = false) => kirim(`${acara()}/seat-map/template`, { template_id, replace }),
     simpanDenah: (version: string, objects: unknown[]) => api(`${acara()}/seat-map`, { method: 'PUT', body: { version, objects } }),
+    perbaruiDenah: (version?: string) => kirim<PerbaruanDenah>(`${acara()}/seat-map/refresh`, { version }),
     templat: () => api<Envelope<TemplatDenah[]>>('/event/seat-templates'),
     simpanTemplat: (name: string) => kirim('/event/seat-templates', { name, event_id: toValue(eventId) }),
     hapusTemplat: (id: string) => api(`/event/seat-templates/${id}`, { method: 'DELETE' }),

@@ -48,6 +48,16 @@ async function jalankan(kunci: string, aksi: () => Promise<unknown>, pesan: stri
     sibuk.value = ''
   }
 }
+// ── bring the plan up to the house plan: first what would change, then do it ──
+const ringkasan = ref<PerbaruanDenah>()
+watch(buka, () => (ringkasan.value = undefined))
+const periksa = () => jalankan('periksa', async () => (ringkasan.value = await loket.perbaruiDenah()), 'Sudah diperiksa.')
+async function perbarui() {
+  if (await jalankan('perbarui', () => loket.perbaruiDenah(ringkasan.value!.version), 'Denah diperbarui.')) {
+    buka.value = false
+    emit('selesai')
+  }
+}
 async function simpan() {
   if (!nama.value.trim()) return toast.add({ title: 'Isi nama template.', color: 'error' })
   if (await jalankan('simpan', () => loket.simpanTemplat(nama.value.trim()), 'Template tersimpan.')) nama.value = ''
@@ -94,6 +104,51 @@ function hapus(t: TemplatDenah) {
             </UButton>
           </div>
         </UFormField>
+      </div>
+      <div
+        v-if="adaDenah"
+        class="rounded-panel border border-default p-3"
+      >
+        <b class="text-highlighted">Perbarui dari denah bawaan</b>
+        <p class="mt-1 text-muted">
+          Posisi meja dan kursi disamakan dengan denah bawaan terbaru. Nomor kursi dan pesanan tidak berubah.
+        </p>
+        <p
+          v-if="ringkasan"
+          class="mt-2 num"
+          role="status"
+        >
+          <template v-if="ringkasan.moved || ringkasan.removed">
+            {{ angka(ringkasan.moved) }} benda digeser, {{ angka(ringkasan.removed) }} benda dihapus<template v-if="ringkasan.removed_tables.length">
+              (meja {{ ringkasan.removed_tables.join(', ') }})
+            </template>.
+          </template>
+          <template v-else>
+            Denah ini sudah sama dengan denah bawaan.
+          </template>
+        </p>
+        <UButton
+          v-if="!ringkasan"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-refresh-cw"
+          class="mt-2 min-h-11"
+          :loading="sibuk === 'periksa'"
+          :disabled="Boolean(sibuk)"
+          @click="periksa"
+        >
+          Lihat perubahannya
+        </UButton>
+        <UButton
+          v-else-if="ringkasan.moved || ringkasan.removed"
+          color="primary"
+          class="mt-2 min-h-11"
+          :loading="sibuk === 'perbarui'"
+          :disabled="Boolean(sibuk)"
+          @click="perbarui"
+        >
+          {{ sibuk === 'perbarui' ? 'Memproses…' : 'Perbarui sekarang' }}
+        </UButton>
       </div>
       <p
         v-if="adaDenah && adaTerpakai"
