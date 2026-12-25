@@ -21,12 +21,25 @@ export interface ObjekDenah {
   order_id?: string
   lock_reason?: string
 }
+/** One line of an order's activity trail, oldest first as the server sends it. */
+export interface CatatanPesanan { at: string | null, by: string, action: string, note: string }
+const AKSI: Record<string, string> = {
+  booked: 'Pesanan dibuat', dp: 'Terima DP', paid: 'Lunas', arrived: 'Tamu masuk', moved: 'Pindah kursi',
+  contact_corrected: 'Nama / HP diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
+  payment_voided: 'Pembayaran dihapus', removed: 'Pesanan dihapus', cancelled: 'Dibatalkan', dp_forfeited: 'Dibatalkan, DP hangus',
+  refunded: 'Direfund', proof_added: 'Bukti bayar diunggah', proof_removed: 'Bukti bayar dihapus',
+}
+export const labelAksi = (a: string) => AKSI[a] ?? a
+/** The note with method keys (`qris_bri`) written as their names. */
+export const isiCatatan = (note: string) => METODE_TIKET.reduce((t, m) => t.replace(new RegExp(`\\b${m.value}\\b`, 'g'), m.label), note)
+
 /** A refund asked for, or done (`Approved` on a refunded order). */
 export interface RefundTiket { status: string, amount: number, method: string, reason: string }
 /** One live ticket of an order, for the e-ticket screen. */
 export interface TiketPesanan { id: string, number: string, qr: string, status: string, class: string, seat: string, table: string, floor: string }
 export interface BookingDenah {
   proofs?: BuktiFile[]
+  log?: CatatanPesanan[]
   tickets?: number
   arrived?: number
   id: string
@@ -246,6 +259,7 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 /** One order as the booking sheet and the order list show it. */
 export interface PesananTiket {
   proofs?: BuktiFile[]
+  log?: CatatanPesanan[]
   /** name of the promo chosen at booking; '' = none */
   promo?: string
   /** tickets of this order already scanned in at the door */

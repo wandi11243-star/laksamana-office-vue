@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { METODE_TIKET, kelompokKursi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
+import { METODE_TIKET, isiCatatan, kelompokKursi, labelAksi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
 import type { BuktiBayar, PembayaranTiket, PesananTiket } from '~/utils/event-denah'
 import { peranEvent } from '~/utils/layar/event'
 import { rupiah } from '~/utils/format'
@@ -17,7 +17,7 @@ const emit = defineEmits<{ tutup: [], selesai: [] }>()
 const toast = useToast()
 const loket = useLoketTiket(() => props.eventId)
 /** '' = the order itself; the others are one action each. */
-const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus'>('')
+const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus' | 'kontak'>('')
 /** The seat map and the e-tickets open in their own sheet, in place of this one. */
 const lain = computed(() => langkah.value === 'pindah' || langkah.value === 'tiket')
 /** The seat map takes the whole sheet's place while seats are being moved. */
@@ -148,7 +148,7 @@ function ajukan() {
   return jalankan('refund', () => loket.ajukanRefund(id, { amount: jumlah, method: r.metode, reason: r.alasan.trim() }), 'Refund diajukan. Menunggu persetujuan Manajemen di Approval.')
 }
 /** whether the footer has a main button; without one a phone shows Tutup there */
-const adaAksi = computed(() => langkah.value === 'refund' || Boolean(langkahKoreksi.value)
+const adaAksi = computed(() => langkah.value === 'refund' || langkah.value === 'kontak' || Boolean(langkahKoreksi.value)
   || (belum.value && props.bolehUbah && (langkah.value !== '' || !menunggu.value)))
 const bisaPindah = computed(() => props.bolehUbah && Boolean(props.pesanan?.seats.some(k => k.id))
   && (props.pesanan?.status === 'Paid' || belum.value))
@@ -156,14 +156,13 @@ function selesaiPindah() {
   emit('selesai')
   langkah.value = ''
 }
-// ── corrections: Manajemen or Finance, the server checks again ──
+// ── corrections: Manajemen, Finance or Reservasi, the server checks again ──
 const me = useMe()
 /** A live office order with no refund waiting: its money can still be put right. */
 const bisaDikoreksi = computed(() => Boolean(props.pesanan?.box_office) && !menunggu.value && ['Paid', 'Pending'].includes(props.pesanan?.status ?? ''))
-const bolehKoreksi = computed(() => (peranEvent(me.value) === 'manajemen' || Boolean(me.value?.modules.includes('finance'))) && bisaDikoreksi.value)
+const bolehKoreksi = computed(() => bisaDikoreksi.value && (peranEvent(me.value) === 'manajemen' || Boolean(me.value?.modules.includes('finance'))
+  || Boolean(props.bolehUbah && me.value?.modules.includes('reservasi'))))
 const koreksi = ref({ key: '', metode: '', nominal: '', total: '', alasan: '' })
-/** A payment typed wrong may also be put right by the Reservasi crew; deleting and prices may not. */
-const bolehGantiBayar = computed(() => bolehKoreksi.value || (bisaDikoreksi.value && Boolean(props.bolehUbah && me.value?.modules.includes('reservasi'))))
 function mulai(ke: 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus', r?: PembayaranTiket) {
   koreksi.value = { key: r?.key ?? '', metode: r?.method ?? '', nominal: String(r?.amount ?? ''), total: String(props.pesanan?.total ?? ''), alasan: 'Salah input' }
   langkah.value = ke
@@ -188,6 +187,19 @@ function simpanKoreksi() {
         : jenis === 'harga' ? { reason, total } : { reason, payment: { key: k.key, method: k.metode, amount: nominal } }),
   jenis === 'hapus' ? 'Pesanan dihapus, kursinya kosong lagi.' : 'Koreksi tersimpan.')
 }
+const kontak = ref({ nama: '', hp: '' })
+function mulaiKontak() {
+  kontak.value = { nama: props.pesanan?.name ?? '', hp: props.pesanan?.phone ?? '' }
+  langkah.value = 'kontak'
+}
+function simpanKontak() {
+  const nama = kontak.value.nama.trim()
+  if (!nama) return toast.add({ title: 'Nama pemesan wajib diisi.', color: 'error' })
+  const id = props.pesanan!.id
+  return jalankan('kontak', () => loket.kontak(id, { name: nama, phone: kontak.value.hp.trim() }), 'Nama dan nomor HP tersimpan.')
+}
+/** newest first */
+const catatan = computed(() => [...(props.pesanan?.log ?? [])].reverse())
 function batalkan() {
   const alasan = terima.value.batal.trim()
   if (!alasan) return toast.add({ title: 'Isi alasan pembatalan.', color: 'error' })
@@ -357,7 +369,7 @@ function batalkan() {
                 :class="r.void ? 'text-muted line-through' : 'text-highlighted'"
               >{{ rupiah(r.amount) }}</b>
               <span
-                v-if="bolehGantiBayar && !r.void"
+                v-if="bolehKoreksi && !r.void"
                 class="flex shrink-0 gap-1"
               >
                 <UButton
@@ -370,7 +382,6 @@ function batalkan() {
                   @click="mulai('ubahBayar', r)"
                 />
                 <UButton
-                  v-if="bolehKoreksi"
                   color="error"
                   variant="outline"
                   icon="i-lucide-trash-2"
@@ -394,9 +405,19 @@ function batalkan() {
         />
 
         <div
-          v-if="wa || bisaPindah || bisaRefund || bolehKoreksi || pesanan.status === 'Paid' || (belum && bolehUbah)"
+          v-if="wa || bisaPindah || bisaRefund || bolehKoreksi || pesanan.status === 'Paid' || (pesanan.box_office && bolehUbah)"
           class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]"
         >
+          <UButton
+            v-if="pesanan.box_office && bolehUbah"
+            color="neutral"
+            variant="soft"
+            icon="i-lucide-user-pen"
+            :class="KOTAK"
+            @click="mulaiKontak"
+          >
+            Ubah nama / HP
+          </UButton>
           <UButton
             v-if="pesanan.status === 'Paid'"
             color="primary"
@@ -469,6 +490,24 @@ function batalkan() {
             Hapus pesanan
           </UButton>
         </div>
+
+        <section v-if="catatan.length">
+          <AppSectionTitle title="Riwayat aktivitas" />
+          <ol class="grid gap-2">
+            <li
+              v-for="(c, i) in catatan"
+              :key="i"
+              class="min-w-0 border-s-2 border-accented ps-3"
+            >
+              <b class="block text-highlighted">{{ labelAksi(c.action) }}</b>
+              <span
+                v-if="c.note"
+                class="block break-words text-toned"
+              >{{ isiCatatan(c.note) }}</span>
+              <span class="block text-xs text-muted">{{ c.at ? waktuWib(c.at) : '—' }}<template v-if="c.by"> · {{ c.by }}</template></span>
+            </li>
+          </ol>
+        </section>
       </template>
 
       <EventBayarPilih
@@ -528,6 +567,29 @@ function batalkan() {
         >
           <UInput
             v-model="refund.alasan"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+
+      <div
+        v-else-if="langkah === 'kontak'"
+        class="grid gap-3"
+      >
+        <UFormField
+          label="Nama"
+          required
+        >
+          <UInput
+            v-model="kontak.nama"
+            class="w-full"
+          />
+        </UFormField>
+        <UFormField label="No. HP">
+          <UInput
+            v-model="kontak.hp"
+            type="tel"
+            inputmode="tel"
             class="w-full"
           />
         </UFormField>
@@ -672,6 +734,16 @@ function batalkan() {
         @click="ajukan"
       >
         {{ sibuk === 'refund' ? 'Memproses…' : `Ajukan refund ${rupiah(Number(nominalRefund) || 0)}` }}
+      </UButton>
+      <UButton
+        v-if="langkah === 'kontak'"
+        color="primary"
+        class="col-span-2 min-h-12 justify-center"
+        :loading="sibuk === 'kontak'"
+        :disabled="Boolean(sibuk)"
+        @click="simpanKontak"
+      >
+        {{ sibuk === 'kontak' ? 'Memproses…' : 'Simpan nama / HP' }}
       </UButton>
       <UButton
         v-if="langkahKoreksi"
