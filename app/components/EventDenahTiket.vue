@@ -281,6 +281,13 @@ async function bukaKunci() {
   const k = lihatKunci.value
   if (k && await jalankan('buka', () => loket.kunci([k.id], false, ''), `Kursi ${k.label} dibuka lagi.`)) lihatKunci.value = undefined
 }
+/** Every locked seat of the opened table, released in one go. */
+const terkunciMeja = computed(() => kursiMeja.value.filter(k => k.status === 'locked'))
+const alasanTerkunci = computed(() => [...new Set(terkunciMeja.value.map(k => k.lock_reason).filter(Boolean))].join(', '))
+async function bukaKunciMeja() {
+  const ids = terkunciMeja.value.map(k => k.id)
+  if (ids.length && await jalankan('buka', () => loket.kunci(ids, false, ''), `${angka(ids.length)} kursi dibuka lagi.`)) lihatMeja.value = undefined
+}
 
 // ── an existing booking ──
 function pesananDari(id: string): PesananTiket | undefined {
@@ -868,6 +875,27 @@ async function sesudahDenah() {
               class="size-6 shrink-0 text-muted"
             />
           </component>
+          <div
+            v-if="t.status === 'locked'"
+            class="flex flex-wrap items-center justify-between gap-2"
+          >
+            <span class="min-w-0 break-words text-sm text-muted">{{ alasanTerkunci || 'Tidak dijual.' }}</span>
+            <UButton
+              v-if="bolehAturDenah"
+              color="primary"
+              icon="i-lucide-lock-open"
+              class="ms-auto min-h-11"
+              :loading="sibuk === 'buka'"
+              :disabled="Boolean(sibuk)"
+              @click="bukaKunciMeja"
+            >
+              {{ sibuk === 'buka' ? 'Memproses…' : `Buka kunci ${angka(t.nomor.length)} kursi` }}
+            </UButton>
+            <span
+              v-else
+              class="text-sm text-muted"
+            >Dibuka lewat Event › Ticketing.</span>
+          </div>
           <div
             v-if="bookingById.has(t.orderId)"
             class="flex flex-wrap items-center justify-between gap-2"
