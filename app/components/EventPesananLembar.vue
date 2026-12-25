@@ -237,13 +237,16 @@ function batalkan() {
             <p class="text-sm font-semibold text-highlighted">
               {{ status.label }} · {{ jumlahTiket }} tiket<template v-if="pesanan.promo">
                 · Promo {{ pesanan.promo }}
-              </template><template v-if="pesanan.ticket_only">
-                · Ticket Only
               </template>
             </p>
             <p class="text-2xl font-bold text-highlighted num">
               {{ rupiah(pesanan.total) }}
             </p>
+            <EventJenisTiket
+              :ticket-only="pesanan.ticket_only"
+              size="lg"
+              class="mt-1"
+            />
           </div>
         </div>
         <template v-if="belum">

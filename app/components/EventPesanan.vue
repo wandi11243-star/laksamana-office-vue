@@ -267,6 +267,11 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                   v-if="p.created"
                   class="block truncate text-xs text-muted"
                 >{{ waktuWib(p.created) }}</span>
+                <EventJenisTiket
+                  :ticket-only="p.ticket_only"
+                  size="sm"
+                  class="mt-1"
+                />
               </td>
               <td class="px-3 py-3">
                 <span class="flex flex-wrap gap-1.5">
@@ -302,8 +307,6 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                 </AppStatus>
                 <span class="mt-1 block text-xs text-muted">{{ labelSumber(p.channel) }}<template v-if="p.method">
                   · {{ labelMetode(p.method) }}
-                </template><template v-if="p.ticket_only">
-                  · Ticket Only
                 </template></span>
                 <AppStatus
                   v-if="p.arrived"
@@ -358,6 +361,10 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                 {{ tampilStatus(p).teks }}
               </AppStatus>
             </span>
+            <EventJenisTiket
+              :ticket-only="p.ticket_only"
+              class="justify-self-start"
+            />
             <span class="flex flex-wrap gap-1.5">
               <span
                 v-for="(t, i) in tempat(p)"

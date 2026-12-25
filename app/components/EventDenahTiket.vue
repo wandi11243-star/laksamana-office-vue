@@ -1,6 +1,6 @@
 <!--
   Tab "Denah & booking" of a ticketed event: what is left, search, the plan,
-  and the counter (book ahead, On The Spot, take payment, cancel, lock).
+  and the counter (book, pay now or later, take payment, cancel, lock).
   The server decides what is free; this screen only asks and redraws.
 -->
 <script setup lang="ts">
@@ -164,8 +164,8 @@ const totalForm = computed(() => {
 const hargaDiubah = computed(() => !gratis.value && (lembar.value === 'berdiri'
   ? promoBerdiri.value === null && (Number(form.value.hargaBerdiri) || 0) !== (kelasStanding.value?.price ?? 0)
   : kursiDipilih.value.some(k => !promoKursi.value.has(k.id) && (Number(form.value.harga[k.id]) || 0) !== hargaKursi(k))))
-const pesanDulu = computed(() => form.value.channel === 'pesan_dulu')
-/** A counter sale is paid on the spot; a booking ahead may wait or pay a part. */
+// unticked = a counter sale, paid in full now; ticked = may wait or pay a part
+const pesanDulu = computed({ get: () => form.value.channel === 'pesan_dulu', set: (v: boolean) => (form.value.channel = v ? 'pesan_dulu' : 'on_the_spot') })
 watch(() => form.value.channel, (c) => {
   form.value.metode = c === 'pesan_dulu' ? 'belum' : 'qris_bri'
   form.value.nominal = ''
@@ -551,13 +551,6 @@ async function sesudahDenah() {
       detail
     >
       <div class="grid gap-3">
-        <AppSeg
-          v-model="form.channel"
-          :options="[{ value: 'on_the_spot', label: 'On The Spot' }, { value: 'pesan_dulu', label: 'Pesan dulu' }]"
-        />
-        <p class="text-xs text-muted">
-          {{ pesanDulu ? 'Tamu memesan sekarang dan boleh bayar nanti atau DP, ada batas bayarnya.' : 'Tamu ada di tempat dan membayar lunas sekarang.' }}
-        </p>
         <div class="grid gap-3 sm:grid-cols-2">
           <UFormField
             label="Nama"
@@ -665,6 +658,12 @@ async function sesudahDenah() {
           label="Ticket Only (tanpa makanan/minuman)"
           class="min-h-11 items-center"
         />
+        <UCheckbox
+          v-model="pesanDulu"
+          label="Booking, belum bayar"
+          description="Tamu bayar nanti. Kalau sudah kasih DP, pilih metodenya lalu isi nominal."
+          class="min-h-11 items-center"
+        />
         <p class="text-sm">
           Total <b class="text-base text-highlighted num">{{ rupiah(totalForm) }}</b>
         </p>
@@ -769,39 +768,49 @@ async function sesudahDenah() {
       :description="`${angka(kursiMeja.length - kosongMeja.length)} dari ${angka(kursiMeja.length)} kursi terisi`"
       detail
     >
-      <ul class="divide-y divide-default">
+      <ul class="grid gap-3">
         <li
           v-for="t in tamuMeja"
           :key="t.orderId || t.status"
+          class="grid min-w-0 gap-2 rounded-panel border-2 border-accented p-3"
         >
           <component
             :is="bookingById.has(t.orderId) ? 'button' : 'div'"
             :type="bookingById.has(t.orderId) ? 'button' : undefined"
-            class="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left"
+            class="flex min-h-14 w-full min-w-0 items-center justify-between gap-3 text-left"
             @click="bookingById.has(t.orderId) && bukaDariMeja(t.orderId)"
           >
-            <span class="min-w-0">
-              <b class="block truncate text-sm text-highlighted">{{ bookingById.get(t.orderId)?.name ?? STATUS_KURSI[t.status].label }}</b>
-              <span class="num block text-xs text-muted">Kursi {{ t.nomor.join(', ') }}</span>
+            <span class="grid min-w-0 gap-1">
+              <b class="break-words text-lg text-highlighted">{{ bookingById.get(t.orderId)?.name ?? STATUS_KURSI[t.status].label }}</b>
+              <span class="num text-base font-semibold text-highlighted">{{ angka(t.nomor.length) }} kursi: {{ t.nomor.join(', ') }}</span>
               <span
                 v-if="bookingById.has(t.orderId)"
-                class="num block text-xs text-muted"
-              >{{ STATUS_KURSI[t.status].label }}<template v-if="bookingById.get(t.orderId)!.arrived"> · masuk {{ bookingById.get(t.orderId)!.arrived }}/{{ bookingById.get(t.orderId)!.tickets }}</template><template v-if="bookingById.get(t.orderId)!.remaining"> · sisa {{ rupiah(bookingById.get(t.orderId)!.remaining) }}</template></span>
+                class="num text-base text-toned"
+              >{{ STATUS_KURSI[t.status].label }}<template v-if="bookingById.get(t.orderId)!.arrived"> · masuk {{ bookingById.get(t.orderId)!.arrived }}/{{ bookingById.get(t.orderId)!.tickets }}</template><template v-if="bookingById.get(t.orderId)!.remaining"> · <b class="text-error">sisa {{ rupiah(bookingById.get(t.orderId)!.remaining) }}</b></template></span>
             </span>
             <UIcon
               v-if="bookingById.has(t.orderId)"
               name="i-lucide-chevron-right"
-              class="size-5 shrink-0 text-muted"
+              class="size-6 shrink-0 text-muted"
             />
           </component>
-          <EventTandaiMasuk
-            v-if="pesananDari(t.orderId)"
-            :pesanan="pesananDari(t.orderId)!"
-            :event-id="eventId"
-            :segarkan="sesudahUbah"
-            class="mb-2 min-h-11 w-full justify-center"
-            @selesai="lihatMeja = undefined"
-          />
+          <div
+            v-if="bookingById.has(t.orderId)"
+            class="flex flex-wrap items-center justify-between gap-2"
+          >
+            <EventJenisTiket
+              :ticket-only="bookingById.get(t.orderId)!.ticket_only"
+              size="lg"
+            />
+            <EventTandaiMasuk
+              v-if="pesananDari(t.orderId)"
+              :pesanan="pesananDari(t.orderId)!"
+              :event-id="eventId"
+              :segarkan="sesudahUbah"
+              class="ms-auto min-h-11"
+              @selesai="lihatMeja = undefined"
+            />
+          </div>
         </li>
       </ul>
       <template #footer>
