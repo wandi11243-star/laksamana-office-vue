@@ -1,7 +1,7 @@
 <!--
   Reservasi › Tiket event: the same seat map and order list as Event › Ticketing,
-  for the crew at the front desk. Selling and taking payment only; prices,
-  locks, layout and the money recap stay in Event and Finance.
+  for the crew at the front desk, who need no Event module. Class prices, promos,
+  layout and the money recap stay in Event and Finance.
 -->
 <script setup lang="ts">
 import type { Envelope } from '~/composables/useApi'
@@ -84,6 +84,7 @@ const bolehUbah = computed(() => bolehAksi('input', roleReservasi(me.value)))
         :event-id="eventId"
         :boleh-ubah="bolehUbah"
         kasir
+        boleh-kunci
       />
       <EventPesanan
         v-else

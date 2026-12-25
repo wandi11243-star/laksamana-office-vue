@@ -102,6 +102,9 @@ export const bolehBukaEvent = (halaman: string, peran: PeranEvent) =>
 export const bolehUbahEvent = (halaman: string, peran: PeranEvent) =>
   (useMatriksEvent().value[halaman]?.[peran] ?? 1) >= 2
 
+/** Manajemen as the API counts it for ticket money: the Event module is needed too. */
+export const manajemenEvent = (me: Me | null) => Boolean(me?.modules.includes('event')) && peranEvent(me) === 'manajemen'
+
 /** `bisaSetujui()` — only `manajemen` decides (`:4680`). */
 export const bolehSetujui = (peran: PeranEvent) => peran === 'manajemen'
 

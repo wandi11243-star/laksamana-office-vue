@@ -8,7 +8,7 @@ import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
 import { METODE_TIKET } from '~/utils/event-denah'
 import type { ObjekDenah, PesananTiket } from '~/utils/event-denah'
-import { peranEvent } from '~/utils/layar/event'
+import { manajemenEvent } from '~/utils/layar/event'
 import { rupiah } from '~/utils/format'
 
 const props = defineProps<{ pesanan: PesananTiket, eventId: string }>()
@@ -111,7 +111,7 @@ const perubahan = computed(() => (cara.value === 'tetap' || !beda.value ? 0 : Ma
 const kembali = computed(() => Math.max(0, props.pesanan.paid - (props.pesanan.total + perubahan.value)))
 const bayarSekarang = computed(() => lunas.value && perubahan.value > 0)
 const perluMetode = computed(() => bayarSekarang.value || kembali.value > 0)
-const bolehKembali = computed(() => peranEvent(me.value) === 'manajemen')
+const bolehKembali = computed(() => manajemenEvent(me.value))
 const alasan = ref('')
 
 const sibuk = ref(false)

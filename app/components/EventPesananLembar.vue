@@ -8,7 +8,7 @@ import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
 import { JENIS_PESANAN, METODE_TIKET, jenisPesanan, isiCatatan, kelompokKursi, labelAksi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
 import type { BuktiBayar, JenisPesanan, PembayaranTiket, PesananTiket } from '~/utils/event-denah'
-import { peranEvent } from '~/utils/layar/event'
+import { manajemenEvent } from '~/utils/layar/event'
 import { rupiah } from '~/utils/format'
 
 const props = defineProps<{ pesanan?: PesananTiket, eventId: string, bolehUbah: boolean, langsungBayar?: boolean }>()
@@ -163,7 +163,7 @@ function selesaiPindah() {
 const me = useMe()
 /** A live office order with no refund waiting: its money can still be put right. */
 const bisaDikoreksi = computed(() => Boolean(props.pesanan?.box_office) && !menunggu.value && ['Paid', 'Pending'].includes(props.pesanan?.status ?? ''))
-const bolehKoreksi = computed(() => bisaDikoreksi.value && (peranEvent(me.value) === 'manajemen' || Boolean(me.value?.modules.includes('finance'))
+const bolehKoreksi = computed(() => bisaDikoreksi.value && (manajemenEvent(me.value) || Boolean(me.value?.modules.includes('finance'))
   || Boolean(props.bolehUbah && me.value?.modules.includes('reservasi'))))
 const koreksi = ref({ key: '', metode: '', nominal: '', total: '', alasan: '' })
 function mulai(ke: 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus', r?: PembayaranTiket) {

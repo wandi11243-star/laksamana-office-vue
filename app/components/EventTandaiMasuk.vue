@@ -7,6 +7,7 @@
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
 import { bolehUbahEvent, peranEvent } from '~/utils/layar/event'
+import { bolehAksi, roleReservasi } from '~/utils/layar/reservasi'
 import type { PesananTiket } from '~/utils/event-denah'
 import { angka } from '~/utils/format'
 
@@ -20,7 +21,11 @@ const me = useMe()
 const toast = useToast()
 const semua = computed(() => props.pesanan.tickets ?? props.pesanan.seats.length + props.pesanan.standing)
 const sisa = computed(() => semua.value - (props.pesanan.arrived ?? 0))
-const boleh = computed(() => bolehUbahEvent('checkin', peranEvent(me.value)) && props.pesanan.status === 'Paid' && sisa.value > 0)
+/** The front desk works from Reservasi and may not hold the Event module. */
+const berhak = computed(() => (me.value?.modules.includes('event')
+  ? bolehUbahEvent('checkin', peranEvent(me.value))
+  : bolehAksi('input', roleReservasi(me.value))))
+const boleh = computed(() => berhak.value && props.pesanan.status === 'Paid' && sisa.value > 0)
 
 const tanya = ref(false)
 const datang = ref(1)

@@ -14,6 +14,7 @@ const props = defineProps<{ eventId: string, bolehUbah: boolean }>()
 const emit = defineEmits<{ berubah: [] }>()
 
 const route = useRoute()
+const me = useMe()
 const router = useRouter()
 const loket = useLoketTiket(() => props.eventId)
 
@@ -141,6 +142,7 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
       />
     </div>
     <UButton
+      v-if="me?.modules.includes('event')"
       to="/event/checkin"
       color="neutral"
       variant="outline"
