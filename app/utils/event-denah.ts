@@ -348,7 +348,7 @@ export interface RekapTiket {
     classes: (JumlahRekap & { key: string })[]
     channels: (JumlahRekap & { key: string })[]
     ticket_only: JumlahRekap
-    compliment: JumlahRekap
+    compliment: JumlahRekap & { value: number }
     refund: JumlahRekap
     net: number
     unpaid: { count: number, amount: number }
