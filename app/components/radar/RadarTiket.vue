@@ -42,10 +42,13 @@ onBeforeUnmount(() => {
   <div class="grid gap-3">
     <div class="rounded-panel border border-default p-3">
       <p class="text-sm text-muted">
-        Total tiket
+        Tiket terjual
       </p>
       <p class="text-3xl font-bold text-highlighted num">
-        {{ angka(tiket.total) }} <span class="text-base font-normal text-muted">tiket</span>
+        {{ angka(tiket.total) }} <span class="text-base font-normal text-muted">dari {{ angka(tiket.kapasitas) }} kursi</span>
+      </p>
+      <p class="text-base font-semibold text-highlighted num">
+        Sisa {{ angka(Math.max(0, tiket.kapasitas - tiket.total)) }} kursi
       </p>
       <p class="text-sm text-muted num">
         {{ angka(tiket.lunas) }} lunas · {{ angka(tiket.total - tiket.lunas) }} belum lunas · {{ angka(tiket.masuk) }} sudah masuk
@@ -59,10 +62,10 @@ onBeforeUnmount(() => {
       >
         <b class="block truncate text-base text-highlighted">{{ k.nama }}</b>
         <p class="text-3xl font-bold text-highlighted num">
-          {{ angka(k.terjual) }} <span class="text-base font-normal text-muted">tiket</span>
+          {{ angka(k.terjual) }} <span class="text-base font-normal text-muted">dari {{ angka(k.kapasitas) }}</span>
         </p>
         <p class="text-sm text-muted num">
-          {{ angka(k.masuk) }} sudah masuk
+          sisa {{ angka(Math.max(0, k.kapasitas - k.terjual)) }} · {{ angka(k.masuk) }} sudah masuk
         </p>
         <p class="mt-2 border-t border-default pt-2 text-base font-semibold text-highlighted num">
           {{ rupiah(k.harga) }}<span class="text-sm font-normal text-muted"> / tiket</span>
