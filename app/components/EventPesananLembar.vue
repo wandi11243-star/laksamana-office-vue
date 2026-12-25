@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { METODE_TIKET, isiCatatan, kelompokKursi, labelAksi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
-import type { BuktiBayar, PembayaranTiket, PesananTiket } from '~/utils/event-denah'
+import { JENIS_PESANAN, METODE_TIKET, jenisPesanan, isiCatatan, kelompokKursi, labelAksi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
+import type { BuktiBayar, JenisPesanan, PembayaranTiket, PesananTiket } from '~/utils/event-denah'
 import { peranEvent } from '~/utils/layar/event'
 import { rupiah } from '~/utils/format'
 
@@ -187,16 +187,16 @@ function simpanKoreksi() {
         : jenis === 'harga' ? { reason, total } : { reason, payment: { key: k.key, method: k.metode, amount: nominal } }),
   jenis === 'hapus' ? 'Pesanan dihapus, kursinya kosong lagi.' : 'Koreksi tersimpan.')
 }
-const kontak = ref({ nama: '', hp: '' })
+const kontak = ref({ nama: '', hp: '', jenis: 'paket' as JenisPesanan })
 function mulaiKontak() {
-  kontak.value = { nama: props.pesanan?.name ?? '', hp: props.pesanan?.phone ?? '' }
+  kontak.value = { nama: props.pesanan?.name ?? '', hp: props.pesanan?.phone ?? '', jenis: jenisPesanan(props.pesanan ?? {}) }
   langkah.value = 'kontak'
 }
 function simpanKontak() {
   const nama = kontak.value.nama.trim()
   if (!nama) return toast.add({ title: 'Nama pemesan wajib diisi.', color: 'error' })
   const id = props.pesanan!.id
-  return jalankan('kontak', () => loket.kontak(id, { name: nama, phone: kontak.value.hp.trim() }), 'Nama dan nomor HP tersimpan.')
+  return jalankan('kontak', () => loket.kontak(id, { name: nama, phone: kontak.value.hp.trim(), jenis: kontak.value.jenis }), 'Data pesanan tersimpan.')
 }
 /** newest first */
 const catatan = computed(() => [...(props.pesanan?.log ?? [])].reverse())
@@ -256,6 +256,7 @@ function batalkan() {
             </p>
             <EventJenisTiket
               :ticket-only="pesanan.ticket_only"
+              :open-bill="pesanan.open_bill"
               size="lg"
               class="mt-1"
             />
@@ -416,7 +417,7 @@ function batalkan() {
             :class="KOTAK"
             @click="mulaiKontak"
           >
-            Ubah nama / HP
+            Ubah data pesanan
           </UButton>
           <UButton
             v-if="pesanan.status === 'Paid'"
@@ -593,6 +594,13 @@ function batalkan() {
             class="w-full"
           />
         </UFormField>
+        <UFormField label="Menu tamu">
+          <USelect
+            v-model="kontak.jenis"
+            :items="JENIS_PESANAN.map(j => ({ value: j.value, label: j.label }))"
+            class="w-full"
+          />
+        </UFormField>
       </div>
 
       <div
@@ -743,7 +751,7 @@ function batalkan() {
         :disabled="Boolean(sibuk)"
         @click="simpanKontak"
       >
-        {{ sibuk === 'kontak' ? 'Memproses…' : 'Simpan nama / HP' }}
+        {{ sibuk === 'kontak' ? 'Memproses…' : 'Simpan data' }}
       </UButton>
       <UButton
         v-if="langkahKoreksi"

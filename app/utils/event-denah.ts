@@ -21,11 +21,20 @@ export interface ObjekDenah {
   order_id?: string
   lock_reason?: string
 }
+/** What comes with a ticket; stored as the two flags `ticket_only` and `open_bill`. */
+export const JENIS_PESANAN = [
+  { value: 'paket', label: 'Menu Paket', color: 'neutral' as const, icon: 'i-lucide-utensils' },
+  { value: 'tiket_saja', label: 'Ticket Only', color: 'warning' as const, icon: 'i-lucide-ticket' },
+  { value: 'open_bill', label: 'Open Bill', color: 'info' as const, icon: 'i-lucide-receipt-text' },
+]
+export type JenisPesanan = 'paket' | 'tiket_saja' | 'open_bill'
+export const jenisPesanan = (o: { ticket_only?: boolean, open_bill?: boolean }): JenisPesanan => (o.open_bill ? 'open_bill' : o.ticket_only ? 'tiket_saja' : 'paket')
+
 /** One line of an order's activity trail, oldest first as the server sends it. */
 export interface CatatanPesanan { at: string | null, by: string, action: string, note: string }
 const AKSI: Record<string, string> = {
   booked: 'Pesanan dibuat', dp: 'Terima DP', paid: 'Lunas', arrived: 'Tamu masuk', moved: 'Pindah kursi',
-  contact_corrected: 'Nama / HP diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
+  contact_corrected: 'Data pesanan diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
   payment_voided: 'Pembayaran dihapus', removed: 'Pesanan dihapus', cancelled: 'Dibatalkan', dp_forfeited: 'Dibatalkan, DP hangus',
   refunded: 'Direfund', proof_added: 'Bukti bayar diunggah', proof_removed: 'Bukti bayar dihapus',
 }
@@ -51,6 +60,7 @@ export interface BookingDenah {
   total: number
   channel: string
   ticket_only: boolean
+  open_bill?: boolean
   due_at: string | null
   method: string
   standing: number
@@ -275,6 +285,7 @@ export interface PesananTiket {
   channel: string
   method: string
   ticket_only: boolean
+  open_bill?: boolean
   due_at: string | null
   standing: number
   paid: number
