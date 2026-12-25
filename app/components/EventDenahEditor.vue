@@ -286,7 +286,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
       <div class="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div
           ref="kotak"
-          class="h-[52dvh] overflow-auto overscroll-contain rounded-panel border border-default bg-muted lg:h-full"
+          class="h-[52dvh] overflow-auto overscroll-x-contain rounded-panel border border-default bg-muted lg:h-full"
         >
           <svg
             :width="ukuran.w * skala"

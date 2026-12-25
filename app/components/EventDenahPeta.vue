@@ -132,7 +132,7 @@ defineExpose({ keObjek })
     </div>
     <div
       ref="kotak"
-      class="max-h-[70dvh] overflow-auto lg:max-h-none overscroll-contain rounded-panel border border-default bg-muted"
+      class="max-h-[70dvh] overflow-auto lg:max-h-none overscroll-x-contain rounded-panel border border-default bg-muted"
     >
       <svg
         :width="ukuran.w * skala"
