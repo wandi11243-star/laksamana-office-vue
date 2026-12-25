@@ -401,6 +401,13 @@ const cetak = () => cetakPdf(namaBerkas('Detail', d.value?.judul))
           </p>
         </div>
 
+        <RadarTiket
+          v-if="d.tiket"
+          :tiket="d.tiket"
+          :asal="asal"
+          class="mb-5"
+        />
+
         <section
           v-if="desk"
           class="mb-5 break-inside-avoid last:mb-0"

@@ -210,6 +210,11 @@ const desk = computed(() => (detail.value?.event?.description ? tanpaTag(detail.
       </template>
 
       <template v-else-if="detail?.event">
+        <RadarTiket
+          v-if="detail.tiket"
+          :tiket="detail.tiket"
+          class="mb-4"
+        />
         <RadarKv
           :rows="[
             ['Waktu', waktu(detail)],
