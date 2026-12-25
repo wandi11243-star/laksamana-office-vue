@@ -917,6 +917,15 @@ async function sesudahDenah() {
               class="ms-auto min-h-11"
               @selesai="lihatMeja = undefined"
             />
+            <EventTandaiMasuk
+              v-if="pesananDari(t.orderId)"
+              batal
+              :pesanan="pesananDari(t.orderId)!"
+              :event-id="eventId"
+              :segarkan="sesudahUbah"
+              class="min-h-11"
+              @selesai="lihatMeja = undefined"
+            />
           </div>
         </li>
       </ul>

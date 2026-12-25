@@ -7,7 +7,7 @@
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
 import { JENIS_PESANAN, METODE_TIKET, jenisPesanan, isiCatatan, kelompokKursi, labelAksi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
-import type { BuktiBayar, JenisPesanan, PembayaranTiket, PesananTiket } from '~/utils/event-denah'
+import type { BuktiBayar, JenisPesanan, PembayaranTiket, PesananTiket, TambahanTiket } from '~/utils/event-denah'
 import { manajemenEvent } from '~/utils/layar/event'
 import { rupiah } from '~/utils/format'
 
@@ -17,7 +17,7 @@ const emit = defineEmits<{ tutup: [], selesai: [] }>()
 const toast = useToast()
 const loket = useLoketTiket(() => props.eventId)
 /** '' = the order itself; the others are one action each. */
-const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tambah' | 'tukar' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus' | 'kontak'>('')
+const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tambah' | 'tukar' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus' | 'kontak' | 'batalTambah'>('')
 /** The seat map and the e-tickets open in their own sheet, in place of this one. */
 const lain = computed(() => ['pindah', 'tambah', 'tukar', 'tiket'].includes(langkah.value))
 /** The seat map takes the whole sheet's place while seats are being moved. */
@@ -148,7 +148,7 @@ function ajukan() {
   return jalankan('refund', () => loket.ajukanRefund(id, { amount: jumlah, method: r.metode, reason: r.alasan.trim() }), 'Refund diajukan. Menunggu persetujuan Manajemen di Approval.')
 }
 /** whether the footer has a main button; without one a phone shows Tutup there */
-const adaAksi = computed(() => langkah.value === 'refund' || langkah.value === 'kontak' || Boolean(langkahKoreksi.value)
+const adaAksi = computed(() => langkah.value === 'refund' || langkah.value === 'kontak' || langkah.value === 'batalTambah' || bisaPulih.value || Boolean(langkahKoreksi.value)
   || (belum.value && props.bolehUbah && (langkah.value !== '' || !menunggu.value)))
 const bisaPindah = computed(() => props.bolehUbah && Boolean(props.pesanan?.seats.some(k => k.id))
   && (props.pesanan?.status === 'Paid' || belum.value))
@@ -201,6 +201,22 @@ function simpanKontak() {
   if (!nama) return toast.add({ title: 'Nama pemesan wajib diisi.', color: 'error' })
   const id = props.pesanan!.id
   return jalankan('kontak', () => loket.kontak(id, { name: nama, phone: kontak.value.hp.trim(), jenis: kontak.value.jenis, voucher: kontak.value.voucher.trim() }), 'Data pesanan tersimpan.')
+}
+// ── taking an action back; the server refuses once a seat went to someone else ──
+const bisaPulih = computed(() => props.bolehUbah && Boolean(props.pesanan?.box_office) && props.pesanan?.status === 'Failed')
+function pulihkan() {
+  const id = props.pesanan!.id
+  return jalankan('pulih', () => loket.pulihkan(id), 'Pesanan dipulihkan.')
+}
+const tambahan = ref<TambahanTiket>()
+function mintaBatalTambah(t: TambahanTiket) {
+  tambahan.value = t
+  langkah.value = 'batalTambah'
+}
+function batalTambah() {
+  const id = props.pesanan!.id
+  const key = tambahan.value!.key
+  return jalankan('batalTambah', () => loket.batalTambah(id, key), 'Tambahan dibatalkan, kursinya kosong lagi.')
 }
 /** newest first */
 const catatan = computed(() => [...(props.pesanan?.log ?? [])].reverse())
@@ -360,6 +376,31 @@ function batalkan() {
             >
               <b class="block break-words text-highlighted">Kursi ekstra {{ e.note }}</b>
               <span class="num">{{ e.qty }} orang · {{ e.tier }} · {{ e.price ? rupiah(e.price) : 'Free' }}</span>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="pesanan.additions?.length && bisaTambah">
+          <AppSectionTitle title="Tambahan" />
+          <ul class="grid gap-2">
+            <li
+              v-for="t in pesanan.additions"
+              :key="t.key"
+              class="flex items-center justify-between gap-3 rounded-panel bg-muted p-3"
+            >
+              <span class="min-w-0">
+                <b class="block break-words text-highlighted">{{ t.note }}</b>
+                <span class="block text-xs text-muted num">{{ rupiah(t.amount) }} · {{ waktuWib(t.at) }} · {{ t.by }}</span>
+              </span>
+              <UButton
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-undo-2"
+                class="min-h-11 shrink-0"
+                @click="mintaBatalTambah(t)"
+              >
+                Batalkan
+              </UButton>
             </li>
           </ul>
         </section>
@@ -719,7 +760,7 @@ function batalkan() {
           v-else
           class="text-muted"
         >
-          Semua pembayarannya dicoret, tiketnya tidak berlaku, dan kursinya kosong lagi.
+          Semua pembayarannya dicoret, tiketnya tidak berlaku, dan kursinya kosong lagi. Bisa dipulihkan selama kursinya belum diambil orang lain.
         </p>
         <UFormField
           label="Alasan"
@@ -731,6 +772,13 @@ function batalkan() {
           />
         </UFormField>
       </div>
+
+      <p
+        v-else-if="langkah === 'batalTambah' && tambahan"
+        class="text-toned"
+      >
+        <b class="text-highlighted">{{ tambahan.note }}</b> dilepas dari pesanan ini dan kursinya kosong lagi. Kalau tambahannya sudah dibayar, pembayaran {{ rupiah(tambahan.amount) }} itu ikut dicoret.
+      </p>
 
       <div
         v-else-if="langkah === 'batal'"
@@ -766,6 +814,36 @@ function batalkan() {
         class="col-span-2 min-h-12 justify-center"
         @selesai="emit('tutup')"
       />
+      <EventTandaiMasuk
+        v-if="pesanan && !langkah"
+        batal
+        :pesanan="pesanan"
+        :event-id="eventId"
+        :segarkan="() => emit('selesai')"
+        class="col-span-2 min-h-12 justify-center"
+        @selesai="emit('tutup')"
+      />
+      <UButton
+        v-if="bisaPulih && !langkah"
+        color="primary"
+        icon="i-lucide-undo-2"
+        class="col-span-2 min-h-12 justify-center"
+        :loading="sibuk === 'pulih'"
+        :disabled="Boolean(sibuk)"
+        @click="pulihkan"
+      >
+        {{ sibuk === 'pulih' ? 'Memproses…' : 'Pulihkan pesanan' }}
+      </UButton>
+      <UButton
+        v-if="langkah === 'batalTambah'"
+        color="error"
+        class="col-span-2 min-h-12 justify-center"
+        :loading="sibuk === 'batalTambah'"
+        :disabled="Boolean(sibuk)"
+        @click="batalTambah"
+      >
+        {{ sibuk === 'batalTambah' ? 'Memproses…' : 'Batalkan tambahan' }}
+      </UButton>
       <UButton
         v-if="belum && bolehUbah && !menunggu && langkah === ''"
         color="primary"
