@@ -198,7 +198,7 @@ export default {
         { t: 'daftar', isi: [
           '*{sapaan}* di pesan menjadi "Halo Kak Rina" (atau "Halo" saja kalau nama klien berupa nama perusahaan). *{perusahaan}* menjadi nama perusahaannya, atau "Kakak" kalau klien perorangan.',
           'Satu nomor hanya dikirimi sekali, walaupun tercatat di dua data klien. Kalau salah satunya *Tidak mau*, nomor itu tidak dikirimi.',
-          'Klien yang baru menerima broadcast kurang dari 7 hari lalu dilewati dulu, supaya tidak merasa diserbu promo.',
+          'Klien yang baru menerima broadcast kurang dari 7 hari lalu dilewati dulu, supaya tidak merasa diserbu promo. Angka 7 hari dan batas harian bisa diubah di Database Klien › *Pengaturan*.',
           'Batas aman 80 pesan per hari per orang. Setelah itu tombol *Kirim* hilang sampai besok, supaya nomor WhatsApp tidak diblokir.',
           'Klien membalas tertarik? Di tab *Sudah dikirim*, tekan *Catat hasil*: follow up-nya tercatat, dan bisa langsung jadi peluang baru.',
           'Klien minta berhenti? Tekan ⋯ lalu *Klien minta berhenti*. Izin WhatsApp di datanya menjadi *Tidak mau*, dan ia tidak masuk broadcast berikutnya.',
@@ -458,7 +458,7 @@ export default {
           + '*Tanggal lahir belum diisi* menunjukkan klien yang tanggal lahirnya perlu ditanyakan. Daftar yang ulang tahun dalam 60 hari hanya ada di menu ini.' },
         { t: 'daftar', isi: [
           'Untuk klien perusahaan, *Tanggal Lahir* adalah tanggal lahir PIC-nya, orang yang dihubungi. Barisnya memakai nama PIC dan ucapannya menyapa PIC itu, misalnya *Pak Budi* dengan nama perusahaan di bawahnya. Kalau PIC-nya belum diisi, tertulis *PIC belum diisi* dan ucapannya menyapa *Kakak*.',
-          '*Hadiah* dicatat per klien: Belum disiapkan, Sudah disiapkan, Sudah diberikan. Usulannya mengikuti tingkat klien (VIP, Loyal, Regular, Baru); aturannya ada di bab *Database Klien*.',
+          '*Hadiah* dicatat per klien: Belum disiapkan, Sudah disiapkan, Sudah diberikan. Usulannya mengikuti tingkat klien (VIP, Loyal, Regular, Baru); aturannya ada di bab *Database Klien*, dan teksnya bisa diubah di Database Klien › *Pengaturan*.',
           '*HUT perusahaan* dari profil klien ikut muncul di daftar dan kalender yang sama, atas nama perusahaannya dan bertanda *HUT perusahaan*. Ucapan dan hadiahnya dicatat terpisah dari ulang tahun PIC-nya.',
           '*Pesan ucapan* (tombol di kanan atas tab *Ulang tahun klien*) mengubah isi pesan untuk semua kru; pilih *Ulang tahun klien* atau *HUT perusahaan* di atasnya. Tulisan {panggilan} diganti nama depan klien (PIC untuk klien perusahaan), {nama} nama lengkapnya, dan {perusahaan} nama perusahaannya.',
           'Tanda ucapan dan hadiah berlaku untuk satu tahun, jadi tahun depan mulai kosong lagi.',

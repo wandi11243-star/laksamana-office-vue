@@ -10,7 +10,7 @@ import type { UltahMkt } from '~/utils/marketing'
 import type { BarisUltah } from '~/utils/ulang-tahun'
 import type { TingkatMkt } from '~/utils/marketing-tingkat'
 import { TINGKAT_MKT } from '~/utils/marketing-tingkat'
-import { OPSI_HADIAH, USULAN_HADIAH, USULAN_HUT, namaBarisUltah, orangUltah } from '~/utils/ulang-tahun'
+import { OPSI_HADIAH, namaBarisUltah, orangUltah } from '~/utils/ulang-tahun'
 import { perusahaanMkt } from '~/utils/marketing-profil'
 import { fTgl, fTglP } from '~/utils/format'
 import { waTautan } from '~/utils/wa'
@@ -24,6 +24,8 @@ const props = defineProps<{
   /** Finished events, and the date of the last one. */
   nEvent: number
   eventAkhir?: string
+  /** The suggested gift for this row (Database Klien › Pengaturan can change the texts). */
+  usulan: string
   /** The greeting, filled in for this client. */
   pesan: string
   bolehUbah: boolean
@@ -95,7 +97,7 @@ const ucapkan = () => setTimeout(() => emit('ucap'), 0)
           </AppStatus>
         </span>
         <span class="mt-0.5 block text-sm text-muted">{{ [kapan, kedua, riwayat].filter(Boolean).join(' · ') }}</span>
-        <span class="block text-sm text-muted">Usulan: {{ b.hut ? USULAN_HUT : USULAN_HADIAH[tingkat] }}</span>
+        <span class="block text-sm text-muted">Usulan: {{ usulan }}</span>
       </span>
     </button>
 

@@ -1,5 +1,5 @@
 <!--
-  Database Klien › "Aturan tingkat": the limits behind VIP / Loyal / Regular / Baru and Aktif / Mulai jarang /
+  Database Klien › Pengaturan › "Aturan tingkat": the limits behind VIP / Loyal / Regular / Baru and Aktif / Mulai jarang /
   Klien tidur (utils/marketing-tingkat.ts). One set for the whole team, kept as `tingkatKlien` in Marketing's
   settings document, so it opens to whoever may open Marketing › Pengaturan. Before saving, the sheet counts how
   many clients each choice would give, because the right numbers depend on what an event here costs.

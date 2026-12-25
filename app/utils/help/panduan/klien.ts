@@ -154,15 +154,32 @@ export default {
           'Pakai saringan *Tingkat* dan *Keaktifan* untuk mencari, misalnya *Klien tidur* yang tingkatnya masih *VIP* atau *Loyal*. *Export Excel* menyertakan kedua kolomnya.',
         ] },
         { t: 'langkah', judul: 'Mengubah angkanya', isi: [
-          'Tekan *Aturan tingkat* di kanan atas. Tombol ini tampil untuk yang boleh membuka Marketing › *Pengaturan*.',
+          'Buka menu *Pengaturan* di Database Klien, lalu tekan *Ubah aturan*.',
           'Ubah jumlah event, total belanja, atau batas harinya. Isi 0 untuk tidak memakai sebuah syarat.',
           'Di bawah form terlihat berapa klien yang akan masuk tiap tingkat dengan angka itu.',
           'Tekan *Simpan aturan*. Berlaku untuk semua kru, dan tercatat di Log Activity.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Sesuaikan angkanya sesuai keadaan',
           isi: 'Angka bawaan dibuat untuk bisnis event: nilai satu acara bisa puluhan juta, dan banyak klien hanya mengadakan '
-            + 'acara setahun sekali. Kalau terlalu banyak atau terlalu sedikit klien yang masuk suatu tingkat, ubah di *Aturan tingkat*; '
+            + 'acara setahun sekali. Kalau terlalu banyak atau terlalu sedikit klien yang masuk suatu tingkat, ubah di *Pengaturan* › *Aturan tingkat klien*; '
             + 'jumlahnya terlihat sebelum disimpan.' },
+      ],
+    },
+
+    {
+      id: 'pengaturan', judul: 'Halaman Pengaturan',
+      isi: [
+        { t: 'teks', isi: 'Menu *Pengaturan* di Database Klien berisi aturan yang dipakai bersama semua kru. Menu ini tampil untuk yang boleh membuka Marketing › *Pengaturan*.' },
+        { t: 'tabel',
+          kepala: ['Bagian', 'Yang bisa diubah'],
+          baris: [
+            ['Aturan tingkat klien', 'Syarat VIP, Loyal, Regular, serta batas hari keaktifan.'],
+            ['Segmen tersimpan', 'Ganti nama atau hapus segmen (butuh hak ubah Database Klien). Membuat segmen tetap dari halaman Database Klien.'],
+            ['Broadcast WhatsApp', 'Jeda per klien (bawaan 7 hari, 1 sampai 90) dan batas pesan per orang per hari (bawaan 80, 1 sampai 200).'],
+            ['Usulan hadiah ulang tahun', 'Teks usulan tiap tingkat dan HUT perusahaan. Yang dikosongkan kembali ke bawaan.'],
+          ] },
+        { t: 'catatan', nada: 'awas', judul: 'Batas broadcast',
+          isi: 'Angka bawaan dibuat supaya nomor WhatsApp tidak diblokir. Menaikkan batas harian atau memperpendek jeda menambah risikonya.' },
       ],
     },
 

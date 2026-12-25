@@ -95,6 +95,9 @@ export function bacaSegmenKlienMkt(v: unknown): SegmenKlienMkt[] {
 /** `segmenKlien` after adding one. */
 export const tambahSegmenMkt = (lama: unknown, s: SegmenKlienMkt) => [...bacaSegmenKlienMkt(lama).filter(x => x.id !== s.id), s]
 export const hapusSegmenMkt = (lama: unknown, id: string) => bacaSegmenKlienMkt(lama).filter(x => x.id !== id)
+/** Renamed where it stands; its filters stay. */
+export const gantiNamaSegmenMkt = (lama: unknown, id: string, nama: string) =>
+  bacaSegmenKlienMkt(lama).map(x => (x.id === id ? { ...x, nama: nama.trim() } : x))
 
 /** Why this name cannot be used; '' when it can. */
 export function salahSegmenMkt(nama: string, ada: SegmenKlienMkt[]): string {

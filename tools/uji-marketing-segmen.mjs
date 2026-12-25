@@ -77,5 +77,16 @@ cek('segmen kosong: tidak ke siapa pun', kirim({ nama: 'x', ids: new Set() }).ok
 cek('"tidak" dari nomor sama di luar segmen tetap menang', kirim({ nama: 'x', ids: new Set(['a']) }).ok, [])
 cek('nama segmen tercatat di daftar broadcast', W.asalSiaranMkt({ segmen: { nama: 'VIP jarang', ids: new Set() } }, () => ''), 'Segmen: VIP jarang')
 
+{
+  const x = (id, nama) => ({ id, nama, saring: { jenis: 'perorangan' } })
+  const hasil = S.gantiNamaSegmenMkt([x('a', 'Satu'), x('b', 'Dua')], 'a', '  Baru ')
+  const bagus = JSON.stringify(hasil.map(y => [y.id, y.nama, y.saring.jenis])) === JSON.stringify([['a', 'Baru', 'perorangan'], ['b', 'Dua', 'perorangan']])
+  if (!bagus) {
+    console.log('  GAGAL ganti nama segmen ' + JSON.stringify(hasil))
+    process.exit(1)
+  }
+  console.log('  OK    ganti nama segmen: tempat dan saringannya tetap')
+}
+
 console.log(`\nuji-marketing-segmen: OK ${ok}, GAGAL ${gagal}`)
 process.exit(gagal ? 1 : 0)

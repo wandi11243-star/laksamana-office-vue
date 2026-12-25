@@ -17,11 +17,11 @@
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
 import type { BarisUltah } from '~/utils/ulang-tahun'
-import { SAMPAI_ULTAH, kelompokUltah } from '~/utils/ulang-tahun'
+import { SAMPAI_ULTAH, bacaUsulanHadiahMkt, kelompokUltah } from '~/utils/ulang-tahun'
 
 definePageMeta({ access: ['marketing'] })
 
-const { error } = useStateMkt()
+const { data: st, error } = useStateMkt()
 const {
   hari, clients, baris, belumLengkap, bolehUbah, selesai, tingkat, pernahDeal, pesan, pesanHut, pesanUntuk, sibuk,
   catatUcapan, batalUcapan, ubahHadiah, simpanPesan,
@@ -65,6 +65,7 @@ function followUp(id: string) {
   detailId.value = id
   fuBuka.value = true
 }
+const usulan = computed(() => bacaUsulanHadiahMkt(st.value.settings.usulanHadiah))
 const isiBaris = (b: BarisUltah) => ({
   b,
   tingkat: tingkat(b.c),
@@ -72,6 +73,7 @@ const isiBaris = (b: BarisUltah) => ({
   nEvent: selesai(b.c).length,
   eventAkhir: eventAkhir(b.c),
   pesan: pesanUntuk(b.c, b.hut),
+  usulan: usulan.value[b.hut ? 'hut' : tingkat(b.c)],
   bolehUbah: bolehUbah.value,
   sibuk: sibuk.value.has(b.c.id),
 })

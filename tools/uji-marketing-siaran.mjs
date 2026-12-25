@@ -136,5 +136,15 @@ console.log('broadcast: siapa yang dilewati')
   cek('jumlahnya cocok dengan daftarnya', r.belumIzin + r.tidakMau + r.tanpaNomor + r.baru + r.dobel, r.dilewati.length)
 }
 
+console.log('broadcast: batas dari Pengaturan')
+{
+  const cs = [kl('a', { hp: '081200000001', siaran: { k1: { tgl: '2026-12-20' } } })]
+  cek('jeda yang diubah dipakai', [S.rencanaSiaranMkt(cs, {}, '2026-12-25', 3).ok.length, S.rencanaSiaranMkt(cs, {}, '2026-12-25', 6).baru], [1, 1])
+  cek('tanpa setelan: angka bawaan', S.bacaBatasSiaranMkt(undefined), { jeda: 7, maks: 80 })
+  cek('setelan rusak atau di luar batas: angka bawaan', S.bacaBatasSiaranMkt({ jeda: 0, maks: 5000 }), { jeda: 7, maks: 80 })
+  cek('setelan sah dibaca', S.bacaBatasSiaranMkt({ jeda: '14', maks: 50 }), { jeda: 14, maks: 50 })
+  cek('ditolak sebelum disimpan', [!!S.salahBatasSiaranMkt({ jeda: 0, maks: 80 }), !!S.salahBatasSiaranMkt({ jeda: 7, maks: 201 }), S.salahBatasSiaranMkt({ jeda: 7, maks: 80 })], [true, true, ''])
+}
+
 console.log(`\n${ok} OK, ${gagal} GAGAL`)
 if (gagal) process.exit(1)

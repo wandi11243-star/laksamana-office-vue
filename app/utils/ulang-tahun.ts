@@ -222,3 +222,15 @@ export const USULAN_HADIAH: Record<TingkatMkt, string> = {
   regular: 'Voucher minuman',
   baru: 'Ucapan WhatsApp',
 }
+
+export const MAKS_USULAN_HADIAH = 120
+export type UsulanHadiahMkt = Record<TingkatMkt | 'hut', string>
+/** The texts above as the team changed them (Database Klien › Pengaturan, `usulanHadiah`); empty = the default. */
+export function bacaUsulanHadiahMkt(v: unknown): UsulanHadiahMkt {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+  const bawaan: UsulanHadiahMkt = { ...USULAN_HADIAH, hut: USULAN_HUT }
+  return Object.fromEntries(Object.entries(bawaan).map(([k, teks]) => {
+    const x = o[k]
+    return [k, (typeof x === 'string' && x.trim().slice(0, MAKS_USULAN_HADIAH)) || teks]
+  })) as UsulanHadiahMkt
+}

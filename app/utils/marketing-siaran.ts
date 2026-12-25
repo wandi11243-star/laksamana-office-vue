@@ -20,6 +20,30 @@ import { panggilanKlien } from '~/utils/ulang-tahun'
 export const JEDA_SIARAN_MKT = 7
 /** A day's sends per person before WhatsApp starts to treat the number as spam (owner's file: kirim.maksHari). */
 export const MAKS_KIRIM_HARIAN_MKT = 80
+/**
+ * The two limits above as the team set them (Database Klien › Pengaturan, `batasSiaran` in Marketing's settings).
+ * The ranges keep a typo from switching the protection off.
+ */
+export interface BatasSiaranMkt { jeda: number, maks: number }
+export const BATAS_SIARAN_BAWAAN: Readonly<BatasSiaranMkt> = { jeda: JEDA_SIARAN_MKT, maks: MAKS_KIRIM_HARIAN_MKT }
+const JEDA_PALING = 90
+const MAKS_PALING = 200
+const dalam = (n: number, atas: number) => Number.isInteger(n) && n >= 1 && n <= atas
+export function bacaBatasSiaranMkt(v: unknown): BatasSiaranMkt {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
+  const jeda = Number(o.jeda)
+  const maks = Number(o.maks)
+  return {
+    jeda: dalam(jeda, JEDA_PALING) ? jeda : BATAS_SIARAN_BAWAAN.jeda,
+    maks: dalam(maks, MAKS_PALING) ? maks : BATAS_SIARAN_BAWAAN.maks,
+  }
+}
+/** Why these numbers cannot be saved; '' when they can. */
+export function salahBatasSiaranMkt(b: BatasSiaranMkt): string {
+  if (!dalam(b.jeda, JEDA_PALING)) return `Jeda harus 1 sampai ${JEDA_PALING} hari.`
+  if (!dalam(b.maks, MAKS_PALING)) return `Batas harian harus 1 sampai ${MAKS_PALING} pesan.`
+  return ''
+}
 /** Broadcasts kept in settings; older ones leave the list, their marks stay on the clients. */
 export const MAKS_KAMPANYE_MKT = 20
 
@@ -181,7 +205,7 @@ export interface RencanaSiaranMkt {
   tidakMau: number
   /** Said yes but no usable number. */
   tanpaNomor: number
-  /** Got another broadcast less than JEDA_SIARAN_MKT days ago. */
+  /** Got another broadcast less than the pause (`jeda` days) ago. */
   baru: number
   /** Rows whose number is already on the list. */
   dobel: number
@@ -204,7 +228,7 @@ export interface LewatSiaranMkt {
  * A number is one person: a "no" on any of its rows wins, and it is sent to once. Without `hari` the
  * pause after the last broadcast is not checked.
  */
-export function rencanaSiaranMkt(clients: ClientMkt[], s: SaringSiaranMkt, hari: string): RencanaSiaranMkt {
+export function rencanaSiaranMkt(clients: ClientMkt[], s: SaringSiaranMkt, hari: string, jeda = JEDA_SIARAN_MKT): RencanaSiaranMkt {
   const out: RencanaSiaranMkt = { ok: [], belumIzin: 0, tidakMau: 0, tanpaNomor: 0, baru: 0, dobel: 0, dilewati: [] }
   const tolak = new Set<string>()
   const terakhir = new Map<string, NonNullable<LewatSiaranMkt['kirim']>>()
@@ -229,7 +253,7 @@ export function rencanaSiaranMkt(clients: ClientMkt[], s: SaringSiaranMkt, hari:
     else if (c.izinWa !== 'ya') lewat(c, 'belumIzin')
     else if (!no) lewat(c, 'tanpaNomor')
     else if (dipakai.has(no)) lewat(c, 'dobel', { sama: dipakai.get(no) })
-    else if (hari && t && hariKe(hari) - hariKe(t.tgl) < JEDA_SIARAN_MKT) lewat(c, 'baru', { kirim: t })
+    else if (hari && t && hariKe(hari) - hariKe(t.tgl) < jeda) lewat(c, 'baru', { kirim: t })
     else {
       dipakai.set(no, c)
       out.ok.push(c)

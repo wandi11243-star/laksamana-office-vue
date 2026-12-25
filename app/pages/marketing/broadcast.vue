@@ -14,7 +14,7 @@ import type { ClientMkt } from '~/utils/marketing'
 import type { BarisSiaranMkt, KampanyeWaMkt, KirimSiaranMkt } from '~/utils/marketing-siaran'
 import { SETTING_MKT_BAWAAN } from '~/utils/marketing'
 import {
-  JEDA_SIARAN_MKT, MAKS_KIRIM_HARIAN_MKT, barisKampanyeMkt, bisaDikirimiMkt, daftarKampanyeMkt, hapusKampanyeMkt,
+  bacaBatasSiaranMkt, barisKampanyeMkt, bisaDikirimiMkt, daftarKampanyeMkt, hapusKampanyeMkt,
   hitungSiaranMkt, isiPesanSiaranMkt, judulKlienMkt, siaranBaruMkt, terkirimHariIniMkt,
 } from '~/utils/marketing-siaran'
 import { fTglP, hariIni } from '~/utils/format'
@@ -38,7 +38,8 @@ const bisa = computed(() => bisaDikirimiMkt(st.value.clients))
 const belumIzin = computed(() => st.value.clients.filter(c => c.izinWa !== 'ya' && c.izinWa !== 'tidak').length)
 const tidakMau = computed(() => st.value.clients.filter(c => c.izinWa === 'tidak').length)
 const kirimHariIni = computed(() => terkirimHariIniMkt(st.value.clients, hari, namaSaya.value))
-const sisa = computed(() => Math.max(0, MAKS_KIRIM_HARIAN_MKT - kirimHariIni.value))
+const batas = computed(() => bacaBatasSiaranMkt(st.value.settings.batasSiaran))
+const sisa = computed(() => Math.max(0, batas.value.maks - kirimHariIni.value))
 
 // ---- every broadcast ----
 const ringkas = computed(() => kampanye.value.map(k => ({ k, n: hitungSiaranMkt(barisKampanyeMkt(k, st.value.clients)) })))
@@ -133,7 +134,7 @@ function ubah(k: KampanyeWaMkt) {
 async function hapus(k: KampanyeWaMkt) {
   const ya = await konfirm({
     judul: 'Hapus broadcast?',
-    isi: `${k.nama} hilang dari daftar. Tanda terkirim di data klien tetap ada, jadi jeda ${JEDA_SIARAN_MKT} hari sebelum broadcast berikutnya tetap berlaku.`,
+    isi: `${k.nama} hilang dari daftar. Tanda terkirim di data klien tetap ada, jadi jeda ${batas.value.jeda} hari sebelum broadcast berikutnya tetap berlaku.`,
   })
   if (!ya) return
   const ok = await mktSimpan(
@@ -212,7 +213,7 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
         <AppStat
           label="Terkirim hari ini"
           :value="kirimHariIni"
-          :satuan="`/ ${MAKS_KIRIM_HARIAN_MKT}`"
+          :satuan="`/ ${batas.maks}`"
           icon="i-lucide-send"
           tone="info"
           :sub="sisa ? `dikirim olehmu, sisa ${sisa} sebelum batas aman` : 'batas aman tercapai, lanjut besok'"
@@ -302,7 +303,7 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
               variant="subtle"
               icon="i-lucide-shield-alert"
               title="Batas aman hari ini tercapai"
-              :description="`Kamu sudah mengirim ${MAKS_KIRIM_HARIAN_MKT} pesan hari ini. Lanjutkan besok supaya nomor WhatsApp-mu tidak diblokir.`"
+              :description="`Kamu sudah mengirim ${kirimHariIni} pesan hari ini. Lanjutkan besok supaya nomor WhatsApp-mu tidak diblokir.`"
               class="mb-4"
             />
             <p

@@ -82,6 +82,8 @@ cek('pesan terisi, kata lain di kurung kurawal dibiarkan', U.isiPesanUltah('Hai 
 cek('nama berisi tanda $ tidak merusak pesan', U.isiPesanUltah('Hai {nama}!', 'A$& B'), 'Hai A$& B!')
 cek('pesan bawaan menyapa dan tidak menyisakan isian', [U.isiPesanUltah(U.PESAN_ULTAH_BAWAAN, 'Rina').startsWith('Selamat ulang tahun, Rina!'), /\{\w+\}/.test(U.isiPesanUltah(U.PESAN_ULTAH_BAWAAN, 'Rina'))], [true, false])
 cek('usulan hadiah untuk setiap tingkat', ['vip', 'loyal', 'regular', 'baru'].map(t => !!U.USULAN_HADIAH[t]), [true, true, true, true])
+cek('usulan yang diubah dipakai, yang kosong kembali ke bawaan', (({ vip, loyal, hut }) => [vip, loyal, hut])(U.bacaUsulanHadiahMkt({ vip: ' Bunga ', loyal: '  ', hut: 5 })), ['Bunga', U.USULAN_HADIAH.loyal, U.USULAN_HUT])
+cek('usulan terlalu panjang dipotong', U.bacaUsulanHadiahMkt({ baru: 'x'.repeat(500) }).baru.length, U.MAKS_USULAN_HADIAH)
 
 console.log('\nulang tahun: HUT perusahaan')
 {

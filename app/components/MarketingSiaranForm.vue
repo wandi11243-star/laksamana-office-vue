@@ -10,7 +10,7 @@ import type { ClientMkt } from '~/utils/marketing'
 import type { KampanyeWaMkt, LewatSiaranMkt, SaringSiaranMkt } from '~/utils/marketing-siaran'
 import { SETTING_MKT_BAWAAN } from '~/utils/marketing'
 import {
-  JEDA_SIARAN_MKT, PESAN_SIARAN_BAWAAN, asalSiaranMkt, cekPesanSiaranMkt, daftarKampanyeMkt, isiPesanSiaranMkt,
+  PESAN_SIARAN_BAWAAN, asalSiaranMkt, bacaBatasSiaranMkt, cekPesanSiaranMkt, daftarKampanyeMkt, isiPesanSiaranMkt,
   judulKlienMkt, nomorWaMkt, rencanaSiaranMkt, simpanKampanyeMkt,
 } from '~/utils/marketing-siaran'
 import { opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt } from '~/utils/marketing-profil'
@@ -66,12 +66,13 @@ const opsiPic = computed(() => [
   ...st.value.users.filter(u => u.role === 'marketing').map(u => ({ value: u.id, label: u.name })).sort((a, b) => a.label.localeCompare(b.label)),
 ])
 
-const rencana = computed(() => rencanaSiaranMkt(st.value.clients, saring.value, hari))
+const jeda = computed(() => bacaBatasSiaranMkt(st.value.settings.batasSiaran).jeda)
+const rencana = computed(() => rencanaSiaranMkt(st.value.clients, saring.value, hari, jeda.value))
 const dilewati = computed(() => [
   { n: rencana.value.belumIzin, ket: 'belum ditanya izinnya' },
   { n: rencana.value.tidakMau, ket: 'tidak mau dikirimi promo' },
   { n: rencana.value.tanpaNomor, ket: 'tanpa nomor WhatsApp' },
-  { n: rencana.value.baru, ket: `baru menerima broadcast kurang dari ${JEDA_SIARAN_MKT} hari lalu` },
+  { n: rencana.value.baru, ket: `baru menerima broadcast kurang dari ${jeda.value} hari lalu` },
   { n: rencana.value.dobel, ket: 'nomornya sama dengan klien lain (dikirim sekali)' },
 ].filter(x => x.n))
 
@@ -83,7 +84,7 @@ const tanggalPendek = (t: string) => `${fTglP(t)} ${t.slice(0, 4)}`
 function ketLewat(x: LewatSiaranMkt): string {
   if (x.alasan === 'baru' && x.kirim) {
     const lewat = x.kirim.ke.id === x.c.id ? '' : ` ke ${x.kirim.ke.nama} (nomornya sama)`
-    return `Dikirimi ${tanggalPendek(x.kirim.tgl)} lewat ${namaKampanye(x.kirim.kampanyeId)}${lewat}. Bisa dikirimi lagi ${tanggalPendek(tambahHari(x.kirim.tgl, JEDA_SIARAN_MKT))}.`
+    return `Dikirimi ${tanggalPendek(x.kirim.tgl)} lewat ${namaKampanye(x.kirim.kampanyeId)}${lewat}. Bisa dikirimi lagi ${tanggalPendek(tambahHari(x.kirim.tgl, jeda.value))}.`
   }
   if (x.alasan === 'dobel' && x.sama) return `Nomornya sama dengan ${x.sama.nama}, cukup dikirim sekali.`
   if (x.alasan === 'tanpaNomor') return x.c.hp ? `Nomor "${x.c.hp}" bukan nomor WhatsApp.` : 'Nomor HP kosong.'

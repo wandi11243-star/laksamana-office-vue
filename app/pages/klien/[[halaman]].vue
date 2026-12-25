@@ -17,8 +17,8 @@
   "belum diisi": who is coming up is Marketing › Ulang tahun klien, so it is not repeated here — 24 Dec 2026).
   Columns KOL. Under the name: the next birthday (a line, not a column: one more column pushed Next FU out of sight
   at 1366px), then the client's level and activity (utils/marketing-tingkat.ts,
-  owner 25 Dec 2026), each with its own filter; under Next FU: the last contact. "Aturan tingkat" (for those who may
-  open Marketing › Pengaturan) changes the limits.
+  owner 25 Dec 2026), each with its own filter; under Next FU: the last contact. The limits are changed on
+  Database Klien › Pengaturan (pages/klien/pengaturan).
 
   On top (owner request, Nov 2026 — "kasih seperti di dashboard"): stat cards for the filtered list and two
   rankings, Top omset (spending on finished events, with the average per event) and Top jumlah event (events won:
@@ -69,7 +69,7 @@ definePageMeta({
 
 const toast = useToast()
 const { data: st, error } = useStateMkt()
-const { saya, can, canView } = useAksesMkt()
+const { saya, can } = useAksesMkt()
 const { aturan, ringkas: tingkatKlien } = useTingkatKlienMkt()
 
 const SEMUA = '__semua'
@@ -308,8 +308,6 @@ function followUp(id: string) {
   fuBuka.value = true
 }
 
-const aturanBuka = ref(false)
-
 // ---- duplicates (only for whoever may delete a client, since merging deletes one) ----
 const dobelBuka = ref(false)
 const jumlahDobel = computed(() => (can('del_client')
@@ -388,14 +386,6 @@ async function terapkan() {
     description="Semua klien, perorangan dan perusahaan, dalam satu tabel. Fitur Marketing memakai data dari sini."
   >
     <template #actions>
-      <UButton
-        v-if="canView('settings')"
-        label="Aturan tingkat"
-        icon="i-lucide-sliders-horizontal"
-        color="neutral"
-        variant="outline"
-        @click="aturanBuka = true"
-      />
       <UButton
         v-if="can('del_client')"
         :label="jumlahDobel ? `Data dobel (${jumlahDobel})` : 'Data dobel'"
@@ -818,7 +808,6 @@ async function terapkan() {
     </MarketingGerbang>
 
     <MarketingGabungKlien v-model:open="dobelBuka" />
-    <MarketingTingkatAturan v-model:open="aturanBuka" />
     <MarketingClientDetail
       v-model:open="detailBuka"
       :client-id="detailId"
