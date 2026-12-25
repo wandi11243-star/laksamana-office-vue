@@ -34,7 +34,7 @@ export const jenisPesanan = (o: { ticket_only?: boolean, open_bill?: boolean }):
 export interface CatatanPesanan { at: string | null, by: string, action: string, note: string }
 const AKSI: Record<string, string> = {
   booked: 'Pesanan dibuat', dp: 'Terima DP', paid: 'Lunas', arrived: 'Tamu masuk', moved: 'Pindah kursi',
-  seats_added: 'Kursi ditambah', contact_corrected: 'Data pesanan diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
+  seats_added: 'Kursi ditambah', exchanged: 'Tiket ditukar', contact_corrected: 'Data pesanan diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
   payment_voided: 'Pembayaran dihapus', removed: 'Pesanan dihapus', cancelled: 'Dibatalkan', dp_forfeited: 'Dibatalkan, DP hangus',
   refunded: 'Direfund', proof_added: 'Bukti bayar diunggah', proof_removed: 'Bukti bayar dihapus',
 }
@@ -269,6 +269,8 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 /** One order as the booking sheet and the order list show it. */
 export interface PesananTiket {
   proofs?: BuktiFile[]
+  /** what each place was sold for; a zone line covers `capacity` people */
+  lines?: { seat_id: string, price: number, capacity: number }[]
   log?: CatatanPesanan[]
   /** name of the promo chosen at booking; '' = none */
   promo?: string

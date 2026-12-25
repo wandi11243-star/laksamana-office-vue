@@ -17,9 +17,9 @@ const emit = defineEmits<{ tutup: [], selesai: [] }>()
 const toast = useToast()
 const loket = useLoketTiket(() => props.eventId)
 /** '' = the order itself; the others are one action each. */
-const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tambah' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus' | 'kontak'>('')
+const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tambah' | 'tukar' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus' | 'kontak'>('')
 /** The seat map and the e-tickets open in their own sheet, in place of this one. */
-const lain = computed(() => ['pindah', 'tambah', 'tiket'].includes(langkah.value))
+const lain = computed(() => ['pindah', 'tambah', 'tukar', 'tiket'].includes(langkah.value))
 /** The seat map takes the whole sheet's place while seats are being moved. */
 const buka = computed({ get: () => Boolean(props.pesanan) && !lain.value, set: (v) => {
   // closing to make way for another sheet is not the user closing the order
@@ -365,7 +365,7 @@ function batalkan() {
                 <b
                   class="block text-highlighted"
                   :class="r.void ? 'line-through' : ''"
-                >{{ labelMetode(r.method) }}</b>
+                >{{ r.amount < 0 ? 'Uang kembali · ' : '' }}{{ labelMetode(r.method) }}</b>
                 <span class="block text-xs text-muted">{{ r.at ? waktuWib(r.at) : '—' }}<template v-if="r.by"> · {{ r.by }}</template><template v-if="r.void"> · dibatalkan</template></span>
               </span>
               <b
@@ -373,7 +373,7 @@ function batalkan() {
                 :class="r.void ? 'text-muted line-through' : 'text-highlighted'"
               >{{ rupiah(r.amount) }}</b>
               <span
-                v-if="bolehKoreksi && !r.void"
+                v-if="bolehKoreksi && !r.void && r.amount >= 0"
                 class="flex shrink-0 gap-1"
               >
                 <UButton
@@ -441,6 +441,16 @@ function batalkan() {
             @click="langkah = 'tambah'"
           >
             Tambah meja
+          </UButton>
+          <UButton
+            v-if="bisaTambah"
+            color="info"
+            variant="soft"
+            icon="i-lucide-arrow-up-down"
+            :class="KOTAK"
+            @click="langkah = 'tukar'"
+          >
+            Upgrade / downgrade
           </UButton>
           <UButton
             v-if="bisaPindah"
@@ -805,6 +815,13 @@ function batalkan() {
   />
   <EventTambahKursi
     v-if="pesanan && langkah === 'tambah'"
+    :pesanan="pesanan"
+    :event-id="eventId"
+    @tutup="langkah = ''"
+    @selesai="selesaiPindah"
+  />
+  <EventTukarTiket
+    v-if="pesanan && langkah === 'tukar'"
     :pesanan="pesanan"
     :event-id="eventId"
     @tutup="langkah = ''"
