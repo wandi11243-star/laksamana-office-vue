@@ -67,7 +67,9 @@ export default {
           'Persempit dengan saringan di bawahnya: hubungan (misalnya *Pernah deal*), *Source*, *Industri*, *Jumlah orang*, *Acara rutin*, *Tanggal lahir*, *Tingkat*, dan *Keaktifan*. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
           'Ingin tahu siapa saja yang biasa mengadakan acara tertentu (misalnya *Boxing* atau *Bukber*)? Pilih di saringan *Acara rutin*. Klien dengan beberapa acara muncul di setiap acaranya.',
           'Tekan judul kolom untuk mengurutkan.',
-          'Tekan nama klien untuk membuka kartunya: riwayat event, riwayat reservasi, follow up, profil, dan tombol *Edit*.',
+          'Tekan nama klien untuk membuka kartunya. Di atas ada nama, tandanya, dan tombol *WhatsApp*, *Follow Up*, *Edit*, serta hapus. '
+          + 'Di bawahnya angka penting (total belanja, jumlah event, event terakhir), lalu riwayat event, riwayat reservasi, data diri, profil & izin, dan riwayat follow up. '
+          + 'Akun yang punya akses *Reservasi* juga melihat berapa kali klien datang lewat reservasi dan rombongan terbesarnya.',
         ] },
         { t: 'langkah', judul: 'Mencari klien menurut ulang tahunnya', isi: [
           'Baris bertanda kue di bawah nama klien menunjukkan tanggal ulang tahun berikutnya dan berapa hari lagi. Yang tinggal 7 hari atau kurang ditulis tebal.',
@@ -148,7 +150,7 @@ export default {
           'Jumlah event dan belanja untuk tingkat hanya dari event berstatus *Event Done*. Event yang sudah lewat tapi belum ditandai *Event Done* belum menambah tingkat.',
           'Untuk keaktifan, event *Confirmed* atau *Deal* yang tanggalnya sudah lewat tetap dihitung sebagai datang.',
           '*Lead*, *Follow Up*, *Quotation*, dan *Lost* tidak dihitung.',
-          'Di kartu klien, di bawah tandanya tertulis alasannya: berapa event, berapa rupiah, dan kapan terakhir datang.',
+          'Di kartu klien, tulisan *Alasan tingkat* menyebut berapa event dan berapa rupiah; kapan terakhir datang tertulis di kotak *Event terakhir*.',
           'Pakai saringan *Tingkat* dan *Keaktifan* untuk mencari, misalnya *Klien tidur* yang tingkatnya masih *VIP* atau *Loyal*. *Export Excel* menyertakan kedua kolomnya.',
         ] },
         { t: 'langkah', judul: 'Mengubah angkanya', isi: [

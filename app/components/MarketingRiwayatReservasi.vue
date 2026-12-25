@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import type { Reservasi } from '~/composables/useReservasi'
 import type { ClientMkt } from '~/utils/marketing'
+import type { AngkaReservasiKartu } from '~/utils/marketing-reservasi'
 import { hpKunci, klienSeHpMkt, tglMkt } from '~/utils/marketing'
 import { cariReservasiMkt, kurangReservasiMkt, riwayatReservasiMkt } from '~/utils/marketing-reservasi'
 import { getGuestsSummary, listReservations } from '~/composables/useReservasi'
@@ -12,6 +13,7 @@ import { normStatus } from '~/utils/riwayat'
 import { hariIni } from '~/utils/format'
 
 const props = defineProps<{ client: ClientMkt }>()
+const emit = defineEmits<{ angka: [a: AngkaReservasiKartu] }>()
 const { data: st } = useStateMkt()
 
 const AWAL = 5
@@ -49,6 +51,11 @@ async function muat() {
 watch(() => `${props.client.id}|${props.client.hp ?? ''}`, muat, { immediate: true })
 
 const h = computed(() => riwayatReservasiMkt(rows.value, props.client.hp, hariIni()))
+watch(
+  () => ({ id: props.client.id, memuat: memuat.value, tahu: !!cari.value && !gagal.value, datang: h.value.datang, rombongan: h.value.rombongan }),
+  a => emit('angka', a),
+  { immediate: true },
+)
 const tampil = computed(() => (semua.value ? h.value.baris : h.value.baris.slice(0, AWAL)))
 const lain = computed(() => klienSeHpMkt(st.value.clients, props.client.hp, props.client.id).length)
 const ringkas = computed(() => [
@@ -71,10 +78,7 @@ const atasNama = (r: Reservasi) =>
 </script>
 
 <template>
-  <section>
-    <h4 class="mb-2 font-semibold text-highlighted">
-      Riwayat Reservasi
-    </h4>
+  <AppPanel title="Riwayat Reservasi">
     <p
       v-if="!cari"
       class="text-sm text-muted"
@@ -167,5 +171,5 @@ const atasNama = (r: Reservasi) =>
       Dari menu Reservasi, dicocokkan lewat nomor HP. Yang dihitung datang hanya yang ditandai <em>Datang</em>.
       Tidak ikut hitungan tingkat dan keaktifan.
     </p>
-  </section>
+  </AppPanel>
 </template>

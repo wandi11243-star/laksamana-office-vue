@@ -1,9 +1,11 @@
 <!--
   One client (old viewClient + delClient, deploy/marketing/index.html:6016-6122).
-  Tags, level and activity (utils/marketing-tingkat.ts), contact, Profil & izin (Dec 2026, the answers marketing collects, in the form's order, with
-  "Lengkapi" when some are missing, and which recurring events the team is reminded of and from
-  when), Riwayat Event, Riwayat Follow Up; footer: delete (del_client),
-  WhatsApp, Edit and Follow Up (edit_client).
+  Laid out after the owner's CRM file (25 Dec 2026): a wide side panel; head with initials and tags
+  (stage, Repeat, level and activity, utils/marketing-tingkat.ts); the actions on top, staying while
+  scrolling: WhatsApp, Follow Up and Edit (edit_client), delete (del_client); then one card each for the
+  key figures (with why the level, the next follow-up and the note), Riwayat Event, Riwayat Reservasi,
+  Data diri, Profil & izin (the answers marketing collects, in the form's order, with "Lengkapi" when some
+  are missing, and which recurring events the team is reminded of and from when) and Riwayat Follow Up.
 
   Deleting (F.6, F.7): a client that still holds events CANNOT be deleted — the
   sheet lists them instead. Otherwise the name must be typed exactly; its
@@ -11,6 +13,7 @@
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
+import type { AngkaReservasiKartu } from '~/utils/marketing-reservasi'
 import { eventsClientMkt, menangClientMkt, namaCocok, peluangClientMkt, rentangTglMkt, selesaiClientMkt, tglMkt } from '~/utils/marketing'
 import { belanjaClientMkt, eventFinance } from '~/utils/marketing-uang'
 import { ikonStatusMkt, warnaStatusMkt } from '~/utils/status-marketing'
@@ -18,7 +21,7 @@ import { hariIni, rupiah } from '~/utils/format'
 import { waTautan } from '~/utils/wa'
 import { bacaAcaraRutinMkt, bacaPaxMkt, orangMkt, perusahaanMkt, profilDitanyaMkt, profilKosongMkt, tulisHutMkt } from '~/utils/marketing-profil'
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
-import { KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt, ketKeaktifanMkt } from '~/utils/marketing-tingkat'
+import { KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt } from '~/utils/marketing-tingkat'
 
 const props = defineProps<{ clientId: string | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -37,7 +40,7 @@ const evs = computed(() => (c.value ? eventsClientMkt(st.value.events, c.value.i
 const fus = computed(() => st.value.followups.filter(f => f.clientId === props.clientId).sort((a, b) => String(b.at).localeCompare(String(a.at))))
 const belanja = computed(() => (c.value ? belanjaClientMkt(st.value.events, st.value.settings, c.value.id) : 0))
 const peluang = computed(() => (c.value ? peluangClientMkt(st.value.events, c.value.id) : []))
-const repeat = computed(() => (c.value ? selesaiClientMkt(st.value.events, c.value.id).length > 1 : false))
+const selesai = computed(() => (c.value ? selesaiClientMkt(st.value.events, c.value.id).length : 0))
 const pernahDeal = computed(() => (c.value ? menangClientMkt(st.value.events, c.value.id).length > 0 : false))
 const namaUser = (id?: string) => st.value.users.find(u => u.id === id)?.name ?? '—'
 const namaEvent = (id?: string) => st.value.events.find(e => e.id === id)?.nama
@@ -48,6 +51,32 @@ const grand = (id: string) => {
 const { ringkas } = useTingkatKlienMkt()
 const tk = computed(() => (c.value ? ringkas(c.value.id) : null))
 const wa = computed(() => (c.value ? waTautan(c.value.hp, `Halo ${c.value.nama}, dari tim Laksamana Muda 👋`) : ''))
+
+// ---- angka ringkas ----
+// Words that start with a letter or digit, so "Rina & Bagas" reads RB, not R&.
+const inisial = computed(() => judul.value.split(/\s+/).filter(k => /^[\p{L}\p{N}]/u.test(k)).slice(0, 2).map(k => k[0]).join('').toUpperCase())
+const angkaRsv = ref<AngkaReservasiKartu | null>(null)
+const angka = computed(() => {
+  const x = tk.value
+  const isi: { label: string, nilai: string, ket?: string }[] = [
+    { label: 'Total belanja', nilai: belanja.value ? rupiah(belanja.value) : '—', ket: 'dari event selesai' },
+    { label: 'Event', nilai: String(evs.value.length), ket: `${selesai.value} selesai` },
+    {
+      label: 'Event terakhir',
+      nilai: x?.terakhir ? (x.hariSejak ? `${x.hariSejak} hari lalu` : 'Hari ini') : '—',
+      ket: [x?.terakhir && tglMkt(x.terakhir), x?.berikut && `berikutnya ${tglMkt(x.berikut)}`].filter(Boolean).join(' · '),
+    },
+  ]
+  if (!bisaReservasi.value) return isi
+  // The history below reports these; until it has for this client, the boxes wait.
+  const r = angkaRsv.value?.id === c.value?.id ? angkaRsv.value : null
+  const tulis = (teks: string) => (!r || r.memuat ? '…' : r.tahu ? teks : '—')
+  isi.push(
+    { label: 'Datang lewat reservasi', nilai: tulis(`${r?.datang} kali`) },
+    { label: 'Rombongan terbesar', nilai: tulis(r?.rombongan ? `${r.rombongan} orang` : '—'), ket: 'dalam satu reservasi' },
+  )
+  return isi
+})
 
 // ---- Profil & izin ----
 const kosong = computed(() => (c.value ? profilKosongMkt(c.value) : []))
@@ -111,278 +140,73 @@ async function hapus() {
   <ResponsiveSheet
     v-model:open="open"
     :title="judul"
-    :description="keterangan"
+    samping
   >
-    <template v-if="c">
-      <div class="mb-4 flex flex-wrap gap-1.5">
-        <AppStatus
-          v-for="e in peluang.slice(0, 3)"
-          :key="e.id"
-          :color="warnaStatusMkt(e.status)"
-          :icon="ikonStatusMkt(e.status)"
-          size="sm"
-        >
-          {{ e.status }}
-        </AppStatus>
-        <UBadge
-          v-if="peluang.length > 3"
-          :label="`+${peluang.length - 3}`"
-          color="neutral"
-          variant="soft"
-        />
-        <AppStatus
-          v-if="repeat"
-          color="gold"
-          icon="i-lucide-repeat"
-          size="sm"
-        >
-          Repeat
-        </AppStatus>
-        <AppStatus
-          v-else-if="pernahDeal"
-          color="success"
-          icon="i-lucide-handshake"
-          size="sm"
-        >
-          Pernah deal
-        </AppStatus>
-        <UBadge
-          :label="`${evs.length} event`"
-          color="neutral"
-          variant="soft"
-        />
-        <UBadge
-          v-if="belanja"
-          :label="`Total ${rupiah(belanja)}`"
-          variant="soft"
-        />
-      </div>
-      <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1.5 text-sm">
-        <template v-if="tk">
-          <dt class="text-muted">
-            Tingkat
-          </dt>
-          <dd>
-            <AppStatus
-              :color="TINGKAT_MKT[tk.tingkat].warna"
-              :icon="TINGKAT_MKT[tk.tingkat].icon"
-              size="sm"
-            >
-              {{ TINGKAT_MKT[tk.tingkat].label }}
-            </AppStatus>
-            <span class="mt-0.5 block text-xs text-muted">{{ alasanTingkatMkt(tk) }}</span>
-          </dd>
-          <dt class="text-muted">
-            Keaktifan
-          </dt>
-          <dd>
-            <AppStatus
-              :color="KEAKTIFAN_MKT[tk.keaktifan].warna"
-              :icon="KEAKTIFAN_MKT[tk.keaktifan].icon"
-              size="sm"
-            >
-              {{ KEAKTIFAN_MKT[tk.keaktifan].label }}
-            </AppStatus>
-            <span class="mt-0.5 block text-xs text-muted">{{ ketKeaktifanMkt(tk, tglMkt) }}</span>
-          </dd>
-        </template>
-        <dt class="text-muted">
-          Kontak
-        </dt>
-        <dd>{{ [c.hp, c.email, c.ig].filter(Boolean).join(' · ') }}</dd>
-        <dt class="text-muted">
-          Alamat
-        </dt>
-        <dd>{{ c.alamat || '—' }}</dd>
-        <dt class="text-muted">
-          Input
-        </dt>
-        <dd>{{ tglMkt(c.createdAt) }}</dd>
-        <dt class="text-muted">
-          Kontak terakhir
-        </dt>
-        <dd>{{ tglMkt(c.lastContact) }}</dd>
-        <dt class="text-muted">
-          Next follow up
-        </dt>
-        <dd>{{ tglMkt(c.nextFU) }}</dd>
-        <dt class="text-muted">
-          Catatan
-        </dt>
-        <dd class="whitespace-pre-line">
-          {{ c.catatan || '—' }}
-        </dd>
-      </dl>
-
-      <USeparator class="my-4" />
-      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h4 class="font-semibold text-highlighted">
-          Profil & izin
-        </h4>
-        <div
-          v-if="kosong.length"
-          class="flex items-center gap-2"
-        >
-          <span class="text-xs text-muted">{{ ditanya - kosong.length }} dari {{ ditanya }} terisi</span>
-          <UButton
-            v-if="can('edit_client')"
-            label="Lengkapi"
-            icon="i-lucide-pencil"
-            color="neutral"
-            variant="soft"
-            size="xs"
-            :title="`Belum diisi: ${kosong.join(', ')}`"
-            @click="open = false; emit('edit', c)"
-          />
-        </div>
-      </div>
-      <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1.5 text-sm">
-        <dt class="text-muted">
-          Jabatan
-        </dt>
-        <dd>{{ c.jabatan || '—' }}</dd>
-        <dt class="text-muted">
-          Izin WhatsApp
-        </dt>
-        <dd>
-          <AppStatus
-            :color="izin.color"
-            :icon="izin.icon"
-            size="sm"
+    <template #title>
+      <span class="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          class="grid size-12 shrink-0 place-items-center rounded-xl bg-gold-soft text-base font-bold text-gold-deep"
+        >{{ inisial }}</span>
+        <span class="min-w-0">
+          <span class="block text-xl leading-tight font-bold break-words">{{ judul }}</span>
+          <span class="mt-0.5 block text-sm font-normal text-muted normal-case">{{ keterangan }}</span>
+          <span
+            v-if="c"
+            class="mt-2 flex flex-wrap gap-1.5 normal-case"
           >
-            {{ izin.label }}
-          </AppStatus>
-        </dd>
-        <template v-if="!perorangan || c.industri">
-          <dt class="text-muted">
-            Industri
-          </dt>
-          <dd>{{ c.industri || '—' }}</dd>
-        </template>
-        <template v-if="!perorangan || tulisHutMkt(c.hut)">
-          <dt class="text-muted">
-            HUT perusahaan
-          </dt>
-          <dd>{{ tulisHutMkt(c.hut) || '—' }}</dd>
-        </template>
-        <dt class="text-muted">
-          Acara rutin
-        </dt>
-        <dd>{{ acara.length ? acara.join(', ') : '—' }}</dd>
-        <template v-if="pengingat.length">
-          <dt class="text-muted">
-            Pengingat
-          </dt>
-          <dd>
-            <ul class="space-y-1.5">
-              <li
-                v-for="r in pengingat"
-                :key="r.acara"
-                class="flex gap-1.5"
-              >
-                <UIcon
-                  :name="r.ingat && !r.kurang ? 'i-lucide-bell' : 'i-lucide-bell-off'"
-                  class="mt-0.5 size-4 shrink-0"
-                  :class="r.ingat && !r.kurang ? 'text-primary' : 'text-dimmed'"
-                />
-                <span class="min-w-0">
-                  <span class="block text-highlighted">{{ r.acara }}</span>
-                  <span class="block text-xs text-muted">{{ ketPengingatMkt(r, hari) }}</span>
-                  <span
-                    v-if="r.catatan"
-                    class="block text-xs break-words text-muted italic"
-                  >{{ r.catatan }}</span>
-                </span>
-              </li>
-            </ul>
-          </dd>
-        </template>
-        <dt class="text-muted">
-          Jumlah orang
-        </dt>
-        <dd>{{ pax ? `±\u00A0${pax} orang` : '—' }}</dd>
-      </dl>
-
-      <USeparator class="my-4" />
-      <h4 class="mb-2 font-semibold text-highlighted">
-        Riwayat Event
-      </h4>
-      <p
-        v-if="!evs.length"
-        class="text-sm text-muted"
-      >
-        Belum ada event.
-      </p>
-      <ul
-        v-else
-        class="divide-y divide-default"
-      >
-        <li
-          v-for="e in evs"
-          :key="e.id"
-        >
-          <button
-            type="button"
-            class="flex w-full items-start justify-between gap-3 py-2 text-left"
-            @click="buka(e.id)"
-          >
-            <span class="min-w-0">
-              <b class="block truncate">{{ e.nama }}</b>
-              <span class="text-xs text-muted">{{ rentangTglMkt(e) }}</span>
-            </span>
-            <span class="shrink-0 text-right">
+            <template v-if="tk">
               <AppStatus
-                :color="warnaStatusMkt(e.status)"
-                :icon="ikonStatusMkt(e.status)"
+                :color="TINGKAT_MKT[tk.tingkat].warna"
+                :icon="TINGKAT_MKT[tk.tingkat].icon"
                 size="sm"
-              >{{ e.status }}</AppStatus>
-              <span class="num block text-xs text-muted">{{ rupiah(grand(e.id)) }}</span>
-            </span>
-          </button>
-        </li>
-      </ul>
-
-      <template v-if="bisaReservasi">
-        <USeparator class="my-4" />
-        <MarketingRiwayatReservasi :client="c" />
-      </template>
-
-      <USeparator class="my-4" />
-      <h4 class="mb-2 font-semibold text-highlighted">
-        Riwayat Follow Up
-      </h4>
-      <p
-        v-if="!fus.length"
-        class="text-sm text-muted"
-      >
-        Belum ada follow up.
-      </p>
-      <ol
-        v-else
-        class="space-y-3 border-s border-default ps-4"
-      >
-        <li
-          v-for="f in fus"
-          :key="f.id"
-          class="text-sm"
-        >
-          <p class="text-xs text-muted">
-            {{ String(f.at).replace('T', ' ') }} · {{ namaUser(f.by) }} · {{ namaEvent(f.eventId) || 'Umum / after-sales' }}
-          </p>
-          <p class="font-semibold">
-            {{ f.action }} → {{ f.hasil }}
-          </p>
-          <p
-            v-if="f.note"
-            class="whitespace-pre-line text-muted"
-          >
-            {{ f.note }}
-          </p>
-        </li>
-      </ol>
+              >{{ TINGKAT_MKT[tk.tingkat].label }}</AppStatus>
+              <AppStatus
+                :color="KEAKTIFAN_MKT[tk.keaktifan].warna"
+                :icon="KEAKTIFAN_MKT[tk.keaktifan].icon"
+                size="sm"
+              >{{ KEAKTIFAN_MKT[tk.keaktifan].label }}</AppStatus>
+            </template>
+            <AppStatus
+              v-if="selesai > 1"
+              color="gold"
+              icon="i-lucide-repeat"
+              size="sm"
+            >Repeat</AppStatus>
+            <AppStatus
+              v-else-if="pernahDeal"
+              color="success"
+              icon="i-lucide-handshake"
+              size="sm"
+            >Pernah deal</AppStatus>
+            <AppStatus
+              v-for="e in peluang.slice(0, 3)"
+              :key="e.id"
+              :color="warnaStatusMkt(e.status)"
+              :icon="ikonStatusMkt(e.status)"
+              size="sm"
+            >{{ e.status }}</AppStatus>
+            <UBadge
+              v-if="peluang.length > 3"
+              :label="`+${peluang.length - 3}`"
+              color="neutral"
+              variant="soft"
+            />
+          </span>
+        </span>
+      </span>
     </template>
-    <template #footer>
-      <template v-if="c">
+
+    <template v-if="c">
+      <div class="sticky top-0 z-10 -mx-4 flex flex-wrap gap-2 bg-muted px-4 py-3 sm:-mx-5 sm:px-5">
+        <UButton
+          label="WhatsApp"
+          icon="i-lucide-message-circle"
+          color="neutral"
+          variant="outline"
+          :to="wa"
+          target="_blank"
+        />
         <UButton
           v-if="can('edit_client')"
           label="Follow Up"
@@ -398,14 +222,6 @@ async function hapus() {
           @click="open = false; emit('edit', c)"
         />
         <UButton
-          label="WhatsApp"
-          icon="i-lucide-message-circle"
-          color="neutral"
-          variant="outline"
-          :to="wa"
-          target="_blank"
-        />
-        <UButton
           v-if="can('del_client')"
           icon="i-lucide-trash-2"
           color="error"
@@ -413,7 +229,295 @@ async function hapus() {
           aria-label="Hapus client permanen"
           @click="mintaHapus"
         />
-      </template>
+      </div>
+
+      <AppPanel class="last:mb-0">
+        <dl class="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3">
+          <div
+            v-for="a in angka"
+            :key="a.label"
+            class="min-w-0"
+          >
+            <dt class="text-xs text-muted">
+              {{ a.label }}
+            </dt>
+            <dd class="num text-lg leading-snug font-bold break-words text-highlighted">
+              {{ a.nilai }}
+            </dd>
+            <dd
+              v-if="a.ket"
+              class="text-xs text-muted"
+            >
+              {{ a.ket }}
+            </dd>
+          </div>
+        </dl>
+        <USeparator class="my-4" />
+        <dl class="space-y-2 text-sm">
+          <div v-if="tk">
+            <dt class="text-xs text-muted">
+              Alasan tingkat {{ TINGKAT_MKT[tk.tingkat].label }}
+            </dt>
+            <dd>{{ alasanTingkatMkt(tk) }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">
+              Next follow up
+            </dt>
+            <dd>{{ tglMkt(c.nextFU) }}</dd>
+          </div>
+          <div v-if="c.catatan">
+            <dt class="text-xs text-muted">
+              Catatan
+            </dt>
+            <dd class="break-words whitespace-pre-line">
+              {{ c.catatan }}
+            </dd>
+          </div>
+        </dl>
+      </AppPanel>
+
+      <AppPanel
+        title="Riwayat Event"
+        class="last:mb-0"
+      >
+        <p
+          v-if="!evs.length"
+          class="text-sm text-muted"
+        >
+          Belum ada event.
+        </p>
+        <ul
+          v-else
+          class="divide-y divide-default"
+        >
+          <li
+            v-for="e in evs"
+            :key="e.id"
+          >
+            <button
+              type="button"
+              class="flex w-full items-start justify-between gap-3 py-2 text-left"
+              @click="buka(e.id)"
+            >
+              <span class="min-w-0">
+                <b class="block truncate">{{ e.nama }}</b>
+                <span class="text-xs text-muted">{{ rentangTglMkt(e) }}</span>
+              </span>
+              <span class="shrink-0 text-right">
+                <AppStatus
+                  :color="warnaStatusMkt(e.status)"
+                  :icon="ikonStatusMkt(e.status)"
+                  size="sm"
+                >{{ e.status }}</AppStatus>
+                <span class="num block text-xs text-muted">{{ rupiah(grand(e.id)) }}</span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </AppPanel>
+
+      <MarketingRiwayatReservasi
+        v-if="bisaReservasi"
+        :client="c"
+        class="last:mb-0"
+        @angka="angkaRsv = $event"
+      />
+
+      <AppPanel
+        title="Data diri"
+        class="last:mb-0"
+      >
+        <dl class="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">
+              No. HP
+            </dt>
+            <dd class="num break-words">
+              {{ c.hp || '—' }}
+            </dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">
+              Email
+            </dt>
+            <dd class="break-all">
+              {{ c.email || '—' }}
+            </dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">
+              Instagram
+            </dt>
+            <dd class="break-all">
+              {{ c.ig || '—' }}
+            </dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">
+              Alamat
+            </dt>
+            <dd class="break-words">
+              {{ c.alamat || '—' }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">
+              Input
+            </dt>
+            <dd>{{ tglMkt(c.createdAt) }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">
+              Kontak terakhir
+            </dt>
+            <dd>{{ tglMkt(c.lastContact) }}</dd>
+          </div>
+        </dl>
+      </AppPanel>
+
+      <AppPanel
+        title="Profil & izin"
+        class="last:mb-0"
+      >
+        <template
+          v-if="kosong.length"
+          #actions
+        >
+          <span class="text-xs text-muted">{{ ditanya - kosong.length }} dari {{ ditanya }} terisi</span>
+          <UButton
+            v-if="can('edit_client')"
+            label="Lengkapi"
+            icon="i-lucide-pencil"
+            color="neutral"
+            variant="soft"
+            size="xs"
+            :title="`Belum diisi: ${kosong.join(', ')}`"
+            @click="open = false; emit('edit', c)"
+          />
+        </template>
+        <dl class="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
+          <div>
+            <dt class="text-xs text-muted">
+              Izin WhatsApp
+            </dt>
+            <dd>
+              <AppStatus
+                :color="izin.color"
+                :icon="izin.icon"
+                size="sm"
+              >
+                {{ izin.label }}
+              </AppStatus>
+            </dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">
+              Jabatan
+            </dt>
+            <dd class="break-words">
+              {{ c.jabatan || '—' }}
+            </dd>
+          </div>
+          <div
+            v-if="!perorangan || c.industri"
+            class="min-w-0"
+          >
+            <dt class="text-xs text-muted">
+              Industri
+            </dt>
+            <dd class="break-words">
+              {{ c.industri || '—' }}
+            </dd>
+          </div>
+          <div v-if="!perorangan || tulisHutMkt(c.hut)">
+            <dt class="text-xs text-muted">
+              HUT perusahaan
+            </dt>
+            <dd>{{ tulisHutMkt(c.hut) || '—' }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">
+              Acara rutin
+            </dt>
+            <dd class="break-words">
+              {{ acara.length ? acara.join(', ') : '—' }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-muted">
+              Jumlah orang
+            </dt>
+            <dd>{{ pax ? `±\u00A0${pax} orang` : '—' }}</dd>
+          </div>
+          <div
+            v-if="pengingat.length"
+            class="sm:col-span-2"
+          >
+            <dt class="mb-1 text-xs text-muted">
+              Pengingat
+            </dt>
+            <dd>
+              <ul class="space-y-1.5">
+                <li
+                  v-for="r in pengingat"
+                  :key="r.acara"
+                  class="flex gap-1.5"
+                >
+                  <UIcon
+                    :name="r.ingat && !r.kurang ? 'i-lucide-bell' : 'i-lucide-bell-off'"
+                    class="mt-0.5 size-4 shrink-0"
+                    :class="r.ingat && !r.kurang ? 'text-primary' : 'text-dimmed'"
+                  />
+                  <span class="min-w-0">
+                    <span class="block text-highlighted">{{ r.acara }}</span>
+                    <span class="block text-xs text-muted">{{ ketPengingatMkt(r, hari) }}</span>
+                    <span
+                      v-if="r.catatan"
+                      class="block text-xs break-words text-muted italic"
+                    >{{ r.catatan }}</span>
+                  </span>
+                </li>
+              </ul>
+            </dd>
+          </div>
+        </dl>
+      </AppPanel>
+
+      <AppPanel
+        title="Riwayat Follow Up"
+        class="last:mb-0"
+      >
+        <p
+          v-if="!fus.length"
+          class="text-sm text-muted"
+        >
+          Belum ada follow up.
+        </p>
+        <ol
+          v-else
+          class="space-y-3 border-s border-default ps-4"
+        >
+          <li
+            v-for="f in fus"
+            :key="f.id"
+            class="text-sm"
+          >
+            <p class="text-xs text-muted">
+              {{ String(f.at).replace('T', ' ') }} · {{ namaUser(f.by) }} · {{ namaEvent(f.eventId) || 'Umum / after-sales' }}
+            </p>
+            <p class="font-semibold">
+              {{ f.action }} → {{ f.hasil }}
+            </p>
+            <p
+              v-if="f.note"
+              class="whitespace-pre-line text-muted"
+            >
+              {{ f.note }}
+            </p>
+          </li>
+        </ol>
+      </AppPanel>
     </template>
   </ResponsiveSheet>
 
