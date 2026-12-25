@@ -15,9 +15,10 @@
   Search (nama, perusahaan, PIC, hp, email, ig), the relation filter and the Source filter (SOURCES + any typed source
   in use), then Industri, Jumlah orang and Acara rutin (Dec 2026), each option with its number of clients, and Tanggal lahir (only
   "belum diisi": who is coming up is Marketing › Ulang tahun klien, so it is not repeated here — 24 Dec 2026).
-  Columns KOL; a star marks a VIP client (spending on finished events above Rp20 juta). Under the name: the next
-  birthday (a line, not a column: one more column pushed Next FU out of sight at 1366px); under Next FU: the last
-  contact.
+  Columns KOL. Under the name: the next birthday (a line, not a column: one more column pushed Next FU out of sight
+  at 1366px), then the client's level and, when they are drifting away, their activity (utils/marketing-tingkat.ts,
+  owner 25 Dec 2026), each with its own filter; under Next FU: the last contact. "Aturan tingkat" (for those who may
+  open Marketing › Pengaturan) changes the limits.
 
   On top (owner request, Nov 2026 — "kasih seperti di dashboard"): stat cards for the filtered list and two
   rankings, Top omset (spending on finished events, with the average per event) and Top jumlah event (events won:
@@ -36,7 +37,7 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { ClientMkt, EventMkt, KolomMkt, RencanaImporMkt } from '~/utils/marketing'
 import {
-  BATAS_VIP_MKT, KOLOM_CSV_CLIENT, OPSI_RELASI_MKT, SOURCE_CLIENT_MKT, TAHAP_TERBUKA_MKT, bacaCsvMkt, csvTeksMkt,
+  KOLOM_CSV_CLIENT, OPSI_RELASI_MKT, SOURCE_CLIENT_MKT, TAHAP_TERBUKA_MKT, bacaCsvMkt, csvTeksMkt,
   eventsClientMkt, menangClientMkt, peluangClientMkt, rencanaImporClient, saringClientMkt, selesaiClientMkt, tglMkt,
 } from '~/utils/marketing'
 import { belanjaClientMkt, eventFinance } from '~/utils/marketing-uang'
@@ -46,6 +47,10 @@ import { unduhCsv } from '~/utils/riwayat'
 import { cocokProfilMkt, opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt, orangMkt, perusahaanMkt } from '~/utils/marketing-profil'
 import type { SaringUltah } from '~/utils/ulang-tahun'
 import { OPSI_SARING_ULTAH, cocokSaringUltah, sisaUltah, ultahBerikut } from '~/utils/ulang-tahun'
+import {
+  KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt, ketKeaktifanMkt, opsiSaringKeaktifanMkt, opsiSaringTingkatMkt,
+  syaratTingkatMkt,
+} from '~/utils/marketing-tingkat'
 
 definePageMeta({
   access: ['marketing'],
@@ -61,12 +66,13 @@ definePageMeta({
 
 const toast = useToast()
 const { data: st, error } = useStateMkt()
-const { saya, can } = useAksesMkt()
+const { saya, can, canView } = useAksesMkt()
+const { aturan, ringkas: tingkatKlien } = useTingkatKlienMkt()
 
 const SEMUA = '__semua'
 /** Perorangan = no company (perusahaanMkt reads a typed "Perorangan" as none); '' = both. */
 type JenisKlien = '' | 'perorangan' | 'perusahaan'
-const f = useState('klien-filter', () => ({ q: '', rel: '', source: '', industri: '', rombongan: '', acara: '', ultah: '' as SaringUltah, jenis: '' as JenisKlien }))
+const f = useState('klien-filter', () => ({ q: '', rel: '', source: '', industri: '', rombongan: '', acara: '', ultah: '' as SaringUltah, jenis: '' as JenisKlien, tingkat: '', keaktifan: '' }))
 const fRel = computed({ get: () => f.value.rel || SEMUA, set: (v: string) => {
   f.value.rel = v === SEMUA ? '' : v
 } })
@@ -83,6 +89,12 @@ const fRombongan = computed({ get: () => f.value.rombongan || SEMUA, set: (v: st
 const fAcara = computed({ get: () => f.value.acara || SEMUA, set: (v: string) => {
   f.value.acara = v === SEMUA ? '' : v
 } })
+const fTingkat = computed({ get: () => f.value.tingkat || SEMUA, set: (v: string) => {
+  f.value.tingkat = v === SEMUA ? '' : v
+} })
+const fKeaktifan = computed({ get: () => f.value.keaktifan || SEMUA, set: (v: string) => {
+  f.value.keaktifan = v === SEMUA ? '' : v
+} })
 const fUltah = computed({ get: () => f.value.ultah || SEMUA, set: (v: string) => {
   f.value.ultah = (v === SEMUA ? '' : v) as SaringUltah
 } })
@@ -91,6 +103,9 @@ const opsiUltah = OPSI_SARING_ULTAH.map(keSemua)
 const opsiIndustri = computed(() => opsiSaringIndustriMkt(st.value.clients).map(keSemua))
 const opsiRombongan = computed(() => opsiSaringRombonganMkt(st.value.clients).map(keSemua))
 const opsiAcara = computed(() => opsiSaringAcaraMkt(st.value.clients).map(keSemua))
+const idKlien = computed(() => st.value.clients.map(c => c.id))
+const opsiTingkat = computed(() => opsiSaringTingkatMkt(idKlien.value, tingkatKlien).map(keSemua))
+const opsiKeaktifan = computed(() => opsiSaringKeaktifanMkt(idKlien.value, tingkatKlien).map(keSemua))
 const opsiRel = [{ value: SEMUA, label: 'Semua Client' }, ...OPSI_RELASI_MKT]
 const opsiSource = computed(() => [
   { value: SEMUA, label: 'Semua Source' },
@@ -151,6 +166,17 @@ function ultah(c: ClientMkt): { tgl: string, kapan: string, dekat: boolean } | n
   if (n === null || !tgl) return null
   return { tgl: fTglP(tgl), kapan: n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi`, dekat: n <= 7 }
 }
+/**
+ * The tags under a client's name: the level (not "Baru", which most clients are) and the activity only when it
+ * asks for something (drifting or asleep). Hovering tells why.
+ */
+function tandaKlien(c: ClientMkt) {
+  const r = tingkatKlien(c.id)
+  return [
+    ...(r.tingkat === 'baru' ? [] : [{ ...TINGKAT_MKT[r.tingkat], kenapa: alasanTingkatMkt(r) }]),
+    ...(r.keaktifan === 'jarang' || r.keaktifan === 'tidur' ? [{ ...KEAKTIFAN_MKT[r.keaktifan], kenapa: ketKeaktifanMkt(r, tglMkt) }] : []),
+  ]
+}
 /** Last contact as "12 Des", with the year when it is not this year's. */
 const kontakAkhir = (d: string) => fTglP(d) + (d.slice(0, 4) === hari.slice(0, 4) ? '' : ` ${d.slice(0, 4)}`)
 
@@ -165,11 +191,13 @@ const KOL: KolomMkt<ClientMkt>[] = [
   { k: 'jml', t: 'Jumlah Event', v: c => jmlEvent(c.id), turun: true },
   { k: 'fu', t: 'Next FU', v: c => c.nextFU },
 ]
-const tbl = useTabelMkt('klien', KOL, () => `${f.value.q}|${f.value.rel}|${f.value.source}|${f.value.industri}|${f.value.rombongan}|${f.value.acara}|${f.value.ultah}|${f.value.jenis}|${periode.value}`)
+const tbl = useTabelMkt('klien', KOL, () => `${f.value.q}|${f.value.rel}|${f.value.source}|${f.value.industri}|${f.value.rombongan}|${f.value.acara}|${f.value.ultah}|${f.value.jenis}|${f.value.tingkat}|${f.value.keaktifan}|${periode.value}`)
 const jenisKlien = (c: ClientMkt): JenisKlien => (perusahaanMkt(c) ? 'perusahaan' : 'perorangan')
 /** Every filter but Perorangan / Perusahaan, so the switch can count what each of its choices shows. */
 const dasar = computed(() => saringClientMkt(st.value.clients, st.value.events, f.value)
-  .filter(c => cocokProfilMkt(c, f.value) && cocokSaringUltah(c, f.value.ultah || '', hari)))
+  .filter(c => cocokProfilMkt(c, f.value) && cocokSaringUltah(c, f.value.ultah || '', hari))
+  .filter(c => (!f.value.tingkat || tingkatKlien(c.id).tingkat === f.value.tingkat)
+    && (!f.value.keaktifan || tingkatKlien(c.id).keaktifan === f.value.keaktifan)))
 const data = computed(() => (f.value.jenis ? dasar.value.filter(c => jenisKlien(c) === f.value.jenis) : dasar.value))
 const opsiJenis = computed(() => {
   const n = (j: JenisKlien) => dasar.value.filter(c => jenisKlien(c) === j).length
@@ -277,6 +305,8 @@ function followUp(id: string) {
   fuBuka.value = true
 }
 
+const aturanBuka = ref(false)
+
 // ---- export ----
 function ekspor() {
   const rows = data.value
@@ -289,6 +319,8 @@ function ekspor() {
       if (kol.k === 'Jumlah Event') return eventsClientMkt(st.value.events, c.id).length
       if (kol.k === 'Peluang Aktif') return peluangClientMkt(st.value.events, c.id).length
       if (kol.k === 'Total Spending') return belanja(c.id)
+      if (kol.k === 'Tingkat') return TINGKAT_MKT[tingkatKlien(c.id).tingkat].label
+      if (kol.k === 'Keaktifan') return KEAKTIFAN_MKT[tingkatKlien(c.id).keaktifan].label
       return kol.b ? (c[kol.b] ?? '') : ''
     }))
   }
@@ -347,6 +379,14 @@ async function terapkan() {
     description="Semua klien, perorangan dan perusahaan, dalam satu tabel. Fitur Marketing memakai data dari sini."
   >
     <template #actions>
+      <UButton
+        v-if="canView('settings')"
+        label="Aturan tingkat"
+        icon="i-lucide-sliders-horizontal"
+        color="neutral"
+        variant="outline"
+        @click="aturanBuka = true"
+      />
       <UButton
         label="Export Excel"
         icon="i-lucide-download"
@@ -455,7 +495,7 @@ async function terapkan() {
           >{{ mode === 'omset' ? `Omset event selesai terbesar · ${labelPeriode}.`
             : `Event terbanyak (Confirmed, Deal, Event Done) · ${labelPeriode}.` }}</span>
         </div>
-        <!-- Perorangan / Perusahaan and the search on one line (the search under it on a phone), the five filters in
+        <!-- Perorangan / Perusahaan and the search on one line (the search under it on a phone), the filters in
           even columns below (two on a tablet, stacked on a phone). -->
         <div class="mb-3 flex flex-wrap items-center gap-3">
           <!-- Small and without icons, so the three choices stay on one line on a 390px phone. -->
@@ -473,7 +513,7 @@ async function terapkan() {
             class="w-full min-w-0 sm:w-auto sm:flex-1"
           />
         </div>
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <USelect
             v-model="fRel"
             :items="opsiRel"
@@ -510,6 +550,18 @@ async function terapkan() {
             class="w-full"
             aria-label="Tanggal lahir"
           />
+          <USelect
+            v-model="fTingkat"
+            :items="opsiTingkat"
+            class="w-full"
+            aria-label="Tingkat"
+          />
+          <USelect
+            v-model="fKeaktifan"
+            :items="opsiKeaktifan"
+            class="w-full"
+            aria-label="Keaktifan"
+          />
         </div>
       </AppPanel>
 
@@ -540,14 +592,8 @@ async function terapkan() {
                   :class="peringkat.get(row.original.id)! <= 3 ? 'bg-primary text-white' : 'bg-muted text-highlighted'"
                 >{{ peringkat.get(row.original.id) }}</span>
                 <div class="min-w-0">
-                  <p class="flex items-center gap-1 text-base font-bold break-words text-highlighted [overflow-wrap:anywhere]">
+                  <p class="text-base font-bold break-words text-highlighted [overflow-wrap:anywhere]">
                     {{ perusahaanMkt(row.original) || row.original.nama }}
-                    <UIcon
-                      v-if="belanja(row.original.id) > BATAS_VIP_MKT"
-                      name="i-lucide-star"
-                      class="size-3.5 shrink-0 text-primary-500"
-                      title="Klien VIP — total belanja di atas Rp20 juta"
-                    />
                   </p>
                   <p
                     class="text-xs break-words text-muted [overflow-wrap:anywhere]"
@@ -567,6 +613,21 @@ async function terapkan() {
                     />
                     <span class="num">{{ ultah(row.original)!.tgl }} · {{ ultah(row.original)!.kapan }}</span>
                   </p>
+                  <div
+                    v-if="tandaKlien(row.original).length"
+                    class="mt-1 flex flex-wrap gap-1"
+                  >
+                    <AppStatus
+                      v-for="t in tandaKlien(row.original)"
+                      :key="t.label"
+                      :color="t.warna"
+                      :icon="t.icon"
+                      :title="t.kenapa"
+                      size="sm"
+                    >
+                      {{ t.label }}
+                    </AppStatus>
+                  </div>
                 </div>
               </div>
             </template>
@@ -668,11 +729,6 @@ async function terapkan() {
                       class="num text-gold-deep"
                     >#{{ peringkat.get(c.id) }}</span>
                     {{ perusahaanMkt(c) || c.nama }}
-                    <UIcon
-                      v-if="belanja(c.id) > BATAS_VIP_MKT"
-                      name="i-lucide-star"
-                      class="size-3.5 text-primary-500"
-                    />
                   </span>
                   <span class="block text-xs text-muted">{{ [barisDua(c), c.hp].filter(Boolean).join(' · ') }}</span>
                   <span class="block text-xs text-muted">{{ [c.source, namaUser(c.mktPIC)].filter(Boolean).join(' · ') }}</span>
@@ -688,6 +744,13 @@ async function terapkan() {
                     <span class="num">{{ ultah(c)!.tgl }} · {{ ultah(c)!.kapan }}</span>
                   </span>
                   <span class="mt-1 flex flex-wrap gap-1">
+                    <AppStatus
+                      v-for="t in tandaKlien(c)"
+                      :key="t.label"
+                      :color="t.warna"
+                      :icon="t.icon"
+                      size="sm"
+                    >{{ t.label }}</AppStatus>
                     <AppStatus
                       v-for="e in tags(c.id).open.slice(0, 3)"
                       :key="e.id"
@@ -724,11 +787,16 @@ async function terapkan() {
         />
         <span>
           <em>Peluang aktif</em> = event yang tahapnya masih {{ TAHAP_TERBUKA_MKT.join(' / ') }}. Event <em>Deal</em>, <em>Event Done</em>,
-          dan <em>Lost</em> tidak dihitung sebagai peluang. Ikon bintang = <em>klien VIP</em> — total belanjanya di atas Rp20 juta.
+          dan <em>Lost</em> tidak dihitung sebagai peluang. <em>Tingkat</em> dihitung dari event selesai 12 bulan terakhir:
+          VIP = {{ syaratTingkatMkt(aturan, 'vip') }}, Loyal = {{ syaratTingkatMkt(aturan, 'loyal') }},
+          Regular = {{ syaratTingkatMkt(aturan, 'regular') || 'tidak dipakai' }}; selain itu Baru.
+          <em>Mulai jarang</em> = terakhir datang lebih dari {{ aturan.aktif }} hari lalu, <em>Klien tidur</em> = lebih dari
+          {{ aturan.tidur }} hari, selama belum ada event berikutnya.
         </span>
       </p>
     </MarketingGerbang>
 
+    <MarketingTingkatAturan v-model:open="aturanBuka" />
     <MarketingClientDetail
       v-model:open="detailBuka"
       :client-id="detailId"

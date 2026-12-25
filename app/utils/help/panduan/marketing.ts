@@ -438,11 +438,11 @@ export default {
           baris: [
             ['Kartu Database & Ulang Tahun Klien, panel *Ulang tahun*', 'Marketing › *Ulang tahun klien*'],
             ['Kartu Database & Ulang Tahun Klien, menu *Lengkapi tanggal lahir*', 'Marketing › *Ulang tahun klien*, tab *Lengkapi tanggal lahir*'],
-            ['Kartu Database & Ulang Tahun Klien, panel *Database klien*', 'Kartu *Database Klien*: ulang tahun di bawah nama klien dan saringan *Tanggal lahir belum diisi*. Daftar yang ulang tahun dalam 30 hari ada di menu ini'],
+            ['Kartu Database & Ulang Tahun Klien, panel *Database klien*', 'Kartu *Database Klien*: ulang tahun di bawah nama klien dan saringan *Tanggal lahir belum diisi*. Daftar yang ulang tahun dalam 60 hari ada di menu ini'],
             ['Marketing › *Database Client*', 'Kartu *Database Klien*'],
           ] },
         { t: 'langkah', judul: 'Mengirim ucapan', isi: [
-          'Buka Marketing › *Ulang tahun klien*. Yang ulang tahun hari ini ada di paling atas.',
+          'Buka Marketing › *Ulang tahun klien*. Yang ulang tahun hari ini ada di paling atas, lalu besok, 7 hari, 30 hari, dan 60 hari ke depan.',
           'Tekan *Ucapkan*. WhatsApp terbuka dengan pesan yang sudah terisi, dan masih bisa diubah sebelum dikirim.',
           'Kirim pesannya di WhatsApp. Di Office, klien itu langsung ditandai *Sudah diucapkan* untuk semua kru.',
           'Tidak jadi dikirim? Tekan tombol panah balik di sebelah tandanya supaya kembali belum diucapkan.',
@@ -454,10 +454,10 @@ export default {
           'Satu klien saja? Bisa juga lewat form kliennya: buka kartu *Database Klien*, tekan nama kliennya, *Edit*, lalu isi *Tanggal Lahir*.',
         ] },
         { t: 'teks', isi: 'Di kartu *Database Klien*, baris bertanda kue di bawah nama klien menunjukkan ulang tahun berikutnya, dan saringan '
-          + '*Tanggal lahir belum diisi* menunjukkan klien yang tanggal lahirnya perlu ditanyakan. Daftar yang ulang tahun dalam 30 hari hanya ada di menu ini.' },
+          + '*Tanggal lahir belum diisi* menunjukkan klien yang tanggal lahirnya perlu ditanyakan. Daftar yang ulang tahun dalam 60 hari hanya ada di menu ini.' },
         { t: 'daftar', isi: [
           'Untuk klien perusahaan, *Tanggal Lahir* adalah tanggal lahir PIC-nya, orang yang dihubungi. Barisnya memakai nama PIC dan ucapannya menyapa PIC itu, misalnya *Pak Budi* dengan nama perusahaan di bawahnya. Kalau PIC-nya belum diisi, tertulis *PIC belum diisi* dan ucapannya menyapa *Kakak*.',
-          '*Hadiah* dicatat per klien: Belum disiapkan, Sudah disiapkan, Sudah diberikan. Usulannya mengikuti hubungan klien: Klien VIP, Repeat, Pernah deal, lalu yang belum pernah deal.',
+          '*Hadiah* dicatat per klien: Belum disiapkan, Sudah disiapkan, Sudah diberikan. Usulannya mengikuti tingkat klien (VIP, Loyal, Regular, Baru); aturannya ada di bab *Database Klien*.',
           '*HUT perusahaan* dari profil klien ikut muncul di daftar dan kalender yang sama, atas nama perusahaannya dan bertanda *HUT perusahaan*. Ucapan dan hadiahnya dicatat terpisah dari ulang tahun PIC-nya.',
           '*Pesan ucapan* (tombol di kanan atas tab *Ulang tahun klien*) mengubah isi pesan untuk semua kru; pilih *Ulang tahun klien* atau *HUT perusahaan* di atasnya. Tulisan {panggilan} diganti nama depan klien (PIC untuk klien perusahaan), {nama} nama lengkapnya, dan {perusahaan} nama perusahaannya.',
           'Tanda ucapan dan hadiah berlaku untuk satu tahun, jadi tahun depan mulai kosong lagi.',

@@ -4,7 +4,7 @@
 // Marketing's own rows. Pure: no Vue, no API. Guard: tools/uji-ulang-tahun.mjs.
 import type { ClientMkt, UltahMkt } from '~/utils/marketing'
 import { hariKe } from '~/utils/kalender'
-import { BATAS_VIP_MKT } from '~/utils/marketing'
+import type { TingkatMkt } from '~/utils/marketing-tingkat'
 import { hutBerikutMkt, orangMkt, perusahaanMkt } from '~/utils/marketing-profil'
 
 // ---------------------------------------------------------------- dates
@@ -64,8 +64,11 @@ export const orangUltah = (c: Pick<ClientMkt, 'nama' | 'perusahaan'> & { pic?: s
 export const namaBarisUltah = (b: Pick<BarisUltah, 'c' | 'hut'>) =>
   (b.hut ? perusahaanMkt(b.c) || String(b.c.nama ?? '') : orangUltah(b.c) || String(b.c.nama ?? ''))
 
+/** How far ahead the page looks: two months, so a gift can be prepared in time (owner, 25 Dec 2026). */
+export const SAMPAI_ULTAH = 60
+
 /** Clients whose birthday falls within `sampai` days, the nearest first. */
-export function daftarUltah(clients: ClientMkt[], hari: string, sampai = 30): BarisUltah[] {
+export function daftarUltah(clients: ClientMkt[], hari: string, sampai = SAMPAI_ULTAH): BarisUltah[] {
   const out: BarisUltah[] = []
   for (const c of clients) {
     const tgl = ultahBerikut(c.birthday, hari)
@@ -81,7 +84,7 @@ export function daftarUltah(clients: ClientMkt[], hari: string, sampai = 30): Ba
  * Company anniversaries within `sampai` days, as rows marked `hut`. What was done for one is kept in
  * `hutCatatan`, one year at a time like `ultah`, so a person's greeting and their company's never mix.
  */
-export function daftarHut(clients: ClientMkt[], hari: string, sampai = 30): BarisUltah[] {
+export function daftarHut(clients: ClientMkt[], hari: string, sampai = SAMPAI_ULTAH): BarisUltah[] {
   const out: BarisUltah[] = []
   for (const c of clients) {
     const tgl = hutBerikutMkt(c.hut, hari)
@@ -94,7 +97,7 @@ export function daftarHut(clients: ClientMkt[], hari: string, sampai = 30): Bari
 }
 
 /** Birthdays and company anniversaries in one list, the nearest first; on one day the people first. */
-export function daftarUcapan(clients: ClientMkt[], hari: string, sampai = 30): BarisUltah[] {
+export function daftarUcapan(clients: ClientMkt[], hari: string, sampai = SAMPAI_ULTAH): BarisUltah[] {
   return [...daftarUltah(clients, hari, sampai), ...daftarHut(clients, hari, sampai)]
     .sort((a, b) => a.sisa - b.sisa || Number(!!a.hut) - Number(!!b.hut) || namaBarisUltah(a).localeCompare(namaBarisUltah(b), 'id'))
 }
@@ -124,7 +127,7 @@ export interface KelompokUltah { key: string, judul: string, isi: BarisUltah[] }
 export function kelompokUltah(baris: BarisUltah[]): KelompokUltah[] {
   const g = (key: string, judul: string, dari: number, sampai: number) =>
     ({ key, judul, isi: baris.filter(b => b.sisa >= dari && b.sisa <= sampai) })
-  return [g('hari-ini', 'Hari ini', 0, 0), g('besok', 'Besok', 1, 1), g('minggu', '7 hari ke depan', 2, 7), g('bulan', '30 hari ke depan', 8, 30)]
+  return [g('hari-ini', 'Hari ini', 0, 0), g('besok', 'Besok', 1, 1), g('minggu', '7 hari ke depan', 2, 7), g('bulan', '30 hari ke depan', 8, 30), g('dua-bulan', '60 hari ke depan', 31, SAMPAI_ULTAH)]
     .filter(x => x.key === 'hari-ini' || x.isi.length)
 }
 
@@ -209,21 +212,13 @@ export const OPSI_HADIAH: { value: 'belum' | 'siap' | 'beri', label: string }[] 
   { value: 'beri', label: 'Sudah diberikan' },
 ]
 
-/** How close the client is, by the same measures as the client detail: VIP spending, then events. */
-export type HubunganKlien = 'vip' | 'repeat' | 'deal' | 'baru'
-export function hubunganKlien(belanja: number, selesai: number, menang: number): HubunganKlien {
-  if (belanja > BATAS_VIP_MKT) return 'vip'
-  if (selesai > 1) return 'repeat'
-  return menang ? 'deal' : 'baru'
-}
-
 /** For a company anniversary the gift matters less than the occasion: offer to host the celebration. */
 export const USULAN_HUT = 'Ucapan + tawarkan acara HUT bersama tim'
 
-/** Suggested gift, from the owner's file (its VIP / Loyal / Regular / Baru). */
-export const USULAN_HADIAH: Record<HubunganKlien, string> = {
+/** Suggested gift by the client's level (utils/marketing-tingkat.ts), from the owner's file. */
+export const USULAN_HADIAH: Record<TingkatMkt, string> = {
   vip: 'Kue ulang tahun + kartu ucapan',
-  repeat: 'Dessert gratis saat datang',
-  deal: 'Voucher minuman',
+  loyal: 'Dessert gratis saat datang',
+  regular: 'Voucher minuman',
   baru: 'Ucapan WhatsApp',
 }

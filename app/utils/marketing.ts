@@ -58,8 +58,6 @@ export const SETTING_MKT_BAWAAN = {
 }
 export type SettingsMkt = typeof SETTING_MKT_BAWAAN & { freeTemplate?: string, [k: string]: unknown }
 
-/** A VIP client spends more than this on finished events (:5552). */
-export const BATAS_VIP_MKT = 20_000_000
 /** Deal/Confirmed events close themselves from H+2 (:4703). */
 export const TENGGANG_TUTUP_MKT = 2
 
@@ -780,7 +778,7 @@ export const KOLOM_CSV_CLIENT: KolomCsvClient[] = [
   { k: 'Jumlah Orang', b: 'paxBiasa', baca: bacaPaxMkt },
   { k: 'Source', b: 'source' }, { k: 'Marketing PIC', b: 'mktPIC' }, { k: 'Tanggal Lahir', b: 'birthday' },
   { k: 'Next Follow Up', b: 'nextFU' }, { k: 'Catatan', b: 'catatan' },
-  { k: 'Jumlah Event' }, { k: 'Peluang Aktif' }, { k: 'Total Spending' },
+  { k: 'Jumlah Event' }, { k: 'Peluang Aktif' }, { k: 'Total Spending' }, { k: 'Tingkat' }, { k: 'Keaktifan' },
 ]
 /** Header names compared lower-case, letters and digits only (:5700). */
 export const kunciKolomCsv = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '')

@@ -7,8 +7,7 @@
 import type { ClientMkt, UltahMkt } from '~/utils/marketing'
 import type { BarisUltah } from '~/utils/ulang-tahun'
 import { SETTING_MKT_BAWAAN, menangClientMkt, selesaiClientMkt } from '~/utils/marketing'
-import { belanjaClientMkt } from '~/utils/marketing-uang'
-import { PESAN_HUT_BAWAAN, PESAN_ULTAH_BAWAAN, daftarUcapan, hubunganKlien, isiPesanHut, isiPesanUltah, namaBarisUltah, orangUltah, tglLahirSah } from '~/utils/ulang-tahun'
+import { PESAN_HUT_BAWAAN, PESAN_ULTAH_BAWAAN, daftarUcapan, isiPesanHut, isiPesanUltah, namaBarisUltah, orangUltah, tglLahirSah } from '~/utils/ulang-tahun'
 import { fTglP, hariIni } from '~/utils/format'
 
 export function useUlangTahun() {
@@ -23,8 +22,9 @@ export function useUlangTahun() {
   const bolehUbah = computed(() => can('edit_client'))
 
   const selesai = (c: ClientMkt) => selesaiClientMkt(st.value.events, c.id)
-  const hubungan = (c: ClientMkt) =>
-    hubunganKlien(belanjaClientMkt(st.value.events, st.value.settings, c.id), selesai(c).length, menangClientMkt(st.value.events, c.id).length)
+  const { ringkas } = useTingkatKlienMkt()
+  const tingkat = (c: ClientMkt) => ringkas(c.id).tingkat
+  const pernahDeal = (c: ClientMkt) => menangClientMkt(st.value.events, c.id).length > 0
 
   const pesan = computed(() => String(st.value.settings.pesanUltah || '') || PESAN_ULTAH_BAWAAN)
   const pesanHut = computed(() => String(st.value.settings.pesanHut || '') || PESAN_HUT_BAWAAN)
@@ -66,7 +66,7 @@ export function useUlangTahun() {
     { refType: 'setting', action: 'Pesan ucapan diubah', detail: [ubah.pesanUltah !== undefined && 'ulang tahun', ubah.pesanHut !== undefined && 'HUT perusahaan'].filter(Boolean).join(' & ') })
 
   return {
-    hari, clients, baris, belumLengkap, bolehUbah, selesai, hubungan, pesan, pesanHut, pesanUntuk, sibuk,
+    hari, clients, baris, belumLengkap, bolehUbah, selesai, tingkat, pernahDeal, pesan, pesanHut, pesanUntuk, sibuk,
     catatUcapan, batalUcapan, ubahHadiah, isiTanggalLahir, simpanPesan,
   }
 }

@@ -7,7 +7,9 @@
 -->
 <script setup lang="ts">
 import type { UltahMkt } from '~/utils/marketing'
-import type { BarisUltah, HubunganKlien } from '~/utils/ulang-tahun'
+import type { BarisUltah } from '~/utils/ulang-tahun'
+import type { TingkatMkt } from '~/utils/marketing-tingkat'
+import { TINGKAT_MKT } from '~/utils/marketing-tingkat'
 import { OPSI_HADIAH, USULAN_HADIAH, USULAN_HUT, namaBarisUltah, orangUltah } from '~/utils/ulang-tahun'
 import { perusahaanMkt } from '~/utils/marketing-profil'
 import { fTgl, fTglP } from '~/utils/format'
@@ -15,7 +17,10 @@ import { waTautan } from '~/utils/wa'
 
 const props = defineProps<{
   b: BarisUltah
-  hubungan: HubunganKlien
+  /** The client's level (utils/marketing-tingkat.ts): the tag beside the name and the suggested gift. */
+  tingkat: TingkatMkt
+  /** Any event won, finished or still coming. */
+  pernahDeal: boolean
   /** Finished events, and the date of the last one. */
   nEvent: number
   eventAkhir?: string
@@ -42,14 +47,9 @@ const kapan = computed(() => (props.b.sisa === 0 ? 'Hari ini' : props.b.sisa ===
 const riwayat = computed(() => (props.nEvent
   ? `${props.nEvent} event selesai${props.eventAkhir ? `, terakhir ${fTglP(props.eventAkhir)} ${props.eventAkhir.slice(0, 4)}` : ''}`
   // a client with a coming event has dealt with us, only nothing is finished yet
-  : props.hubungan === 'baru' ? 'Belum pernah buat event' : 'Belum ada event selesai'))
-const LABEL: Record<HubunganKlien, { label: string, icon: string, color: 'gold' | 'success' } | null> = {
-  vip: { label: 'Klien VIP', icon: 'i-lucide-star', color: 'gold' },
-  repeat: { label: 'Repeat', icon: 'i-lucide-repeat', color: 'gold' },
-  deal: { label: 'Pernah deal', icon: 'i-lucide-handshake', color: 'success' },
-  baru: null,
-}
-const tanda = computed(() => LABEL[props.hubungan])
+  : props.pernahDeal ? 'Belum ada event selesai' : 'Belum pernah buat event'))
+// "Baru" is not tagged: most clients are, and the line under the name already tells their history.
+const tanda = computed(() => (props.tingkat === 'baru' ? null : TINGKAT_MKT[props.tingkat]))
 
 const hadiah = computed({
   get: () => props.b.catatan?.hadiah ?? 'belum',
@@ -87,7 +87,7 @@ const ucapkan = () => setTimeout(() => emit('ucap'), 0)
           </AppStatus>
           <AppStatus
             v-if="tanda"
-            :color="tanda.color"
+            :color="tanda.warna"
             :icon="tanda.icon"
             size="sm"
           >
@@ -95,7 +95,7 @@ const ucapkan = () => setTimeout(() => emit('ucap'), 0)
           </AppStatus>
         </span>
         <span class="mt-0.5 block text-sm text-muted">{{ [kapan, kedua, riwayat].filter(Boolean).join(' · ') }}</span>
-        <span class="block text-sm text-muted">Usulan: {{ b.hut ? USULAN_HUT : USULAN_HADIAH[hubungan] }}</span>
+        <span class="block text-sm text-muted">Usulan: {{ b.hut ? USULAN_HUT : USULAN_HADIAH[tingkat] }}</span>
       </span>
     </button>
 

@@ -11,7 +11,7 @@ import type { Panduan } from '../tipe'
 export default {
   key: 'klien',
   ringkas: 'Semua klien dalam satu tabel, perorangan dan perusahaan: mencari, menyaring, menambah, mengubah, '
-    + 'serta Export dan Import Excel.',
+    + 'melihat tingkat klien dan klien tidur, serta Export dan Import Excel.',
   untuk: 'tim marketing dan manajemen',
 
   bagian: [
@@ -64,22 +64,64 @@ export default {
       isi: [
         { t: 'langkah', judul: 'Mencari klien', isi: [
           'Ketik di kotak *Cari*: nama, perusahaan, PIC, nomor HP, email, atau Instagram. Nomor HP ketemu apa pun cara menulisnya: 0812…, 62812…, atau +62 812….',
-          'Persempit dengan saringan di bawahnya: hubungan (misalnya *Pernah deal*), *Source*, *Industri*, *Jumlah orang*, *Acara rutin*, dan *Tanggal lahir*. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
+          'Persempit dengan saringan di bawahnya: hubungan (misalnya *Pernah deal*), *Source*, *Industri*, *Jumlah orang*, *Acara rutin*, *Tanggal lahir*, *Tingkat*, dan *Keaktifan*. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
           'Ingin tahu siapa saja yang biasa mengadakan acara tertentu (misalnya *Boxing* atau *Bukber*)? Pilih di saringan *Acara rutin*. Klien dengan beberapa acara muncul di setiap acaranya.',
           'Tekan judul kolom untuk mengurutkan.',
           'Tekan nama klien untuk membuka kartunya: riwayat event, follow up, profil, dan tombol *Edit*.',
         ] },
         { t: 'langkah', judul: 'Mencari klien menurut ulang tahunnya', isi: [
           'Baris bertanda kue di bawah nama klien menunjukkan tanggal ulang tahun berikutnya dan berapa hari lagi. Yang tinggal 7 hari atau kurang ditulis tebal.',
-          'Siapa saja yang ulang tahun dalam 30 hari ke depan ada di Marketing › *Ulang tahun klien*, lengkap dengan ucapan dan hadiahnya.',
-          'Saringan *Tanggal lahir* (yang terakhir) berisi *Tanggal lahir belum diisi*: klien yang tanggal lahirnya perlu ditanyakan.',
+          'Siapa saja yang ulang tahun dalam 60 hari ke depan ada di Marketing › *Ulang tahun klien*, lengkap dengan ucapan dan hadiahnya.',
+          'Saringan *Tanggal lahir* berisi *Tanggal lahir belum diisi*: klien yang tanggal lahirnya perlu ditanyakan.',
         ] },
         { t: 'daftar', isi: [
           '*Top omset* mengurutkan klien menurut belanja dari event yang sudah selesai; *Top jumlah event* menurut jumlah event yang jadi (Confirmed, Deal, atau Event Done).',
           'Peringkat itu dihitung per bulan (*Bulanan*, pilih bulannya). Pilih *Selama buat event* untuk semua waktu. Daftar *Semua client* dan kartu total selalu semua waktu.',
-          'Bintang di sebelah nama menandai klien VIP: total belanja dari event yang selesai di atas Rp20 juta.',
+          'Tanda di bawah nama klien menunjukkan tingkatnya (VIP, Loyal, Regular) dan, kalau sudah lama tidak datang, *Mulai jarang* atau *Klien tidur*. Lihat bagian *Tingkat Klien dan Klien Tidur*.',
           'Di bawah *Next FU* tertulis kapan klien itu terakhir dihubungi.',
         ] },
+      ],
+    },
+
+    {
+      id: 'tingkat', judul: 'Tingkat Klien dan Klien Tidur',
+      isi: [
+        { t: 'teks', isi: 'Setiap klien punya dua tanda yang dihitung sendiri dari event-nya, jadi tidak ada yang perlu diisi. '
+          + '*Tingkat* menunjukkan seberapa sering dan seberapa banyak ia belanja setahun terakhir. *Keaktifan* menunjukkan '
+          + 'sudah berapa lama ia tidak datang.' },
+        { t: 'tabel',
+          kepala: ['Tingkat', 'Syarat bawaan, dalam 12 bulan terakhir', 'Usulan hadiah ulang tahun'],
+          baris: [
+            ['VIP', '10 event, atau belanja Rp50 juta', 'Kue ulang tahun + kartu ucapan'],
+            ['Loyal', '5 event, atau belanja Rp3 juta', 'Dessert gratis saat datang'],
+            ['Regular', '2 event', 'Voucher minuman'],
+            ['Baru', 'Belum memenuhi syarat di atas', 'Ucapan WhatsApp'],
+          ] },
+        { t: 'tabel',
+          kepala: ['Keaktifan', 'Artinya (angka bawaan)'],
+          baris: [
+            ['Aktif', 'Terakhir datang 180 hari lalu atau kurang, atau sudah punya event berikutnya'],
+            ['Mulai jarang', 'Terakhir datang 181 sampai 365 hari lalu'],
+            ['Klien tidur', 'Terakhir datang lebih dari setahun (365 hari) lalu. Ini yang perlu dihubungi lagi'],
+            ['Belum pernah event', 'Belum ada event yang jadi'],
+          ] },
+        { t: 'daftar', isi: [
+          'Jumlah event dan belanja untuk tingkat hanya dari event berstatus *Event Done*. Event yang sudah lewat tapi belum ditandai *Event Done* belum menambah tingkat.',
+          'Untuk keaktifan, event *Confirmed* atau *Deal* yang tanggalnya sudah lewat tetap dihitung sebagai datang.',
+          '*Lead*, *Follow Up*, *Quotation*, dan *Lost* tidak dihitung.',
+          'Di kartu klien, di bawah tandanya tertulis alasannya: berapa event, berapa rupiah, dan kapan terakhir datang.',
+          'Pakai saringan *Tingkat* dan *Keaktifan* untuk mencari, misalnya *Klien tidur* yang tingkatnya masih *VIP* atau *Loyal*. *Export Excel* menyertakan kedua kolomnya.',
+        ] },
+        { t: 'langkah', judul: 'Mengubah angkanya', isi: [
+          'Tekan *Aturan tingkat* di kanan atas. Tombol ini tampil untuk yang boleh membuka Marketing › *Pengaturan*.',
+          'Ubah jumlah event, total belanja, atau batas harinya. Isi 0 untuk tidak memakai sebuah syarat.',
+          'Di bawah form terlihat berapa klien yang akan masuk tiap tingkat dengan angka itu.',
+          'Tekan *Simpan aturan*. Berlaku untuk semua kru, dan tercatat di Log Activity.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Sesuaikan angkanya sesuai keadaan',
+          isi: 'Angka bawaan dibuat untuk bisnis event: nilai satu acara bisa puluhan juta, dan banyak klien hanya mengadakan '
+            + 'acara setahun sekali. Kalau terlalu banyak atau terlalu sedikit klien yang masuk suatu tingkat, ubah di *Aturan tingkat*; '
+            + 'jumlahnya terlihat sebelum disimpan.' },
       ],
     },
 
@@ -133,7 +175,7 @@ export default {
       id: 'menyusul', judul: 'Yang Menyusul',
       isi: [
         { t: 'teks', isi: 'Rancangan Database Klien punya fitur lain: member & poin, siapa ditawari apa, catat tamu, analitik, '
-          + 'kategori & event, tingkat klien, dan form tamu. Fitur-fitur itu akan dipindah ke Marketing satu per satu, dan '
+          + 'kategori & event, dan form tamu. Fitur-fitur itu akan dipindah ke Marketing satu per satu, dan '
           + 'memakai klien dari kartu ini. Sampai saat itu fitur tersebut belum ada di Office.' },
         { t: 'catatan', nada: 'awas', judul: 'Klien dobel yang terlanjur ada belum digabung',
           isi: 'Sejak 24 Desember 2026 nomor HP diperiksa setiap kali klien ditambah, jadi klien dobel yang baru tercegah. '

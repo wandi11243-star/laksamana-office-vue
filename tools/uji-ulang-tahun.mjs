@@ -61,11 +61,13 @@ const klien = [
   { id: 'j', nama: 'Indra' },
 ]
 const d = U.daftarUltah(klien, '2026-12-21')
-cek('terdekat dulu, lalu nama; 31 hari dan tanpa tanggal tidak ikut', d.map(x => `${x.c.nama} ${x.sisa}`), ['Ani 0', 'Zaki 0', 'Budi 1', 'Citra 7', 'Dewi 8', 'Eko 30'])
+cek('terdekat dulu, lalu nama; tanpa tanggal tidak ikut', d.map(x => `${x.c.nama} ${x.sisa}`), ['Ani 0', 'Zaki 0', 'Budi 1', 'Citra 7', 'Dewi 8', 'Eko 30', 'Feri 31'])
+const jauh = n => ({ id: `j${n}`, nama: `J${n}`, birthday: `1990${new Date(Date.parse('2026-12-21') + n * 86_400_000).toISOString().slice(4, 10)}` })
+cek('sampai 60 hari: hari ke-60 ikut, ke-61 tidak', U.daftarUltah([jauh(60), jauh(61)], '2026-12-21').map(x => x.sisa), [60])
 cek('catatan tahun ini terbaca', d.find(x => x.c.id === 'b').catatan, { tahun: 2026, ucap: '2026-12-21' })
 cek('catatan TAHUN LALU tidak dianggap sudah diucapkan', d.find(x => x.c.id === 'c').catatan, null)
 cek('hadiah yang disiapkan Desember untuk Januari terbaca', d.find(x => x.c.id === 'f').catatan, { tahun: 2027, hadiah: 'siap' })
-cek('kelompok', U.kelompokUltah(d).map(g => `${g.judul}: ${g.isi.length}`), ['Hari ini: 2', 'Besok: 1', '7 hari ke depan: 1', '30 hari ke depan: 2'])
+cek('kelompok', U.kelompokUltah(d).map(g => `${g.judul}: ${g.isi.length}`), ['Hari ini: 2', 'Besok: 1', '7 hari ke depan: 1', '30 hari ke depan: 2', '60 hari ke depan: 1'])
 cek('hanya "Hari ini" yang tetap ada saat kosong', U.kelompokUltah([]).map(g => g.judul), ['Hari ini'])
 cek('kalender Desember', [...U.ultahDiBulan(klien, '2026-12')].map(([t, c]) => `${t} ${c.length}`), ['2026-12-21 2', '2026-12-22 1', '2026-12-28 1', '2026-12-29 1'])
 cek('sisa hari: hari ini 0, besok 1, Januari dari Desember lewat tahun baru, tanpa tanggal null',
@@ -79,7 +81,7 @@ cek('panggilan', ['Rina Wijaya', 'Bu Rina Wijaya', 'BUDI SANTOSO', 'andi', 'PAK 
 cek('pesan terisi, kata lain di kurung kurawal dibiarkan', U.isiPesanUltah('Hai {panggilan} ({nama}) {promo}', 'Bu Rina Wijaya'), 'Hai Bu Rina (Bu Rina Wijaya) {promo}')
 cek('nama berisi tanda $ tidak merusak pesan', U.isiPesanUltah('Hai {nama}!', 'A$& B'), 'Hai A$& B!')
 cek('pesan bawaan menyapa dan tidak menyisakan isian', [U.isiPesanUltah(U.PESAN_ULTAH_BAWAAN, 'Rina').startsWith('Selamat ulang tahun, Rina!'), /\{\w+\}/.test(U.isiPesanUltah(U.PESAN_ULTAH_BAWAAN, 'Rina'))], [true, false])
-cek('hubungan klien', [U.hubunganKlien(20_000_001, 1, 1), U.hubunganKlien(20_000_000, 2, 3), U.hubunganKlien(0, 1, 1), U.hubunganKlien(0, 0, 0)], ['vip', 'repeat', 'deal', 'baru'])
+cek('usulan hadiah untuk setiap tingkat', ['vip', 'loyal', 'regular', 'baru'].map(t => !!U.USULAN_HADIAH[t]), [true, true, true, true])
 
 console.log('\nulang tahun: HUT perusahaan')
 {

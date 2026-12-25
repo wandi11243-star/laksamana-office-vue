@@ -30,7 +30,9 @@ import {
   PER_HAL_MKT, SETTING_MKT_BAWAAN, TENGGANG_TUTUP_MKT, bolehAksiMkt, bolehBukaMkt, hariAntaraMkt, normRoleAccMkt, normUserMkt, tutupJadwalKlienMkt, urutAwalMkt, urutMkt,
 } from '~/utils/marketing'
 import { normEventMkt } from '~/utils/marketing-uang'
+import { bacaAturanTingkatMkt, ringkasPerKlienMkt } from '~/utils/marketing-tingkat'
 import { hariAcaraWIB, tglWIB } from '~/utils/event-hitung'
+import { hariIni } from '~/utils/format'
 import type { PoBdMkt } from '~/utils/marketing-operasional'
 import type { RiwayatKalkMkt } from '~/utils/marketing-kalk'
 import type { BarisBeliTerkirimMkt, MenuBeliMkt } from '~/utils/marketing-beli'
@@ -264,6 +266,14 @@ export function useAksesMkt() {
   const can = (action: string) => bolehAksiMkt(action, saya.value?.user, data.value.roleAcc)
   const canView = (layar: string) => bolehBukaMkt(layar, saya.value?.user, data.value.roleAcc)
   return { saya, can, canView }
+}
+
+/** Every client's level and activity (utils/marketing-tingkat.ts), by the limits saved in Marketing's settings. */
+export function useTingkatKlienMkt() {
+  const { data } = useStateMkt()
+  const aturan = computed(() => bacaAturanTingkatMkt(data.value.settings.tingkatKlien))
+  const semua = computed(() => ringkasPerKlienMkt(data.value.events, data.value.settings, aturan.value, hariIni()))
+  return { aturan, ringkas: (id: string) => semua.value(id) }
 }
 
 // ---------------------------------------------------------------- writes

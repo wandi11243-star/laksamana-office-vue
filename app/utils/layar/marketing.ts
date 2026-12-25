@@ -37,7 +37,7 @@ export const LAYAR_MARKETING: Layar[] = [
   // Also new (Dec 2026), beside the follow-ups: both are how marketing reaches clients.
   { key: 'broadcast', label: 'Broadcast WhatsApp', desc: 'Promo ke klien yang setuju dikirimi WhatsApp, satu per satu dan tanpa dobel', icon: 'i-lucide-megaphone', to: '/marketing/broadcast', grup: 'Ruang Komando', boleh: boleh('crm') },
   // Daily work like the follow-ups (24 Dec 2026: from Sistem, where marketing seldom looks).
-  { key: 'ultah', label: 'Ulang tahun klien', desc: 'Siapa yang ulang tahun dan HUT perusahaan sebulan ke depan, ucapan, dan hadiahnya', icon: 'i-lucide-cake', to: '/marketing/ultah', grup: 'Ruang Komando', kelompok: K_ULTAH, boleh: boleh('crm') },
+  { key: 'ultah', label: 'Ulang tahun klien', desc: 'Siapa yang ulang tahun dan HUT perusahaan dua bulan ke depan, ucapan, dan hadiahnya', icon: 'i-lucide-cake', to: '/marketing/ultah', grup: 'Ruang Komando', kelompok: K_ULTAH, boleh: boleh('crm') },
   { key: 'ultah_lengkapi', label: 'Lengkapi tanggal lahir', desc: 'Klien yang tanggal lahirnya belum terisi', icon: 'i-lucide-calendar-plus', to: '/marketing/ultah/lengkapi', grup: 'Ruang Komando', kelompok: K_ULTAH, boleh: boleh('crm') },
   l('calendar', 'Kalender', 'Satu jadwal untuk seluruh venue', 'i-lucide-calendar', 'Ruang Komando'),
   l('pipeline', 'Sales Pipeline & Event', 'Papan peluang & daftar seluruh event — satu tempat', 'i-lucide-columns-3', 'Event'),

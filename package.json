@@ -38,6 +38,7 @@
     "uji:marketing-profil": "node tools/uji-marketing-profil.mjs",
     "uji:marketing-siaran": "node tools/uji-marketing-siaran.mjs",
     "uji:marketing-sistem": "node tools/uji-marketing-sistem.mjs",
+    "uji:marketing-tingkat": "node tools/uji-marketing-tingkat.mjs",
     "uji:marketing-tugas": "node tools/uji-marketing-tugas.mjs",
     "uji:marketing-vip": "node tools/uji-marketing-vip.mjs",
     "uji:paralel": "node tools/uji-paralel.mjs",

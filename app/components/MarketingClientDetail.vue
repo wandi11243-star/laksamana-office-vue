@@ -1,6 +1,6 @@
 <!--
   One client (old viewClient + delClient, deploy/marketing/index.html:6016-6122).
-  Tags, contact, Profil & izin (Dec 2026, the answers marketing collects, in the form's order, with
+  Tags, level and activity (utils/marketing-tingkat.ts), contact, Profil & izin (Dec 2026, the answers marketing collects, in the form's order, with
   "Lengkapi" when some are missing, and which recurring events the team is reminded of and from
   when), Riwayat Event, Riwayat Follow Up; footer: delete (del_client),
   WhatsApp, Edit and Follow Up (edit_client).
@@ -11,13 +11,14 @@
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
-import { BATAS_VIP_MKT, eventsClientMkt, menangClientMkt, namaCocok, peluangClientMkt, rentangTglMkt, selesaiClientMkt, tglMkt } from '~/utils/marketing'
+import { eventsClientMkt, menangClientMkt, namaCocok, peluangClientMkt, rentangTglMkt, selesaiClientMkt, tglMkt } from '~/utils/marketing'
 import { belanjaClientMkt, eventFinance } from '~/utils/marketing-uang'
 import { ikonStatusMkt, warnaStatusMkt } from '~/utils/status-marketing'
 import { hariIni, rupiah } from '~/utils/format'
 import { waTautan } from '~/utils/wa'
 import { bacaAcaraRutinMkt, bacaPaxMkt, orangMkt, perusahaanMkt, profilDitanyaMkt, profilKosongMkt, tulisHutMkt } from '~/utils/marketing-profil'
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
+import { KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt, ketKeaktifanMkt } from '~/utils/marketing-tingkat'
 
 const props = defineProps<{ clientId: string | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -40,6 +41,8 @@ const grand = (id: string) => {
   const e = st.value.events.find(x => x.id === id)
   return e ? eventFinance(e, st.value.settings).grand : 0
 }
+const { ringkas } = useTingkatKlienMkt()
+const tk = computed(() => (c.value ? ringkas(c.value.id) : null))
 const wa = computed(() => (c.value ? waTautan(c.value.hp, `Halo ${c.value.nama}, dari tim Laksamana Muda 👋`) : ''))
 
 // ---- Profil & izin ----
@@ -149,14 +152,36 @@ async function hapus() {
           :label="`Total ${rupiah(belanja)}`"
           variant="soft"
         />
-        <UBadge
-          v-if="belanja > BATAS_VIP_MKT"
-          label="Klien VIP"
-          icon="i-lucide-star"
-          variant="soft"
-        />
       </div>
       <dl class="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1.5 text-sm">
+        <template v-if="tk">
+          <dt class="text-muted">
+            Tingkat
+          </dt>
+          <dd>
+            <AppStatus
+              :color="TINGKAT_MKT[tk.tingkat].warna"
+              :icon="TINGKAT_MKT[tk.tingkat].icon"
+              size="sm"
+            >
+              {{ TINGKAT_MKT[tk.tingkat].label }}
+            </AppStatus>
+            <span class="mt-0.5 block text-xs text-muted">{{ alasanTingkatMkt(tk) }}</span>
+          </dd>
+          <dt class="text-muted">
+            Keaktifan
+          </dt>
+          <dd>
+            <AppStatus
+              :color="KEAKTIFAN_MKT[tk.keaktifan].warna"
+              :icon="KEAKTIFAN_MKT[tk.keaktifan].icon"
+              size="sm"
+            >
+              {{ KEAKTIFAN_MKT[tk.keaktifan].label }}
+            </AppStatus>
+            <span class="mt-0.5 block text-xs text-muted">{{ ketKeaktifanMkt(tk, tglMkt) }}</span>
+          </dd>
+        </template>
         <dt class="text-muted">
           Kontak
         </dt>

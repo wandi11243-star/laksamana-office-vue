@@ -1,7 +1,8 @@
 <!--
   Marketing › Ulang tahun klien: the birthday page of the owner's Database Klien file
   (public/database-klien/app.html, P.ultah) on Marketing's real clients. Same order: today, tomorrow,
-  7 days, 30 days; at the side a month calendar and how many clients still lack a birth date.
+  7 days, 30 days, then up to 60 days (owner, 25 Dec 2026); at the side a month calendar and how many clients still
+  lack a birth date.
 
   Until 23 Dec 2026 this was the card "Database & Ulang Tahun Klien" (/ulang_tahun), with a second panel
   listing every client. It moved here as a tab of Marketing › Database Client (owner: fewer pages for marketing),
@@ -16,13 +17,13 @@
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
 import type { BarisUltah } from '~/utils/ulang-tahun'
-import { kelompokUltah } from '~/utils/ulang-tahun'
+import { SAMPAI_ULTAH, kelompokUltah } from '~/utils/ulang-tahun'
 
 definePageMeta({ access: ['marketing'] })
 
 const { error } = useStateMkt()
 const {
-  hari, clients, baris, belumLengkap, bolehUbah, selesai, hubungan, pesan, pesanHut, pesanUntuk, sibuk,
+  hari, clients, baris, belumLengkap, bolehUbah, selesai, tingkat, pernahDeal, pesan, pesanHut, pesanUntuk, sibuk,
   catatUcapan, batalUcapan, ubahHadiah, simpanPesan,
 } = useUlangTahun()
 
@@ -66,7 +67,8 @@ function followUp(id: string) {
 }
 const isiBaris = (b: BarisUltah) => ({
   b,
-  hubungan: hubungan(b.c),
+  tingkat: tingkat(b.c),
+  pernahDeal: pernahDeal(b.c),
   nEvent: selesai(b.c).length,
   eventAkhir: eventAkhir(b.c),
   pesan: pesanUntuk(b.c, b.hut),
@@ -78,7 +80,7 @@ const isiBaris = (b: BarisUltah) => ({
 <template>
   <AppPage
     title="Ulang tahun klien"
-    description="Siapa yang ulang tahun (dan HUT perusahaannya) sebulan ke depan, serta ucapan dan hadiahnya."
+    description="Siapa yang ulang tahun (dan HUT perusahaannya) dua bulan ke depan, serta ucapan dan hadiahnya."
   >
     <template #actions>
       <UButton
@@ -126,8 +128,8 @@ const isiBaris = (b: BarisUltah) => ({
           sub="mulai besok"
         />
         <AppStat
-          label="30 hari ke depan"
-          :value="jumlah(1, 30)"
+          label="60 hari ke depan"
+          :value="jumlah(1, SAMPAI_ULTAH)"
           icon="i-lucide-calendar-heart"
           tone="success"
           sub="mulai besok"
