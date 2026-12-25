@@ -34,7 +34,7 @@ export const jenisPesanan = (o: { ticket_only?: boolean, open_bill?: boolean }):
 export interface CatatanPesanan { at: string | null, by: string, action: string, note: string }
 const AKSI: Record<string, string> = {
   booked: 'Pesanan dibuat', dp: 'Terima DP', paid: 'Lunas', arrived: 'Tamu masuk', moved: 'Pindah kursi',
-  contact_corrected: 'Data pesanan diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
+  seats_added: 'Kursi ditambah', contact_corrected: 'Data pesanan diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
   payment_voided: 'Pembayaran dihapus', removed: 'Pesanan dihapus', cancelled: 'Dibatalkan', dp_forfeited: 'Dibatalkan, DP hangus',
   refunded: 'Direfund', proof_added: 'Bukti bayar diunggah', proof_removed: 'Bukti bayar dihapus',
 }

@@ -17,9 +17,9 @@ const emit = defineEmits<{ tutup: [], selesai: [] }>()
 const toast = useToast()
 const loket = useLoketTiket(() => props.eventId)
 /** '' = the order itself; the others are one action each. */
-const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus' | 'kontak'>('')
+const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tambah' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus' | 'kontak'>('')
 /** The seat map and the e-tickets open in their own sheet, in place of this one. */
-const lain = computed(() => langkah.value === 'pindah' || langkah.value === 'tiket')
+const lain = computed(() => ['pindah', 'tambah', 'tiket'].includes(langkah.value))
 /** The seat map takes the whole sheet's place while seats are being moved. */
 const buka = computed({ get: () => Boolean(props.pesanan) && !lain.value, set: (v) => {
   // closing to make way for another sheet is not the user closing the order
@@ -151,6 +151,9 @@ function ajukan() {
 const adaAksi = computed(() => langkah.value === 'refund' || langkah.value === 'kontak' || Boolean(langkahKoreksi.value)
   || (belum.value && props.bolehUbah && (langkah.value !== '' || !menunggu.value)))
 const bisaPindah = computed(() => props.bolehUbah && Boolean(props.pesanan?.seats.some(k => k.id))
+  && (props.pesanan?.status === 'Paid' || belum.value))
+/** more seats for a group that grew; only orders the crew made */
+const bisaTambah = computed(() => props.bolehUbah && Boolean(props.pesanan?.box_office) && !menunggu.value
   && (props.pesanan?.status === 'Paid' || belum.value))
 function selesaiPindah() {
   emit('selesai')
@@ -430,6 +433,16 @@ function batalkan() {
             E-ticket
           </UButton>
           <UButton
+            v-if="bisaTambah"
+            color="primary"
+            variant="soft"
+            icon="i-lucide-armchair"
+            :class="KOTAK"
+            @click="langkah = 'tambah'"
+          >
+            Tambah meja
+          </UButton>
+          <UButton
             v-if="bisaPindah"
             color="info"
             variant="soft"
@@ -601,6 +614,16 @@ function batalkan() {
             class="w-full"
           />
         </UFormField>
+        <UButton
+          v-if="bisaTambah"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-armchair"
+          class="min-h-12 justify-center"
+          @click="langkah = 'tambah'"
+        >
+          Tambah meja atau kursi
+        </UButton>
       </div>
 
       <div
@@ -775,6 +798,13 @@ function batalkan() {
   </ResponsiveSheet>
   <EventPindahKursi
     v-if="pesanan && langkah === 'pindah'"
+    :pesanan="pesanan"
+    :event-id="eventId"
+    @tutup="langkah = ''"
+    @selesai="selesaiPindah"
+  />
+  <EventTambahKursi
+    v-if="pesanan && langkah === 'tambah'"
     :pesanan="pesanan"
     :event-id="eventId"
     @tutup="langkah = ''"

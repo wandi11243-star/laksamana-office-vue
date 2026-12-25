@@ -239,6 +239,7 @@ export default {
         { t: 'langkah', judul: 'Hari acara: scan, pindah kursi, dan Reservasi', isi: [
           'Tiket yang di-scan di *Check-In* membuat kursinya merah di denah. Denah membaca ulang sendiri tiap 20 detik.',
           'Tamu minta pindah: buka pesanannya lalu *Pindah kursi*. Di denah, ketuk kursi tamu lalu kursi kosong tujuannya; mengetuk meja kosong memindahkan sebanyak kursinya. Tekan *Simpan*.',
+          'Rombongan bertambah: buka pesanannya lalu *Tambah meja* (ada juga di *Ubah data pesanan*). Ketuk meja atau kursi kosong, atau isi jumlah tiket tanpa kursi, cek harga per tiket, lalu simpan. Pesanan yang sudah lunas: tambahannya dibayar saat itu juga, dan QR tiket yang lama tetap berlaku.',
           'Tujuan harus kelas yang sama. Beberapa kursi pindah sekaligus: semua berhasil atau tidak sama sekali. Uang dan QR tiket tidak berubah.',
           'Selama event bertiket punya denah, Reservasi menolak booking meja di lantai yang dipakai pada tanggal itu, mulai 3 jam sebelum acara.',
           'Reservasi yang dibuat sebelum denah dipasang tidak dibatalkan otomatis: daftarnya muncul di atas denah supaya dipindahkan.',

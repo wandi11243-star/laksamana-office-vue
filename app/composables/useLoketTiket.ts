@@ -24,6 +24,7 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     rekap: (query: Record<string, unknown>) => api<Envelope<RekapTiket>>('/event/ticket-recap', { query }),
     rekapCsv: (query: Record<string, unknown>) => api<Blob>('/event/ticket-recap.csv', { query, responseType: 'blob' }),
     pindah: (orderId: string, moves: { from: string, to: string }[]) => kirim(`/event/bookings/${orderId}/move`, { moves }),
+    tambah: (orderId: string, body: Record<string, unknown>) => kirim(`/event/bookings/${orderId}/seats`, body),
     ajukanRefund: (orderId: string, body: { amount: number, method: string, reason: string }) => kirim(`/event/bookings/${orderId}/refunds`, body),
     setujuiRefund: (refundId: string) => kirim(`/event/refunds/${refundId}/approve`),
     /** Photos are shrunk first: a phone shot is several MB and uploads crawl. */
