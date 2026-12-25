@@ -16,7 +16,7 @@
   in use), then Industri, Jumlah orang and Acara rutin (Dec 2026), each option with its number of clients, and Tanggal lahir (only
   "belum diisi": who is coming up is Marketing › Ulang tahun klien, so it is not repeated here — 24 Dec 2026).
   Columns KOL. Under the name: the next birthday (a line, not a column: one more column pushed Next FU out of sight
-  at 1366px), then the client's level and, when they are drifting away, their activity (utils/marketing-tingkat.ts,
+  at 1366px), then the client's level and activity (utils/marketing-tingkat.ts,
   owner 25 Dec 2026), each with its own filter; under Next FU: the last contact. "Aturan tingkat" (for those who may
   open Marketing › Pengaturan) changes the limits.
 
@@ -38,20 +38,22 @@ import type { TableColumn } from '@nuxt/ui'
 import type { ClientMkt, EventMkt, KolomMkt, RencanaImporMkt } from '~/utils/marketing'
 import {
   KOLOM_CSV_CLIENT, OPSI_RELASI_MKT, SOURCE_CLIENT_MKT, TAHAP_TERBUKA_MKT, bacaCsvMkt, csvTeksMkt,
-  eventsClientMkt, menangClientMkt, peluangClientMkt, rencanaImporClient, saringClientMkt, selesaiClientMkt, tglMkt,
+  eventsClientMkt, menangClientMkt, peluangClientMkt, rencanaImporClient, selesaiClientMkt, tglMkt,
 } from '~/utils/marketing'
 import { belanjaClientMkt, eventFinance } from '~/utils/marketing-uang'
 import { ikonStatusMkt, warnaStatusMkt } from '~/utils/status-marketing'
 import { fTglP, hariIni, rupiah } from '~/utils/format'
 import { unduhCsv } from '~/utils/riwayat'
-import { cocokProfilMkt, opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt, orangMkt, perusahaanMkt } from '~/utils/marketing-profil'
+import { opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt, orangMkt, perusahaanMkt } from '~/utils/marketing-profil'
 import type { SaringUltah } from '~/utils/ulang-tahun'
-import { OPSI_SARING_ULTAH, cocokSaringUltah, sisaUltah, ultahBerikut } from '~/utils/ulang-tahun'
+import { OPSI_SARING_ULTAH, sisaUltah, ultahBerikut } from '~/utils/ulang-tahun'
 import {
   KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt, ketKeaktifanMkt, opsiSaringKeaktifanMkt, opsiSaringTingkatMkt,
   syaratTingkatMkt,
 } from '~/utils/marketing-tingkat'
 import { bacaBedaKlienMkt, cariDobelMkt } from '~/utils/marketing-gabung'
+import type { SaringKlienMkt } from '~/utils/marketing-segmen'
+import { SARING_KLIEN_KOSONG, saringKlienMkt } from '~/utils/marketing-segmen'
 
 definePageMeta({
   access: ['marketing'],
@@ -73,7 +75,7 @@ const { aturan, ringkas: tingkatKlien } = useTingkatKlienMkt()
 const SEMUA = '__semua'
 /** Perorangan = no company (perusahaanMkt reads a typed "Perorangan" as none); '' = both. */
 type JenisKlien = '' | 'perorangan' | 'perusahaan'
-const f = useState('klien-filter', () => ({ q: '', rel: '', source: '', industri: '', rombongan: '', acara: '', ultah: '' as SaringUltah, jenis: '' as JenisKlien, tingkat: '', keaktifan: '' }))
+const f = useState<SaringKlienMkt>('klien-filter', () => ({ ...SARING_KLIEN_KOSONG }))
 const fRel = computed({ get: () => f.value.rel || SEMUA, set: (v: string) => {
   f.value.rel = v === SEMUA ? '' : v
 } })
@@ -101,16 +103,19 @@ const fUltah = computed({ get: () => f.value.ultah || SEMUA, set: (v: string) =>
 } })
 const keSemua = (o: { value: string, label: string }) => ({ ...o, value: o.value || SEMUA })
 const opsiUltah = OPSI_SARING_ULTAH.map(keSemua)
-const opsiIndustri = computed(() => opsiSaringIndustriMkt(st.value.clients).map(keSemua))
+/** A segment may hold a value no client has any more: it stays in its select, so the filter is never invisible. */
+const denganTerpilih = (opsi: { value: string, label: string }[], v: string) =>
+  (!v || opsi.some(o => o.value === v) ? opsi : [...opsi, { value: v, label: `${v} (0)` }])
+const opsiIndustri = computed(() => denganTerpilih(opsiSaringIndustriMkt(st.value.clients).map(keSemua), f.value.industri))
 const opsiRombongan = computed(() => opsiSaringRombonganMkt(st.value.clients).map(keSemua))
-const opsiAcara = computed(() => opsiSaringAcaraMkt(st.value.clients).map(keSemua))
+const opsiAcara = computed(() => denganTerpilih(opsiSaringAcaraMkt(st.value.clients).map(keSemua), f.value.acara))
 const idKlien = computed(() => st.value.clients.map(c => c.id))
 const opsiTingkat = computed(() => opsiSaringTingkatMkt(idKlien.value, tingkatKlien).map(keSemua))
 const opsiKeaktifan = computed(() => opsiSaringKeaktifanMkt(idKlien.value, tingkatKlien).map(keSemua))
 const opsiRel = [{ value: SEMUA, label: 'Semua Client' }, ...OPSI_RELASI_MKT]
 const opsiSource = computed(() => [
   { value: SEMUA, label: 'Semua Source' },
-  ...[...new Set([...SOURCE_CLIENT_MKT, ...st.value.clients.map(c => c.source).filter((s): s is string => !!s)])].map(s => ({ value: s, label: s })),
+  ...[...new Set([...SOURCE_CLIENT_MKT, ...st.value.clients.map(c => c.source), f.value.source].filter((s): s is string => !!s))].map(s => ({ value: s, label: s })),
 ])
 
 const belanja = (id: string) => belanjaClientMkt(st.value.events, st.value.settings, id)
@@ -168,14 +173,14 @@ function ultah(c: ClientMkt): { tgl: string, kapan: string, dekat: boolean } | n
   return { tgl: fTglP(tgl), kapan: n === 0 ? 'Hari ini' : n === 1 ? 'Besok' : `${n} hari lagi`, dekat: n <= 7 }
 }
 /**
- * The tags under a client's name: the level (not "Baru", which most clients are) and the activity only when it
- * asks for something (drifting or asleep). Hovering tells why.
+ * The tags under a client's name: the level (not "Baru", which most clients are) and the activity, "Aktif"
+ * included (owner, 25 Dec 2026), but not "Belum pernah event": there is no activity to tell. Hovering tells why.
  */
 function tandaKlien(c: ClientMkt) {
   const r = tingkatKlien(c.id)
   return [
     ...(r.tingkat === 'baru' ? [] : [{ ...TINGKAT_MKT[r.tingkat], kenapa: alasanTingkatMkt(r) }]),
-    ...(r.keaktifan === 'jarang' || r.keaktifan === 'tidur' ? [{ ...KEAKTIFAN_MKT[r.keaktifan], kenapa: ketKeaktifanMkt(r, tglMkt) }] : []),
+    ...(r.keaktifan !== 'belum' ? [{ ...KEAKTIFAN_MKT[r.keaktifan], kenapa: ketKeaktifanMkt(r, tglMkt) }] : []),
   ]
 }
 /** Last contact as "12 Des", with the year when it is not this year's. */
@@ -195,10 +200,7 @@ const KOL: KolomMkt<ClientMkt>[] = [
 const tbl = useTabelMkt('klien', KOL, () => `${f.value.q}|${f.value.rel}|${f.value.source}|${f.value.industri}|${f.value.rombongan}|${f.value.acara}|${f.value.ultah}|${f.value.jenis}|${f.value.tingkat}|${f.value.keaktifan}|${periode.value}`)
 const jenisKlien = (c: ClientMkt): JenisKlien => (perusahaanMkt(c) ? 'perusahaan' : 'perorangan')
 /** Every filter but Perorangan / Perusahaan, so the switch can count what each of its choices shows. */
-const dasar = computed(() => saringClientMkt(st.value.clients, st.value.events, f.value)
-  .filter(c => cocokProfilMkt(c, f.value) && cocokSaringUltah(c, f.value.ultah || '', hari))
-  .filter(c => (!f.value.tingkat || tingkatKlien(c.id).tingkat === f.value.tingkat)
-    && (!f.value.keaktifan || tingkatKlien(c.id).keaktifan === f.value.keaktifan)))
+const dasar = computed(() => saringKlienMkt(st.value.clients, st.value.events, { ...f.value, jenis: '' }, tingkatKlien, hari))
 const data = computed(() => (f.value.jenis ? dasar.value.filter(c => jenisKlien(c) === f.value.jenis) : dasar.value))
 const opsiJenis = computed(() => {
   const n = (j: JenisKlien) => dasar.value.filter(c => jenisKlien(c) === j).length
@@ -510,6 +512,10 @@ async function terapkan() {
           >{{ mode === 'omset' ? `Omset event selesai terbesar · ${labelPeriode}.`
             : `Event terbanyak (Confirmed, Deal, Event Done) · ${labelPeriode}.` }}</span>
         </div>
+        <MarketingSegmen
+          v-model="f"
+          :jumlah="data.length"
+        />
         <!-- Perorangan / Perusahaan and the search on one line (the search under it on a phone), the filters in
           even columns below (two on a tablet, stacked on a phone). -->
         <div class="mb-3 flex flex-wrap items-center gap-3">

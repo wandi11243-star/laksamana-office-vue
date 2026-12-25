@@ -11,7 +11,7 @@ import type { Panduan } from '../tipe'
 export default {
   key: 'klien',
   ringkas: 'Semua klien dalam satu tabel, perorangan dan perusahaan: mencari, menyaring, menambah, mengubah, '
-    + 'melihat tingkat klien dan klien tidur, menggabungkan data dobel, serta Export dan Import Excel.',
+    + 'melihat tingkat klien dan klien tidur, riwayat reservasi, menyimpan segmen, menggabungkan data dobel, serta Export dan Import Excel.',
   untuk: 'tim marketing dan manajemen',
 
   bagian: [
@@ -35,7 +35,7 @@ export default {
             ['Mencatat peluang dan event klien', 'Marketing › *Sales Pipeline & Event*'],
           ] },
         { t: 'teks', isi: 'Yang bisa membuka kartu ini: yang punya akses Marketing dan hak *Database Klien* di Marketing › *Kelola Akses*. '
-          + 'Menambah, mengubah, Import, menghapus, dan menggabungkan klien butuh hak ubahnya; tanpa itu, datanya hanya bisa dilihat.' },
+          + 'Menambah, mengubah, Import, menghapus, menggabungkan klien, serta menyimpan segmen butuh hak ubahnya; tanpa itu, datanya hanya bisa dilihat.' },
       ],
     },
 
@@ -67,7 +67,7 @@ export default {
           'Persempit dengan saringan di bawahnya: hubungan (misalnya *Pernah deal*), *Source*, *Industri*, *Jumlah orang*, *Acara rutin*, *Tanggal lahir*, *Tingkat*, dan *Keaktifan*. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
           'Ingin tahu siapa saja yang biasa mengadakan acara tertentu (misalnya *Boxing* atau *Bukber*)? Pilih di saringan *Acara rutin*. Klien dengan beberapa acara muncul di setiap acaranya.',
           'Tekan judul kolom untuk mengurutkan.',
-          'Tekan nama klien untuk membuka kartunya: riwayat event, follow up, profil, dan tombol *Edit*.',
+          'Tekan nama klien untuk membuka kartunya: riwayat event, riwayat reservasi, follow up, profil, dan tombol *Edit*.',
         ] },
         { t: 'langkah', judul: 'Mencari klien menurut ulang tahunnya', isi: [
           'Baris bertanda kue di bawah nama klien menunjukkan tanggal ulang tahun berikutnya dan berapa hari lagi. Yang tinggal 7 hari atau kurang ditulis tebal.',
@@ -77,8 +77,47 @@ export default {
         { t: 'daftar', isi: [
           '*Top omset* mengurutkan klien menurut belanja dari event yang sudah selesai; *Top jumlah event* menurut jumlah event yang jadi (Confirmed, Deal, atau Event Done).',
           'Peringkat itu dihitung per bulan (*Bulanan*, pilih bulannya). Pilih *Selama buat event* untuk semua waktu. Daftar *Semua client* dan kartu total selalu semua waktu.',
-          'Tanda di bawah nama klien menunjukkan tingkatnya (VIP, Loyal, Regular) dan, kalau sudah lama tidak datang, *Mulai jarang* atau *Klien tidur*. Lihat bagian *Tingkat Klien dan Klien Tidur*.',
+          'Tanda di bawah nama klien menunjukkan tingkatnya (VIP, Loyal, Regular) dan keaktifannya (*Aktif*, *Mulai jarang*, atau *Klien tidur*). Klien yang belum pernah event tidak diberi tanda keaktifan. Lihat bagian *Tingkat Klien dan Klien Tidur*.',
           'Di bawah *Next FU* tertulis kapan klien itu terakhir dihubungi.',
+        ] },
+      ],
+    },
+
+    {
+      id: 'reservasi', judul: 'Riwayat Reservasi di Kartu Klien',
+      isi: [
+        { t: 'teks', isi: 'Di kartu klien, bagian *Riwayat Reservasi* menunjukkan berapa kali klien itu *datang*, kapan terakhir, '
+          + 'berapa yang akan datang, berapa kali tidak datang, dan daftar reservasinya. Datanya dibaca dari menu Reservasi, '
+          + 'tidak perlu diisi ulang.' },
+        { t: 'daftar', isi: [
+          'Hanya tampil untuk akun yang punya akses *Reservasi*.',
+          'Reservasi dicocokkan lewat *nomor HP* klien, apa pun cara menulisnya. Isi satu nomor saja. Klien tanpa nomor atau dengan nomor kurang dari 8 angka, dan reservasi dengan nomor lain, tidak ikut.',
+          '*Datang* hanya dihitung dari reservasi berstatus *Datang*. Dua meja pada hari yang sama dihitung satu kali datang.',
+          'Kalau ada reservasi yang sudah lewat tetapi masih *Confirmed*, kartunya menyebut jumlahnya. Tandai di menu Reservasi supaya hitungannya benar.',
+          'Kalau satu nomor dipakai beberapa klien, muncul peringatan karena riwayatnya bisa tercampur.',
+          'Angka ini *tidak ikut* hitungan tingkat dan keaktifan, yang tetap dari event, supaya sama di semua akun.',
+        ] },
+      ],
+    },
+
+    {
+      id: 'segmen', judul: 'Segmen Tersimpan',
+      isi: [
+        { t: 'teks', isi: '*Segmen* adalah gabungan saringan yang disimpan dengan nama, misalnya *VIP yang mulai jarang*, supaya tidak '
+          + 'perlu dipilih ulang. Tombol segmen ada di atas saringan Database Klien, dan *dipakai bersama semua kru*.' },
+        { t: 'langkah', judul: 'Menyimpan segmen', isi: [
+          'Pilih saringannya (termasuk pencarian dan tombol Perorangan / Perusahaan, kalau perlu).',
+          'Tekan *Simpan segmen*, beri nama, periksa daftar saringannya, lalu *Simpan*.',
+        ] },
+        { t: 'langkah', judul: 'Memakai dan menghapus', isi: [
+          'Tekan nama segmen: tabelnya langsung tersaring. Tekan sekali lagi, atau *Hapus filter*, untuk menampilkan semua klien.',
+          'Untuk menghapus segmen, tekan dulu namanya, lalu *Hapus segmen* dan setujui konfirmasinya. Data kliennya tidak ikut terhapus.',
+        ] },
+        { t: 'daftar', isi: [
+          'Yang disimpan saringannya, bukan daftar nama. Klien yang kemudian cocok ikut masuk, yang tidak cocok lagi keluar.',
+          'Begitu salah satu saringan diubah, segmennya tidak lagi aktif. Segmennya sendiri tidak berubah; untuk mengganti isinya, hapus lalu simpan lagi.',
+          'Peringkat *Top omset* dan bulannya tidak ikut disimpan.',
+          'Di Marketing › *Broadcast WhatsApp*, segmen bisa dipilih sebagai penerima.',
         ] },
       ],
     },

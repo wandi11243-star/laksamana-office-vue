@@ -144,10 +144,18 @@ export function cekPesanSiaranMkt(teks: string): string {
 // ---------------------------------------------------------------- who gets it
 
 /** The groups a broadcast can go to; '' = everyone (KOSONG_PROFIL_MKT = not filled in, as in Database Klien). */
-export interface SaringSiaranMkt { industri?: string, rombongan?: string, acara?: string, pic?: string }
+export interface SaringSiaranMkt {
+  industri?: string
+  rombongan?: string
+  acara?: string
+  pic?: string
+  /** A saved segment: its name, and the clients in it now. An empty set is nobody, never everyone. */
+  segmen?: { nama: string, ids: ReadonlySet<string> }
+}
 
 export function cocokSaringSiaranMkt(c: ClientMkt, s: SaringSiaranMkt): boolean {
   if (!cocokProfilMkt(c, s)) return false
+  if (s.segmen && !s.segmen.ids.has(c.id)) return false
   return !s.pic || c.mktPIC === s.pic
 }
 
@@ -155,6 +163,7 @@ export function cocokSaringSiaranMkt(c: ClientMkt, s: SaringSiaranMkt): boolean 
 export function asalSiaranMkt(s: SaringSiaranMkt, namaPic: (id: string) => string): string {
   const kosong = (v: string | undefined, ket: string) => (v === KOSONG_PROFIL_MKT ? ket : v)
   const bagian = [
+    s.segmen && `Segmen: ${s.segmen.nama}`,
     kosong(s.industri, 'Industri belum diisi'),
     s.rombongan === KOSONG_PROFIL_MKT ? 'Jumlah orang belum diisi' : ROMBONGAN_MKT.find(r => r.value === s.rombongan)?.label,
     s.acara && `Acara rutin: ${s.acara}`,

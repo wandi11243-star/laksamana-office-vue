@@ -34,6 +34,8 @@
     "uji:marketing-antrian": "node tools/uji-marketing-antrian.mjs",
     "uji:marketing-event": "node tools/uji-marketing-event.mjs",
     "uji:marketing-gabung": "node tools/uji-marketing-gabung.mjs",
+    "uji:marketing-segmen": "node tools/uji-marketing-segmen.mjs",
+    "uji:marketing-reservasi": "node tools/uji-marketing-reservasi.mjs",
     "uji:marketing-kalk": "node tools/uji-marketing-kalk.mjs",
     "uji:marketing-keuangan": "node tools/uji-marketing-keuangan.mjs",
     "uji:marketing-profil": "node tools/uji-marketing-profil.mjs",

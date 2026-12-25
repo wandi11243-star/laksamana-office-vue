@@ -28,6 +28,9 @@ const router = useRouter()
 const { data: st } = useStateMkt()
 const { saya, can } = useAksesMkt()
 const toast = useToast()
+// Reservation history holds guest data of Reservasi: only for accounts that may open it.
+const me = useMe()
+const bisaReservasi = computed(() => hasAccess(me.value, ['reservasi']))
 
 const c = computed(() => st.value.clients.find(x => x.id === props.clientId) ?? null)
 const evs = computed(() => (c.value ? eventsClientMkt(st.value.events, c.value.id) : []))
@@ -338,6 +341,11 @@ async function hapus() {
           </button>
         </li>
       </ul>
+
+      <template v-if="bisaReservasi">
+        <USeparator class="my-4" />
+        <MarketingRiwayatReservasi :client="c" />
+      </template>
 
       <USeparator class="my-4" />
       <h4 class="mb-2 font-semibold text-highlighted">

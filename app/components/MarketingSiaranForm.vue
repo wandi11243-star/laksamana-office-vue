@@ -14,6 +14,7 @@ import {
   judulKlienMkt, nomorWaMkt, rencanaSiaranMkt, simpanKampanyeMkt,
 } from '~/utils/marketing-siaran'
 import { opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt } from '~/utils/marketing-profil'
+import { bacaSegmenKlienMkt, ketSaringKlienMkt, saringKlienMkt } from '~/utils/marketing-segmen'
 import { fTglP, hariIni, tambahHari } from '~/utils/format'
 
 const props = defineProps<{ kampanye?: KampanyeWaMkt | null }>()
@@ -23,21 +24,34 @@ const emit = defineEmits<{ tersimpan: [id: string] }>()
 const toast = useToast()
 const { data: st } = useStateMkt()
 const { saya } = useAksesMkt()
+const { ringkas: tingkatKlien } = useTingkatKlienMkt()
 const hari = hariIni()
 
 // Select items cannot hold '', so "everyone" is SEMUA on screen and '' in the filter.
 const SEMUA = '__semua__'
-const f = reactive({ nama: '', teks: '', industri: SEMUA, rombongan: SEMUA, acara: SEMUA, pic: SEMUA })
+const f = reactive({ nama: '', teks: '', segmen: SEMUA, industri: SEMUA, rombongan: SEMUA, acara: SEMUA, pic: SEMUA })
 const sibuk = ref(false)
 watch(open, (o) => {
   if (!o) return
   const k = props.kampanye
-  Object.assign(f, { nama: k?.nama ?? '', teks: k?.teks ?? PESAN_SIARAN_BAWAAN, industri: SEMUA, rombongan: SEMUA, acara: SEMUA, pic: SEMUA })
+  Object.assign(f, { nama: k?.nama ?? '', teks: k?.teks ?? PESAN_SIARAN_BAWAAN, segmen: SEMUA, industri: SEMUA, rombongan: SEMUA, acara: SEMUA, pic: SEMUA })
 }, { immediate: true })
+
+// Saved in Database Klien; who is in one is worked out now, then fixed in the send list like any other group.
+const daftarSegmen = computed(() => bacaSegmenKlienMkt(st.value.settings.segmenKlien))
+const segmen = computed(() => daftarSegmen.value.find(s => s.id === f.segmen))
+const opsiSegmen = computed(() => [{ value: SEMUA, label: 'Tanpa segmen' }, ...daftarSegmen.value.map(s => ({ value: s.id, label: s.nama }))])
+const segmenSaring = computed<SaringSiaranMkt['segmen']>(() => {
+  if (f.segmen === SEMUA) return undefined
+  const s = segmen.value
+  // Deleted by someone else while this form is open: nobody, not everybody.
+  const isi = s ? saringKlienMkt(st.value.clients, st.value.events, s.saring, tingkatKlien, hari) : []
+  return { nama: s?.nama ?? 'sudah dihapus', ids: new Set(isi.map(c => c.id)) }
+})
 
 const saring = computed<SaringSiaranMkt>(() => {
   const v = (x: string) => (x === SEMUA ? '' : x)
-  return { industri: v(f.industri), rombongan: v(f.rombongan), acara: v(f.acara), pic: v(f.pic) }
+  return { segmen: segmenSaring.value, industri: v(f.industri), rombongan: v(f.rombongan), acara: v(f.acara), pic: v(f.pic) }
 })
 const namaUser = (id: string) => st.value.users.find(u => u.id === id)?.name ?? ''
 
@@ -147,6 +161,19 @@ async function simpan() {
       {{ kampanye.asal }} · {{ kampanye.penerima.length }} klien. Untuk kelompok lain, buat broadcast baru.
     </p>
     <template v-else>
+      <!-- Shown even with none saved (owner, 25 Dec 2026): a field that appears only later cannot be found. -->
+      <UFormField
+        label="Segmen tersimpan"
+        :help="segmen ? ketSaringKlienMkt(segmen.saring).join(' · ') : daftarSegmen.length ? 'Disimpan dari Database Klien. Pilihan di bawahnya mempersempit lagi.' : 'Belum ada segmen, simpan dulu dari Database Klien.'"
+        class="mb-4"
+      >
+        <USelect
+          v-model="f.segmen"
+          :items="opsiSegmen"
+          :disabled="!daftarSegmen.length && f.segmen === SEMUA"
+          class="w-full"
+        />
+      </UFormField>
       <div class="grid gap-4 sm:grid-cols-2">
         <UFormField label="Industri">
           <USelect

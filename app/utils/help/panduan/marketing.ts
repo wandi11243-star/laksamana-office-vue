@@ -183,6 +183,7 @@ export default {
           'Tekan *Buat broadcast* di kanan atas.',
           'Isi *Nama broadcast*, misalnya *Promo Bukber 2027*. Namanya hanya terlihat oleh tim.',
           'Pilih penerimanya: Industri, Jumlah orang, Acara rutin, atau Marketing PIC. Biarkan *Semua* untuk semua klien yang setuju.',
+          'Sudah punya *segmen tersimpan* dari Database Klien? Pilih di *Segmen tersimpan*; pilihan lain di bawahnya mempersempit lagi. Kalau belum ada segmen, pilihannya tidak bisa ditekan sampai Anda menyimpan satu di Database Klien. Daftar kirimnya tetap setelah dibuat, walaupun isi segmennya kemudian berubah.',
           'Lihat kotak di bawahnya: berapa klien yang akan menerima, dan berapa yang dilewati beserta alasannya.',
           'Tulis pesannya. Ganti tulisan dalam kurung dengan isi promonya, lalu periksa contoh pesan yang diterima klien.',
           'Kalau ada yang dilewati, tekan *Lihat detail* di bawah jumlahnya untuk melihat siapa saja dan alasannya, termasuk kapan bisa dikirimi lagi.',
