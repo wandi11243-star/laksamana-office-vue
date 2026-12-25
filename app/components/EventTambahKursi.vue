@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { METODE_TIKET } from '~/utils/event-denah'
+import { METODE_TIKET, ekstraKosong, isiEkstra } from '~/utils/event-denah'
 import type { ObjekDenah, PesananTiket } from '~/utils/event-denah'
 import { angka, rupiah } from '~/utils/format'
 
@@ -70,10 +70,10 @@ const baris = computed(() => (denah.value?.classes ?? []).map(c => ({
 })).filter(c => c.n > 0))
 const hargaSatu = (c: { id: string, price: number }) => (gratis.value ? 0 : Number(harga.value[c.id] ?? c.price) || 0)
 // ── extra chairs that are not drawn on the plan ──
-const ekstra = ref({ note: '', qty: undefined as number | undefined, kelas: '', harga: null as string | null })
-const kelasEkstra = computed(() => (denah.value?.classes ?? []).find(c => c.id === ekstra.value.kelas) ?? denah.value?.classes?.[0])
-const qtyEkstra = computed(() => Math.max(0, Math.floor(Number(ekstra.value.qty) || 0)))
-const hargaEkstra = computed(() => (gratis.value ? 0 : Number(ekstra.value.harga ?? kelasEkstra.value?.price) || 0))
+const ekstra = ref(ekstraKosong())
+const isianEkstra = computed(() => isiEkstra(ekstra.value, denah.value?.classes ?? [], gratis.value))
+const qtyEkstra = computed(() => isianEkstra.value?.qty ?? 0)
+const hargaEkstra = computed(() => isianEkstra.value?.price ?? 0)
 
 const jumlah = computed(() => baris.value.reduce((t, c) => t + c.n, 0) + qtyEkstra.value)
 const tambahan = computed(() => baris.value.reduce((t, c) => t + c.n * hargaSatu(c), 0) + qtyEkstra.value * hargaEkstra.value)
@@ -95,9 +95,7 @@ async function simpan() {
       key: kunci,
       seats: [...dipilih.value].map(id => ({ id, ...rinci(baris.value.find(c => c.id === perId.value.get(id)?.class_id)!) })),
       general: baris.value.filter(c => !c.seated).map(c => ({ class_id: c.id, qty: c.n, ...rinci(c) })),
-      extra: qtyEkstra.value && kelasEkstra.value
-        ? [{ class_id: kelasEkstra.value.id, qty: qtyEkstra.value, price: hargaEkstra.value, note: ekstra.value.note.trim() }]
-        : [],
+      extra: isianEkstra.value ? [isianEkstra.value] : [],
       ...(bayarSekarang.value ? { payment: { method: metode.value } } : {}),
     })
     toast.add({ title: `${n} tiket ditambahkan ke ${props.pesanan.name}.`, color: 'success' })
@@ -193,54 +191,11 @@ async function simpan() {
           class="w-full"
         />
       </UFormField>
-      <div class="grid gap-3 rounded-panel border border-default p-3">
-        <p class="text-sm font-semibold text-highlighted">
-          Kursi ekstra <span class="font-normal text-muted">(tidak digambar di denah)</span>
-        </p>
-        <UFormField label="Jumlah orang">
-          <UInput
-            v-model="ekstra.qty"
-            type="number"
-            inputmode="numeric"
-            min="0"
-            max="100"
-            placeholder="0"
-            class="w-full"
-          />
-        </UFormField>
-        <template v-if="qtyEkstra">
-          <UFormField
-            label="Catatan"
-            required
-          >
-            <UInput
-              v-model="ekstra.note"
-              maxlength="60"
-              placeholder="Misalnya 88A, meja 34"
-              class="w-full"
-            />
-          </UFormField>
-          <UFormField label="Kelas">
-            <USelect
-              :model-value="kelasEkstra?.id"
-              :items="(denah.classes ?? []).map(c => ({ value: c.id, label: c.name }))"
-              class="w-full"
-              @update:model-value="ekstra.kelas = String($event)"
-            />
-          </UFormField>
-          <UFormField
-            v-if="!gratis"
-            label="Harga per tiket"
-            help="Isi 0 kalau free."
-          >
-            <AppNominal
-              :model-value="ekstra.harga ?? String(kelasEkstra?.price ?? 0)"
-              class="w-full"
-              @update:model-value="ekstra.harga = String($event)"
-            />
-          </UFormField>
-        </template>
-      </div>
+      <EventKursiEkstra
+        v-model="ekstra"
+        :kelas="denah.classes ?? []"
+        :gratis="gratis"
+      />
       <template v-if="!gratis">
         <UFormField
           v-for="c in baris"

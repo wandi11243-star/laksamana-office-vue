@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { JENIS_PESANAN, METODE_TIKET, jenisPesanan, isiCatatan, isiVoucher, kelompokKursi, labelAksi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
-import type { BuktiBayar, JenisPesanan, PembayaranTiket, PesananTiket, VoucherIsian } from '~/utils/event-denah'
+import { JENIS_PESANAN, METODE_TIKET, jenisPesanan, isiCatatan, kelompokKursi, labelAksi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
+import type { BuktiBayar, JenisPesanan, PembayaranTiket, PesananTiket } from '~/utils/event-denah'
 import { peranEvent } from '~/utils/layar/event'
 import { rupiah } from '~/utils/format'
 
@@ -190,17 +190,17 @@ function simpanKoreksi() {
         : jenis === 'harga' ? { reason, total } : { reason, payment: { key: k.key, method: k.metode, amount: nominal } }),
   jenis === 'hapus' ? 'Pesanan dihapus, kursinya kosong lagi.' : 'Koreksi tersimpan.')
 }
-const kontak = ref({ nama: '', hp: '', jenis: 'paket' as JenisPesanan, voucher: [] as VoucherIsian[] })
+const kontak = ref({ nama: '', hp: '', jenis: 'paket' as JenisPesanan, voucher: '' })
 function mulaiKontak() {
   kontak.value = { nama: props.pesanan?.name ?? '', hp: props.pesanan?.phone ?? '', jenis: jenisPesanan(props.pesanan ?? {}),
-    voucher: (props.pesanan?.vouchers ?? []).map(v => ({ nominal: String(v.nominal), qty: v.qty })) }
+    voucher: props.pesanan?.voucher ?? '' }
   langkah.value = 'kontak'
 }
 function simpanKontak() {
   const nama = kontak.value.nama.trim()
   if (!nama) return toast.add({ title: 'Nama pemesan wajib diisi.', color: 'error' })
   const id = props.pesanan!.id
-  return jalankan('kontak', () => loket.kontak(id, { name: nama, phone: kontak.value.hp.trim(), jenis: kontak.value.jenis, vouchers: isiVoucher(kontak.value.voucher) }), 'Data pesanan tersimpan.')
+  return jalankan('kontak', () => loket.kontak(id, { name: nama, phone: kontak.value.hp.trim(), jenis: kontak.value.jenis, voucher: kontak.value.voucher.trim() }), 'Data pesanan tersimpan.')
 }
 /** newest first */
 const catatan = computed(() => [...(props.pesanan?.log ?? [])].reverse())
@@ -267,7 +267,7 @@ function batalkan() {
             <EventJenisTiket
               :ticket-only="pesanan.ticket_only"
               :open-bill="pesanan.open_bill"
-              :vouchers="pesanan.vouchers"
+              :voucher="pesanan.voucher"
               :voucher-makan="pesanan.voucher_makan"
               size="lg"
               class="mt-1"
@@ -641,7 +641,17 @@ function batalkan() {
             class="w-full"
           />
         </UFormField>
-        <EventVoucherSnack v-model="kontak.voucher" />
+        <UFormField
+          label="Nomor voucher snack"
+          help="Boleh dikosongkan. Bonus, tidak menambah tagihan."
+        >
+          <UInput
+            v-model="kontak.voucher"
+            maxlength="200"
+            placeholder="Misalnya 001, 002, 003"
+            class="w-full"
+          />
+        </UFormField>
         <UButton
           v-if="bisaTambah"
           color="neutral"
