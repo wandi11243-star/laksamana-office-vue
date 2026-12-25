@@ -245,7 +245,17 @@ async function batalkan() {
               class="flex items-center justify-between gap-3 py-2"
             >
               <span class="min-w-0">{{ m.nama }}<span class="ms-1.5 text-xs text-muted num">{{ angka(m.tickets) }} tiket</span></span>
-              <b class="shrink-0 num">{{ rupiah(m.amount) }}</b>
+              <span
+                v-if="m.key === 'compliment' && s.compliment.value"
+                class="shrink-0 text-right"
+              >
+                <b class="block text-muted num">{{ rupiah(s.compliment.value) }}</b>
+                <span class="block text-xs text-muted">nilai tiket, bukan uang masuk</span>
+              </span>
+              <b
+                v-else
+                class="shrink-0 num"
+              >{{ rupiah(m.amount) }}</b>
             </li>
           </ul>
         </AppPanel>
