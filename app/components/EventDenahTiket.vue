@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { JENIS_PESANAN, ekstraKosong, isiEkstra, STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar } from '~/utils/event-denah'
+import { JENIS_PESANAN, catatanEkstra, daftarMeja, ekstraKosong, ekstraPerMeja, kunciMeja, isiEkstra, STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar } from '~/utils/event-denah'
 import type { JenisPesanan, BuktiBayar, ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
 import { angka, rupiah } from '~/utils/format'
 
@@ -20,6 +20,11 @@ const { data, error, status, refresh } = useAsyncData(`event-tix-denah-${props.e
 const objek = computed(() => data.value?.objects ?? [])
 const semuaKursi = computed(() => objek.value.filter(o => o.kind !== 'area' && o.kind !== 'table'))
 const bookingById = computed(() => new Map((data.value?.bookings ?? []).map(b => [b.id, b])))
+// ── extra chairs, shown at the table they stand at ──
+const ekstraMeja = computed(() => ekstraPerMeja(data.value?.bookings ?? []))
+const jumlahEkstra = computed(() => new Map([...ekstraMeja.value].map(([k, isi]) =>
+  [k, isi.reduce((n, x) => n + x.ekstra.reduce((t, e) => t + e.qty, 0), 0)])))
+const pilihanMeja = computed(() => daftarMeja(objek.value))
 const kelasById = computed(() => new Map((data.value?.classes ?? []).map(k => [k.id, k])))
 const kelasBerdiri = computed(() => (data.value?.classes ?? []).filter(k => !k.seated))
 /** Unpaid bookings without a seat have nowhere on the plan, so they are listed. */
@@ -82,7 +87,7 @@ function tekanKursi(k: ObjekDenah) {
 }
 /** An empty table picks all its seats; a used one first shows who sits there. */
 function tekanMeja(kursi: ObjekDenah[]) {
-  if (kursi.some(k => k.status !== 'free')) lihatMeja.value = { floor: kursi[0]!.floor, meja: kursi[0]!.meja }
+  if (kursi.some(k => k.status !== 'free') || ekstraMeja.value.has(kunciMeja(kursi[0]!))) lihatMeja.value = { floor: kursi[0]!.floor, meja: kursi[0]!.meja }
   else pilihKursi(kursi)
 }
 const lihatMeja = ref<{ floor: string, meja: string }>()
@@ -90,7 +95,33 @@ const mejaBuka = computed({ get: () => Boolean(lihatMeja.value), set: (v) => {
   if (!v) lihatMeja.value = undefined
 } })
 const kursiMeja = computed(() => semuaKursi.value.filter(k => k.floor === lihatMeja.value?.floor && k.meja === lihatMeja.value.meja))
-const tamuMeja = computed(() => isiMeja(kursiMeja.value))
+const ekstraDiMeja = computed(() => (lihatMeja.value ? ekstraMeja.value.get(kunciMeja(lihatMeja.value)) ?? [] : []))
+const tamuMeja = computed(() => isiMeja(kursiMeja.value, ekstraDiMeja.value))
+const orangEkstra = computed(() => ekstraDiMeja.value.reduce((n, x) => n + x.ekstra.reduce((t, e) => t + e.qty, 0), 0))
+/** One more chair at this table: for a group that sits there, or for a new guest. */
+const tambahEkstra = ref<{ pesanan: PesananTiket, meja: { floor: string, meja: string, kelas: string } }>()
+const bisaEkstra = (orderId: string) => {
+  const b = bookingById.value.get(orderId)
+  return Boolean(props.bolehUbah && b?.channel && ['Paid', 'Pending'].includes(b.status) && !(b.refund && b.status !== 'Refunded'))
+}
+function ekstraKeGrup(orderId: string) {
+  const p = pesananDari(orderId)
+  if (!p || !lihatMeja.value) return
+  tambahEkstra.value = { pesanan: p, meja: { ...lihatMeja.value, kelas: kursiMeja.value[0]?.class_id ?? '' } }
+  lihatMeja.value = undefined
+}
+function ekstraTamuBaru() {
+  if (!lihatMeja.value) return
+  const isian = { ...ekstraKosong(kunciMeja(lihatMeja.value), kursiMeja.value[0]?.class_id ?? ''), qty: 1 }
+  dipilih.value = new Set()
+  lihatMeja.value = undefined
+  bukaForm('kursi')
+  form.value.ekstra = isian
+}
+async function ekstraTersimpan() {
+  tambahEkstra.value = undefined
+  await sesudahUbah()
+}
 const kosongMeja = computed(() => kursiMeja.value.filter(k => k.status === 'free'))
 function bukaDariMeja(orderId: string) {
   lihatMeja.value = undefined
@@ -133,6 +164,9 @@ function bukaForm(jenis: 'kursi' | 'berdiri') {
   form.value = baru()
   hargaSpesial.value = ''
   for (const k of kursiDipilih.value) form.value.harga[k.id] = String(hargaKursi(k))
+  // picked at one table: an extra chair goes there too
+  const [satu, ...lainnya] = new Set(kursiDipilih.value.filter(k => k.meja).map(kunciMeja))
+  if (satu && !lainnya.length) form.value.ekstra = ekstraKosong(satu, kursiDipilih.value[0]?.class_id ?? '')
   form.value.hargaBerdiri = String(kelasStanding.value?.price ?? 0)
   kunciKirim = kunciBaru()
   lembar.value = jenis
@@ -214,7 +248,7 @@ async function simpan() {
     : lembar.value === 'kursi' && !kursiDipilih.value.length && !isianEkstra.value
       ? 'Isi jumlah orang di kursi ekstra.'
       : isianEkstra.value && !isianEkstra.value.note
-        ? 'Isi catatan kursi ekstra, misalnya 88A meja 34.'
+        ? 'Pilih meja atau isi catatan kursi ekstra.'
         : gratis.value && (!f.izin.trim() || !f.alasanBayar.trim())
           ? 'Compliment wajib mencantumkan pemberi izin dan alasan.'
           : hargaDiubah.value && !f.alasanHarga.trim()
@@ -553,6 +587,7 @@ async function sesudahDenah() {
           :objek="objek.filter(o => o.floor === lantai)"
           :dipilih="dipilih"
           :cocok="cocok"
+          :ekstra="jumlahEkstra"
           @kursi="tekanKursi"
           @meja="tekanMeja"
         />
@@ -728,6 +763,7 @@ async function sesudahDenah() {
         <EventKursiEkstra
           v-model="form.ekstra"
           :kelas="data?.classes ?? []"
+          :meja="pilihanMeja"
           :gratis="gratis"
         />
         <UFormField
@@ -845,10 +881,19 @@ async function sesudahDenah() {
       @selesai="sesudahUbah"
     />
 
+    <EventTambahKursi
+      v-if="tambahEkstra"
+      :pesanan="tambahEkstra.pesanan"
+      :meja="tambahEkstra.meja"
+      :event-id="eventId"
+      @tutup="tambahEkstra = undefined"
+      @selesai="ekstraTersimpan"
+    />
+
     <ResponsiveSheet
       v-model:open="mejaBuka"
       :title="namaMeja(lihatMeja?.meja ?? '')"
-      :description="`${angka(kursiMeja.length - kosongMeja.length)} dari ${angka(kursiMeja.length)} kursi terisi`"
+      :description="`${angka(kursiMeja.length - kosongMeja.length)} dari ${angka(kursiMeja.length)} kursi terisi${orangEkstra ? ` · +${angka(orangEkstra)} ekstra` : ''}`"
       detail
     >
       <ul class="grid gap-3">
@@ -865,7 +910,15 @@ async function sesudahDenah() {
           >
             <span class="grid min-w-0 gap-1">
               <b class="break-words text-lg text-highlighted">{{ bookingById.get(t.orderId)?.name ?? STATUS_KURSI[t.status].label }}</b>
-              <span class="num text-base font-semibold text-highlighted">{{ angka(t.nomor.length) }} kursi: {{ t.nomor.join(', ') }}</span>
+              <span
+                v-if="t.nomor.length"
+                class="num text-base font-semibold text-highlighted"
+              >{{ angka(t.nomor.length) }} kursi: {{ t.nomor.join(', ') }}</span>
+              <span
+                v-for="e in t.ekstra"
+                :key="e.line"
+                class="num text-base font-semibold break-words text-highlighted"
+              >+{{ angka(e.qty) }} ekstra<template v-if="catatanEkstra(e)">: {{ e.note }}</template><template v-if="!e.price"> (free)</template></span>
               <span
                 v-if="bookingById.has(t.orderId)"
                 class="num text-base text-toned"
@@ -926,6 +979,16 @@ async function sesudahDenah() {
               class="min-h-11"
               @selesai="lihatMeja = undefined"
             />
+            <UButton
+              v-if="bisaEkstra(t.orderId)"
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-plus"
+              class="min-h-11"
+              @click="ekstraKeGrup(t.orderId)"
+            >
+              Kursi ekstra
+            </UButton>
           </div>
         </li>
       </ul>
@@ -937,6 +1000,16 @@ async function sesudahDenah() {
           @click="pilihDariMeja"
         >
           Pilih {{ angka(kosongMeja.length) }} kursi kosong
+        </UButton>
+        <UButton
+          v-if="bolehUbah"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-user-plus"
+          class="min-h-11 justify-center"
+          @click="ekstraTamuBaru"
+        >
+          Ekstra tamu baru
         </UButton>
         <UButton
           color="neutral"

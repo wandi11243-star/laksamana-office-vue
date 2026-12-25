@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { METODE_TIKET, labelMetode, kelompokKursi, labelSumber, waktuWib } from '~/utils/event-denah'
+import { METODE_TIKET, judulEkstra, labelMetode, kelompokKursi, labelSumber, waktuWib } from '~/utils/event-denah'
 import type { PesananTiket } from '~/utils/event-denah'
 import type { UrutKolom } from '~/utils/urut-tabel'
 import { angka, rupiah } from '~/utils/format'
@@ -108,7 +108,7 @@ const tempat = (p: PesananTiket) => [
     teks: `${g.meja ? `${g.nama} · kursi` : 'Kursi'} ${g.nomor.join(', ')}`,
   })),
   ...(p.standing ? [{ lantai: '', teks: `Tanpa kursi · ${angka(p.standing)} orang` }] : []),
-  ...(p.extras ?? []).map(e => ({ lantai: '', teks: `Ekstra ${e.note} · ${angka(e.qty)} orang${e.price ? '' : ' (free)'}` })),
+  ...(p.extras ?? []).map(e => ({ lantai: '', teks: `${judulEkstra(e)} · ${angka(e.qty)} orang${e.price ? '' : ' (free)'}` })),
 ]
 const jumlahTiket = (p: PesananTiket) => p.tickets ?? p.seats.length + p.standing
 

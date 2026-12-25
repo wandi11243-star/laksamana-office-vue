@@ -1,15 +1,21 @@
 <!--
   Extra chairs that are not drawn on the plan (one more at a full table): how
-  many, a note saying where, the class, and the price per person; 0 = free.
+  many, at which table, a number or note, the class, and the price per person;
+  0 = free.
 -->
 <script setup lang="ts">
 import { isiEkstra } from '~/utils/event-denah'
-import type { EkstraIsian, KelasDenah } from '~/utils/event-denah'
+import type { EkstraIsian, KelasDenah, daftarMeja } from '~/utils/event-denah'
 
 const isian = defineModel<EkstraIsian>({ required: true })
-const props = defineProps<{ kelas: KelasDenah[], gratis?: boolean }>()
+const props = defineProps<{ kelas: KelasDenah[], meja: ReturnType<typeof daftarMeja>, gratis?: boolean }>()
 const jumlah = computed(() => isiEkstra(isian.value, props.kelas, props.gratis)?.qty ?? 0)
 const pilihan = computed(() => props.kelas.find(c => c.id === isian.value.kelas) ?? props.kelas[0])
+/** an extra chair usually costs what its table costs */
+function pilihMeja(v: string) {
+  isian.value.meja = v
+  isian.value.kelas = props.meja.find(m => m.value === v)?.kelas || isian.value.kelas
+}
 </script>
 
 <template>
@@ -29,14 +35,26 @@ const pilihan = computed(() => props.kelas.find(c => c.id === isian.value.kelas)
       />
     </UFormField>
     <template v-if="jumlah">
+      <UFormField label="Di meja">
+        <USelectMenu
+          :model-value="isian.meja || undefined"
+          :items="meja"
+          value-key="value"
+          placeholder="Pilih meja"
+          :search-input="{ placeholder: 'Cari meja' }"
+          class="w-full"
+          @update:model-value="pilihMeja(String($event))"
+        />
+      </UFormField>
       <UFormField
         label="Catatan"
-        required
+        :required="!isian.meja"
+        :help="isian.meja ? 'Boleh dikosongkan.' : undefined"
       >
         <UInput
           v-model="isian.note"
           maxlength="60"
-          placeholder="Misalnya 88A, meja 34"
+          placeholder="Misalnya nomor kursi 88A"
           class="w-full"
         />
       </UFormField>
