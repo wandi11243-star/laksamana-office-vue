@@ -6,14 +6,15 @@
   Saved in Marketing's settings (`kampanyeWa`), read-modify-write. Rules: utils/marketing-siaran.ts.
 -->
 <script setup lang="ts">
-import type { KampanyeWaMkt, SaringSiaranMkt } from '~/utils/marketing-siaran'
+import type { ClientMkt } from '~/utils/marketing'
+import type { KampanyeWaMkt, LewatSiaranMkt, SaringSiaranMkt } from '~/utils/marketing-siaran'
 import { SETTING_MKT_BAWAAN } from '~/utils/marketing'
 import {
   JEDA_SIARAN_MKT, PESAN_SIARAN_BAWAAN, asalSiaranMkt, cekPesanSiaranMkt, daftarKampanyeMkt, isiPesanSiaranMkt,
   judulKlienMkt, nomorWaMkt, rencanaSiaranMkt, simpanKampanyeMkt,
 } from '~/utils/marketing-siaran'
 import { opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt } from '~/utils/marketing-profil'
-import { hariIni } from '~/utils/format'
+import { fTglP, hariIni, tambahHari } from '~/utils/format'
 
 const props = defineProps<{ kampanye?: KampanyeWaMkt | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -59,6 +60,22 @@ const dilewati = computed(() => [
   { n: rencana.value.baru, ket: `baru menerima broadcast kurang dari ${JEDA_SIARAN_MKT} hari lalu` },
   { n: rencana.value.dobel, ket: 'nomornya sama dengan klien lain (dikirim sekali)' },
 ].filter(x => x.n))
+
+// ---- "Lihat detail": who is left out, grouped by the same reasons ----
+const detailBuka = ref(false)
+watch(open, () => (detailBuka.value = false))
+const namaKampanye = (id: string) => daftarKampanyeMkt(st.value.settings).find(k => k.id === id)?.nama ?? 'broadcast yang sudah dihapus'
+const tanggalPendek = (t: string) => `${fTglP(t)} ${t.slice(0, 4)}`
+function ketLewat(x: LewatSiaranMkt): string {
+  if (x.alasan === 'baru' && x.kirim) {
+    const lewat = x.kirim.ke.id === x.c.id ? '' : ` ke ${x.kirim.ke.nama} (nomornya sama)`
+    return `Dikirimi ${tanggalPendek(x.kirim.tgl)} lewat ${namaKampanye(x.kirim.kampanyeId)}${lewat}. Bisa dikirimi lagi ${tanggalPendek(tambahHari(x.kirim.tgl, JEDA_SIARAN_MKT))}.`
+  }
+  if (x.alasan === 'dobel' && x.sama) return `Nomornya sama dengan ${x.sama.nama}, cukup dikirim sekali.`
+  if (x.alasan === 'tanpaNomor') return x.c.hp ? `Nomor "${x.c.hp}" bukan nomor WhatsApp.` : 'Nomor HP kosong.'
+  return x.alasan === 'tidakMau' ? 'Tidak mau dikirimi promo.' : 'Izin WhatsApp belum ditanyakan.'
+}
+const siapa = (c: ClientMkt) => [judulKlienMkt(c), judulKlienMkt(c) === c.nama ? '' : c.nama].filter(Boolean).join(' · ')
 
 // The preview is what a real client on the list receives; a sample until the list has someone.
 const contoh = computed(() => {
@@ -175,6 +192,41 @@ async function simpan() {
         >
           {{ x.n }} dilewati: {{ x.ket }}
         </p>
+        <template v-if="rencana.dilewati.length">
+          <UButton
+            :label="detailBuka ? 'Tutup detail' : 'Lihat detail'"
+            :trailing-icon="detailBuka ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            class="mt-3"
+            :aria-expanded="detailBuka"
+            @click="detailBuka = !detailBuka"
+          />
+          <ul
+            v-if="detailBuka"
+            class="mt-3 max-h-72 divide-y divide-default overflow-y-auto rounded-xl bg-default px-3"
+          >
+            <li
+              v-for="x in rencana.dilewati"
+              :key="x.c.id"
+              class="py-2.5"
+            >
+              <p class="font-semibold break-words text-highlighted">
+                {{ siapa(x.c) }}
+              </p>
+              <p
+                v-if="x.c.hp"
+                class="num text-muted"
+              >
+                {{ x.c.hp }}
+              </p>
+              <p class="break-words text-muted">
+                {{ ketLewat(x) }}
+              </p>
+            </li>
+          </ul>
+        </template>
       </div>
     </template>
 

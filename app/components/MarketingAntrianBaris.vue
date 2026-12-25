@@ -1,7 +1,7 @@
 <!--
-  One row of Antrian Follow Up: who (opens their event or client card), what it is about, the last
-  contact, when it is due, the marketing PIC, and the two actions: WhatsApp with an opening text
-  (still editable there) and "Catat hasil", the existing follow-up sheet.
+  One row of Antrian Follow Up: what it is about (the event, big), who (company · person, small; opens
+  their event or client card), the last contact, when it is due, the marketing PIC, and the two actions:
+  WhatsApp with an opening text (still editable there) and "Catat hasil", the existing follow-up sheet.
   From xl up the right-hand blocks have fixed widths, so dates and buttons line up row under row.
 -->
 <script setup lang="ts">
@@ -9,10 +9,12 @@ import type { TandaAntrianMkt } from '~/utils/marketing-antrian'
 import { waTautan } from '~/utils/wa'
 
 const props = defineProps<{
-  /** The company, else the client's name. */
+  /** What the follow-up is about: the event (owner, 24 Dec 2026: the event big, the client small). */
   judul: string
-  /** What the follow-up is about. */
+  /** Who: the company and the person, then the stage. */
   sub?: string
+  /** The client's name for the round avatar and the buttons' labels; falls back to `judul`. */
+  klien?: string
   /** The last contact, or that there was none. */
   catatan?: string
   waktu: TandaAntrianMkt
@@ -26,7 +28,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ buka: [], catat: [] }>()
 
-const inisial = computed(() => String(props.judul || '?').trim().split(/\s+/).slice(0, 2).map(k => k[0]).join('').toUpperCase())
+const inisial = computed(() => String(props.klien || props.judul || '?').trim().split(/\s+/).slice(0, 2).map(k => k[0]).join('').toUpperCase())
+const nama = computed(() => (props.klien && props.klien !== props.judul ? `${props.judul} (${props.klien})` : props.judul))
 const punyaHp = computed(() => String(props.hp ?? '').replace(/\D/g, '').length >= 9)
 </script>
 
@@ -35,7 +38,7 @@ const punyaHp = computed(() => String(props.hp ?? '').replace(/\D/g, '').length 
     <button
       type="button"
       class="flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-field text-left"
-      :aria-label="`Buka ${judul}`"
+      :aria-label="`Buka ${nama}`"
       @click="emit('buka')"
     >
       <span
@@ -95,7 +98,7 @@ const punyaHp = computed(() => String(props.hp ?? '').replace(/\D/g, '').length 
         :to="waTautan(hp, teksWa)"
         target="_blank"
         rel="noopener"
-        :aria-label="`WhatsApp ${judul}`"
+        :aria-label="`WhatsApp ${nama}`"
       />
       <UButton
         v-if="bolehCatat"
@@ -103,7 +106,7 @@ const punyaHp = computed(() => String(props.hp ?? '').replace(/\D/g, '').length 
         icon="i-lucide-notebook-pen"
         color="primary"
         size="sm"
-        :aria-label="`Catat hasil follow up ${judul}`"
+        :aria-label="`Catat hasil follow up ${nama}`"
         @click="emit('catat')"
       />
     </div>

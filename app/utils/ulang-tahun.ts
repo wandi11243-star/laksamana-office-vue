@@ -5,7 +5,7 @@
 import type { ClientMkt, UltahMkt } from '~/utils/marketing'
 import { hariKe } from '~/utils/kalender'
 import { BATAS_VIP_MKT } from '~/utils/marketing'
-import { hutBerikutMkt, perusahaanMkt } from '~/utils/marketing-profil'
+import { hutBerikutMkt, orangMkt, perusahaanMkt } from '~/utils/marketing-profil'
 
 // ---------------------------------------------------------------- dates
 
@@ -53,9 +53,16 @@ export interface BarisUltah {
   hut?: boolean
 }
 
-/** The name a row goes by: the company for an anniversary, the person for a birthday. */
+/**
+ * Whose birthday it is: the person on file. At a company client that is the PIC when Nama only repeats the
+ * company (orangMkt), so "CV Sinar Abadi" with PIC "Pak Budi" is Pak Budi's birthday (24 Dec 2026: the greeting
+ * read "Selamat ulang tahun, CV!"). '' when the company names nobody.
+ */
+export const orangUltah = (c: Pick<ClientMkt, 'nama' | 'perusahaan'> & { pic?: string }) => orangMkt(c)
+
+/** The name a row goes by: the company for an anniversary, the person for a birthday (the name on file when nobody is named). */
 export const namaBarisUltah = (b: Pick<BarisUltah, 'c' | 'hut'>) =>
-  (b.hut ? perusahaanMkt(b.c) || String(b.c.nama ?? '') : String(b.c.nama ?? ''))
+  (b.hut ? perusahaanMkt(b.c) || String(b.c.nama ?? '') : orangUltah(b.c) || String(b.c.nama ?? ''))
 
 /** Clients whose birthday falls within `sampai` days, the nearest first. */
 export function daftarUltah(clients: ClientMkt[], hari: string, sampai = 30): BarisUltah[] {
@@ -67,7 +74,7 @@ export function daftarUltah(clients: ClientMkt[], hari: string, sampai = 30): Ba
     if (sisa > sampai) continue
     out.push({ c, tgl, sisa, umur: umurPada(c.birthday, tgl), catatan: c.ultah?.tahun === Number(tgl.slice(0, 4)) ? c.ultah : null })
   }
-  return out.sort((a, b) => a.sisa - b.sisa || String(a.c.nama).localeCompare(String(b.c.nama), 'id'))
+  return out.sort((a, b) => a.sisa - b.sisa || namaBarisUltah(a).localeCompare(namaBarisUltah(b), 'id'))
 }
 
 /**
@@ -98,17 +105,17 @@ export function sisaUltah(lahir: string | undefined, hari: string): number | nul
   return tgl ? hariKe(tgl) - hariKe(hari) : null
 }
 
-/** The birthday filter of the client list on the same page. */
-export type SaringUltah = '' | 'bulan' | 'kosong'
+/**
+ * The birth-date filter of Database Klien: only a missing date. Who has a birthday coming is Marketing ›
+ * Ulang tahun klien, so the client list does not repeat it (24 Dec 2026).
+ */
+export type SaringUltah = '' | 'kosong'
 export const OPSI_SARING_ULTAH: { value: SaringUltah, label: string }[] = [
   { value: '', label: 'Semua tanggal lahir' },
-  { value: 'bulan', label: 'Ulang tahun 30 hari ke depan' },
   { value: 'kosong', label: 'Tanggal lahir belum diisi' },
 ]
 export function cocokSaringUltah(c: ClientMkt, saring: SaringUltah, hari: string): boolean {
-  if (!saring) return true
-  const sisa = sisaUltah(c.birthday, hari)
-  return saring === 'kosong' ? sisa === null : sisa !== null && sisa <= 30
+  return !saring || sisaUltah(c.birthday, hari) === null
 }
 
 export interface KelompokUltah { key: string, judul: string, isi: BarisUltah[] }
@@ -169,19 +176,26 @@ export const PESAN_HUT_BAWAAN = 'Selamat ulang tahun untuk {perusahaan}! 🎉\n\
   + 'Kalau ingin merayakannya bersama tim, kabari kami ya.\n\n'
   + 'Salam hangat,\nKeluarga Laksamana Muda'
 
-/** The anniversary text: {perusahaan} = the company (else the name on file), {panggilan} and {nama} = the contact person. */
-export function isiPesanHut(pesan: string, c: Pick<ClientMkt, 'nama' | 'perusahaan'>): string {
+/**
+ * The anniversary text: {perusahaan} = the company (else the name on file), {panggilan} and {nama} = the contact
+ * person (orangUltah: the PIC when Nama only repeats the company), "Kakak" when the company names nobody.
+ */
+export function isiPesanHut(pesan: string, c: Pick<ClientMkt, 'nama' | 'perusahaan'> & { pic?: string }): string {
+  const orang = orangUltah(c)
   const isi: Record<string, string> = {
     perusahaan: perusahaanMkt(c) || String(c.nama ?? '').trim(),
-    panggilan: panggilanKlien(c.nama),
-    nama: String(c.nama ?? '').trim(),
+    panggilan: panggilanKlien(orang) || 'Kakak',
+    nama: orang || 'Kakak',
   }
   return pesan.replace(/\{(perusahaan|panggilan|nama)\}/g, (_, k: string) => isi[k]!)
 }
 
-/** The text with {panggilan} and {nama} filled in; other words in braces stay as typed. */
+/**
+ * The text with {panggilan} and {nama} filled in; other words in braces stay as typed. `nama` is the person
+ * (orangUltah); without one both read "Kakak", never an empty "Selamat ulang tahun, !".
+ */
 export function isiPesanUltah(pesan: string, nama?: string): string {
-  const isi: Record<string, string> = { panggilan: panggilanKlien(nama), nama: String(nama ?? '').trim() }
+  const isi: Record<string, string> = { panggilan: panggilanKlien(nama) || 'Kakak', nama: String(nama ?? '').trim() || 'Kakak' }
   // A function, not a text: "$&" inside a name would otherwise be read as a replacement pattern.
   return pesan.replace(/\{(panggilan|nama)\}/g, (_, k: string) => isi[k]!)
 }

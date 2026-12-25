@@ -8,7 +8,7 @@ import type { ClientMkt, UltahMkt } from '~/utils/marketing'
 import type { BarisUltah } from '~/utils/ulang-tahun'
 import { SETTING_MKT_BAWAAN, menangClientMkt, selesaiClientMkt } from '~/utils/marketing'
 import { belanjaClientMkt } from '~/utils/marketing-uang'
-import { PESAN_HUT_BAWAAN, PESAN_ULTAH_BAWAAN, daftarUcapan, hubunganKlien, isiPesanHut, isiPesanUltah, namaBarisUltah, tglLahirSah } from '~/utils/ulang-tahun'
+import { PESAN_HUT_BAWAAN, PESAN_ULTAH_BAWAAN, daftarUcapan, hubunganKlien, isiPesanHut, isiPesanUltah, namaBarisUltah, orangUltah, tglLahirSah } from '~/utils/ulang-tahun'
 import { fTglP, hariIni } from '~/utils/format'
 
 export function useUlangTahun() {
@@ -28,7 +28,7 @@ export function useUlangTahun() {
 
   const pesan = computed(() => String(st.value.settings.pesanUltah || '') || PESAN_ULTAH_BAWAAN)
   const pesanHut = computed(() => String(st.value.settings.pesanHut || '') || PESAN_HUT_BAWAAN)
-  const pesanUntuk = (c: ClientMkt, hut = false) => (hut ? isiPesanHut(pesanHut.value, c) : isiPesanUltah(pesan.value, c.nama))
+  const pesanUntuk = (c: ClientMkt, hut = false) => (hut ? isiPesanHut(pesanHut.value, c) : isiPesanUltah(pesan.value, orangUltah(c)))
 
   // Saved one client at a time, without reloading everything (useSimpanKlienMkt).
   const { sibuk, simpanKlien } = useSimpanKlienMkt()

@@ -295,6 +295,21 @@ export const STATUS_PENAWARAN_MKT = ['Draft', 'Menunggu Approval', 'Disetujui', 
 /** Page draft: top-level keys + detail, saved per tab with a versioned PATCH. */
 export interface DrafEventMkt { atas: Record<string, unknown>, detail: Record<string, unknown>, payments?: import('~/utils/marketing').PembayaranMkt[] }
 
+/**
+ * The detail to save. Event Baru stores jenis, tanggal and pax twice (event row and detail) and the form
+ * edits only the row, while events-on/{date} sends Finance the detail alone: without this the Breakdown
+ * kept the kind picked on the first day.
+ */
+export function detailSelarasMkt(d: DrafEventMkt): Record<string, unknown> {
+  const { jenis, tanggal, pax } = d.atas
+  return {
+    ...d.detail,
+    ...(jenis !== undefined ? { jenis } : {}),
+    ...(tanggal !== undefined ? { tanggal } : {}),
+    ...(pax !== undefined ? { pax } : {}),
+  }
+}
+
 // ---------------------------------------------------------------- reading
 
 type Detail = Record<string, unknown>

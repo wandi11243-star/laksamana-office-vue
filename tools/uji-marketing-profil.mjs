@@ -142,6 +142,11 @@ console.log('\nprofil: saringan Database Klien')
     ['Semua industri', 'F&B (2)', 'Konsultan pajak (1)', 'Industri belum diisi (1)'])
   cek('saringan rombongan memuat semua ukuran, dengan jumlahnya', P.opsiSaringRombonganMkt(cs).map(o => o.label),
     ['Semua jumlah orang', 'Di bawah 20 orang (0)', '20–49 orang (1)', '50–99 orang (0)', '100 orang ke atas (1)', 'Jumlah orang belum diisi (2)'])
+  cek('saringan acara rutin: salah satu acaranya cocok, huruf bebas', (() => {
+    const k = [{ id: 'a', acaraRutin: 'Bukber, Boxing' }, { id: 'b', acaraRutin: 'bukber' }, { id: 'c' }]
+    const lolos = acara => k.filter(c => P.cocokProfilMkt(c, { acara })).map(c => c.id).join()
+    return lolos('boxing') === 'a' && lolos('Bukber') === 'a,b' && lolos('') === 'a,b,c'
+  })(), true)
   cek('saringan acara rutin: urutan form, jumlahnya', P.opsiSaringAcaraMkt([{ acaraRutin: 'Natal, Bukber' }, { acaraRutin: 'bukber' }]).map(o => o.label),
     ['Semua acara rutin', 'Bukber (2)', 'Natal (1)'])
 }

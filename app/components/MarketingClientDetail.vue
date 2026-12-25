@@ -259,6 +259,10 @@ async function hapus() {
                 <span class="min-w-0">
                   <span class="block text-highlighted">{{ r.acara }}</span>
                   <span class="block text-xs text-muted">{{ ketPengingatMkt(r, hari) }}</span>
+                  <span
+                    v-if="r.catatan"
+                    class="block text-xs break-words text-muted italic"
+                  >{{ r.catatan }}</span>
                 </span>
               </li>
             </ul>

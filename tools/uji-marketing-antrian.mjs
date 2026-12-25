@@ -55,6 +55,7 @@ console.log('\nantrian: jadwal follow up')
     ev('e4', 'c4', 'Deal', { nextFU: '2026-12-20' }),
     ev('e5', 'c5', 'Lead', { nextFU: '2027-01-10' }),
     ev('e6', 'c6', 'Approval', { nextFU: '2026-11-01' }),
+    ev('e7', 'c11', 'Prospect', { nextFU: '2027-02-15' }),
   ]
   const clients = [
     kl('c1', { nextFU: '2026-12-01' }),
@@ -65,10 +66,11 @@ console.log('\nantrian: jadwal follow up')
   ]
   const followups = [fu('c8', '2026-12-16T10:00', 'e-lama'), fu('c9', '2026-12-10T10:00')]
   const q = A.antrianFuMkt(events, clients, followups, HARI)
-  cek('urutan: terlambat (terdekat dulu), hari ini, 7 hari', q.map(b => b.kunci), ['e:e1', 'c:c7', 'c:c9', 'e:e6', 'e:e2', 'e:e3'])
-  cek('kelompok dan selisih hari', q.map(b => [b.kelompok, b.selisih]), [['telat', -1], ['telat', -2], ['telat', -7], ['telat', -51], ['hari', 0], ['pekan', 3]])
+  cek('urutan: terlambat (terdekat dulu), hari ini, 7 hari, 30 hari', q.map(b => b.kunci), ['e:e1', 'c:c7', 'c:c9', 'e:e6', 'e:e2', 'e:e3', 'e:e5'])
+  cek('kelompok dan selisih hari', q.map(b => [b.kelompok, b.selisih]), [['telat', -1], ['telat', -2], ['telat', -7], ['telat', -51], ['hari', 0], ['pekan', 3], ['bulan', 19]])
   cek('event Deal tidak ikut walau tanggalnya tersisa', q.some(b => b.kunci === 'e:e4'), false)
-  cek('lebih dari 7 hari ke depan tidak ikut', q.some(b => b.kunci === 'e:e5'), false)
+  cek('lebih dari 30 hari ke depan tidak ikut', q.some(b => b.kunci === 'e:e7'), false)
+  cek('jendela 7 hari (dipakai di tempat lain) tetap bisa diminta', A.antrianFuMkt(events, clients, followups, HARI, 7).some(b => b.kunci === 'e:e5'), false)
   cek('klien dengan peluang terbuka: tanggal klien diabaikan', q.some(b => b.kunci === 'c:c1'), false)
   cek('follow up sesudah tanggalnya (lewat event mana pun) menutup tanggal klien', q.some(b => b.kunci === 'c:c8'), false)
   cek('follow up SEBELUM tanggalnya tidak menutup', q.find(b => b.kunci === 'c:c9')?.terakhir?.at, '2026-12-10T10:00')
@@ -310,6 +312,51 @@ console.log('\nantrian: pengingat di Notification Center')
   cek('ringkasan menghitung event dan klien terlambat', fuRows[1]?.body.startsWith('3 follow up'), true)
   cek('semua menuju Antrian Follow Up', fuRows.every(p => p.link === '/marketing/followup'), true)
   cek('klien yang sudah di-follow up hari ini tidak diingatkan', fuRows.some(p => p.body === 'Klien c5'), false)
+}
+
+console.log('marketing: acara berulang dan catatan')
+{
+  const k = (atur, extra = {}) => ({ id: 'u1', nama: 'Bu Sari', perusahaan: 'PT Uji', acaraRutin: 'Rapat / meeting rutin', pengingatAcara: { 'Rapat / meeting rutin': { ingat: true, bulan: 5, tanggal: 5, ...atur } }, ...extra })
+  const jadwal = (atur, hari) => A.jadwalPengingatMkt(k(atur), hari)[0]
+  cek('setahun sekali tidak berubah', [jadwal({}, '2026-12-26').perkiraan, jadwal({}, '2026-12-26').mulai], ['2027-05-05', '2027-03-06'])
+  cek('tiap 3 bulan: giliran terdekat', [jadwal({ ulang: 3 }, '2026-12-26').perkiraan, jadwal({ ulang: 3 }, '2026-12-26').mulai], ['2027-02-05', '2027-01-15'])
+  cek('tiap 6 bulan', jadwal({ ulang: 6 }, '2026-12-26').perkiraan, '2027-05-05')
+  cek('tiap bulan: 7 hari sebelumnya', [jadwal({ ulang: 1 }, '2026-12-26').perkiraan, jadwal({ ulang: 1 }, '2026-12-26').mulai], ['2027-01-05', '2026-12-29'])
+  cek('tanggal 31 di bulan pendek jadi hari terakhir', jadwal({ ulang: 1, tanggal: 31 }, '2027-04-10').perkiraan, '2027-04-30')
+  cek('keterangan menyebut seberapa sering', A.ketPengingatMkt(jadwal({ ulang: 3 }, '2026-12-26'), '2026-12-26').startsWith('Tiap 3 bulan, berikutnya'), true)
+  const baris = (atur, events, hari) => A.acaraTahunanMkt(events, [k(atur)], [], hari)
+  const r = baris({ ulang: 3, catatan: 'Ruang VIP' }, [], '2027-01-20')
+  cek('antrian membawa giliran dan catatan', [r.length, r[0]?.ulang, r[0]?.catatanAcara], [1, 3, 'Ruang VIP'])
+  cek('nama peluang memuat bulan', A.namaPeluangTahunanMkt(r[0]), 'Rapat PT Uji Februari 2027')
+  const lalu = [{ id: 'e', clientId: 'u1', nama: 'Rapat lalu', status: 'Lead', tanggal: '2026-12-28' }]
+  cek('acara giliran sebelumnya tidak menyembunyikan giliran ini', baris({ ulang: 3 }, lalu, '2027-01-20').length, 1)
+  cek('acara di sekitar giliran ini menutupnya', baris({ ulang: 3 }, [{ ...lalu[0], tanggal: '2027-02-10' }], '2027-01-20').length, 0)
+}
+
+console.log('marketing: acara Ramadan setelah lewat')
+{
+  const c = acara => ({ id: 'r1', nama: 'Bu Uji', acaraRutin: acara })
+  const baris = (acara, hari) => A.acaraTahunanMkt([], [c(acara)], [], hari).map(r => r.perkiraan)
+  cek('halal bihalal bertahan sampai 7 hari setelahnya', baris('Halal bihalal', '2027-03-23'), ['2027-03-16'])
+  cek('halal bihalal hilang sesudahnya', baris('Halal bihalal', '2027-03-24'), [])
+  cek('kartu klien menunjuk Ramadan berikutnya', A.jadwalPengingatMkt(c('Bukber'), '2027-03-10')[0].perkiraan, '2028-02-11')
+}
+
+console.log('marketing: acara berulang di antrian')
+{
+  const ar = 'Arisan / komunitas'
+  const c = (acara, atur) => ({ id: 'k', nama: 'Bu Uji', acaraRutin: acara, pengingatAcara: atur })
+  const baris = (cl, events, hari) => A.acaraTahunanMkt(events, [cl], [], hari).map(r => `${r.acara ?? r.sumber?.nama} ${r.perkiraan}`)
+  const ev = (nama, tanggal, status = 'Lead') => ({ id: nama, clientId: 'k', nama, status, tanggal })
+  const bulanan = c(ar, { [ar]: { ingat: true, bulan: 1, ulang: 1 } })
+  cek('bulanan tanpa tanggal: bulan depan mengambil alih seminggu sebelumnya', [baris(bulanan, [], '2027-01-24'), baris(bulanan, [], '2027-01-28')], [[`${ar} 2027-01-01`], [`${ar} 2027-02-01`]])
+  cek('event di bulan itu menutup gilirannya', baris(bulanan, [ev('Arisan Feb', '2027-02-25')], '2027-02-09'), [])
+  cek('event bulan lalu tidak menutup', baris(bulanan, [ev('Arisan Jan', '2027-01-28')], '2027-02-09'), [`${ar} 2027-02-01`])
+  const natal = c(`${ar}, Natal`, { [ar]: { ingat: true, bulan: 12, tanggal: 1, ulang: 1 }, Natal: { ingat: true } })
+  cek('acara berulang tidak digabung dengan Natal', baris(natal, [], '2026-11-28'), [`${ar} 2026-12-01`, 'Natal 2026-12-20'])
+  cek('event giliran sebelumnya tidak menyembunyikan Natal', baris(natal, [ev('Arisan Nov', '2026-11-01', 'Deal')], '2026-11-28'), [`${ar} 2026-12-01`, 'Natal 2026-12-20'])
+  const tiga = c(ar, { [ar]: { ingat: true, bulan: 6, tanggal: 2, ulang: 3 } })
+  cek('acara tahun lalu di hari yang sama jadi satu baris', baris(tiga, [ev('Arisan lama', '2026-06-02', 'Event Done')], '2027-05-20'), ['Arisan lama 2027-06-02'])
 }
 
 console.log(`\n${ok} OK, ${gagal} GAGAL`)

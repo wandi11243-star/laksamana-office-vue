@@ -1,7 +1,8 @@
 <!--
   Marketing › Antrian Follow Up. Not in the old Office: added Dec 2026 (owner: develop the CRM).
   Three lists over the Marketing state, each row with WhatsApp and "Catat hasil":
-    - Jadwal follow up: the planned dates that are overdue, due today, or due in the coming 7 days.
+    - Jadwal follow up: the planned dates that are overdue, due today, due in the coming 7 days, or up to 30 days
+      (owner, 24 Dec 2026: "ngecek yang 30 hari ke depan"), grouped as Acara tahunan is.
     - Lead belum di-follow up: open opportunities with no next date (new leads nobody has called).
     - Acara tahunan: clients whose event of last year comes round again (Ramadan by the Hijri date),
       plus what their profile says: company anniversary (HUT) and the recurring events whose
@@ -15,7 +16,7 @@ import type { ClientMkt } from '~/utils/marketing'
 import type { BarisFuMkt, KelompokTahunanMkt, LeadTanpaJadwalMkt, SaranTahunanMkt, TandaAntrianMkt } from '~/utils/marketing-antrian'
 import {
   acaraTahunanMkt, antrianFuMkt, jenisPeluangTahunanMkt, kelompokTahunanMkt, laluHariMkt, leadTanpaJadwalMkt, namaPeluangTahunanMkt, ringkasFuMkt, tanggalPeluangTahunanMkt,
-  teksWaFuMkt, teksWaTahunanMkt, waktuFuMkt, waktuLeadMkt, waktuTahunanMkt,
+  teksWaFuMkt, teksWaTahunanMkt, tulisUlangMkt, waktuFuMkt, waktuLeadMkt, waktuTahunanMkt,
 } from '~/utils/marketing-antrian'
 import { tglMkt } from '~/utils/marketing'
 import { eventFinance } from '~/utils/marketing-uang'
@@ -93,21 +94,26 @@ const opsiTab = computed(() => [
   { value: 'tahunan' as const, label: 'Acara tahunan', icon: 'i-lucide-calendar-sync', jumlah: tahunanPic.value.length },
 ])
 
-// ---- Jadwal follow up: three groups; a long overdue list opens ten at a time ----
+// ---- Jadwal follow up: four groups; the long ones (overdue, up to 30 days) open ten at a time ----
 const LANGKAH = 10
-const tampilTelat = ref(LANGKAH)
+const tampil = ref({ telat: LANGKAH, bulan: LANGKAH })
 watch([pic, q], () => {
-  tampilTelat.value = LANGKAH
+  tampil.value = { telat: LANGKAH, bulan: LANGKAH }
 })
 const kelompok = computed(() => {
   const isi = (k: BarisFuMkt['kelompok']) => fu.value.filter(b => b.kelompok === k)
   const telat = isi('telat')
+  const bulan = isi('bulan')
   return [
-    { key: 'telat', judul: 'Terlambat', isi: telat, tampil: telat.slice(0, tampilTelat.value), ket: 'Sudah lewat tanggal follow up-nya. Yang paling baru terlambat ada di atas.', kosong: 'Tidak ada follow up yang terlambat.' },
+    { key: 'telat', judul: 'Terlambat', isi: telat, tampil: telat.slice(0, tampil.value.telat), ket: 'Sudah lewat tanggal follow up-nya. Yang paling baru terlambat ada di atas.', kosong: 'Tidak ada follow up yang terlambat.' },
     { key: 'hari', judul: 'Hari ini', isi: isi('hari'), tampil: isi('hari'), ket: undefined, kosong: 'Tidak ada jadwal follow up hari ini.' },
     { key: 'pekan', judul: '7 hari ke depan', isi: isi('pekan'), tampil: isi('pekan'), ket: 'Mulai besok.', kosong: 'Belum ada jadwal follow up minggu ini.' },
+    { key: 'bulan', judul: '30 hari ke depan', isi: bulan, tampil: bulan.slice(0, tampil.value.bulan), ket: 'Hari ke-8 sampai ke-30. Yang lebih jauh muncul begitu waktunya mendekat.', kosong: 'Belum ada jadwal follow up dalam 30 hari ke depan.' },
   ]
 })
+function tampilLagi(key: string) {
+  if (key === 'telat' || key === 'bulan') tampil.value[key] += LANGKAH
+}
 
 // ---- Acara tahunan: the same groups, then up to 30 days and the weeks after (the list reaches 60 days) ----
 const kelompokTahunan = computed(() => {
@@ -123,43 +129,50 @@ const kelompokTahunan = computed(() => {
 })
 
 // ---- row contents ----
+// Every row says the event first (big) and who it is for second (small): company · person.
+const siapaKlien = (c?: ClientMkt) => [judulKlien(c), orangKlien(c)].filter(Boolean).join(' · ')
+const judulFu = (b: BarisFuMkt) => (b.event ? b.event.nama : 'Follow up klien (tanpa peluang terbuka)')
 function subFu(b: BarisFuMkt) {
-  const orang = orangKlien(b.klien)
-  if (b.event) return [b.event.nama, b.event.status, orang].filter(Boolean).join(' · ')
-  return ['Follow up klien (tanpa peluang terbuka)', orang].filter(Boolean).join(' · ')
+  return [siapaKlien(b.klien), b.event?.status].filter(Boolean).join(' · ')
 }
 function subLead(r: LeadTanpaJadwalMkt) {
-  return [r.event.nama, r.event.status, orangKlien(r.klien)].filter(Boolean).join(' · ')
+  return [siapaKlien(r.klien), r.event.status].filter(Boolean).join(' · ')
 }
 function catatanLead(r: LeadTanpaJadwalMkt) {
   const masuk = r.umur === null ? '' : r.umur <= 0 ? 'Masuk hari ini' : `Masuk ${r.umur} hari lalu`
   return [masuk, ringkasFuMkt(r.terakhir, hari, 'Belum pernah di-follow up')].filter(Boolean).join(' · ')
 }
+function judulTahunan(s: SaranTahunanMkt) {
+  const e = s.sumber
+  if (e) return e.nama || 'Acara tahun lalu'
+  const rutin = String(s.acara ?? '').split(', ').filter(a => a && a !== 'HUT perusahaan')
+    .map(a => (a === ULTAH_ACARA_MKT ? [a, tulisHutMkt(bulanHariLahirMkt(s.klien?.birthday))].filter(Boolean).join(' ') : a))
+  return [s.hut && `HUT perusahaan ${tulisHutMkt(s.klien?.hut)}`, rutin.length && `Acara rutin: ${rutin.join(', ')}`].filter(Boolean).join(' · ') || 'Acara dari profil klien'
+}
 function subTahunan(s: SaranTahunanMkt) {
   const e = s.sumber
+  const siapa = siapaKlien(s.klien)
   if (!e) {
     // From the profile: say where it comes from, so nobody looks for last year's event.
     const pax = bacaPaxMkt(s.klien?.paxBiasa)
-    // The birthday says its day, as the anniversary does ("Ulang tahun 31 Desember").
-    const rutin = String(s.acara ?? '').split(', ').filter(a => a && a !== 'HUT perusahaan')
-      .map(a => (a === ULTAH_ACARA_MKT ? [a, tulisHutMkt(bulanHariLahirMkt(s.klien?.birthday))].filter(Boolean).join(' ') : a))
-    const apa = [s.hut && `HUT perusahaan ${tulisHutMkt(s.klien?.hut)}`, rutin.length && `Acara rutin: ${rutin.join(', ')}`].filter(Boolean).join(' · ')
-    return [`${apa} (dari profil klien)`, pax ? `±\u00A0${pax} orang` : ''].filter(Boolean).join(' · ')
+    return [siapa, '(dari profil klien)', pax ? `±\u00A0${pax} orang` : ''].filter(Boolean).join(' · ')
   }
   const pax = +(e.pax ?? 0) || 0
   const nilai = eventFinance(e, st.value.settings).grand
-  return [e.nama, tglMkt(e.tanggal), pax ? `${pax} pax` : '', nilai ? rupiah(nilai) : ''].filter(Boolean).join(' · ')
+  return [siapa, tglMkt(e.tanggal), pax ? `${pax} pax` : '', nilai ? rupiah(nilai) : ''].filter(Boolean).join(' · ')
 }
 function tandaTahunan(s: SaranTahunanMkt): TandaAntrianMkt[] {
   const t: TandaAntrianMkt[] = []
   if (s.hut) t.push({ label: 'HUT perusahaan', color: 'gold', icon: 'i-lucide-party-popper', title: `HUT ${tulisHutMkt(s.klien?.hut)}` })
   if (s.ramadan) t.push({ label: 'Ramadan', color: 'vip', icon: 'i-lucide-moon-star', title: s.awalRamadan ? `Ramadan diperkirakan mulai ${tglMkt(s.awalRamadan)}` : 'Mengikuti kalender Hijriah' })
+  if (s.ulang) t.push({ label: tulisUlangMkt(s.ulang), color: 'gold', icon: 'i-lucide-repeat' })
   if (s.kali > 1) t.push({ label: `Rutin ${s.kali} tahun`, color: 'gold', icon: 'i-lucide-repeat' })
   if (s.dihubungi) t.push({ label: `Dihubungi ${laluHariMkt(s.dihubungi.at, hari)}`, color: 'success', icon: 'i-lucide-check' })
   return t
 }
 function catatanTahunan(s: SaranTahunanMkt) {
-  return s.dihubungi ? ringkasFuMkt(s.dihubungi, hari) : 'Belum dihubungi untuk tahun ini'
+  const status = s.dihubungi ? ringkasFuMkt(s.dihubungi, hari) : s.ulang ? 'Belum dihubungi untuk giliran ini' : 'Belum dihubungi untuk tahun ini'
+  return [s.catatanAcara, status].filter(Boolean).join(' · ')
 }
 
 // ---- sheets ----
@@ -295,7 +308,8 @@ function followUpDariDetail(id: string) {
             <MarketingAntrianBaris
               v-for="b in g.tampil"
               :key="b.kunci"
-              :judul="judulKlien(b.klien)"
+              :judul="judulFu(b)"
+              :klien="judulKlien(b.klien)"
               :sub="subFu(b)"
               :catatan="ringkasFuMkt(b.terakhir, hari)"
               :waktu="waktuFuMkt(b)"
@@ -314,7 +328,7 @@ function followUpDariDetail(id: string) {
             color="neutral"
             variant="soft"
             class="mt-4"
-            @click="tampilTelat += LANGKAH"
+            @click="tampilLagi(g.key)"
           />
         </AppPanel>
       </template>
@@ -338,7 +352,8 @@ function followUpDariDetail(id: string) {
           <MarketingAntrianBaris
             v-for="r in lead"
             :key="r.event.id"
-            :judul="judulKlien(r.klien)"
+            :judul="r.event.nama"
+            :klien="judulKlien(r.klien)"
             :sub="subLead(r)"
             :catatan="catatanLead(r)"
             :waktu="waktuLeadMkt(r)"
@@ -387,7 +402,8 @@ function followUpDariDetail(id: string) {
               <MarketingAntrianBaris
                 v-for="s in g.isi"
                 :key="s.kunci"
-                :judul="judulKlien(s.klien)"
+                :judul="judulTahunan(s)"
+                :klien="judulKlien(s.klien)"
                 :sub="subTahunan(s)"
                 :catatan="catatanTahunan(s)"
                 :waktu="waktuTahunanMkt(s)"

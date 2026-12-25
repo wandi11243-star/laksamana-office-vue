@@ -246,7 +246,17 @@ export const WAKTU_ACARA_MKT: Record<string, string> = {
 export const punyaMusimMkt = (acara: string) => Object.hasOwn(WAKTU_ACARA_MKT, acara)
 
 /** Whether the team is reminded of one recurring event, and for an event without a season its month and, when known, its day. */
-export interface PengingatAcaraMkt { ingat: boolean, bulan?: number, tanggal?: number }
+export interface PengingatAcaraMkt {
+  ingat: boolean
+  bulan?: number
+  tanggal?: number
+  /** Repeats every this many months; absent = once a year. Only for events with a picked month. */
+  ulang?: UlangAcaraMkt
+  /** What marketing wrote about it ("Rapat direksi, 30 orang"). */
+  catatan?: string
+}
+export type UlangAcaraMkt = 1 | 3 | 6
+export const PANJANG_CATATAN_ACARA_MKT = 200
 
 /** The stored choices (`pengingatAcara`, by event name), cleaned: other shapes dropped, months 1–12 only, a day only if the month has it. */
 export function bacaPengingatAcaraMkt(v: unknown): Record<string, PengingatAcaraMkt> {
@@ -257,12 +267,15 @@ export function bacaPengingatAcaraMkt(v: unknown): Record<string, PengingatAcara
     const k = acaraBakuMkt(lama)
     if (Object.hasOwn(out, k)) continue
     if (!x || typeof x !== 'object') continue
-    const { ingat, bulan, tanggal } = x as { ingat?: unknown, bulan?: unknown, tanggal?: unknown }
+    const { ingat, bulan, tanggal, ulang, catatan } = x as Record<string, unknown>
+    const u = Number(ulang)
+    const ket = typeof catatan === 'string' ? catatan.trim().slice(0, PANJANG_CATATAN_ACARA_MKT) : ''
+    const lain = { ...(u === 1 || u === 3 || u === 6 ? { ulang: u as UlangAcaraMkt } : {}), ...(ket ? { catatan: ket } : {}) }
     const b = Number(bulan)
     const t = Number(tanggal)
-    if (!Number.isInteger(b) || b < 1 || b > 12) out[k] = { ingat: ingat === true }
-    else if (Number.isInteger(t) && hutSahMkt(`${String(b).padStart(2, '0')}-${String(t).padStart(2, '0')}`)) out[k] = { ingat: ingat === true, bulan: b, tanggal: t }
-    else out[k] = { ingat: ingat === true, bulan: b }
+    if (!Number.isInteger(b) || b < 1 || b > 12) out[k] = { ingat: ingat === true, ...lain }
+    else if (Number.isInteger(t) && hutSahMkt(`${String(b).padStart(2, '0')}-${String(t).padStart(2, '0')}`)) out[k] = { ingat: ingat === true, bulan: b, tanggal: t, ...lain }
+    else out[k] = { ingat: ingat === true, bulan: b, ...lain }
   }
   return out
 }
@@ -318,13 +331,15 @@ export function profilKosongMkt(c: Partial<ClientMkt>): string[] {
 
 /** '' = everyone, KOSONG_PROFIL_MKT = not filled in yet, else an industry / a group size bucket. */
 export const KOSONG_PROFIL_MKT = '__kosong'
-export interface SaringProfilMkt { industri?: string, rombongan?: string }
+export interface SaringProfilMkt { industri?: string, rombongan?: string, acara?: string }
 
 export function cocokProfilMkt(c: Partial<ClientMkt>, s: SaringProfilMkt): boolean {
   const ind = bacaIndustriMkt(c.industri)
   if (s.industri && (s.industri === KOSONG_PROFIL_MKT ? !!ind : ind.toLowerCase() !== s.industri.toLowerCase())) return false
   const rom = rombonganMkt(bacaPaxMkt(c.paxBiasa))
   if (s.rombongan && (s.rombongan === KOSONG_PROFIL_MKT ? !!rom : rom !== s.rombongan)) return false
+  // A client holds several recurring events: any one of them matches.
+  if (s.acara && !bacaAcaraRutinMkt(c.acaraRutin).some(a => a.toLowerCase() === s.acara!.toLowerCase())) return false
   return true
 }
 

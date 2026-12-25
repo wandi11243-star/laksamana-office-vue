@@ -36,7 +36,10 @@ export function fuTerakhirMkt(followups: FollowupMkt[]) {
 
 // ---------------------------------------------------------------- the queue
 
-export type KelompokFuMkt = 'telat' | 'hari' | 'pekan'
+export type KelompokFuMkt = 'telat' | 'hari' | 'pekan' | 'bulan'
+
+/** How far ahead Jadwal follow up looks: 7 days, then up to 30 (owner, 24 Dec 2026), as Acara tahunan groups them. */
+export const JENDELA_FU_MKT = 30
 
 export interface BarisFuMkt {
   /** 'e:<event id>' or 'c:<client id>': unique across both kinds. */
@@ -66,15 +69,15 @@ export interface BarisFuMkt {
  * client on or after the planned day. A log on one of the client's events leaves the client's own
  * date as it was, so without that check an old date would come back as overdue after every deal.
  *
- * Order: overdue, today, coming; inside each the day nearest to today first (yesterday's miss above
- * last month's).
+ * Order: overdue, today, the coming 7 days, then up to `kedepan`; inside each the day nearest to today
+ * first (yesterday's miss above last month's).
  */
-export function antrianFuMkt(events: EventMkt[], clients: ClientMkt[], followups: FollowupMkt[], hari: string, kedepan = 7): BarisFuMkt[] {
+export function antrianFuMkt(events: EventMkt[], clients: ClientMkt[], followups: FollowupMkt[], hari: string, kedepan = JENDELA_FU_MKT): BarisFuMkt[] {
   const sampai = tambahHari(hari, kedepan)
   const { perEvent, perKlien } = fuTerakhirMkt(followups)
   const klien = new Map(clients.map(c => [c.id, c]))
   const berpeluang = new Set(events.filter(terbukaMkt).map(e => e.clientId))
-  const kelompok = (s: number): KelompokFuMkt => (s < 0 ? 'telat' : s === 0 ? 'hari' : 'pekan')
+  const kelompok = (s: number): KelompokFuMkt => (s < 0 ? 'telat' : s === 0 ? 'hari' : s <= 7 ? 'pekan' : 'bulan')
   const out: BarisFuMkt[] = []
 
   for (const e of events) {
@@ -92,7 +95,7 @@ export function antrianFuMkt(events: EventMkt[], clients: ClientMkt[], followups
     out.push({ kunci: `c:${c.id}`, jenis: 'klien', clientId: c.id, klien: c, tgl, selisih, kelompok: kelompok(selisih), pic: c.mktPIC, terakhir })
   }
 
-  const urutan: Record<KelompokFuMkt, number> = { telat: 0, hari: 1, pekan: 2 }
+  const urutan: Record<KelompokFuMkt, number> = { telat: 0, hari: 1, pekan: 2, bulan: 3 }
   return out.sort((a, b) => urutan[a.kelompok] - urutan[b.kelompok]
     || Math.abs(a.selisih) - Math.abs(b.selisih)
     || String(a.klien?.nama ?? '').localeCompare(String(b.klien?.nama ?? '')))
@@ -209,6 +212,10 @@ export const LEWAT_TAHUNAN_MKT = 7
 export const DEKAT_TAHUNAN_MKT = 45
 /** Events older than this are no longer a pattern. */
 const UMUR_SUMBER_MKT = 800
+/** A repeating event is offered this many days ahead (3 and 6 months), or a week ahead when monthly. */
+export const JENDELA_BERULANG_MKT = { 6: 21, 3: 21, 1: 7 } as const
+/** Another event this close to a repeating one covers that turn; wider would hide the next turn too. */
+const DEKAT_BERULANG_MKT = { 6: 30, 3: 30, 1: 10 } as const
 /** One-off by nature: nobody holds their wedding every year. */
 const JENIS_SEKALI_MKT = ['Wedding']
 
@@ -235,6 +242,10 @@ export interface SaranTahunanMkt {
   /** The company anniversary (profile "HUT perusahaan") falls on this day. */
   hut: boolean
   pic?: string
+  /** Every this many months, for a row that comes only from a repeating event. */
+  ulang?: 1 | 3 | 6
+  /** Marketing's notes on the recurring events behind this row. */
+  catatanAcara?: string
   /** The latest follow-up logged for the client since the suggestion appeared. */
   dihubungi?: FollowupMkt
 }
@@ -256,7 +267,8 @@ export function kelompokTahunanMkt(s: Pick<SaranTahunanMkt, 'selisih' | 'perkira
 
 /** The coming Ramadan (first day) and Idul Fitri (1 Syawal), the current one while it lasts. */
 function ramadanTerdekatMkt(hari: string): { awal: string, syawal: string } | null {
-  for (let n = -40; n <= 400; n++) {
+  // Far enough back to still find this Ramadan while its halal bihalal (about day 37, plus the grace days) is listed.
+  for (let n = -50; n <= 400; n++) {
     const t = tambahHari(hari, n)
     const h = hijriahMkt(t)
     if (!h) return null
@@ -310,26 +322,50 @@ function perkiraanAcaraMkt(acara: string, p: PengingatAcaraMkt, c: ClientMkt, da
     return ultah ? { perkiraan: ultah, ramadan: false } : null
   }
   switch (acara.toLowerCase()) {
-    case 'bukber': return ramadanIni ? { perkiraan: tambahHari(ramadanIni.awal, 14), ramadan: true } : null
-    case 'halal bihalal': return ramadanIni ? { perkiraan: tambahHari(ramadanIni.syawal, 7), ramadan: true } : null
+    case 'bukber':
+    case 'halal bihalal': {
+      if (!ramadanIni) return null
+      const tanggal = (r: NonNullable<typeof ramadanIni>) => (acara.toLowerCase() === 'bukber' ? tambahHari(r.awal, 14) : tambahHari(r.syawal, 7))
+      // This Ramadan's day is already past: the next one.
+      const r = tanggal(ramadanIni) >= dari ? ramadanIni : ramadanTerdekatMkt(tambahHari(ramadanIni.awal, 100))
+      return r ? { perkiraan: tanggal(r), ramadan: true } : null
+    }
     case 'gathering akhir tahun': return { perkiraan: tanggalTahunanMkt('12-15', dari), ramadan: false }
     case 'natal': return { perkiraan: tanggalTahunanMkt('12-20', dari), ramadan: false }
     default: {
       if (!p.bulan) return null
-      const hari = p.tanggal ? hutBerikutMkt(`${String(p.bulan).padStart(2, '0')}-${String(p.tanggal).padStart(2, '0')}`, dari) : null
-      return hari ? { perkiraan: hari, ramadan: false } : { ...bulanBerikutMkt(p.bulan, dari), ramadan: false }
+      // A repeating event: the picked month is one of its turns, the others follow from it.
+      const giliran = Array.from({ length: p.ulang ? 12 / p.ulang : 1 }, (_, i) => ((p.bulan! - 1 + i * (p.ulang ?? 0)) % 12) + 1)
+      // Monthly with only the month known: the next one takes over a week before it starts.
+      const sejak = p.ulang === 1 && !p.tanggal ? tambahHari(dari, LEWAT_TAHUNAN_MKT + JENDELA_BERULANG_MKT[1]) : dari
+      const calon = giliran.map((bulan) => {
+        const mm = String(bulan).padStart(2, '0')
+        // A turn may land in a shorter month (the 31st in April): its last day then.
+        const tanggal = p.tanggal && p.ulang ? Math.min(p.tanggal, bulan === 2 ? 28 : new Date(2001, bulan, 0).getDate()) : p.tanggal
+        const hari = tanggal ? hutBerikutMkt(`${mm}-${String(tanggal).padStart(2, '0')}`, dari) : null
+        return hari ? { perkiraan: hari, ramadan: false } : { ...bulanBerikutMkt(bulan, sejak), ramadan: false }
+      })
+      return calon.sort((a, b) => a.perkiraan.localeCompare(b.perkiraan))[0]!
     }
   }
 }
 
+/** How often it repeats, for an event marketing dates by month; the dated and seasonal ones are yearly. */
+const ulangAcaraMkt = (acara: string, p: PengingatAcaraMkt) =>
+  (acara === HUT_ACARA_MKT || acara === ULTAH_ACARA_MKT || punyaMusimMkt(acara) ? undefined : p.ulang)
+
+/** Days before its day that a suggestion starts to show. */
+const jendelaMkt = (x: { ramadan: boolean, ulang?: 1 | 3 | 6 }) =>
+  (x.ulang ? JENDELA_BERULANG_MKT[x.ulang] : x.ramadan ? JENDELA_RAMADAN_MKT : JENDELA_TAHUNAN_MKT)
+
 /** Suggestions from the client's profile: every recurring event whose reminder is on and has a day. */
 function calonProfilMkt(c: ClientMkt, hari: string, ramadanIni: ReturnType<typeof ramadanTerdekatMkt>) {
   const dari = tambahHari(hari, -LEWAT_TAHUNAN_MKT)
-  const out: { acara: string, perkiraan: string, akhir?: string, ramadan: boolean, hut: boolean }[] = []
+  const out: { acara: string, perkiraan: string, akhir?: string, ramadan: boolean, hut: boolean, ulang?: 1 | 3 | 6, catatan?: string }[] = []
   for (const acara of acaraProfilMkt(c)) {
     const p = pengingatAcaraMkt(c, acara)
     const t = p.ingat ? perkiraanAcaraMkt(acara, p, c, dari, ramadanIni) : null
-    if (t) out.push({ acara, ...t, hut: acara === HUT_ACARA_MKT })
+    if (t) out.push({ acara, ...t, hut: acara === HUT_ACARA_MKT, ulang: ulangAcaraMkt(acara, p), catatan: p.catatan })
   }
   return out
 }
@@ -347,6 +383,9 @@ export interface JadwalPengingatMkt {
   waktu: string
   /** What it still needs before it can be reminded: the HUT date or the birth date (`tanggal`), or a month. */
   kurang?: 'tanggal' | 'bulan'
+  /** Every this many months; absent = yearly. */
+  ulang?: 1 | 3 | 6
+  catatan?: string
   /** On and known: its next day, and the first day it shows in Acara tahunan. */
   perkiraan?: string
   mulai?: string
@@ -378,8 +417,10 @@ export function jadwalPengingatMkt(c: ClientMkt, hari: string): JadwalPengingatM
       pakaiBulan: !bertanggal && !musim,
       ...(!bertanggal && !musim && p.bulan ? { bulan: p.bulan, ...(p.tanggal ? { tanggal: p.tanggal } : {}) } : {}),
       waktu,
+      ...(ulangAcaraMkt(acara, p) ? { ulang: p.ulang } : {}),
+      ...(p.catatan ? { catatan: p.catatan } : {}),
       ...(kurang ? { kurang } : {}),
-      ...(t ? { perkiraan: t.perkiraan, mulai: tambahHari(t.perkiraan, -(t.ramadan ? JENDELA_RAMADAN_MKT : JENDELA_TAHUNAN_MKT)) } : {}),
+      ...(t ? { perkiraan: t.perkiraan, mulai: tambahHari(t.perkiraan, -jendelaMkt({ ramadan: t.ramadan, ulang: ulangAcaraMkt(acara, p) })) } : {}),
     }
   })
 }
@@ -402,12 +443,11 @@ export function acaraTahunanMkt(events: EventMkt[], clients: ClientMkt[], follow
     if (!perKlien.has(e.clientId)) perKlien.set(e.clientId, [])
     perKlien.get(e.clientId)!.push(e)
   }
-  const jendela = (ramadan: boolean) => (ramadan ? JENDELA_RAMADAN_MKT : JENDELA_TAHUNAN_MKT)
   // A whole month (`akhir`) stays until a week after its last day.
-  const diJendela = (perkiraan: string, ramadan: boolean, akhir?: string) =>
-    hariAntaraMkt(hari, akhir ?? perkiraan) >= -LEWAT_TAHUNAN_MKT && hariAntaraMkt(hari, perkiraan) <= jendela(ramadan)
+  const diJendela = (x: { perkiraan: string, akhir?: string, ramadan: boolean, ulang?: 1 | 3 | 6 }) =>
+    hariAntaraMkt(hari, x.akhir ?? x.perkiraan) >= -LEWAT_TAHUNAN_MKT && hariAntaraMkt(hari, x.perkiraan) <= jendelaMkt(x)
 
-  interface Calon { clientId: string, sumber?: EventMkt, acara?: string, perkiraan: string, akhir?: string, ramadan: boolean, hut: boolean }
+  interface Calon { clientId: string, sumber?: EventMkt, acara?: string, perkiraan: string, akhir?: string, ramadan: boolean, hut: boolean, ulang?: 1 | 3 | 6, catatan?: string }
   const calon: Calon[] = []
   for (const e of events) {
     const tgl = tglSahMkt(e.tanggal)
@@ -419,45 +459,62 @@ export function acaraTahunanMkt(events: EventMkt[], clients: ClientMkt[], follow
     // Step a year at a time until the expected day is not yet past the grace days.
     for (let i = 0; i < 4 && hariAntaraMkt(hari, perkiraan) < -LEWAT_TAHUNAN_MKT; i++)
       perkiraan = ramadan ? hijriahBerikutMkt(perkiraan) : tahunBerikutMkt(perkiraan)
-    if (diJendela(perkiraan, ramadan)) calon.push({ clientId: e.clientId, sumber: e, perkiraan, ramadan, hut: false })
+    if (diJendela({ perkiraan, ramadan })) calon.push({ clientId: e.clientId, sumber: e, perkiraan, ramadan, hut: false })
   }
   const ramadanIni = ramadanTerdekatMkt(hari)
   for (const c of clients) {
     for (const p of calonProfilMkt(c, hari, ramadanIni)) {
-      if (diJendela(p.perkiraan, p.ramadan, p.akhir)) calon.push({ clientId: c.id, ...p })
+      if (diJendela(p)) calon.push({ clientId: c.id, ...p })
     }
   }
 
-  // One row per client and season.
-  const grup: Calon[][] = []
-  for (const c of [...calon].sort((a, b) => a.clientId.localeCompare(b.clientId) || a.perkiraan.localeCompare(b.perkiraan))) {
-    const g = grup.at(-1)
+  // One row per client and season. A repeating event keeps its own row (merged, it would drag a yearly one
+  // to its date, or hide it); only a past event of about the same day joins it.
+  const urut = [...calon].sort((a, b) => a.clientId.localeCompare(b.clientId) || a.perkiraan.localeCompare(b.perkiraan))
+  const grup: Calon[][] = urut.filter(c => c.ulang).map(c => [c])
+  const musiman: Calon[][] = []
+  for (const c of urut.filter(c => !c.ulang)) {
+    const berulang = c.sumber && grup.find(g => g[0]!.clientId === c.clientId && Math.abs(hariAntaraMkt(g[0]!.perkiraan, c.perkiraan)) <= DEKAT_BERULANG_MKT[g[0]!.ulang!])
+    if (berulang) {
+      berulang.push(c)
+      continue
+    }
+    const g = musiman.at(-1)
     if (g && g[0]!.clientId === c.clientId && Math.abs(hariAntaraMkt(g[0]!.perkiraan, c.perkiraan)) <= DEKAT_TAHUNAN_MKT) g.push(c)
-    else grup.push([c])
+    else musiman.push([c])
   }
+  grup.push(...musiman)
 
   const out: SaranTahunanMkt[] = []
   for (const g of grup) {
     const dariEvent = g.filter(x => x.sumber).sort((a, b) => String(b.sumber!.tanggal).localeCompare(String(a.sumber!.tanggal)))
     const utama = dariEvent[0] ?? g.find(x => x.hut) ?? g[0]!
     const { clientId, sumber, perkiraan, akhir, ramadan } = utama
+    const ulang = g.find(x => x.ulang)?.ulang
+    const dekat = ulang ? DEKAT_BERULANG_MKT[ulang] : DEKAT_TAHUNAN_MKT
+    const catatanAcara = [...new Set(g.map(x => x.catatan).filter(Boolean))].join(' · ')
     const sumberIds = new Set(dariEvent.map(x => x.sumber!.id))
     const lain = (perKlien.get(clientId) ?? []).filter(e => !sumberIds.has(e.id))
     const sudahAda = lain.some((e) => {
       const tgl = tglSahMkt(e.tanggal)
-      if (tgl) return Math.abs(hariAntaraMkt(tgl, perkiraan)) <= DEKAT_TAHUNAN_MKT
+      if (tgl && ulang && akhir) {
+        const luar = tgl < perkiraan ? hariAntaraMkt(tgl, perkiraan) : tgl > akhir ? hariAntaraMkt(akhir, tgl) : 0
+        return luar <= (ulang === 1 ? 0 : dekat)
+      }
+      if (tgl) return Math.abs(hariAntaraMkt(tgl, perkiraan)) <= dekat
       const dibuat = tglSahMkt(e.createdAt)
-      return terbukaMkt(e) && !!dibuat && hariAntaraMkt(dibuat, perkiraan) <= 120
+      // An undated opportunity answers one turn, not every turn of the next four months.
+      return terbukaMkt(e) && !!dibuat && hariAntaraMkt(dibuat, perkiraan) <= (ulang ? Math.min(120, ulang * 30) : 120)
     })
     if (sudahAda) continue
     // The row shows since the first of its suggestions came into its window: a follow-up since then answers it.
-    const buka = g.map(x => tambahHari(x.perkiraan, -jendela(x.ramadan))).sort()[0]!
+    const buka = g.map(x => tambahHari(x.perkiraan, -jendelaMkt(x))).sort()[0]!
     const dihubungi = followups
       .filter(f => f.clientId === clientId && String(f.at ?? '').slice(0, 10) >= buka)
       .sort((a, b) => String(b.at).localeCompare(String(a.at)))[0]
     const c = klien.get(clientId)
     out.push({
-      kunci: `${clientId}:${perkiraan}`,
+      kunci: `${clientId}:${perkiraan}${ulang ? `:${g.find(x => x.ulang)!.acara}` : ''}`,
       clientId,
       klien: c,
       sumber,
@@ -466,6 +523,8 @@ export function acaraTahunanMkt(events: EventMkt[], clients: ClientMkt[], follow
       kali: new Set(dariEvent.map(x => String(x.sumber!.tanggal).slice(0, 4))).size,
       perkiraan,
       ...(akhir ? { akhir } : {}),
+      ...(ulang ? { ulang } : {}),
+      ...(catatanAcara ? { catatanAcara } : {}),
       selisih: hariAntaraMkt(hari, perkiraan),
       ramadan,
       // Only a row that follows Ramadan: a meeting (or last year's seminar) that now falls in Ramadan is no bukber.
@@ -478,6 +537,8 @@ export function acaraTahunanMkt(events: EventMkt[], clients: ClientMkt[], follow
   return out.sort((a, b) => a.perkiraan.localeCompare(b.perkiraan) || String(a.klien?.nama ?? '').localeCompare(String(b.klien?.nama ?? '')))
 }
 
+export const tulisUlangMkt = (ulang: 1 | 3 | 6) => (ulang === 1 ? 'Tiap bulan' : `Tiap ${ulang} bulan`)
+
 /** One reminder in words, the same in the form and on the card: "4 April · muncul di Acara tahunan mulai Rab, 3 Feb 2027". */
 export function ketPengingatMkt(r: JadwalPengingatMkt, hari: string): string {
   if (r.kurang === 'tanggal') return r.acara === ULTAH_ACARA_MKT ? 'Tanggal lahir belum diisi, jadi belum bisa diingatkan' : 'Tanggal HUT belum diisi, jadi belum bisa diingatkan'
@@ -486,7 +547,8 @@ export function ketPengingatMkt(r: JadwalPengingatMkt, hari: string): string {
   if (!r.mulai) return `${r.waktu} · tanggalnya belum bisa dihitung`
   // The day never breaks over two lines ("Jum, 16 / Apr 2027").
   const tgl = tglMkt(r.mulai).replaceAll(' ', '\u00A0')
-  return `${r.waktu} · ${r.mulai > hari ? `muncul di Acara tahunan mulai ${tgl}` : `masuk Acara tahunan sejak ${tgl}`}`
+  const waktu = r.ulang ? `${tulisUlangMkt(r.ulang)}, berikutnya ${r.tanggal ? tglMkt(r.perkiraan!) : `${BULAN[+r.perkiraan!.slice(5, 7) - 1]} ${r.perkiraan!.slice(0, 4)}`}` : r.waktu
+  return `${waktu} · ${r.mulai > hari ? `muncul di Acara tahunan mulai ${tgl}` : `masuk Acara tahunan sejak ${tgl}`}`
 }
 
 // ---------------------------------------------------------------- WhatsApp text
@@ -568,6 +630,10 @@ export function teksWaTahunanMkt(s: SaranTahunanMkt, pengirim: string): string {
   }
   // "bukber dan halal bihalal", "acara Natal": the profile's names as a sentence says them.
   const acara = String(s.acara || 'Acara').split(', ').map(a => KATA_ACARA_MKT[a] ?? a.toLowerCase()).join(' dan ')
+  if (s.ulang) {
+    return `${awal} Biasanya ${siapa} mengadakan ${acara} ${tulisUlangMkt(s.ulang).toLowerCase()}. `
+      + `Apakah untuk ${BULAN[+s.perkiraan.slice(5, 7) - 1]} ini sudah ada rencananya? ${tutup}`
+  }
   return `${awal} Biasanya ${siapa} mengadakan ${acara} sekitar ${BULAN[+s.perkiraan.slice(5, 7) - 1]}. `
     + `Apakah tahun ini sudah ada rencananya? ${tutup}`
 }
@@ -584,7 +650,9 @@ export function namaPeluangTahunanMkt(s: SaranTahunanMkt): string {
   // "Rapat / meeting rutin" → "Rapat": the first word of a two-word choice reads as a name.
   const acara = s.hut ? 'HUT' : String(s.acara || 'Acara').split(', ')[0]!.split(' / ')[0]!
   const siapa = perusahaanMkt(s.klien) || s.klien?.nama?.trim() || ''
-  return [acara, siapa, tahunBaru].filter(Boolean).join(' ')
+  // A repeating event needs its month, or every turn would get the same name.
+  const bulan = s.ulang ? BULAN[+s.perkiraan.slice(5, 7) - 1] : ''
+  return [acara, siapa, bulan, tahunBaru].filter(Boolean).join(' ')
 }
 
 /** The date the new opportunity starts with: the expected day; mid-month when only the month is known (marketing corrects it). */

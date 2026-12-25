@@ -12,7 +12,7 @@
 // Pure: no Vue, no API. Guard: tools/uji-marketing-siaran.mjs.
 import type { ClientMkt } from '~/utils/marketing'
 import { sapaanMkt, siapaKlienMkt } from '~/utils/marketing-antrian'
-import { ROMBONGAN_MKT, bacaAcaraRutinMkt, cocokProfilMkt, KOSONG_PROFIL_MKT, perusahaanMkt } from '~/utils/marketing-profil'
+import { ROMBONGAN_MKT, cocokProfilMkt, KOSONG_PROFIL_MKT, perusahaanMkt } from '~/utils/marketing-profil'
 import { hariKe } from '~/utils/kalender'
 import { panggilanKlien } from '~/utils/ulang-tahun'
 
@@ -84,12 +84,12 @@ export function siaranBaruMkt(c: Pick<ClientMkt, 'siaran'>, kampanyeId: string, 
   return Object.fromEntries(isi ? [...lain, [kampanyeId, isi]] : lain)
 }
 
-/** The last day any broadcast actually went to this client ('' when never). Skipped ones do not count. */
-function kirimTerakhirMkt(c: Pick<ClientMkt, 'siaran'>): string {
-  let akhir = ''
+/** The latest broadcast that actually went to this client; null when never. Skipped ones do not count. */
+function kirimTerakhirMkt(c: Pick<ClientMkt, 'siaran'>): { tgl: string, kampanyeId: string } | null {
+  let akhir: { tgl: string, kampanyeId: string } | null = null
   for (const id of Object.keys(c.siaran ?? {})) {
     const k = kirimanMkt(c, id)
-    if (k && k.hasil !== 'lewati' && k.tgl > akhir) akhir = k.tgl
+    if (k && k.hasil !== 'lewati' && k.tgl > (akhir?.tgl ?? '')) akhir = { tgl: k.tgl, kampanyeId: id }
   }
   return akhir
 }
@@ -148,7 +148,6 @@ export interface SaringSiaranMkt { industri?: string, rombongan?: string, acara?
 
 export function cocokSaringSiaranMkt(c: ClientMkt, s: SaringSiaranMkt): boolean {
   if (!cocokProfilMkt(c, s)) return false
-  if (s.acara && !bacaAcaraRutinMkt(c.acaraRutin).some(a => a.toLowerCase() === s.acara!.toLowerCase())) return false
   return !s.pic || c.mktPIC === s.pic
 }
 
@@ -177,6 +176,18 @@ export interface RencanaSiaranMkt {
   baru: number
   /** Rows whose number is already on the list. */
   dobel: number
+  /** Who is behind those counts, A–Z, so marketing can look instead of guessing. */
+  dilewati: LewatSiaranMkt[]
+}
+
+export type AlasanLewatMkt = 'belumIzin' | 'tidakMau' | 'tanpaNomor' | 'baru' | 'dobel'
+export interface LewatSiaranMkt {
+  c: ClientMkt
+  alasan: AlasanLewatMkt
+  /** 'baru': the latest broadcast to this number: its day, its id, and the client row it was sent to. */
+  kirim?: { tgl: string, kampanyeId: string, ke: ClientMkt }
+  /** 'dobel': the client with this number who is on the list. */
+  sama?: ClientMkt
 }
 
 /**
@@ -185,28 +196,33 @@ export interface RencanaSiaranMkt {
  * pause after the last broadcast is not checked.
  */
 export function rencanaSiaranMkt(clients: ClientMkt[], s: SaringSiaranMkt, hari: string): RencanaSiaranMkt {
-  const out: RencanaSiaranMkt = { ok: [], belumIzin: 0, tidakMau: 0, tanpaNomor: 0, baru: 0, dobel: 0 }
+  const out: RencanaSiaranMkt = { ok: [], belumIzin: 0, tidakMau: 0, tanpaNomor: 0, baru: 0, dobel: 0, dilewati: [] }
   const tolak = new Set<string>()
-  const terakhir = new Map<string, string>()
+  const terakhir = new Map<string, NonNullable<LewatSiaranMkt['kirim']>>()
   for (const c of clients) {
     const no = nomorWaMkt(c.hp)
     if (!no) continue
     if (c.izinWa === 'tidak') tolak.add(no)
     const t = kirimTerakhirMkt(c)
-    if (t > (terakhir.get(no) ?? '')) terakhir.set(no, t)
+    if (t && t.tgl > (terakhir.get(no)?.tgl ?? '')) terakhir.set(no, { ...t, ke: c })
   }
-  const dipakai = new Set<string>()
+  const dipakai = new Map<string, ClientMkt>()
+  const lewat = (c: ClientMkt, alasan: AlasanLewatMkt, ket: Partial<LewatSiaranMkt> = {}) => {
+    out[alasan]++
+    out.dilewati.push({ c, alasan, ...ket })
+  }
   const urut = [...clients].sort((a, b) => judulKlienMkt(a).localeCompare(judulKlienMkt(b), 'id') || String(a.nama).localeCompare(String(b.nama), 'id'))
   for (const c of urut) {
     if (!cocokSaringSiaranMkt(c, s)) continue
     const no = nomorWaMkt(c.hp)
-    if (c.izinWa === 'tidak' || (no && tolak.has(no))) out.tidakMau++
-    else if (c.izinWa !== 'ya') out.belumIzin++
-    else if (!no) out.tanpaNomor++
-    else if (dipakai.has(no)) out.dobel++
-    else if (hari && terakhir.get(no) && hariKe(hari) - hariKe(terakhir.get(no)!) < JEDA_SIARAN_MKT) out.baru++
+    const t = no ? terakhir.get(no) : undefined
+    if (c.izinWa === 'tidak' || (no && tolak.has(no))) lewat(c, 'tidakMau')
+    else if (c.izinWa !== 'ya') lewat(c, 'belumIzin')
+    else if (!no) lewat(c, 'tanpaNomor')
+    else if (dipakai.has(no)) lewat(c, 'dobel', { sama: dipakai.get(no) })
+    else if (hari && t && hariKe(hari) - hariKe(t.tgl) < JEDA_SIARAN_MKT) lewat(c, 'baru', { kirim: t })
     else {
-      dipakai.add(no)
+      dipakai.set(no, c)
       out.ok.push(c)
     }
   }

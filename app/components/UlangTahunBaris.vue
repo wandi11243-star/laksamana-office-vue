@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import type { UltahMkt } from '~/utils/marketing'
 import type { BarisUltah, HubunganKlien } from '~/utils/ulang-tahun'
-import { OPSI_HADIAH, USULAN_HADIAH, USULAN_HUT, namaBarisUltah } from '~/utils/ulang-tahun'
+import { OPSI_HADIAH, USULAN_HADIAH, USULAN_HUT, namaBarisUltah, orangUltah } from '~/utils/ulang-tahun'
 import { perusahaanMkt } from '~/utils/marketing-profil'
 import { fTgl, fTglP } from '~/utils/format'
 import { waTautan } from '~/utils/wa'
@@ -30,9 +30,12 @@ const emit = defineEmits<{ lihat: [], ucap: [], batal: [], hadiah: [nilai: Ultah
 const nama = computed(() => namaBarisUltah(props.b))
 const inisial = computed(() => String(nama.value || '?').trim().split(/\s+/).slice(0, 2).map(k => k[0]).join('').toUpperCase())
 // Second line: the company under a person, the contact person under a company.
-const kedua = computed(() => (props.b.hut
-  ? (perusahaanMkt(props.b.c) && props.b.c.nama !== nama.value ? props.b.c.nama : '')
-  : perusahaanMkt(props.b.c)))
+const kedua = computed(() => {
+  // A company that names no person: whose birthday it is has to be filled in (PIC).
+  if (!props.b.hut) return perusahaanMkt(props.b.c) && !orangUltah(props.b.c) ? 'PIC belum diisi' : perusahaanMkt(props.b.c)
+  const orang = perusahaanMkt(props.b.c) ? orangUltah(props.b.c) : ''
+  return orang && orang !== nama.value ? orang : ''
+})
 const punyaHp = computed(() => String(props.b.c.hp ?? '').replace(/\D/g, '').length >= 9)
 // The day without its year: the group title already says how far away it is.
 const kapan = computed(() => (props.b.sisa === 0 ? 'Hari ini' : props.b.sisa === 1 ? 'Besok' : fTgl(props.b.tgl).replace(/ \d{4}$/, '')))

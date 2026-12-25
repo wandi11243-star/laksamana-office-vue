@@ -24,11 +24,11 @@ export default {
         { t: 'tabel',
           kepala: ['Kelompok', 'Menu', 'Untuk apa'],
           baris: [
-            ['Ruang Komando', 'Dashboard, Antrian Follow Up, Broadcast WhatsApp, Kalender', 'Apa yang sedang berjalan, siapa yang harus dihubungi, promo ke klien, dan kapan.'],
+            ['Ruang Komando', 'Dashboard, Antrian Follow Up, Broadcast WhatsApp, Ulang tahun klien (tab Ulang tahun klien dan Lengkapi tanggal lahir), Kalender', 'Apa yang sedang berjalan, siapa yang harus dihubungi, promo dan ucapan ulang tahun ke klien, dan kapan.'],
             ['Event', 'Sales Pipeline & Event, Reservasi VIP, Request Design & Video', 'Dari peluang sampai acaranya siap jalan. Event Brief & Quotation dibuka dari detail sebuah event.'],
             ['Finance & Kontrol', 'Menu Kalkulator, Invoice & Payment, Approval Flow, Purchase Order', 'Uangnya. Purchase Order mengirim kebutuhan pembelian ke papan Purchasing BD OS.'],
             ['Analitik', 'Performa Omset & Bonus, Reporting', 'Hasilnya.'],
-            ['Sistem', 'Ulang tahun klien (tab Ulang tahun klien dan Lengkapi tanggal lahir), Katalog, Notification Center, Kelola Akses, Pengaturan, Log Activity', 'Ulang tahun klien, materi presentasi, pengingat penting, dan jejak perubahan.'],
+            ['Sistem', 'Katalog, Notification Center, Kelola Akses, Pengaturan, Log Activity', 'Materi presentasi, pengingat penting, hak akses, aturan, dan jejak perubahan.'],
           ] },
         { t: 'catatan', nada: 'info', judul: 'Data klien ada di kartu Database Klien',
           isi: 'Sejak 23 Desember 2026 menu *Database Client* tidak ada lagi di Marketing. Daftar semua klien pindah ke kartu *Database Klien* '
@@ -50,8 +50,8 @@ export default {
       isi: [
         { t: 'langkah', isi: [
           'Buka *Sales Pipeline & Event*, tekan tombol event baru.',
-          'Isi *Nama Event* dan pilih *client*-nya. Client baru bisa dibuat dari sini juga.',
-          'Isi *tanggal* dan *jam*-nya.',
+          'Isi *Nama Event* dan pilih *client*-nya. Client baru bisa dibuat dari sini juga; kalau nomornya sudah tercatat, tekan *Pakai data ini* supaya klien yang sudah ada yang dipilih.',
+          'Isi *Tanggal acara* kalau klien sudah menentukan. Kalau belum, kosongkan saja dan isi nanti di detail event; jangan diisi tanggal hari ini sebagai pengganti.',
           'Jawab *Pengakuan Omset*. Ini WAJIB, dan pilihannya cuma dua.',
           'Simpan.',
         ] },
@@ -81,7 +81,7 @@ export default {
         { t: 'tabel',
           kepala: ['Tab', 'Isinya'],
           baris: [
-            ['Jadwal follow up', 'Jadwal follow up yang terlambat, yang jatuh hari ini, dan 7 hari ke depan. Yang terlambat tetap ada sampai hasilnya dicatat.'],
+            ['Jadwal follow up', 'Jadwal follow up yang terlambat, yang jatuh hari ini, 7 hari ke depan, dan 30 hari ke depan (hari ke-8 sampai ke-30). Yang terlambat tetap ada sampai hasilnya dicatat; jadwal yang lebih jauh dari 30 hari muncul begitu waktunya mendekat.'],
             ['Lead belum di-follow up', 'Peluang terbuka (Lead sampai Quotation Terkirim) yang belum punya jadwal follow up, biasanya lead baru yang belum pernah dihubungi. Acara terdekat ada di atas.'],
             ['Acara tahunan', 'Klien yang tahun lalu mengadakan acara (Confirmed, Deal, atau Event Done) di sekitar tanggal ini, ditambah HUT perusahaan dan acara rutin yang pengingatnya menyala di profil klien. Muncul 60 hari sebelumnya; bukber, halal bihalal, dan acara Ramadan lain 90 hari sebelumnya. Dikelompokkan seperti Jadwal follow up: *Terlambat*, *7 hari ke depan* (mulai hari ini), *30 hari ke depan*, dan *Lebih dari 30 hari*.'],
           ] },
@@ -91,6 +91,20 @@ export default {
           'Setelah menghubungi, tekan *Catat hasil*, pilih hasilnya, lalu isi tanggal follow up berikutnya.',
           'Simpan. Halaman tetap di antrean, dan barisnya pindah ke tanggal barunya.',
         ] },
+        { t: 'teks', isi: 'Yang terjadi setelah *Catat hasil* bergantung pada pilihan *Follow up ini untuk*:' },
+        { t: 'tabel',
+          kepala: ['Dicatat untuk', 'Hasilnya', 'Jadwal berikutnya'],
+          baris: [
+            ['Event yang sedang dikejar', 'Tahap event ikut bergerak: Tertarik ke Prospect, Nego harga dan Quotation dikirim ke Quotation Terkirim, Deal ke Deal, Lost ke Lost.', 'Otomatis +3 hari (atur di Pengaturan). Deal dan Lost menutup peluang, jadi tidak ada jadwal lagi.'],
+            ['+ Peluang baru', 'Event baru dibuat sebagai Lead, lalu bergerak sesuai hasilnya. Isi *Tanggal acara (perkiraan)* dengan hari acaranya, bukan tanggal follow up.', 'Sama seperti event yang sedang dikejar.'],
+            ['Umum / after-sales', 'Hanya masuk riwayat klien. Tidak ada event yang dibuat atau berubah.', 'Kosong. Isi hanya kalau klien memang perlu dihubungi lagi.'],
+          ] },
+        { t: 'catatan', nada: 'awas', judul: 'Deal dan Lost harus dicatat pada event',
+          isi: 'Hasil *Deal* yang dicatat sebagai *Umum / after-sales* tidak membuat event di kolom Deal, omsetnya tidak terhitung, dan invoice tidak bisa terbit. '
+            + 'Form memperingatkan hal ini sebelum disimpan. Kalau klien setuju mengadakan acara, tekan *Jadikan peluang baru*, atau pilih event yang sedang dikejar.' },
+        { t: 'catatan', nada: 'info', judul: 'Quotation Terkirim tetap butuh penawaran yang disetujui',
+          isi: 'Hasil *Nego harga* atau *Quotation dikirim* hanya memindahkan event ke Quotation Terkirim kalau Surat Penawaran-nya sudah *Disetujui* di Approval Flow, sama seperti menggeser kartu di Pipeline. '
+            + 'Kalau belum, follow up-nya tetap tercatat dan form menyebut kenapa tahapnya tidak berubah.' },
         { t: 'daftar', isi: [
           'Tekan nama klien untuk membuka event-nya, atau kartu kliennya kalau follow up itu bukan untuk event tertentu.',
           'Kartu *Hari ini* menunjukkan berapa follow up yang sudah dicatat hari ini. Saat satu orang dipilih, angkanya dibandingkan dengan target harian di Pengaturan.',
@@ -100,6 +114,7 @@ export default {
           'Klien yang sudah punya event lain di sekitar tanggal itu, termasuk yang Lost, tidak ditawarkan lagi. Wedding tidak dihitung sebagai acara tahunan.',
           '*Notification Center* sekarang juga menunjukkan jumlah follow up yang terlambat, bukan hanya yang jatuh hari ini.',
           'Mencatat hasil butuh hak ubah *Database Klien*. Tanpa hak itu, antreannya hanya bisa dilihat.',
+          'Begitu event menjadi Deal atau Lost (dari Catat hasil, geser kartu di Pipeline, detail event, atau negosiasi yang ditolak di Approval Flow), tanggal follow up di kartu kliennya yang sudah lewat ikut dikosongkan. Tanggal yang masih di depan dibiarkan, karena itu jadwal menyapa yang sengaja dibuat.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Tanggal bukber adalah perkiraan',
           isi: 'Bukber dan acara Ramadan lain mengikuti kalender Hijriah, jadi tanggalnya maju sekitar 11 hari setiap tahun. '
@@ -122,7 +137,7 @@ export default {
             ['Industri', 'Pilih dari daftar, atau *Lainnya* lalu ketik sendiri.', 'Saringan di Database Klien dan pilihan penerima broadcast.'],
             ['HUT perusahaan', 'Tanggal dan bulan berdirinya perusahaan, tanpa tahun.', 'Ucapan di Marketing › Ulang tahun klien pada harinya, dan tawaran acara HUT di Antrian Follow Up 60 hari sebelumnya (kalau pengingatnya menyala).'],
             ['Acara rutin', 'Acara yang diadakan klien setiap tahun. Pilih semua yang berlaku. *Ulang tahun* hanya untuk klien perorangan yang biasa merayakan ulang tahunnya sendiri; *HUT perusahaan* hanya untuk klien perusahaan. Tidak ada di daftar? Tekan *+ Acara lain*.', 'Pilihan penerima broadcast, dan daftar di *Pengingat acara tahunan*.'],
-            ['Pengingat acara tahunan', 'Satu baris untuk HUT perusahaan dan setiap acara rutin, masing-masing dengan tombol *Ingatkan*. Acara tanpa musim (rapat, seminar, arisan) minta bulannya.', 'Yang menyala muncul di Antrian Follow Up › Acara tahunan.'],
+            ['Pengingat acara tahunan', 'Satu baris untuk HUT perusahaan dan setiap acara rutin, masing-masing dengan tombol *Ingatkan*. Acara tanpa musim (rapat, seminar, arisan) minta bulannya, dan bisa diatur *Tiap tahun*, *Tiap 6 bulan*, *Tiap 3 bulan*, atau *Tiap bulan*. Setiap baris yang menyala punya kolom *Catatan*.', 'Yang menyala muncul di Antrian Follow Up › Acara tahunan.'],
             ['Jumlah orang biasanya', 'Perkiraan jumlah orang di acaranya.', 'Saringan jumlah orang.'],
           ] },
         { t: 'langkah', judul: 'Mengisi profil', isi: [
@@ -134,6 +149,8 @@ export default {
           'Di form klien, isi *HUT perusahaan* dan pilih *Acara rutin*-nya. Di bawahnya muncul *Pengingat acara tahunan*, satu baris untuk setiap acara.',
           'Tanyakan ke klien apakah acaranya memang diadakan lagi setiap tahun. Nyalakan *Ingatkan* untuk yang diulang; matikan untuk yang tidak, atau kalau kliennya tidak mau dihubungi lagi.',
           'Acara tanpa musim, seperti rapat, seminar, atau arisan, minta bulannya begitu dinyalakan. Pilih bulan biasanya acara itu diadakan. Kalau tanggalnya juga tahu, pilih di kotak *Tgl*; kalau tidak, biarkan kosong dan pengingat dihitung dari awal bulan.',
+          'Kalau acaranya lebih sering dari setahun sekali, pilih *Tiap 6 bulan*, *Tiap 3 bulan*, atau *Tiap bulan*. Bulan yang dipilih cukup salah satu gilirannya; yang lain dihitung sendiri. Yang 6 dan 3 bulanan muncul 21 hari sebelumnya, yang bulanan 7 hari sebelumnya.',
+          'Isi *Catatan* dengan detail yang perlu diingat (jumlah orang, ruangan, menu). Catatan itu tampil di Antrian Follow Up › Acara tahunan dan di kartu klien.',
           'Di bawah setiap acara tertulis mulai kapan klien itu muncul di Antrian Follow Up › Acara tahunan. Simpan.',
         ] },
         { t: 'daftar', isi: [
@@ -168,6 +185,7 @@ export default {
           'Pilih penerimanya: Industri, Jumlah orang, Acara rutin, atau Marketing PIC. Biarkan *Semua* untuk semua klien yang setuju.',
           'Lihat kotak di bawahnya: berapa klien yang akan menerima, dan berapa yang dilewati beserta alasannya.',
           'Tulis pesannya. Ganti tulisan dalam kurung dengan isi promonya, lalu periksa contoh pesan yang diterima klien.',
+          'Kalau ada yang dilewati, tekan *Lihat detail* di bawah jumlahnya untuk melihat siapa saja dan alasannya, termasuk kapan bisa dikirimi lagi.',
           'Tekan *Buat daftar kirim*.',
         ] },
         { t: 'langkah', judul: 'Mengirim', isi: [
@@ -409,7 +427,7 @@ export default {
     {
       id: 'ulang-tahun', judul: 'Ulang Tahun Klien',
       isi: [
-        { t: 'teks', isi: 'Menu *Ulang tahun klien* di kelompok Sistem punya dua tab di atas halamannya: *Ulang tahun klien* dan *Lengkapi tanggal lahir*. '
+        { t: 'teks', isi: 'Menu *Ulang tahun klien* di kelompok Ruang Komando punya dua tab di atas halamannya: *Ulang tahun klien* dan *Lengkapi tanggal lahir*. '
           + 'Yang boleh membuka Database Klien bisa membuka keduanya. Angka merah di menu dan di tab *Ulang tahun klien* adalah klien '
           + 'yang ulang tahun hari ini dan belum diucapkan.' },
         { t: 'catatan', nada: 'info', judul: 'Dulu kartu Database & Ulang Tahun Klien',
@@ -420,7 +438,7 @@ export default {
           baris: [
             ['Kartu Database & Ulang Tahun Klien, panel *Ulang tahun*', 'Marketing › *Ulang tahun klien*'],
             ['Kartu Database & Ulang Tahun Klien, menu *Lengkapi tanggal lahir*', 'Marketing › *Ulang tahun klien*, tab *Lengkapi tanggal lahir*'],
-            ['Kartu Database & Ulang Tahun Klien, panel *Database klien*', 'Kartu *Database Klien*: ulang tahun di bawah nama klien, urutan *Ultah terdekat*, dan saringan tanggal lahir'],
+            ['Kartu Database & Ulang Tahun Klien, panel *Database klien*', 'Kartu *Database Klien*: ulang tahun di bawah nama klien dan saringan *Tanggal lahir belum diisi*. Daftar yang ulang tahun dalam 30 hari ada di menu ini'],
             ['Marketing › *Database Client*', 'Kartu *Database Klien*'],
           ] },
         { t: 'langkah', judul: 'Mengirim ucapan', isi: [
@@ -430,17 +448,18 @@ export default {
           'Tidak jadi dikirim? Tekan tombol panah balik di sebelah tandanya supaya kembali belum diucapkan.',
         ] },
         { t: 'langkah', judul: 'Melengkapi tanggal lahir', isi: [
-          'Buka tab *Lengkapi tanggal lahir*. Isinya klien yang tanggal lahirnya kosong atau tidak terbaca, yang paling banyak event-nya di atas.',
+          'Buka tab *Lengkapi tanggal lahir*. Isinya klien yang tanggal lahirnya kosong atau tidak terbaca, yang paling banyak event-nya di atas. Untuk klien perusahaan, yang ditanyakan tanggal lahir PIC yang namanya tertulis tebal.',
           'Pilih tanggalnya. Tekan judul kalender (bulan dan tahun) untuk melompat ke pilihan bulan, sekali lagi untuk pilihan tahun.',
           'Begitu dipilih langsung tersimpan, dan klien itu masuk ke tab *Ulang tahun klien*.',
           'Satu klien saja? Bisa juga lewat form kliennya: buka kartu *Database Klien*, tekan nama kliennya, *Edit*, lalu isi *Tanggal Lahir*.',
         ] },
-        { t: 'teks', isi: 'Mencari klien menurut ulang tahunnya (baris bertanda kue, urutan *Ultah terdekat*, saringan *Tanggal lahir*) '
-          + 'ada di kartu *Database Klien*; caranya di bab Database Klien.' },
+        { t: 'teks', isi: 'Di kartu *Database Klien*, baris bertanda kue di bawah nama klien menunjukkan ulang tahun berikutnya, dan saringan '
+          + '*Tanggal lahir belum diisi* menunjukkan klien yang tanggal lahirnya perlu ditanyakan. Daftar yang ulang tahun dalam 30 hari hanya ada di menu ini.' },
         { t: 'daftar', isi: [
+          'Untuk klien perusahaan, *Tanggal Lahir* adalah tanggal lahir PIC-nya, orang yang dihubungi. Barisnya memakai nama PIC dan ucapannya menyapa PIC itu, misalnya *Pak Budi* dengan nama perusahaan di bawahnya. Kalau PIC-nya belum diisi, tertulis *PIC belum diisi* dan ucapannya menyapa *Kakak*.',
           '*Hadiah* dicatat per klien: Belum disiapkan, Sudah disiapkan, Sudah diberikan. Usulannya mengikuti hubungan klien: Klien VIP, Repeat, Pernah deal, lalu yang belum pernah deal.',
           '*HUT perusahaan* dari profil klien ikut muncul di daftar dan kalender yang sama, atas nama perusahaannya dan bertanda *HUT perusahaan*. Ucapan dan hadiahnya dicatat terpisah dari ulang tahun PIC-nya.',
-          '*Pesan ucapan* (tombol di kanan atas tab *Ulang tahun klien*) mengubah isi pesan untuk semua kru; pilih *Ulang tahun klien* atau *HUT perusahaan* di atasnya. Tulisan {panggilan} diganti nama depan klien, {nama} nama lengkapnya, dan {perusahaan} nama perusahaannya.',
+          '*Pesan ucapan* (tombol di kanan atas tab *Ulang tahun klien*) mengubah isi pesan untuk semua kru; pilih *Ulang tahun klien* atau *HUT perusahaan* di atasnya. Tulisan {panggilan} diganti nama depan klien (PIC untuk klien perusahaan), {nama} nama lengkapnya, dan {perusahaan} nama perusahaannya.',
           'Tanda ucapan dan hadiah berlaku untuk satu tahun, jadi tahun depan mulai kosong lagi.',
           'Mencatat ucapan, hadiah, dan tanggal lahir butuh hak ubah *Database Klien*. Tanpa hak itu, halamannya hanya bisa dilihat.',
         ] },
@@ -473,6 +492,9 @@ export default {
             ['Klien yang sudah dihubungi masih ada di Antrian Follow Up',
               'Hasilnya belum dicatat. Pesan WhatsApp tidak tercatat dengan sendirinya.',
               'Tekan Catat hasil di baris itu dan isi tanggal follow up berikutnya.'],
+            ['Klien yang dicatat Deal tidak ada di kolom Deal Pipeline',
+              'Follow up-nya dicatat sebagai Umum / after-sales, jadi tidak ada event yang dibuat.',
+              'Buka Catat hasil lagi, pilih + Peluang baru (atau event yang sedang dikejar), lalu pilih Deal.'],
             ['Klien tidak muncul di Acara tahunan',
               'Pengingatnya mati, bulannya belum dipilih, tanggal HUT belum diisi, atau belum waktunya. Klien yang sudah punya event di sekitar tanggal itu juga tidak dimunculkan.',
               'Buka kartu kliennya dan lihat baris *Pengingat*: di situ tertulis menyala atau tidak, dan mulai kapan muncul. Ubah lewat Edit kalau perlu.'],

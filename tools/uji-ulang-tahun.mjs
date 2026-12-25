@@ -70,7 +70,6 @@ cek('hanya "Hari ini" yang tetap ada saat kosong', U.kelompokUltah([]).map(g => 
 cek('kalender Desember', [...U.ultahDiBulan(klien, '2026-12')].map(([t, c]) => `${t} ${c.length}`), ['2026-12-21 2', '2026-12-22 1', '2026-12-28 1', '2026-12-29 1'])
 cek('sisa hari: hari ini 0, besok 1, Januari dari Desember lewat tahun baru, tanpa tanggal null',
   ['1990-12-21', '1980-12-22', '1980-01-20', '12/05/1990', undefined].map(t => U.sisaUltah(t, '2026-12-21')), [0, 1, 30, null, null])
-cek('saringan daftar klien: 30 hari ke depan', klien.filter(c => U.cocokSaringUltah(c, 'bulan', '2026-12-21')).map(c => c.id), ['a', 'b', 'c', 'd', 'e', 'f'])
 cek('saringan daftar klien: tanggal lahir kosong atau tak terbaca', klien.filter(c => U.cocokSaringUltah(c, 'kosong', '2026-12-21')).map(c => c.id), ['h', 'i', 'j'])
 cek('saringan kosong = semua klien', klien.filter(c => U.cocokSaringUltah(c, '', '2026-12-21')).length, klien.length)
 cek('kalender Februari tahun biasa memuat 29 Februari di tanggal 28', [...U.ultahDiBulan([{ id: 'x', nama: 'X', birthday: '1992-02-29' }], '2027-02')].map(([t]) => t), ['2027-02-28'])
@@ -104,6 +103,22 @@ console.log('\nulang tahun: HUT perusahaan')
   cek('"Perorangan" di kolom perusahaan: baris HUT dan pesannya memakai nama klien',
     [U.namaBarisUltah({ c: orang, hut: true }), U.isiPesanHut('Selamat HUT {perusahaan}!', orang)],
     ['Junico Sadri Yusra', 'Selamat HUT Junico Sadri Yusra!'])
+}
+
+console.log('\nulang tahun: PIC klien perusahaan')
+{
+  const cs = [
+    { id: 'q1', nama: 'Bu Melati', perusahaan: 'CV Melati Jaya', birthday: '1985-12-28' },
+    { id: 'q2', nama: 'CV Sinar Abadi', perusahaan: 'CV Sinar Abadi', pic: 'Pak Budi', birthday: '1980-12-30', hut: '12-30' },
+    { id: 'q3', nama: 'PT Tanpa PIC', perusahaan: 'PT Tanpa PIC', birthday: '1980-12-29' },
+  ]
+  const d = U.daftarUcapan(cs, '2026-12-24')
+  cek('baris ulang tahun memakai orangnya: PIC kalau Nama hanya mengulang perusahaan', d.map(b => `${b.hut ? 'hut' : 'ultah'}:${U.namaBarisUltah(b)}`),
+    ['ultah:Bu Melati', 'ultah:PT Tanpa PIC', 'ultah:Pak Budi', 'hut:CV Sinar Abadi'])
+  cek('ucapan ulang tahun menyapa PIC-nya, bukan "CV"; tanpa orang menyapa Kakak',
+    cs.map(c => U.isiPesanUltah('Selamat ulang tahun, {panggilan}!', U.orangUltah(c))),
+    ['Selamat ulang tahun, Bu Melati!', 'Selamat ulang tahun, Pak Budi!', 'Selamat ulang tahun, Kakak!'])
+  cek('ucapan HUT: {panggilan} PIC-nya walau Nama berisi nama perusahaan', U.isiPesanHut('Selamat HUT {perusahaan}, {panggilan}!', cs[1]), 'Selamat HUT CV Sinar Abadi, Pak Budi!')
 }
 
 console.log(`\n${ok} OK, ${gagal} GAGAL\n`)

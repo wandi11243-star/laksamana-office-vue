@@ -117,7 +117,7 @@ export interface ClientMkt {
   /** Events the company holds every year, comma separated ("Bukber, Gathering akhir tahun"). */
   acaraRutin?: string
   /** Per recurring event (and "HUT perusahaan"): is the team reminded, and its month (and day, when known) when it has no season. */
-  pengingatAcara?: Record<string, { ingat: boolean, bulan?: number, tanggal?: number }>
+  pengingatAcara?: Record<string, { ingat: boolean, bulan?: number, tanggal?: number, ulang?: 1 | 3 | 6, catatan?: string }>
   /** Usual group size (people). */
   paxBiasa?: number | ''
   /** Broadcasts (utils/marketing-siaran.ts) by id: the day it was sent or skipped, by whom; `hasil` absent = sent. */
@@ -457,10 +457,26 @@ export function namaCocok(a: unknown, b: unknown): boolean {
   return n(a) === n(b)
 }
 
-/** Phone numbers compared as digits only, 62… = 0… (:5706-5710). */
-export function hpKunci(t: unknown): string {
+/** A phone number's digits in the local form: "+62 812…", "62 0812…" and "812…" all read "0812…". */
+function hpLokalMkt(t: unknown): string {
   const d = String(t ?? '').replace(/\D+/g, '')
-  return d.startsWith('62') ? `0${d.slice(2)}` : d
+  if (d.startsWith('62')) return `0${d.slice(2).replace(/^0+/, '')}`
+  return d.startsWith('8') ? `0${d}` : d
+}
+
+/**
+ * What two phone numbers are the same by (:5706-5710, widened 24 Dec 2026): digits only, 62… = 0…, and a mobile
+ * number typed without its 0. '' when too short to be a number (fewer than 8 digits), so "-" or "0" match nobody.
+ */
+export function hpKunci(t: unknown): string {
+  const d = hpLokalMkt(t)
+  return d.length >= 8 ? d : ''
+}
+
+/** Clients that already hold this number, except `kecuali` (the one being edited). None for a number too short to be one. */
+export function klienSeHpMkt(clients: ClientMkt[], hp: unknown, kecuali = ''): ClientMkt[] {
+  const k = hpKunci(hp)
+  return k ? clients.filter(c => c.id !== kecuali && hpKunci(c.hp) === k) : []
 }
 
 // ---------------------------------------------------------------- pipeline
@@ -488,6 +504,58 @@ export function pindahBolehMkt(e: EventMkt, tujuan: string): string {
   return 'Surat Penawaran belum diajukan. Ajukan dulu dari kartu Penawaran di detail event.'
 }
 
+/** Stages where an opportunity is closed: nobody chases it any more, so it carries no follow-up date. */
+export const TAHAP_TUTUP_MKT = ['Deal', 'Lost']
+
+/**
+ * What one follow-up result does to its event's stage (HASIL_FU_MKT), under the board's own rule
+ * (pindahBolehMkt): Quotation Terkirim needs an approved offer letter, from the follow-up sheet too
+ * (24 Dec 2026: "Nego harga" moved an unapproved offer past Approval Flow). The follow-up itself is
+ * still logged; only the stage stays. No event (Umum / after-sales) never moves anything.
+ * `ke` null = no move; `tolak` = why a move was held back ('' when none was).
+ */
+export function tahapDariHasilMkt(e: Pick<EventMkt, 'status' | 'penawaran'> | null, hasil: string): { ke: string | null, tolak: string } {
+  const tujuan = HASIL_FU_MKT[hasil] ?? null
+  if (!e || !tujuan || tujuan === e.status) return { ke: null, tolak: '' }
+  const tolak = pindahBolehMkt(e as EventMkt, tujuan)
+  return tolak ? { ke: null, tolak } : { ke: tujuan, tolak: '' }
+}
+
+/**
+ * The client's own follow-up date once one of its opportunities closes (Deal/Lost). A date that is due or
+ * past belonged to the chase that just ended: it goes, or the client comes back as an overdue "Follow up
+ * klien" row in Antrian Follow Up the moment it has no open opportunity left (24 Dec 2026: rows hundreds
+ * of days late). A later date is a nurture call someone planned on purpose: it stays. A date that is not
+ * a real day is left alone — the queue already ignores it. null = nothing to change.
+ */
+export function tutupJadwalKlienMkt(c: Pick<ClientMkt, 'nextFU'> | null | undefined, tahap: string, hari: string): { nextFU: string } | null {
+  if (!c || !TAHAP_TUTUP_MKT.includes(tahap)) return null
+  const tgl = String(c.nextFU ?? '').trim().slice(0, 10)
+  return /^\d{4}-\d{2}-\d{2}$/.test(tgl) && tgl <= hari ? { nextFU: '' } : null
+}
+
+/**
+ * Where a result logged as "Umum / after-sales" (no event) leaves the pipeline: nowhere. Results that would
+ * move a stage say so before saving, since a "Deal" written here books no event, no revenue and no invoice
+ * (24 Dec 2026: two clients marked Deal this way never reached the Deal column). '' = nothing to warn.
+ */
+export function peringatanUmumMkt(hasil: string, adaPeluang: boolean): string {
+  const tujuan = HASIL_FU_MKT[hasil] ?? null
+  if (!tujuan) return ''
+  if (tujuan === 'Deal') {
+    return 'Hasil Deal di sini hanya masuk riwayat klien: tidak ada event di kolom Deal, omsetnya tidak terhitung, dan invoice tidak bisa terbit. '
+      + (adaPeluang
+        ? 'Kalau yang deal adalah event yang sedang dikejar, pilih event itu di atas; kalau acaranya baru, catat sebagai peluang baru.'
+        : 'Kalau klien setuju mengadakan acara, catat sebagai peluang baru.')
+  }
+  if (tujuan === 'Lost') {
+    return adaPeluang
+      ? 'Hasil Lost di sini hanya masuk riwayat klien; event-nya tetap terbuka di Pipeline. Kalau yang batal adalah event itu, pilih event-nya di atas.'
+      : 'Hasil Lost di sini hanya masuk riwayat klien. Tidak ada event yang berubah.'
+  }
+  return 'Follow up umum tidak menggerakkan Pipeline. Kalau klien tertarik dengan acara tertentu, catat sebagai peluang baru supaya bisa dikejar sampai Deal.'
+}
+
 /**
  * The required "core" fields of D.1 Informasi Dasar — the fields before its
  * first heading (missingBasic, :6529-6538; EVENT_SCHEMA :3973-4005). Read from
@@ -501,8 +569,10 @@ const DASAR_WAJIB: { k: string, l: string, syarat?: string }[] = [
   { k: 'pax', l: 'Estimasi Jumlah Tamu (Pax)' }, { k: 'privacy', l: 'Sifat Acara' }, { k: 'area', l: 'Lantai / Area' },
   { k: 'rundown', l: 'Rundown Acara' },
 ]
+/** Kept on the event row by the form; `nama` never reaches detail, so read there it was always "missing". */
+const DASAR_DI_BARIS = ['nama', 'jenis', 'tanggal', 'tanggalSelesai', 'pax']
 const nilaiDetail = (e: EventMkt, k: string) => {
-  const v = e.detail?.[k]
+  const v = (DASAR_DI_BARIS.includes(k) && (e as unknown as Record<string, unknown>)[k]) || e.detail?.[k]
   return v && typeof v === 'object' && 'v' in v ? (v as { v: unknown }).v : v
 }
 export function kurangDasarMkt(e: EventMkt): string[] {
@@ -510,7 +580,7 @@ export function kurangDasarMkt(e: EventMkt): string[] {
     .filter(f => !f.syarat || !!nilaiDetail(e, f.syarat))
     .filter((f) => {
       const v = nilaiDetail(e, f.k)
-      return v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length)
+      return v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length) || (f.k === 'pax' && !Number(v))
     })
     .map(f => f.l)
 }
@@ -663,6 +733,8 @@ export const OPSI_RELASI_MKT = [
 
 export function saringClientMkt(clients: ClientMkt[], events: EventMkt[], f: { q: string, rel: string, source: string }): ClientMkt[] {
   const q = f.q.trim().toLowerCase()
+  // A number is found however it was typed or stored: "62812", "+62 812" and "0812" find the same client.
+  const qHp = /^[\d\s+().-]+$/.test(q) ? String(q).replace(/\D+/g, '').replace(/^62/, '0') : ''
   return clients.filter((c) => {
     const r = f.rel
     if (r === 'open' && !peluangClientMkt(events, c.id).length) return false
@@ -675,7 +747,8 @@ export function saringClientMkt(clients: ClientMkt[], events: EventMkt[], f: { q
     if (r === 'nodeal' && menangClientMkt(events, c.id).length) return false
     if (f.source && c.source !== f.source) return false
     // The PIC too: a company client whose Nama repeats the company is listed under its PIC's name (orangMkt).
-    if (q && !`${c.nama} ${c.perusahaan || ''} ${c.pic || ''} ${c.hp || ''} ${c.email || ''} ${c.ig || ''}`.toLowerCase().includes(q)) return false
+    if (q && !`${c.nama} ${c.perusahaan || ''} ${c.pic || ''} ${c.hp || ''} ${c.email || ''} ${c.ig || ''}`.toLowerCase().includes(q)
+      && !(qHp.length >= 4 && hpLokalMkt(c.hp).includes(qHp))) return false
     return true
   })
 }
@@ -818,6 +891,8 @@ export function rencanaImporClient(baris: string[][], clients: ClientMkt[], user
     return x ? users.find(u => String(u.name || '').trim().toLowerCase() === x)?.id ?? '' : ''
   }
   const out: RencanaImporMkt = { baru: [], ubah: [], sama: [], lewat: [], ingat: [] }
+  /** Numbers of the rows that will become new clients, so a second row with one is not a second client. */
+  const hpBaru = new Map<string, number>()
   baris.slice(1).forEach((r, i) => {
     const no = i + 2
     const amb = (b: keyof ClientMkt) => (idx[b] === undefined ? '' : String(r[idx[b]!] ?? '').trim())
@@ -860,6 +935,13 @@ export function rencanaImporClient(baris: string[][], clients: ClientMkt[], user
       else out.ubah.push({ c: lama, nilai: nilai as Partial<ClientMkt>, beda, n: no })
     }
     else {
+      const k = hpKunci(nilai.hp)
+      const awal = k ? hpBaru.get(k) : undefined
+      if (awal) {
+        out.lewat.push({ n: no, sebab: `No. HP sama dengan baris ${awal} — satukan dulu di berkasnya` })
+        return
+      }
+      if (k) hpBaru.set(k, no)
       out.baru.push({ c: { status: 'Lead', pipeCol: 'Lead', nama: '', perusahaan: '', pic: '', hp: '', email: '', ig: '', alamat: '', source: '', mktPIC: sayaId, birthday: '', nextFU: '', catatan: '', ...(nilai as Partial<ClientMkt>) }, n: no })
     }
   })

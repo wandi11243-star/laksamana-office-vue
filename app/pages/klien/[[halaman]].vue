@@ -13,7 +13,8 @@
   frame (/klien/<screen>), or Marketing's screen for the ones Marketing has.
 
   Search (nama, perusahaan, PIC, hp, email, ig), the relation filter and the Source filter (SOURCES + any typed source
-  in use), then Industri and Jumlah orang (Dec 2026), each option with its number of clients, and Tanggal lahir.
+  in use), then Industri, Jumlah orang and Acara rutin (Dec 2026), each option with its number of clients, and Tanggal lahir (only
+  "belum diisi": who is coming up is Marketing › Ulang tahun klien, so it is not repeated here — 24 Dec 2026).
   Columns KOL; a star marks a VIP client (spending on finished events above Rp20 juta). Under the name: the next
   birthday (a line, not a column: one more column pushed Next FU out of sight at 1366px); under Next FU: the last
   contact.
@@ -42,7 +43,7 @@ import { belanjaClientMkt, eventFinance } from '~/utils/marketing-uang'
 import { ikonStatusMkt, warnaStatusMkt } from '~/utils/status-marketing'
 import { fTglP, hariIni, rupiah } from '~/utils/format'
 import { unduhCsv } from '~/utils/riwayat'
-import { cocokProfilMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt, orangMkt, perusahaanMkt } from '~/utils/marketing-profil'
+import { cocokProfilMkt, opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt, orangMkt, perusahaanMkt } from '~/utils/marketing-profil'
 import type { SaringUltah } from '~/utils/ulang-tahun'
 import { OPSI_SARING_ULTAH, cocokSaringUltah, sisaUltah, ultahBerikut } from '~/utils/ulang-tahun'
 
@@ -65,7 +66,7 @@ const { saya, can } = useAksesMkt()
 const SEMUA = '__semua'
 /** Perorangan = no company (perusahaanMkt reads a typed "Perorangan" as none); '' = both. */
 type JenisKlien = '' | 'perorangan' | 'perusahaan'
-const f = useState('klien-filter', () => ({ q: '', rel: '', source: '', industri: '', rombongan: '', ultah: '' as SaringUltah, jenis: '' as JenisKlien }))
+const f = useState('klien-filter', () => ({ q: '', rel: '', source: '', industri: '', rombongan: '', acara: '', ultah: '' as SaringUltah, jenis: '' as JenisKlien }))
 const fRel = computed({ get: () => f.value.rel || SEMUA, set: (v: string) => {
   f.value.rel = v === SEMUA ? '' : v
 } })
@@ -79,6 +80,9 @@ const fIndustri = computed({ get: () => f.value.industri || SEMUA, set: (v: stri
 const fRombongan = computed({ get: () => f.value.rombongan || SEMUA, set: (v: string) => {
   f.value.rombongan = v === SEMUA ? '' : v
 } })
+const fAcara = computed({ get: () => f.value.acara || SEMUA, set: (v: string) => {
+  f.value.acara = v === SEMUA ? '' : v
+} })
 const fUltah = computed({ get: () => f.value.ultah || SEMUA, set: (v: string) => {
   f.value.ultah = (v === SEMUA ? '' : v) as SaringUltah
 } })
@@ -86,6 +90,7 @@ const keSemua = (o: { value: string, label: string }) => ({ ...o, value: o.value
 const opsiUltah = OPSI_SARING_ULTAH.map(keSemua)
 const opsiIndustri = computed(() => opsiSaringIndustriMkt(st.value.clients).map(keSemua))
 const opsiRombongan = computed(() => opsiSaringRombonganMkt(st.value.clients).map(keSemua))
+const opsiAcara = computed(() => opsiSaringAcaraMkt(st.value.clients).map(keSemua))
 const opsiRel = [{ value: SEMUA, label: 'Semua Client' }, ...OPSI_RELASI_MKT]
 const opsiSource = computed(() => [
   { value: SEMUA, label: 'Semua Source' },
@@ -116,7 +121,7 @@ const labelBulan = computed(() => namaPeriode(bulanTop.value))
 const diPeriode = (p: string) => (e: EventMkt) => !p || String(e.tanggal ?? '').startsWith(p)
 
 // ---- the list & rankings ----
-type ModeUrut = 'semua' | 'omset' | 'jumlah' | 'ultah'
+type ModeUrut = 'semua' | 'omset' | 'jumlah'
 /** The table's ordering, kept apart from the stored sort so `periode` can read it. */
 const urutTop = useState<ModeUrut>('klien-mode', () => 'semua')
 /** The period the TABLE shows: all time for the plain list, the picked month for a Top ranking. */
@@ -153,7 +158,6 @@ const KOL: KolomMkt<ClientMkt>[] = [
   // Sorted by what the row shows first: the company for a company client.
   { k: 'nama', t: 'Client', v: c => perusahaanMkt(c) || c.nama, def: true },
   { k: 'kontak', t: 'Kontak', v: c => c.hp },
-  { k: 'ultah', t: 'Ulang tahun', v: c => sisa(c) },
   { k: 'source', t: 'Source', v: c => c.source },
   { k: 'pic', t: 'Marketing PIC', v: c => namaUser(c.mktPIC) },
   { k: 'peluang', t: 'Peluang', v: c => peluangClientMkt(st.value.events, c.id).length, turun: true },
@@ -161,7 +165,7 @@ const KOL: KolomMkt<ClientMkt>[] = [
   { k: 'jml', t: 'Jumlah Event', v: c => jmlEvent(c.id), turun: true },
   { k: 'fu', t: 'Next FU', v: c => c.nextFU },
 ]
-const tbl = useTabelMkt('klien', KOL, () => `${f.value.q}|${f.value.rel}|${f.value.source}|${f.value.industri}|${f.value.rombongan}|${f.value.ultah}|${f.value.jenis}|${periode.value}`)
+const tbl = useTabelMkt('klien', KOL, () => `${f.value.q}|${f.value.rel}|${f.value.source}|${f.value.industri}|${f.value.rombongan}|${f.value.acara}|${f.value.ultah}|${f.value.jenis}|${periode.value}`)
 const jenisKlien = (c: ClientMkt): JenisKlien => (perusahaanMkt(c) ? 'perusahaan' : 'perorangan')
 /** Every filter but Perorangan / Perusahaan, so the switch can count what each of its choices shows. */
 const dasar = computed(() => saringClientMkt(st.value.clients, st.value.events, f.value)
@@ -181,13 +185,13 @@ const hal = computed(() => tbl.potong(urut.value))
 
 // Follow a sort picked by clicking a column header too.
 watch(() => tbl.urut.value, (u) => {
-  urutTop.value = u?.arah === -1 && u.k === 'spend' ? 'omset' : u?.arah === -1 && u.k === 'jml' ? 'jumlah' : u?.arah === 1 && u.k === 'ultah' ? 'ultah' : 'semua'
+  urutTop.value = u?.arah === -1 && u.k === 'spend' ? 'omset' : u?.arah === -1 && u.k === 'jml' ? 'jumlah' : 'semua'
 }, { immediate: true })
 const mode = computed<ModeUrut>({
   get: () => urutTop.value,
   set: (v) => {
     urutTop.value = v
-    tbl.urut.value = v === 'omset' ? { k: 'spend', arah: -1 } : v === 'jumlah' ? { k: 'jml', arah: -1 } : v === 'ultah' ? { k: 'ultah', arah: 1 } : { k: 'nama', arah: 1 }
+    tbl.urut.value = v === 'omset' ? { k: 'spend', arah: -1 } : v === 'jumlah' ? { k: 'jml', arah: -1 } : { k: 'nama', arah: 1 }
     tbl.hal.value = 1
   },
 })
@@ -324,7 +328,7 @@ async function terapkan() {
   const hari = hariIni()
   sibuk.value = true
   const ok = await mktSimpan(async () => {
-    for (const x of R.ubah) await tambalMkt<ClientMkt>('clients', x.c.id, { ...x.nilai, lastContact: hari }, x.c.updatedAt)
+    for (const x of R.ubah) await tambalMkt<ClientMkt>('clients', x.c.id, x.nilai, x.c.updatedAt)
     for (const x of R.baru) await buatMkt<ClientMkt>('clients', { ...x.c, createdAt: hari, lastContact: hari })
   }, `${R.baru.length} client baru, ${R.ubah.length} diperbarui.`, {
     refType: 'client', action: 'Impor Database Klien dari Excel',
@@ -424,7 +428,6 @@ async function terapkan() {
               { value: 'semua', label: 'Semua client', icon: 'i-lucide-list' },
               { value: 'omset', label: 'Top omset', icon: 'i-lucide-trophy' },
               { value: 'jumlah', label: 'Top jumlah event', icon: 'i-lucide-calendar-heart' },
-              { value: 'ultah', label: 'Ultah terdekat', icon: 'i-lucide-cake' },
             ]"
           />
           <!-- The period only steers the Top rankings; the plain list is all time. -->
@@ -450,8 +453,7 @@ async function terapkan() {
             v-if="mode !== 'semua'"
             class="text-sm text-muted"
           >{{ mode === 'omset' ? `Omset event selesai terbesar · ${labelPeriode}.`
-            : mode === 'jumlah' ? `Event terbanyak (Confirmed, Deal, Event Done) · ${labelPeriode}.`
-              : 'Ulang tahun paling dekat di atas; yang belum punya tanggal lahir di bawah.' }}</span>
+            : `Event terbanyak (Confirmed, Deal, Event Done) · ${labelPeriode}.` }}</span>
         </div>
         <!-- Perorangan / Perusahaan and the search on one line (the search under it on a phone), the five filters in
           even columns below (two on a tablet, stacked on a phone). -->
@@ -471,7 +473,7 @@ async function terapkan() {
             class="w-full min-w-0 sm:w-auto sm:flex-1"
           />
         </div>
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <USelect
             v-model="fRel"
             :items="opsiRel"
@@ -497,9 +499,15 @@ async function terapkan() {
             aria-label="Jumlah orang"
           />
           <USelect
+            v-model="fAcara"
+            :items="opsiAcara"
+            class="w-full"
+            aria-label="Acara rutin"
+          />
+          <USelect
             v-model="fUltah"
             :items="opsiUltah"
-            class="w-full sm:col-span-2 xl:col-span-1"
+            class="w-full"
             aria-label="Tanggal lahir"
           />
         </div>

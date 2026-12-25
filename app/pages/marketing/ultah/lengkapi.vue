@@ -3,12 +3,14 @@
   Tahun Klien, /ulang_tahun/lengkapi): every Marketing client without a usable birth date, the
   ones with the most events first. Picking a date saves it at once and the row leaves the list; a
   wrong pick is corrected in the client's own form (Database Klien, or the name on the birthday page).
+  At a company client the date asked for is the PIC's (orangUltah), so the row leads with the person (24 Dec 2026).
 -->
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
 import type { ClientMkt } from '~/utils/marketing'
 import { menangClientMkt } from '~/utils/marketing'
 import { perusahaanMkt } from '~/utils/marketing-profil'
+import { orangUltah } from '~/utils/ulang-tahun'
 
 definePageMeta({ access: ['marketing'] })
 
@@ -18,11 +20,13 @@ const { hari, belumLengkap, bolehUbah, sibuk, isiTanggalLahir } = useUlangTahun(
 const q = ref('')
 const nEvent = (c: ClientMkt) => menangClientMkt(st.value.events, c.id).length
 const namaPic = (id?: string) => st.value.users.find(u => u.id === id)?.name ?? '—'
+/** Whose birth date is asked for: the person, the PIC at a company client. */
+const orang = (c: ClientMkt) => orangUltah(c) || (perusahaanMkt(c) ? 'PIC belum diisi' : c.nama)
 const daftar = computed(() => {
   const cari = q.value.trim().toLowerCase()
   return belumLengkap.value
-    .filter(c => !cari || `${c.nama} ${c.perusahaan ?? ''} ${c.hp ?? ''}`.toLowerCase().includes(cari))
-    .sort((a, b) => nEvent(b) - nEvent(a) || String(a.nama).localeCompare(String(b.nama), 'id'))
+    .filter(c => !cari || `${c.nama} ${c.perusahaan ?? ''} ${c.pic ?? ''} ${c.hp ?? ''}`.toLowerCase().includes(cari))
+    .sort((a, b) => nEvent(b) - nEvent(a) || orang(a).localeCompare(orang(b), 'id'))
 })
 /** The phone cards page on their own; the table (AppTabel) pages and sorts itself. */
 const kartu = useHalamanTabel(() => daftar.value)
@@ -31,7 +35,7 @@ watch(q, () => {
 })
 
 const kolom: TableColumn<ClientMkt>[] = [
-  { id: 'nama', accessorFn: c => c.nama, header: 'Klien' },
+  { id: 'nama', accessorFn: c => orang(c), header: 'Klien' },
   { id: 'hp', accessorFn: c => c.hp, header: 'Kontak' },
   { id: 'event', accessorFn: c => nEvent(c), header: 'Event' },
   { id: 'pic', accessorFn: c => namaPic(c.mktPIC), header: 'Marketing PIC' },
@@ -96,7 +100,7 @@ const MULAI = '1995-01-01'
             class="hidden lg:block"
           >
             <template #nama-cell="{ row }">
-              <b class="block text-highlighted">{{ row.original.nama }}</b>
+              <b class="block text-highlighted">{{ orang(row.original) }}</b>
               <span class="text-sm text-muted">{{ perusahaanMkt(row.original) || 'Perorangan' }}</span>
             </template>
             <template #hp-cell="{ row }">
@@ -115,7 +119,7 @@ const MULAI = '1995-01-01'
                 :mulai="MULAI"
                 :disabled="!bolehUbah || sibuk.has(row.original.id)"
                 :placeholder="sibuk.has(row.original.id) ? 'Menyimpan…' : 'Pilih tanggal lahir'"
-                :aria-label="`Tanggal lahir ${row.original.nama}`"
+                :aria-label="`Tanggal lahir ${orang(row.original)}`"
                 @update:model-value="(v?: string) => v && isiTanggalLahir(row.original, v)"
               />
               <span
@@ -131,7 +135,7 @@ const MULAI = '1995-01-01'
               :key="c.id"
               class="p-4"
             >
-              <b class="block text-highlighted">{{ c.nama }}</b>
+              <b class="block text-highlighted">{{ orang(c) }}</b>
               <span class="num mb-2.5 block text-sm text-muted">{{ [perusahaanMkt(c), c.hp, `${nEvent(c)} event`].filter(Boolean).join(' · ') }}</span>
               <AppTanggal
                 :model-value="''"
@@ -139,7 +143,7 @@ const MULAI = '1995-01-01'
                 :mulai="MULAI"
                 :disabled="!bolehUbah || sibuk.has(c.id)"
                 :placeholder="sibuk.has(c.id) ? 'Menyimpan…' : 'Pilih tanggal lahir'"
-                :aria-label="`Tanggal lahir ${c.nama}`"
+                :aria-label="`Tanggal lahir ${orang(c)}`"
                 @update:model-value="(v?: string) => v && isiTanggalLahir(c, v)"
               />
               <span

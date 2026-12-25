@@ -22,11 +22,16 @@
   "+ Acara lain" (owner, 23 Dec 2026): marketing adds a recurring event the list lacks. It is ticked for this client,
   and once saved it is offered to every client (and in Broadcast) while one still holds it (acaraTambahanMkt).
   Anyone who may edit the client may add one. Rules: acaraBaruMkt.
+
+  Nomor sudah tercatat (owner, 24 Dec 2026): a number another client already holds, however it is written (hpKunci),
+  shows that client under No. HP (MarketingNomorSama). "Pakai data ini" turns the form into that client's Edit
+  Client: what it holds stays, and what was typed only fills what it lacks. Saving a new client with the number
+  needs the "Tetap simpan" tick. While editing, only a number changed to another client's is asked about.
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
-import { SOURCE_CLIENT_MKT } from '~/utils/marketing'
-import { INDUSTRI_MKT, PANJANG_ACARA_MKT, acaraBaruMkt, acaraTambahanMkt, bacaAcaraRutinMkt, bacaIndustriMkt, bacaPaxMkt, bacaPengingatAcaraMkt, hutSahMkt, opsiAcaraRutinMkt, perusahaanMkt, tulisAcaraRutinMkt } from '~/utils/marketing-profil'
+import { SOURCE_CLIENT_MKT, hpKunci, klienSeHpMkt } from '~/utils/marketing'
+import { INDUSTRI_MKT, PANJANG_ACARA_MKT, PANJANG_CATATAN_ACARA_MKT, acaraBaruMkt, acaraTambahanMkt, bacaAcaraRutinMkt, bacaIndustriMkt, bacaPaxMkt, bacaPengingatAcaraMkt, hutSahMkt, opsiAcaraRutinMkt, pengingatAcaraMkt, perusahaanMkt, tulisAcaraRutinMkt } from '~/utils/marketing-profil'
 import type { JadwalPengingatMkt } from '~/utils/marketing-antrian'
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
 import { BULAN, hariIni } from '~/utils/format'
@@ -47,8 +52,15 @@ const f = reactive({
   hutHari: KOSONG, hutBulan: KOSONG, acara: [] as string[], pax: '' as string | number,
   // Reminder switches and months as marketing set them; a row not in here follows the default rule.
   ingat: {} as Record<string, boolean>, bulanAcara: {} as Record<string, string>, tglAcara: {} as Record<string, string>,
+  ulang: {} as Record<string, string>, catatanAcara: {} as Record<string, string>,
 })
 const sibuk = ref(false)
+/** The client "Pakai data ini" switched the form to; the form then edits it in place of props.client. */
+const ganti = ref<ClientMkt | null>(null)
+/** The client the form edits; null for a new one. */
+const klien = computed(() => ganti.value ?? props.client ?? null)
+/** "Tetap simpan" ticked for the number now typed (MarketingNomorSama). */
+const tetapHp = ref(false)
 
 const opsiPic = computed(() => st.value.users.filter(u => u.role === 'marketing').map(u => ({ label: u.name, value: u.id })))
 const opsiSource = [{ label: '— pilih —', value: KOSONG }, ...SOURCE_CLIENT_MKT.map(s => ({ label: s, value: s })), { label: 'Lainnya — tulis sendiri', value: LAIN }]
@@ -57,6 +69,7 @@ const opsiIzin = [{ value: 'ya' as const, label: 'Boleh dikirimi promo', icon: '
 const opsiHari = [{ label: 'Tgl', value: KOSONG }, ...Array.from({ length: 31 }, (_, i) => ({ label: String(i + 1), value: String(i + 1) }))]
 const opsiBulan = [{ label: 'Bulan', value: KOSONG }, ...BULAN.map((b, i) => ({ label: b, value: String(i + 1) }))]
 const pad = (n: string) => n.padStart(2, '0')
+const opsiUlang = [{ label: 'Tiap tahun', value: KOSONG }, { label: 'Tiap 6 bulan', value: '6' }, { label: 'Tiap 3 bulan', value: '3' }, { label: 'Tiap bulan', value: '1' }]
 /**
  * Industry and company anniversary belong to a company: for a person (Perusahaan empty) they appear only
  * when something is already filled in, with a hint to clear it (owner, 23 Dec 2026).
@@ -78,10 +91,8 @@ function tambahAcara() {
   acaraLain.value = null
 }
 
-watch(open, (o) => {
-  if (!o) return
-  acaraLain.value = null
-  const c = props.client
+/** Fill the form from a client (or empty it for a new one). */
+function isiForm(c: ClientMkt | null | undefined) {
   const lain = !!c?.source && !SOURCE_CLIENT_MKT.includes(c.source)
   const sayaId = saya.value?.user.id ?? ''
   Object.assign(f, {
@@ -102,24 +113,83 @@ watch(open, (o) => {
   f.ingat = Object.fromEntries(pengingat.map(([a, x]) => [a, x.ingat]))
   f.bulanAcara = Object.fromEntries(pengingat.filter(([, x]) => x.bulan).map(([a, x]) => [a, String(x.bulan)]))
   f.tglAcara = Object.fromEntries(pengingat.filter(([, x]) => x.tanggal).map(([a, x]) => [a, String(x.tanggal)]))
+  f.ulang = Object.fromEntries(pengingat.filter(([, x]) => x.ulang).map(([a, x]) => [a, String(x.ulang)]))
+  f.catatanAcara = Object.fromEntries(pengingat.filter(([, x]) => x.catatan).map(([a, x]) => [a, x.catatan!]))
+}
+
+watch(open, (o) => {
+  if (!o) return
+  acaraLain.value = null
+  ganti.value = null
+  tetapHp.value = false
+  isiForm(props.client)
 }, { immediate: true })
+
+// ---- Nomor sudah tercatat ----
+/** Other clients with the typed number; none while an edited client keeps its own number. */
+const hpSama = computed(() => {
+  const c = klien.value
+  return c && hpKunci(f.hp) === hpKunci(c.hp) ? [] : klienSeHpMkt(st.value.clients, f.hp, c?.id)
+})
+// The tick answers one number: typing another asks again.
+watch(() => hpKunci(f.hp), () => (tetapHp.value = false))
+/** "Pakai data ini": edit that client instead. What it holds stays; what was typed fills only what it lacks. */
+function pakaiKlien(c: ClientMkt) {
+  const ketik = { ...f }
+  ganti.value = c
+  tetapHp.value = false
+  isiForm(c)
+  for (const k of ['perusahaan', 'pic', 'jabatan', 'alamat', 'birthday', 'nextFU', 'pax'] as const) {
+    if (f[k] === '' && ketik[k] !== '') Object.assign(f, { [k]: ketik[k] })
+  }
+  const catatan = ketik.catatan.trim()
+  if (catatan && !f.catatan.includes(catatan)) f.catatan = [f.catatan.trim(), catatan].filter(Boolean).join('\n')
+  if (f.source === KOSONG) Object.assign(f, { source: ketik.source, sourceLain: ketik.sourceLain })
+  if (f.industri === KOSONG) Object.assign(f, { industri: ketik.industri, industriLain: ketik.industriLain })
+  if (f.hutHari === KOSONG && f.hutBulan === KOSONG) Object.assign(f, { hutHari: ketik.hutHari, hutBulan: ketik.hutBulan })
+  f.izinWa ??= ketik.izinWa
+  f.acara = [...new Set([...f.acara, ...ketik.acara])]
+  f.ingat = { ...ketik.ingat, ...f.ingat }
+  f.bulanAcara = { ...ketik.bulanAcara, ...f.bulanAcara }
+  f.tglAcara = { ...ketik.tglAcara, ...f.tglAcara }
+  f.ulang = { ...ketik.ulang, ...f.ulang }
+  f.catatanAcara = { ...ketik.catatanAcara, ...f.catatanAcara }
+  toast.add({ title: `Form sekarang mengubah data ${c.nama}`, description: 'Data yang sudah ada tidak diganti. Yang tadi kamu ketik hanya mengisi kolom yang masih kosong. Periksa, lalu tekan Simpan Perubahan.', color: 'info' })
+}
 
 // ---- Pengingat acara tahunan: the rows as the form stands, by the same rules as Acara tahunan ----
 const hari = hariIni()
 const barisPengingat = computed(() => {
   const hut = f.hutHari !== KOSONG && f.hutBulan !== KOSONG ? hutSahMkt(`${pad(f.hutBulan)}-${pad(f.hutHari)}`) : ''
-  const pengingatAcara = Object.fromEntries(Object.entries(f.ingat).map(([a, ingat]) => {
+  // A row with only a note or a repeat (switch never touched) keeps the default switch.
+  const disentuh = [...new Set([...Object.keys(f.ingat), ...Object.keys(f.ulang), ...Object.keys(f.catatanAcara)])]
+  const pengingatAcara = Object.fromEntries(disentuh.map((a) => {
+    const ingat = f.ingat[a] ?? pengingatAcaraMkt({ hut, birthday: f.birthday }, a).ingat
     const b = Number(f.bulanAcara[a])
     const t = Number(f.tglAcara[a])
-    return [a, b ? (t ? { ingat, bulan: b, tanggal: t } : { ingat, bulan: b }) : { ingat }]
+    const lain = { ulang: Number(f.ulang[a]) || undefined, catatan: f.catatanAcara[a] }
+    return [a, b ? (t ? { ingat, bulan: b, tanggal: t, ...lain } : { ingat, bulan: b, ...lain }) : { ingat, ...lain }]
   }))
-  return jadwalPengingatMkt({ id: props.client?.id ?? '', nama: f.nama, hut, birthday: f.birthday, acaraRutin: tulisAcaraRutinMkt(f.acara), pengingatAcara } as ClientMkt, hari)
+  return jadwalPengingatMkt({ id: klien.value?.id ?? '', nama: f.nama, hut, birthday: f.birthday, acaraRutin: tulisAcaraRutinMkt(f.acara), pengingatAcara } as ClientMkt, hari)
 })
 const ketBaris = (r: JadwalPengingatMkt) => ketPengingatMkt(r, hari)
+/** The months a repeating event falls in, so the picked month reads as one of them. */
+function ketGiliran(r: JadwalPengingatMkt) {
+  if (!r.ulang) return ''
+  if (r.ulang === 1) return 'Berulang setiap bulan.'
+  if (!r.bulan) return 'Pilih salah satu bulannya; yang lain dihitung sendiri.'
+  const bulan = Array.from({ length: 12 / r.ulang }, (_, i) => (r.bulan! - 1 + i * r.ulang!) % 12).sort((a, b) => a - b)
+  return `Berulang di ${bulan.map(b => BULAN[b]).join(', ')}.`
+}
 
 async function simpan() {
   const t = (s: string) => s.trim()
   if (!t(f.nama) || !t(f.hp)) return toast.add({ title: 'Lengkapi data', description: 'Nama & No. HP wajib diisi.', color: 'error' })
+  if (hpSama.value.length && !tetapHp.value) {
+    return toast.add({ title: 'Nomor HP sudah tercatat', description: klien.value
+      ? 'Periksa nomornya, atau centang Tetap simpan dengan nomor ini.'
+      : 'Tekan Pakai data ini, atau centang Tetap simpan sebagai klien baru.', color: 'error' })
+  }
   const source = f.source === LAIN ? t(f.sourceLain) : (f.source === KOSONG ? '' : f.source)
   // The anniversary needs both parts; half of one is a typo, not an answer.
   const adaHari = f.hutHari !== KOSONG
@@ -134,24 +204,32 @@ async function simpan() {
   if (tglSalah) return toast.add({ title: `Tanggal ${tglSalah.acara} tidak ada`, description: `${BULAN[tglSalah.bulan! - 1]} tidak punya tanggal ${f.tglAcara[tglSalah.acara]}.`, color: 'error' })
   // Every row as switched (the anniversary only once it has a date), so a later rule change never flips a decision.
   const pengingatAcara = Object.fromEntries(barisPengingat.value.filter(r => r.kurang !== 'tanggal')
-    .map(r => [r.acara, r.bulan ? { ingat: r.ingat, bulan: r.bulan, ...(r.tanggal ? { tanggal: r.tanggal } : {}) } : { ingat: r.ingat }]))
+    .map(r => [r.acara, {
+      ingat: r.ingat,
+      ...(r.bulan ? { bulan: r.bulan, ...(r.tanggal ? { tanggal: r.tanggal } : {}) } : {}),
+      ...(r.ulang ? { ulang: r.ulang } : {}),
+      ...(r.catatan ? { catatan: r.catatan } : {}),
+    }]))
+  // No lastContact here: correcting a client's data is not talking to them.
   const isi = {
     nama: t(f.nama), perusahaan: perusahaanMkt({ perusahaan: f.perusahaan }), pic: t(f.pic), hp: t(f.hp), alamat: t(f.alamat), source,
-    mktPIC: f.mktPIC, birthday: f.birthday, nextFU: f.nextFU, catatan: t(f.catatan), lastContact: hariIni(),
+    mktPIC: f.mktPIC, birthday: f.birthday, nextFU: f.nextFU, catatan: t(f.catatan),
     jabatan: t(f.jabatan), izinWa: f.izinWa ?? '' as const,
     industri: f.industri === LAIN ? bacaIndustriMkt(f.industriLain) : (f.industri === KOSONG ? '' : f.industri),
     hut, acaraRutin: tulisAcaraRutinMkt(f.acara), pengingatAcara, paxBiasa: bacaPaxMkt(f.pax),
   }
+  // Saved past the duplicate check: Log Activity says with whom it shares the number.
+  const nomorSama = hpSama.value.length ? ` · nomor HP sama dengan ${hpSama.value.map(x => x.nama).join(', ')}` : ''
   sibuk.value = true
-  const c = props.client
+  const c = klien.value
   let id = c?.id ?? ''
   const ok = c
-    ? await mktSimpan(() => tambalMkt<ClientMkt>('clients', c.id, isi, c.updatedAt), `Data ${isi.nama} diperbarui.`, { refType: 'client', refId: c.id, action: 'Data client diperbarui', detail: isi.nama })
+    ? await mktSimpan(() => tambalMkt<ClientMkt>('clients', c.id, isi, c.updatedAt), `Data ${isi.nama} diperbarui.`, { refType: 'client', refId: c.id, action: 'Data client diperbarui', detail: isi.nama + nomorSama })
     : await mktSimpan(async () => {
-        const r = await buatMkt<ClientMkt>('clients', { ...isi, mktPIC: isi.mktPIC || saya.value?.user.id, createdAt: hariIni(), email: '', ig: '' })
+        const r = await buatMkt<ClientMkt>('clients', { ...isi, mktPIC: isi.mktPIC || saya.value?.user.id, createdAt: hariIni(), lastContact: hariIni(), email: '', ig: '' })
         id = r.data.id
-        await logDenganCobaLagi(() => logMkt('client', id, 'Lead baru masuk', isi.nama + (source ? ` · ${source}` : '')))
-      }, `Lead ${isi.nama} masuk pipeline.`)
+        await logDenganCobaLagi(() => logMkt('client', id, 'Lead baru masuk', isi.nama + (source ? ` · ${source}` : '') + nomorSama))
+      }, `Client ${isi.nama} tersimpan.`)
   sibuk.value = false
   if (!ok) return
   open.value = false
@@ -162,8 +240,8 @@ async function simpan() {
 <template>
   <ResponsiveSheet
     v-model:open="open"
-    :title="client ? 'Edit Client' : 'Client Baru'"
-    :description="client ? client.nama : 'Tambah kontak ke CRM. Tahapan Lead→Deal hidup di event, bukan di client.'"
+    :title="klien ? 'Edit Client' : 'Client Baru'"
+    :description="klien ? klien.nama : 'Tambah kontak ke CRM. Tahapan Lead→Deal hidup di event, bukan di client.'"
     lebar="sedang"
   >
     <div class="grid gap-4 sm:grid-cols-2">
@@ -206,6 +284,14 @@ async function simpan() {
           class="w-full"
         />
       </UFormField>
+      <MarketingNomorSama
+        v-model:tetap="tetapHp"
+        :klien="hpSama"
+        :bisa-pakai="!klien"
+        :label-tetap="klien ? 'Tetap simpan dengan nomor ini' : undefined"
+        class="sm:col-span-2"
+        @pakai="pakaiKlien"
+      />
       <UFormField label="Alamat">
         <UInput
           v-model="f.alamat"
@@ -234,7 +320,11 @@ async function simpan() {
           class="w-full"
         />
       </UFormField>
-      <UFormField label="Tanggal Lahir (opsional)">
+      <!-- At a company client it is the contact person's birthday; the company's is HUT perusahaan (24 Dec 2026). -->
+      <UFormField
+        :label="perorangan ? 'Tanggal Lahir (opsional)' : 'Tanggal Lahir PIC (opsional)'"
+        :help="perorangan ? undefined : 'Tanggal lahir orang yang dihubungi, bukan perusahaan. Ulang tahun perusahaan diisi di HUT perusahaan (Profil & izin).'"
+      >
         <AppTanggal
           v-model="f.birthday"
           class="w-full"
@@ -326,8 +416,8 @@ async function simpan() {
       <UFormField
         label="Acara rutin"
         :help="perorangan
-          ? 'Acara yang biasa mereka adakan setiap tahun. Boleh pilih lebih dari satu. Ulang tahun = merayakan ulang tahunnya sendiri; tanggalnya dari Tanggal Lahir. Tidak ada di daftar? Tekan + Acara lain.'
-          : 'Acara yang biasa mereka adakan setiap tahun. Boleh pilih lebih dari satu. Tidak ada di daftar? Tekan + Acara lain.'"
+          ? 'Acara yang biasa mereka adakan berulang. Boleh pilih lebih dari satu. Ulang tahun = merayakan ulang tahunnya sendiri; tanggalnya dari Tanggal Lahir. Tidak ada di daftar? Tekan + Acara lain.'
+          : 'Acara yang biasa mereka adakan berulang. Boleh pilih lebih dari satu. Tidak ada di daftar? Tekan + Acara lain.'"
         class="sm:col-span-2"
       >
         <AppChipsBanyak
@@ -378,7 +468,7 @@ async function simpan() {
       </UFormField>
       <UFormField
         label="Pengingat acara tahunan"
-        help="Nyalakan untuk acara yang memang diulang klien setiap tahun. Yang menyala muncul di Antrian Follow Up › Acara tahunan 60 hari sebelumnya; bukber dan halal bihalal 90 hari. HUT perusahaan dan ulang tahun memakai tanggalnya sendiri. Untuk rapat, seminar, dan sejenisnya pilih bulannya; tanggal boleh kosong, nanti dihitung dari awal bulan."
+        help="Nyalakan untuk acara yang memang diulang klien. Yang menyala muncul di Antrian Follow Up › Acara tahunan: yang setahun sekali 60 hari sebelumnya (bukber dan halal bihalal 90 hari), yang tiap 6 atau 3 bulan 21 hari, yang tiap bulan 7 hari. HUT perusahaan dan ulang tahun memakai tanggalnya sendiri. Untuk rapat, seminar, dan sejenisnya pilih bulannya; tanggal boleh kosong, nanti dihitung dari awal bulan."
         class="sm:col-span-2"
       >
         <ul
@@ -415,7 +505,7 @@ async function simpan() {
             </div>
             <div
               v-if="r.pakaiBulan && r.ingat"
-              class="flex gap-2 pb-1.5"
+              class="flex gap-2 pt-1.5 pb-1.5"
             >
               <USelect
                 :model-value="f.tglAcara[r.acara] || KOSONG"
@@ -432,6 +522,34 @@ async function simpan() {
                 @update:model-value="(v: string) => (f.bulanAcara[r.acara] = v)"
               />
             </div>
+            <div
+              v-if="r.ingat"
+              class="space-y-2 pb-1.5"
+            >
+              <div
+                v-if="r.pakaiBulan"
+                class="flex flex-wrap items-center gap-x-2 gap-y-1"
+              >
+                <USelect
+                  :model-value="f.ulang[r.acara] || KOSONG"
+                  :items="opsiUlang"
+                  :aria-label="`Seberapa sering ${r.acara}`"
+                  class="w-40"
+                  @update:model-value="(v: string) => (f.ulang[r.acara] = v === KOSONG ? '' : v)"
+                />
+                <span
+                  v-if="r.ulang"
+                  class="text-xs text-muted"
+                >{{ ketGiliran(r) }}</span>
+              </div>
+              <UInput
+                v-model="f.catatanAcara[r.acara]"
+                :maxlength="PANJANG_CATATAN_ACARA_MKT"
+                placeholder="Catatan, mis. rapat direksi, 30 orang, ruang VIP"
+                :aria-label="`Catatan ${r.acara}`"
+                class="w-full"
+              />
+            </div>
           </li>
         </ul>
         <p
@@ -444,7 +562,7 @@ async function simpan() {
     </div>
     <template #footer>
       <UButton
-        :label="client ? 'Simpan Perubahan' : 'Simpan Client'"
+        :label="klien ? 'Simpan Perubahan' : 'Simpan Client'"
         :loading="sibuk"
         @click="simpan"
       />

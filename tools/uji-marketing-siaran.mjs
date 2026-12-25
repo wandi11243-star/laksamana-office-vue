@@ -119,5 +119,22 @@ console.log('\nsiaran: menyimpan')
   cek('menghapus satu broadcast', S.hapusKampanyeMkt(lama, 'k1').map(x => x.id), ['k2'])
 }
 
+console.log('broadcast: siapa yang dilewati')
+{
+  const cs = [
+    kl('a', { hp: '081200000001', siaran: { k1: { tgl: '2026-12-20' } } }),
+    kl('b', { hp: '081200000001' }),
+    kl('c', { hp: '081200000002' }),
+    kl('d', { hp: '081200000002' }),
+    kl('e', { hp: '123' }),
+    kl('f', { izinWa: undefined }),
+  ]
+  const r = S.rencanaSiaranMkt(cs, {}, '2026-12-25')
+  cek('tiap yang dilewati tercatat alasannya', r.dilewati.map(x => [x.c.id, x.alasan]), [['a', 'baru'], ['b', 'baru'], ['d', 'dobel'], ['e', 'tanpaNomor'], ['f', 'belumIzin']])
+  cek('yang baru menerima: kapan, lewat mana, ke siapa', [r.dilewati[1].kirim.tgl, r.dilewati[1].kirim.kampanyeId, r.dilewati[1].kirim.ke.id], ['2026-12-20', 'k1', 'a'])
+  cek('nomor dobel menunjuk yang dikirimi', r.dilewati[2].sama.id, 'c')
+  cek('jumlahnya cocok dengan daftarnya', r.belumIzin + r.tidakMau + r.tanpaNomor + r.baru + r.dobel, r.dilewati.length)
+}
+
 console.log(`\n${ok} OK, ${gagal} GAGAL`)
 if (gagal) process.exit(1)

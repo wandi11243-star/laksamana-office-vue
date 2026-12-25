@@ -63,15 +63,16 @@ export default {
       id: 'mencari', judul: 'Mencari dan Menyaring',
       isi: [
         { t: 'langkah', judul: 'Mencari klien', isi: [
-          'Ketik di kotak *Cari*: nama, perusahaan, PIC, nomor HP, email, atau Instagram.',
-          'Persempit dengan saringan di bawahnya: hubungan (misalnya *Pernah deal*), *Source*, *Industri*, *Jumlah orang*, dan *Tanggal lahir*. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
+          'Ketik di kotak *Cari*: nama, perusahaan, PIC, nomor HP, email, atau Instagram. Nomor HP ketemu apa pun cara menulisnya: 0812…, 62812…, atau +62 812….',
+          'Persempit dengan saringan di bawahnya: hubungan (misalnya *Pernah deal*), *Source*, *Industri*, *Jumlah orang*, *Acara rutin*, dan *Tanggal lahir*. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
+          'Ingin tahu siapa saja yang biasa mengadakan acara tertentu (misalnya *Boxing* atau *Bukber*)? Pilih di saringan *Acara rutin*. Klien dengan beberapa acara muncul di setiap acaranya.',
           'Tekan judul kolom untuk mengurutkan.',
           'Tekan nama klien untuk membuka kartunya: riwayat event, follow up, profil, dan tombol *Edit*.',
         ] },
         { t: 'langkah', judul: 'Mencari klien menurut ulang tahunnya', isi: [
           'Baris bertanda kue di bawah nama klien menunjukkan tanggal ulang tahun berikutnya dan berapa hari lagi. Yang tinggal 7 hari atau kurang ditulis tebal.',
-          'Tekan *Ultah terdekat* untuk mengurutkan dari yang paling dekat. Klien tanpa tanggal lahir selalu di bawah.',
-          'Saringan *Tanggal lahir* (paling kanan) berisi *Ulang tahun 30 hari ke depan* dan *Tanggal lahir belum diisi*.',
+          'Siapa saja yang ulang tahun dalam 30 hari ke depan ada di Marketing › *Ulang tahun klien*, lengkap dengan ucapan dan hadiahnya.',
+          'Saringan *Tanggal lahir* (yang terakhir) berisi *Tanggal lahir belum diisi*: klien yang tanggal lahirnya perlu ditanyakan.',
         ] },
         { t: 'daftar', isi: [
           '*Top omset* mengurutkan klien menurut belanja dari event yang sudah selesai; *Top jumlah event* menurut jumlah event yang jadi (Confirmed, Deal, atau Event Done).',
@@ -90,8 +91,18 @@ export default {
           'Isi nama dan nomor WhatsApp. Untuk klien perusahaan, isi *Perusahaan / Organisasi*, lalu nama orang yang dihubungi di *Nama*, atau di *PIC (sisi client)*.',
           'Simpan. Klien baru langsung bisa dipilih di Marketing, misalnya saat membuat event.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'Tanggal lahir klien perusahaan',
+          isi: 'Begitu *Perusahaan / Organisasi* diisi, kolom tanggal lahir berubah menjadi *Tanggal Lahir PIC*: tanggal lahir orang yang dihubungi, bukan perusahaan. '
+            + 'Ulang tahun perusahaannya diisi di *HUT perusahaan* (bagian Profil & izin). Keduanya muncul di Marketing › *Ulang tahun klien* dengan ucapan masing-masing.' },
+        { t: 'langkah', judul: 'Kalau muncul "Nomor ini sudah tercatat"', isi: [
+          'Kotak kuning di bawah *No. HP / WhatsApp* berarti nomor itu sudah dipakai klien lain. Cara menulisnya tidak berpengaruh: 0812…, 62812…, dan +62 812… dianggap satu nomor.',
+          'Kalau orangnya sama, tekan *Pakai data ini*. Form berubah menjadi *Edit Client* untuk klien yang sudah ada. Datanya tidak diganti; yang tadi kamu ketik hanya mengisi kolom yang masih kosong. Periksa, lalu tekan *Simpan Perubahan*.',
+          'Kalau nomornya memang dipakai bersama, misalnya nomor kantor, centang *Tetap simpan sebagai klien baru*, lalu simpan. Catatannya masuk Log Activity.',
+          'Tanpa salah satu dari dua pilihan itu, klien baru tidak bisa disimpan.',
+        ] },
         { t: 'daftar', isi: [
-          'Klien yang dibuat dari form event lewat *+ Client baru* juga masuk ke sini sebagai Lead.',
+          'Klien yang dibuat dari form event lewat *+ Client baru* juga masuk ke sini sebagai Lead. Nomornya diperiksa dengan cara yang sama; di sana *Pakai data ini* memilih klien yang sudah ada.',
+          'Saat mengubah klien, pemeriksaan hanya muncul kalau nomornya diganti menjadi nomor klien lain.',
           'Profil & izin WhatsApp diisi di form klien. Penjelasannya ada di bab Marketing, bagian *Profil Klien & Izin WhatsApp*.',
           'Mencatat follow up bisa dari kartu klien. Antrean semua follow up ada di Marketing › *Antrian Follow Up*.',
         ] },
@@ -111,7 +122,8 @@ export default {
           'Periksa daftarnya, lalu tekan *Terapkan*. Setelah itu perubahan tidak bisa dibatalkan.',
         ] },
         { t: 'daftar', isi: [
-          'Baris di Excel dicocokkan dengan klien yang sudah ada menurut ID, lalu nomor HP, lalu nama. Yang tidak cocok menjadi klien baru.',
+          'Baris di Excel dicocokkan dengan klien yang sudah ada menurut ID, lalu nomor HP (apa pun cara menulisnya), lalu nama. Yang tidak cocok menjadi klien baru.',
+          'Dua baris baru dengan nomor HP yang sama tidak menjadi dua klien: baris kedua dilewati dan disebut di laporan Import. Satukan dulu di berkasnya.',
           'Isian yang tidak terbaca tidak mengubah datanya; barisnya disebut di laporan Import.',
         ] },
       ],
@@ -123,9 +135,10 @@ export default {
         { t: 'teks', isi: 'Rancangan Database Klien punya fitur lain: member & poin, siapa ditawari apa, catat tamu, analitik, '
           + 'kategori & event, tingkat klien, dan form tamu. Fitur-fitur itu akan dipindah ke Marketing satu per satu, dan '
           + 'memakai klien dari kartu ini. Sampai saat itu fitur tersebut belum ada di Office.' },
-        { t: 'catatan', nada: 'awas', judul: 'Klien yang tercatat dua kali belum ditandai',
-          isi: 'Satu orang bisa saja tercatat sebagai dua klien, misalnya dengan nomor HP yang sama. Pemeriksaannya menyusul. '
-            + 'Sebelum menambah klien baru, cari dulu nomor HP-nya.' },
+        { t: 'catatan', nada: 'awas', judul: 'Klien dobel yang terlanjur ada belum digabung',
+          isi: 'Sejak 24 Desember 2026 nomor HP diperiksa setiap kali klien ditambah, jadi klien dobel yang baru tercegah. '
+            + 'Klien yang sudah terlanjur tercatat dua kali belum bisa digabung; penggabungannya menyusul. Sampai saat itu, '
+            + 'ubah data yang paling lengkap dan biarkan yang lain.' },
       ],
     },
   ],
