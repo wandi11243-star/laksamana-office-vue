@@ -10,11 +10,12 @@
 -->
 <script setup lang="ts">
 import { NAMA_DIVISI_ACC, bolehUbahOrdering, catatLog, createBatch, gudangDariBatch, joinableBatches, useProdukStock } from '~/composables/useStock'
-import { judulBatch, namaOtomatis, pilihanBatch } from '~/utils/batch-stock'
+import { batchSetim, judulBatch, namaOtomatis, pilihanBatch } from '~/utils/batch-stock'
+import { cacheSegar } from '~/utils/cache'
 import { apiErrorMessage } from '~/composables/useApi'
 import { isAdminOf } from '~/composables/useMe'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
-import { SATUAN_TERSEDIA, bahanUntukPemesan, satuanTerbesar } from '~/utils/stock-catat'
+import { SATUAN_TERSEDIA, bahanUntukPemesan, satuanTerbesar, timDariKeterangan } from '~/utils/stock-catat'
 
 definePageMeta({ access: ['ordering'] })
 
@@ -70,6 +71,10 @@ function barisBaru(item = ''): BarisOrder {
 function tambahBaris() {
   baris.value.push(barisBaru())
 }
+/** From the button above the list: the new row opens right under it, not below a long form. */
+function tambahBarisAtas() {
+  baris.value.unshift(barisBaru())
+}
 function hapusBaris(k: number) {
   if (baris.value.length <= 1) {
     toast.add({ title: 'Minimal satu baris', description: 'Kosongkan isinya kalau tidak dipakai.', color: 'warning' })
@@ -124,22 +129,29 @@ function pakaiPilihan(nama: string[]) {
 // --- batch (chosen in the confirmation sheet) ------------------------------------
 const mode = ref<'baru' | 'gabung'>('baru')
 const namaBatch = ref('')
-const batchQ = useAsyncData('stock-order-batch', () => joinableBatches(), {
+const batchQ = useAsyncData('stock-order-batch', () => joinableBatches(undefined, undefined, true), {
   default: () => ({ rows: [] }),
+  // The form works without this list (it is only used in the confirmation), so it loads quietly.
+  getCachedData: cacheSegar(),
 })
 const batchPilih = ref('')
+/** Divisions of this account (Kitchen / Bar / Floor); empty = none. */
+const timSaya = computed(() => timDariKeterangan(me.value?.keterangan))
 /**
  * Open shopping batches only. The server already leaves out batches with goods
  * received; archived ones are dropped here (owner request, Dec 2026). Like the
  * old `daftarBatch`, no "Central Kitchen" / "Gudang Bar" batch: joining one
  * would turn purchases into warehouse requests and lower that warehouse's stock.
+ * Only batches of the same division (Dec 2026): Kitchen orders used to land in
+ * the Bar batch started earlier that day and showed up mixed in Check-in.
  */
-const batchGabung = computed(() => (batchQ.data.value?.rows ?? []).filter(b => !b.terarsip && !gudangDariBatch(b.batchName)))
+const batchGabung = computed(() => (batchQ.data.value?.rows ?? []).filter(b => !b.terarsip && !gudangDariBatch(b.batchName) && batchSetim(b, timSaya.value, me.value?.name)))
 const opsiBatch = computed(() => batchGabung.value.map(b => ({ value: b.batchId, ...pilihanBatch(b) })))
 const ketTanpaBatch = computed(() => {
   if (batchGabung.value.length) return ''
   if (batchQ.status.value === 'pending') return 'Memuat daftar batch…'
-  return batchQ.error.value ? 'Daftar batch gagal dimuat, jadi order dikirim sebagai batch baru.' : 'Belum ada batch terbuka untuk digabung.'
+  if (batchQ.error.value) return 'Daftar batch gagal dimuat, jadi order dikirim sebagai batch baru.'
+  return timSaya.value.length ? `Belum ada batch ${timSaya.value.join('/')} yang terbuka untuk digabung.` : 'Belum ada batch terbuka untuk digabung.'
 })
 // A batch that was archived or received meanwhile leaves the list: never send into it.
 watch(batchGabung, (daftar) => {
@@ -150,8 +162,9 @@ const batchTerpilih = computed(() => batchGabung.value.find(b => b.batchId === b
 /**
  * Owner, 30 Nov 2026: an order joins the shopping batch already started today
  * (by order time), preselected in the sheet; the user may still pick "Batch baru".
+ * An account without a division is only led to a batch it started itself.
  */
-const batchHariIni = computed(() => [...batchGabung.value].reverse().find(b => (b.waktu ?? '').startsWith(hariIni())))
+const batchHariIni = computed(() => [...batchGabung.value].reverse().find(b => (b.waktu ?? '').startsWith(hariIni()) && (timSaya.value.length > 0 || b.pic === me.value?.name)))
 function pilihBatchHariIni() {
   if (batchPilih.value || namaBatch.value.trim()) return
   const b = batchHariIni.value
@@ -188,7 +201,7 @@ onMounted(() => {
 const sheet = ref(false)
 const mengirim = ref(false)
 const judulHasil = ref('')
-const hasil = ref<{ created: number, merged: number, batchId: string, batchName: string, mergedItems: string[], menungguAcc?: boolean, divisi?: string[], jumlah?: number } | null>(null)
+const hasil = ref<{ created: number, merged: number, batchId: string, batchName: string, mergedItems: { item: string, qty: number, unit: string }[], menungguAcc?: boolean, divisi?: string[], jumlah?: number } | null>(null)
 
 function cekSubmit() {
   if (siap.value.length === 0) {
@@ -247,6 +260,8 @@ async function kirim() {
       })),
       batchId: mode.value === 'gabung' ? batchPilih.value : undefined,
       batchName: mode.value === 'baru' ? (namaBatch.value.trim() || undefined) : undefined,
+      // A new batch carries the division, so another one never joins it; joined lines take the batch's own.
+      tim: mode.value === 'baru' ? (timSaya.value.join(', ') || undefined) : undefined,
       // Approval Order (old 3 Nov 2026): the server holds a member's order for the head.
       accHead: true,
     })
@@ -254,7 +269,7 @@ async function kirim() {
     const tujuan = mode.value === 'gabung' ? batchTerpilih.value : undefined
     judulHasil.value = tujuan
       ? pilihanBatch(tujuan).label
-      : (namaOtomatis(r.batchName) ? pilihanBatch({ tglDatang: tgl.value, jmlItem: siap.value.length }).label : judulBatch(r))
+      : (namaOtomatis(r.batchName) ? pilihanBatch({ tim: timSaya.value.join(', '), tglDatang: tgl.value, jmlItem: siap.value.length }).label : judulBatch(r))
     hasil.value = r
     await catatLog([r.menungguAcc
       ? { modul: 'ordering', aksi: 'order_acc_ajukan', ringkas: `Order belanja ${tgl.value} menunggu approval head (${(r.divisi ?? []).join('/')}): ${r.jumlah ?? 0} barang` }
@@ -346,6 +361,18 @@ async function kirim() {
       icon="i-lucide-shopping-cart"
       :count="baris.length"
     >
+      <template #actions>
+        <UButton
+          label="Tambah baris"
+          icon="i-lucide-plus"
+          size="lg"
+          class="min-h-10 min-w-10 justify-center"
+          :ui="{ label: 'hidden sm:inline' }"
+          aria-label="Tambah baris"
+          title="Tambah baris"
+          @click="tambahBarisAtas"
+        />
+      </template>
       <div class="flex flex-col gap-3">
         <div
           v-for="b in baris"
@@ -361,6 +388,8 @@ async function kirim() {
                 value-key="value"
                 placeholder="Cari bahan…"
                 :search-input="{ placeholder: 'Ketik nama bahan…' }"
+                size="lg"
+                :ui="{ base: 'min-h-10' }"
                 class="min-w-0 flex-1"
                 @update:model-value="pilihBahan(b, String($event ?? ''))"
               />
@@ -369,7 +398,7 @@ async function kirim() {
                 color="neutral"
                 variant="soft"
                 square
-                class="size-10 shrink-0 justify-center lg:size-8"
+                class="size-10 shrink-0 justify-center"
                 title="Pilih dari kategori"
                 aria-label="Pilih bahan dari kategori"
                 @click="bukaPemilih(b.k)"
@@ -379,7 +408,7 @@ async function kirim() {
                 variant="ghost"
                 color="error"
                 square
-                class="size-10 shrink-0 justify-center lg:size-8"
+                class="size-10 shrink-0 justify-center"
                 aria-label="Hapus baris"
                 @click="hapusBaris(b.k)"
               />
@@ -397,7 +426,7 @@ async function kirim() {
                 icon="i-lucide-minus"
                 variant="outline"
                 square
-                class="size-10 justify-center lg:size-8"
+                class="size-10 justify-center"
                 aria-label="Kurangi jumlah"
                 @click="turunkan(b)"
               />
@@ -405,15 +434,16 @@ async function kirim() {
                 v-model.number="b.qty"
                 type="number"
                 min="1"
-                class="w-16"
-                :ui="{ base: 'text-center font-bold' }"
+                size="lg"
+                class="w-20"
+                :ui="{ base: 'min-h-10 text-center font-bold' }"
                 aria-label="Jumlah"
               />
               <UButton
                 icon="i-lucide-plus"
                 variant="outline"
                 square
-                class="size-10 justify-center lg:size-8"
+                class="size-10 justify-center"
                 aria-label="Tambah jumlah"
                 @click="naikkan(b)"
               />
@@ -425,6 +455,8 @@ async function kirim() {
               <USelect
                 v-model="b.unit"
                 :items="satuanOf(b.item)"
+                size="lg"
+                :ui="{ base: 'min-h-10' }"
                 class="w-full"
               />
             </UFormField>
@@ -435,6 +467,8 @@ async function kirim() {
               <UInput
                 v-model="b.note"
                 placeholder="Kosongkan bila tidak ada"
+                size="lg"
+                :ui="{ base: 'min-h-10' }"
                 class="w-full"
               />
             </UFormField>
@@ -444,28 +478,22 @@ async function kirim() {
       <!-- Add rows where the eye already is: right under the last row (owner
            request, Nov 2026). One empty row, or several at once by category. -->
       <div class="mt-3 grid gap-2 sm:grid-cols-2">
-        <button
-          type="button"
-          class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gold/40 text-sm font-semibold text-gold-deep transition-colors hover:border-gold hover:bg-gold-soft/40 lg:min-h-10"
+        <UButton
+          label="Tambah baris bahan"
+          icon="i-lucide-plus"
+          size="lg"
+          variant="outline"
+          class="min-h-11 w-full justify-center bg-default lg:min-h-10"
           @click="tambahBaris"
-        >
-          <UIcon
-            name="i-lucide-plus"
-            class="size-4"
-          />
-          Tambah baris bahan
-        </button>
-        <button
-          type="button"
-          class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gold/40 text-sm font-semibold text-gold-deep transition-colors hover:border-gold hover:bg-gold-soft/40 lg:min-h-10"
+        />
+        <UButton
+          label="Pilih bahan dari kategori"
+          icon="i-lucide-layout-grid"
+          size="lg"
+          variant="outline"
+          class="min-h-11 w-full justify-center bg-default lg:min-h-10"
           @click="bukaPemilih()"
-        >
-          <UIcon
-            name="i-lucide-layout-grid"
-            class="size-4"
-          />
-          Pilih bahan dari kategori
-        </button>
+        />
       </div>
 
       <div class="mt-4 flex flex-col gap-3 border-t border-default pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -543,7 +571,7 @@ async function kirim() {
           v-if="hasil.mergedItems.length"
           class="text-sm text-muted"
         >
-          Digabung: {{ hasil.mergedItems.join(', ') }}
+          Digabung: {{ hasil.mergedItems.map(x => `${x.item} jadi ${x.qty} ${x.unit}`).join(', ') }}
         </p>
       </div>
 
@@ -666,6 +694,7 @@ async function kirim() {
             label="Kirim pesanan"
             icon="i-lucide-send"
             :loading="mengirim"
+            :disabled="batchQ.status.value === 'pending' && !batchGabung.length"
             class="justify-center"
             @click="kirim"
           />

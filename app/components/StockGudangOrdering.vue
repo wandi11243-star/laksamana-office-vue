@@ -21,6 +21,7 @@ import { hasAccess, isAdminOf } from '~/composables/useMe'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
 import { SATUAN_TERSEDIA, bahanUntukPemesan, satuanTerbesar, ckKeDasar, fmtQty, opsiSatuanKirimCk, tampilStokCk, unduhCsvStock } from '~/utils/stock-catat'
 import type { TampilStok } from '~/utils/stock-catat'
+import { cacheSegar, sudahDimuat } from '~/utils/cache'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
 
 const props = defineProps<{ gudang: Gudang }>()
@@ -43,7 +44,10 @@ const produkGudang = computed(() => produkQ.data.value?.rows.filter(p => info.va
 /** Goods the outlet can send back: this warehouse's goods that are also kept at the outlet. */
 const produkOutlet = computed(() => produkGudang.value.filter(p => (p as unknown as Record<string, unknown>).diOutlet || p.sumber === 'both' || p.sumber === 'bar'))
 
-const saldoQ = useAsyncData(`stock-gudang-saldo-${props.gudang}`, () => ckBalance(props.gudang), { default: () => ({ rows: [] as CkSaldo[] }) })
+// Both reads keep their last copy: opening the menu again shows it at once and refreshes quietly.
+const kunciSaldo = `stock-gudang-saldo-${props.gudang}`
+const kunciGerak = `stock-gudang-gerak-${props.gudang}`
+const saldoQ = useAsyncData(kunciSaldo, () => ckBalance(props.gudang, sudahDimuat(kunciSaldo)), { getCachedData: cacheSegar(), default: () => ({ rows: [] as CkSaldo[] }) })
 /** Stock tab search: item name or its category, case-insensitive. */
 const cariStok = ref('')
 const kategoriOf = (item: string) => String(produkQ.data.value?.rows.find(p => p.nama === item)?.kategori ?? '')
@@ -93,7 +97,8 @@ function tampilStok(item: string, n: number): TampilStok {
   return tampilStokCk(n, infoStok(item))
 }
 
-const gerakQ = useAsyncData(`stock-gudang-gerak-${props.gudang}`, () => ckMovements(undefined, undefined, props.gudang), {
+const gerakQ = useAsyncData(kunciGerak, () => ckMovements(undefined, undefined, props.gudang, sudahDimuat(kunciGerak)), {
+  getCachedData: cacheSegar(),
   default: () => ({ rows: [] as CkMutasi[], versions: {} as Record<string, Versi> }),
 })
 const gerakGudang = computed(() => saringMutasiGudang(gerakQ.data.value?.rows ?? [], props.gudang, produkQ.data.value?.rows ?? []))
@@ -204,9 +209,11 @@ onMounted(() => {
   }
 })
 
-function tambahBaris(ke: 'minta' | 'kirim') {
+/** `atas`: from the button above the list, so the new row opens right under it. */
+function tambahBaris(ke: 'minta' | 'kirim', atas = false) {
   const daftar = ke === 'minta' ? barisMinta : barisKirim
-  daftar.value.push(barisBaru())
+  if (atas) daftar.value.unshift(barisBaru())
+  else daftar.value.push(barisBaru())
 }
 function hapusBaris(ke: 'minta' | 'kirim', k: number) {
   const daftar = ke === 'minta' ? barisMinta : barisKirim
@@ -823,13 +830,25 @@ const opsiSub = computed(() => [
             />
           </UFormField>
         </AppFilterGrid>
+        <div class="my-3 flex justify-end">
+          <UButton
+            label="Tambah barang"
+            icon="i-lucide-plus"
+            size="lg"
+            class="min-h-10"
+            @click="tambahBaris('minta', true)"
+          />
+        </div>
         <div class="flex flex-col gap-3">
           <div
             v-for="b in barisMinta"
             :key="b.k"
-            class="grid gap-2 rounded-xl border border-default bg-default p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]"
+            class="grid grid-cols-2 gap-2 rounded-xl border border-default bg-default p-3 lg:grid-cols-[2fr_1fr_1fr_auto]"
           >
-            <UFormField label="Barang">
+            <UFormField
+              label="Barang"
+              class="col-span-2 min-w-0 lg:col-span-1"
+            >
               <div class="flex items-center gap-2">
                 <USelectMenu
                   :model-value="b.item || undefined"
@@ -838,6 +857,8 @@ const opsiSub = computed(() => [
                   value-key="value"
                   :placeholder="`Cari barang ${info.singkat}…`"
                   :search-input="{ placeholder: 'Ketik nama barang…' }"
+                  size="lg"
+                  :ui="{ base: 'min-h-10' }"
                   class="min-w-0 flex-1"
                   @update:model-value="isiBarang(b, String($event ?? ''))"
                 />
@@ -846,7 +867,7 @@ const opsiSub = computed(() => [
                   color="neutral"
                   variant="soft"
                   square
-                  class="size-10 shrink-0 justify-center lg:size-8"
+                  class="size-10 shrink-0 justify-center"
                   title="Pilih dari kategori"
                   aria-label="Pilih barang dari kategori"
                   @click="bukaPemilih('minta', b.k)"
@@ -858,15 +879,21 @@ const opsiSub = computed(() => [
                 v-model.number="b.qty"
                 type="number"
                 min="1"
+                size="lg"
+                class="w-full"
+                :ui="{ base: 'min-h-10' }"
               />
             </UFormField>
             <UFormField label="Satuan">
               <USelect
                 v-model="b.unit"
                 :items="opsiSatuan(b.item)"
+                size="lg"
+                class="w-full"
+                :ui="{ base: 'min-h-10' }"
               />
             </UFormField>
-            <div class="flex items-end gap-2">
+            <div class="col-span-2 flex items-end gap-2 lg:col-span-1">
               <span
                 v-if="b.item && sisaOf(b.item) !== undefined"
                 class="pb-2 text-sm text-muted"
@@ -876,7 +903,7 @@ const opsiSub = computed(() => [
                 variant="ghost"
                 color="error"
                 square
-                class="size-10 justify-center lg:size-8"
+                class="ms-auto size-10 justify-center lg:ms-0"
                 aria-label="Hapus baris"
                 @click="hapusBaris('minta', b.k)"
               />
@@ -884,28 +911,22 @@ const opsiSub = computed(() => [
           </div>
         </div>
         <div class="mt-3 grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gold/40 text-sm font-semibold text-gold-deep transition-colors hover:border-gold hover:bg-gold-soft/40 lg:min-h-10"
+          <UButton
+            label="Tambah barang"
+            icon="i-lucide-plus"
+            size="lg"
+            variant="outline"
+            class="min-h-11 w-full justify-center bg-default lg:min-h-10"
             @click="tambahBaris('minta')"
-          >
-            <UIcon
-              name="i-lucide-plus"
-              class="size-4"
-            />
-            Tambah barang
-          </button>
-          <button
-            type="button"
-            class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gold/40 text-sm font-semibold text-gold-deep transition-colors hover:border-gold hover:bg-gold-soft/40 lg:min-h-10"
+          />
+          <UButton
+            label="Pilih barang dari kategori"
+            icon="i-lucide-layout-grid"
+            size="lg"
+            variant="outline"
+            class="min-h-11 w-full justify-center bg-default lg:min-h-10"
             @click="bukaPemilih('minta')"
-          >
-            <UIcon
-              name="i-lucide-layout-grid"
-              class="size-4"
-            />
-            Pilih barang dari kategori
-          </button>
+          />
         </div>
         <div class="mt-4 flex flex-wrap justify-end gap-2">
           <UButton
@@ -945,13 +966,25 @@ const opsiSub = computed(() => [
             />
           </UFormField>
         </AppFilterGrid>
+        <div class="my-3 flex justify-end">
+          <UButton
+            label="Tambah item"
+            icon="i-lucide-plus"
+            size="lg"
+            class="min-h-10"
+            @click="tambahBaris('kirim', true)"
+          />
+        </div>
         <div class="flex flex-col gap-3">
           <div
             v-for="b in barisKirim"
             :key="b.k"
-            class="grid gap-2 rounded-xl border border-default bg-default p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]"
+            class="grid grid-cols-2 gap-2 rounded-xl border border-default bg-default p-3 lg:grid-cols-[2fr_1fr_1fr_auto]"
           >
-            <UFormField label="Barang">
+            <UFormField
+              label="Barang"
+              class="col-span-2 min-w-0 lg:col-span-1"
+            >
               <div class="flex items-center gap-2">
                 <USelectMenu
                   :model-value="b.item || undefined"
@@ -960,6 +993,8 @@ const opsiSub = computed(() => [
                   value-key="value"
                   placeholder="Cari barang…"
                   :search-input="{ placeholder: 'Ketik nama barang…' }"
+                  size="lg"
+                  :ui="{ base: 'min-h-10' }"
                   class="min-w-0 flex-1"
                   @update:model-value="isiBarang(b, String($event ?? ''))"
                 />
@@ -968,7 +1003,7 @@ const opsiSub = computed(() => [
                   color="neutral"
                   variant="soft"
                   square
-                  class="size-10 shrink-0 justify-center lg:size-8"
+                  class="size-10 shrink-0 justify-center"
                   title="Pilih dari kategori"
                   aria-label="Pilih barang dari kategori"
                   @click="bukaPemilih('kirim', b.k)"
@@ -980,15 +1015,21 @@ const opsiSub = computed(() => [
                 v-model.number="b.qty"
                 type="number"
                 min="1"
+                size="lg"
+                class="w-full"
+                :ui="{ base: 'min-h-10' }"
               />
             </UFormField>
             <UFormField label="Satuan">
               <USelect
                 v-model="b.unit"
                 :items="opsiSatuan(b.item)"
+                size="lg"
+                class="w-full"
+                :ui="{ base: 'min-h-10' }"
               />
             </UFormField>
-            <div class="flex items-end gap-2">
+            <div class="col-span-2 flex items-end gap-2 lg:col-span-1">
               <span
                 v-if="b.item"
                 class="pb-2 text-sm text-muted"
@@ -998,7 +1039,7 @@ const opsiSub = computed(() => [
                 variant="ghost"
                 color="error"
                 square
-                class="size-10 justify-center lg:size-8"
+                class="ms-auto size-10 justify-center lg:ms-0"
                 aria-label="Hapus baris"
                 @click="hapusBaris('kirim', b.k)"
               />
@@ -1006,28 +1047,22 @@ const opsiSub = computed(() => [
           </div>
         </div>
         <div class="mt-3 grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gold/40 text-sm font-semibold text-gold-deep transition-colors hover:border-gold hover:bg-gold-soft/40 lg:min-h-10"
+          <UButton
+            label="Tambah item"
+            icon="i-lucide-plus"
+            size="lg"
+            variant="outline"
+            class="min-h-11 w-full justify-center bg-default lg:min-h-10"
             @click="tambahBaris('kirim')"
-          >
-            <UIcon
-              name="i-lucide-plus"
-              class="size-4"
-            />
-            Tambah item
-          </button>
-          <button
-            type="button"
-            class="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gold/40 text-sm font-semibold text-gold-deep transition-colors hover:border-gold hover:bg-gold-soft/40 lg:min-h-10"
+          />
+          <UButton
+            label="Pilih item dari kategori"
+            icon="i-lucide-layout-grid"
+            size="lg"
+            variant="outline"
+            class="min-h-11 w-full justify-center bg-default lg:min-h-10"
             @click="bukaPemilih('kirim')"
-          >
-            <UIcon
-              name="i-lucide-layout-grid"
-              class="size-4"
-            />
-            Pilih item dari kategori
-          </button>
+          />
         </div>
         <div class="mt-4 flex flex-wrap justify-end gap-2">
           <UButton
