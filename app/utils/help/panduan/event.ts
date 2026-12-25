@@ -207,10 +207,11 @@ export default {
           'Promo event diisi lewat tombol *Promo* di atas denah: *Harga per jumlah* (mis. mulai 3 tiket Rp 210.000 per tiket) atau *Beli X gratis Y*, lalu pilih kategori yang dapat promo. Saat memesan, pilih promonya di kolom *Promo*; harganya terisi sendiri tanpa perlu alasan. Untuk beli 10 gratis 1, pilih 11 kursi. Promo hanya berlaku untuk pesanan baru; pesanan lama diubah lewat *Ubah harga*.',
           '*On The Spot*: tamu di tempat, bayar lunas saat itu. *Pesan dulu*: boleh *Belum bayar* atau bayar sebagian (DP), dengan batas bayar.',
           'Ketuk metodenya, lalu tombol *Terima* di bawah. Sesudah itu muncul tombol *Kirim WhatsApp* ke tamu. *Compliment* wajib mencantumkan pemberi izin dan alasan.',
+          '*Bukti bayar* (foto atau PDF transfer/QRIS) bisa dilampirkan saat menerima uang, atau belakangan lewat *Upload bukti bayar* di rincian pesanan. Ketuk gambarnya untuk memperbesar. Menghapus bukti yang salah hanya oleh Manajemen atau Finance.',
           'Untuk tiket tanpa kursi, tekan tombol *Regular standing* (atau *Tiket standing* kalau kelasnya lebih dari satu). Email opsional: kalau diisi, pembeli bisa membuka tiketnya di situs tiket.',
         ] },
         { t: 'langkah', judul: 'Menerima pembayaran atau membatalkan', isi: [
-          'Ketuk kursi bertanda *!* (belum bayar) atau *½* (DP), atau nama di daftar *Standing belum lunas*.',
+          'Ketuk kursi bertanda *!* (belum bayar) atau *½* (DP). Pesanan tanpa kursi (standing) dibuka dari tab *Pesanan*.',
           'Lembar pesanan menampilkan total, sudah dibayar, sisa, kursi per meja, dan riwayat pembayaran. Tekan *Terima bayar*; nominal sudah terisi sisa tagihan (atau *DP 50%*). Pilih metode lalu *Terima lunas* atau *Terima DP*. E-ticket dan QR terbit setelah lunas.',
           'Untuk membatalkan, tekan *Batalkan*, isi alasannya, lalu *Batalkan pesanan*. Kursinya kosong lagi. Kursi yang lewat batas bayar tidak lepas sendiri.',
           'Pesanan yang sudah DP: Manajemen mencentang *DP hangus* sebelum membatalkan. Kalau DP dikembalikan ke tamu, pakai *Refund*.',

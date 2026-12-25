@@ -23,7 +23,6 @@ const bookingById = computed(() => new Map((data.value?.bookings ?? []).map(b =>
 const kelasById = computed(() => new Map((data.value?.classes ?? []).map(k => [k.id, k])))
 const kelasBerdiri = computed(() => (data.value?.classes ?? []).filter(k => !k.seated))
 /** Unpaid bookings without a seat have nowhere on the plan, so they are listed. */
-const berdiriBelumBayar = computed(() => (data.value?.bookings ?? []).filter(b => b.status === 'Pending' && b.standing > 0 && !semuaKursi.value.some(k => k.order_id === b.id)))
 
 // ── floor, search, filters ──
 const lantaiAda = computed(() => [...new Set(objek.value.map(o => o.floor))].sort())
@@ -115,7 +114,7 @@ const hargaKursi = (k: ObjekDenah) => kelasById.value.get(k.class_id ?? '')?.pri
 const totalDipilih = computed(() => kursiDipilih.value.reduce((a, k) => a + hargaKursi(k), 0))
 
 // ── the booking form ──
-const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', email: '', tiketOnly: false, metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '', promo: 'tanpa' })
+const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', email: '', tiketOnly: false, metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '', promo: 'tanpa', bukti: null as File | null })
 const form = ref(baru())
 const lembar = ref<'' | 'kursi' | 'berdiri'>('')
 const lembarBuka = computed({ get: () => lembar.value !== '', set: v => (lembar.value = v ? lembar.value : '') })
@@ -227,8 +226,15 @@ async function simpan() {
       : [],
     ...(f.metode === 'belum' ? {} : { payment: { method: f.metode, amount: pesanDulu.value && f.nominal ? Number(f.nominal) : undefined, approver: f.izin.trim(), reason: f.alasanBayar.trim() } }),
   })
+  const berkas = ['belum', 'compliment'].includes(f.metode) ? null : f.bukti
   const ok = await jalankan('simpan', async () => {
     const o = await kirim()
+    // the booking stands even when the slip does not arrive: it can be added from the order
+    if (berkas) {
+      await loket.unggahBukti(o.id, berkas).catch((e) => {
+        toast.add({ title: `Pesanan tersimpan, tapi bukti bayar gagal diunggah: ${apiErrorMessage(e)} Unggah lagi dari rincian pesanan.`, color: 'warning', duration: 10000 })
+      })
+    }
     const paid = sudahDibayar(o)
     if (paid) hasil = { nama: f.nama.trim(), hp: f.hp.trim(), dibayar: paid, sisa: o.payment_status === 'Paid' ? 0 : o.total - paid }
   }, f.metode === 'belum' ? 'Kursi ditahan — belum bayar.' : 'Tersimpan.')
@@ -512,31 +518,6 @@ async function sesudahDenah() {
           @kursi="tekanKursi"
           @meja="tekanMeja"
         />
-
-        <div
-          v-if="berdiriBelumBayar.length"
-          class="mt-4"
-        >
-          <AppSectionTitle title="Standing belum lunas" />
-          <ul class="divide-y divide-default">
-            <li
-              v-for="b in berdiriBelumBayar"
-              :key="b.id"
-            >
-              <button
-                type="button"
-                class="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-sm"
-                @click="bukaBooking(b.id)"
-              >
-                <span class="min-w-0 truncate"><b class="text-highlighted">{{ b.name }}</b> · {{ b.standing }} tiket</span>
-                <span class="num flex shrink-0 items-center gap-1">{{ rupiah(b.remaining) }}<UIcon
-                  name="i-lucide-chevron-right"
-                  class="size-4 text-muted"
-                /></span>
-              </button>
-            </li>
-          </ul>
-        </div>
       </AppPanel>
 
       <div
@@ -692,6 +673,7 @@ async function sesudahDenah() {
           v-model:nominal="form.nominal"
           v-model:izin="form.izin"
           v-model:alasan="form.alasanBayar"
+          v-model:berkas="form.bukti"
           :sisa="totalForm"
           :boleh-dp="pesanDulu"
           :boleh-belum="pesanDulu"
