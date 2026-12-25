@@ -271,7 +271,7 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                 <EventJenisTiket
                   :ticket-only="p.ticket_only"
                   :open-bill="p.open_bill"
-                  :vouchers="p.vouchers"
+                  :voucher="p.voucher"
                   :voucher-makan="p.voucher_makan"
                   size="sm"
                   class="mt-1"
@@ -372,7 +372,7 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
             <EventJenisTiket
               :ticket-only="p.ticket_only"
               :open-bill="p.open_bill"
-              :vouchers="p.vouchers"
+              :voucher="p.voucher"
               :voucher-makan="p.voucher_makan"
               class="justify-self-start"
             />

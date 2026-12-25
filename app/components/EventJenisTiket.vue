@@ -3,10 +3,9 @@
   a set menu, the ticket alone, or an open bill. Every case is written out.
 -->
 <script setup lang="ts">
-import { jenisPesanan, JENIS_PESANAN, ringkasVoucher } from '~/utils/event-denah'
-import type { VoucherSnack } from '~/utils/event-denah'
+import { jenisPesanan, JENIS_PESANAN } from '~/utils/event-denah'
 
-const props = defineProps<{ ticketOnly: boolean, openBill?: boolean, voucherMakan?: boolean, vouchers?: VoucherSnack[], size?: 'sm' | 'md' | 'lg' }>()
+const props = defineProps<{ ticketOnly: boolean, openBill?: boolean, voucherMakan?: boolean, voucher?: string, size?: 'sm' | 'md' | 'lg' }>()
 const jenis = computed(() => JENIS_PESANAN.find(j => j.value === jenisPesanan({ ticket_only: props.ticketOnly, open_bill: props.openBill, voucher_makan: props.voucherMakan }))!)
 </script>
 
@@ -20,13 +19,13 @@ const jenis = computed(() => JENIS_PESANAN.find(j => j.value === jenisPesanan({ 
       {{ jenis.label }}
     </AppStatus>
     <AppStatus
-      v-for="(v, i) in vouchers ?? []"
-      :key="i"
+      v-if="voucher"
       color="info"
       icon="i-lucide-cookie"
       :size="size ?? 'md'"
+      class="min-w-0 break-all whitespace-normal!"
     >
-      Voucher {{ ringkasVoucher([v]) }}
+      Voucher {{ voucher }}
     </AppStatus>
   </span>
 </template>

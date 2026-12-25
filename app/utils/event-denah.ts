@@ -50,7 +50,8 @@ export interface RefundTiket { status: string, amount: number, method: string, r
 export interface TiketPesanan { id: string, number: string, qr: string, status: string, class: string, seat: string, table: string, floor: string }
 export interface BookingDenah {
   voucher_makan?: boolean
-  vouchers?: VoucherSnack[]
+  /** snack voucher numbers given as a bonus, free text */
+  voucher?: string
   proofs?: BuktiFile[]
   log?: CatatanPesanan[]
   tickets?: number
@@ -108,6 +109,7 @@ export const sudahDibayar = (o: OrderLoket) => (o.payments ?? []).reduce((a, p) 
 /** The API's method keys, the same as Cashier's. */
 export const METODE_TIKET = [
   { value: 'qris_bri', label: 'QRIS BRI' },
+  { value: 'qris_bca', label: 'QRIS BCA' },
   { value: 'qris_mandiri', label: 'QRIS Mandiri' },
   { value: 'cash', label: 'Cash' },
   { value: 'transfer_uob', label: 'Transfer UOB' },
@@ -271,24 +273,26 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 }
 
 /** One order as the booking sheet and the order list show it. */
-/** A snack voucher given as a bonus; recorded only, never part of the bill. */
-export interface VoucherSnack { nominal: number, qty: number }
-export interface VoucherIsian { nominal: string, qty: number }
-/** The rows of the form that are really filled in. */
-export const isiVoucher = (rows: VoucherIsian[]): VoucherSnack[] => rows
-  .map(v => ({ nominal: Number(v.nominal) || 0, qty: Math.min(100, Math.max(1, Math.floor(Number(v.qty) || 1))) }))
-  .filter(v => v.nominal > 0)
-export const ringkasVoucher = (v: VoucherSnack[]) => v.map(x => `${x.qty} × Rp ${x.nominal.toLocaleString('id-ID')}`).join(', ')
-
 /** Places not drawn on the plan: `price` is for all `qty` of them, 0 = free. */
 export interface KursiEkstra { note: string, qty: number, price: number, tier: string }
+
+/** The extra-chair rows of a form; `harga` null = the class price. */
+export interface EkstraIsian { note: string, qty: number | undefined, kelas: string, harga: string | null }
+export const ekstraKosong = (): EkstraIsian => ({ note: '', qty: undefined, kelas: '', harga: null })
+/** What the server takes, or nothing when no extra chair is asked for. */
+export function isiEkstra(e: EkstraIsian, kelas: { id: string, price: number }[], gratis = false) {
+  const qty = Math.max(0, Math.floor(Number(e.qty) || 0))
+  const c = kelas.find(k => k.id === e.kelas) ?? kelas[0]
+  return qty && c ? { class_id: c.id, qty, price: gratis ? 0 : Number(e.harga ?? c.price) || 0, note: e.note.trim() } : null
+}
 
 export interface PesananTiket {
   extras?: KursiEkstra[]
   voucher_makan?: boolean
   /** normal price of a compliment order; `total` stays 0 there */
   free_value?: number
-  vouchers?: VoucherSnack[]
+  /** snack voucher numbers given as a bonus, free text */
+  voucher?: string
   proofs?: BuktiFile[]
   /** what each place was sold for; a zone line covers `capacity` people */
   lines?: { seat_id: string, price: number, capacity: number }[]

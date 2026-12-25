@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { JENIS_PESANAN, isiVoucher, STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar } from '~/utils/event-denah'
-import type { JenisPesanan, VoucherIsian, BuktiBayar, ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
+import { JENIS_PESANAN, ekstraKosong, isiEkstra, STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar } from '~/utils/event-denah'
+import type { JenisPesanan, BuktiBayar, ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
 import { angka, rupiah } from '~/utils/format'
 
 const props = defineProps<{ eventId: string, bolehUbah: boolean, kasir: boolean }>()
@@ -114,7 +114,7 @@ const hargaKursi = (k: ObjekDenah) => kelasById.value.get(k.class_id ?? '')?.pri
 const totalDipilih = computed(() => kursiDipilih.value.reduce((a, k) => a + hargaKursi(k), 0))
 
 // ── the booking form ──
-const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', email: '', jenis: 'paket' as JenisPesanan, voucher: [] as VoucherIsian[], metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '', promo: 'tanpa', bukti: null as File | null })
+const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', email: '', jenis: 'paket' as JenisPesanan, voucher: '', ekstra: ekstraKosong(), metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '', promo: 'tanpa', bukti: null as File | null })
 const form = ref(baru())
 const lembar = ref<'' | 'kursi' | 'berdiri'>('')
 const lembarBuka = computed({ get: () => lembar.value !== '', set: v => (lembar.value = v ? lembar.value : '') })
@@ -163,11 +163,13 @@ const promoKursi = computed(() => new Map(kursiDipilih.value.flatMap((k, i) => {
 })))
 const promoBerdiri = computed(() => (lembar.value === 'berdiri' ? hitungPromo.value?.harga[0] ?? null : null))
 const nilaiKursi = (k: ObjekDenah) => promoKursi.value.get(k.id) ?? (Number(form.value.harga[k.id]) || 0)
+const isianEkstra = computed(() => isiEkstra(form.value.ekstra, data.value?.classes ?? [], gratis.value))
 const totalForm = computed(() => {
   if (gratis.value) return 0
-  return lembar.value === 'berdiri'
+  const ekstra = (isianEkstra.value?.qty ?? 0) * (isianEkstra.value?.price ?? 0)
+  return ekstra + (lembar.value === 'berdiri'
     ? promoBerdiri.value ?? (Number(form.value.hargaBerdiri) || 0) * qtyBerdiri.value
-    : kursiDipilih.value.reduce((a, k) => a + nilaiKursi(k), 0)
+    : kursiDipilih.value.reduce((a, k) => a + nilaiKursi(k), 0))
 })
 // a promo price is not a price typed over: it needs no reason
 const hargaDiubah = computed(() => !gratis.value && (lembar.value === 'berdiri'
@@ -209,13 +211,17 @@ async function simpan() {
   const f = form.value
   const salah = !f.nama.trim()
     ? 'Nama pemesan wajib diisi.'
-    : gratis.value && (!f.izin.trim() || !f.alasanBayar.trim())
-      ? 'Compliment wajib mencantumkan pemberi izin dan alasan.'
-      : hargaDiubah.value && !f.alasanHarga.trim()
-        ? 'Harga diubah: alasan wajib diisi.'
-        : promo.value?.type === 'gratis' && hitungPromo.value?.pesan
-          ? hitungPromo.value.pesan
-          : dibayar.value > totalForm.value ? `Nominal melebihi total ${rupiah(totalForm.value)}.` : ''
+    : lembar.value === 'kursi' && !kursiDipilih.value.length && !isianEkstra.value
+      ? 'Isi jumlah orang di kursi ekstra.'
+      : isianEkstra.value && !isianEkstra.value.note
+        ? 'Isi catatan kursi ekstra, misalnya 88A meja 34.'
+        : gratis.value && (!f.izin.trim() || !f.alasanBayar.trim())
+          ? 'Compliment wajib mencantumkan pemberi izin dan alasan.'
+          : hargaDiubah.value && !f.alasanHarga.trim()
+            ? 'Harga diubah: alasan wajib diisi.'
+            : promo.value?.type === 'gratis' && hitungPromo.value?.pesan
+              ? hitungPromo.value.pesan
+              : dibayar.value > totalForm.value ? `Nominal melebihi total ${rupiah(totalForm.value)}.` : ''
   if (salah) return toast.add({ title: salah, color: 'error' })
 
   const berdiri = lembar.value === 'berdiri'
@@ -230,7 +236,8 @@ async function simpan() {
     ticket_only: f.jenis === 'tiket_saja',
     open_bill: f.jenis === 'open_bill',
     voucher_makan: f.jenis === 'voucher_makan',
-    vouchers: isiVoucher(f.voucher),
+    voucher: f.voucher.trim() || undefined,
+    extra: isianEkstra.value ? [isianEkstra.value] : [],
     promo_id: promo.value?.id,
     seats: berdiri ? [] : kursiDipilih.value.map(k => ({ id: k.id, ...(promoKursi.value.has(k.id) ? {} : harga(Number(f.harga[k.id]) || 0, hargaKursi(k))) })),
     general: berdiri && kelasStanding.value
@@ -456,6 +463,16 @@ async function sesudahDenah() {
             {{ tombolStanding }}
           </UButton>
           <UButton
+            v-if="bolehUbah && !kursiDipilih.length"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-armchair"
+            class="min-h-11"
+            @click="bukaForm('kursi')"
+          >
+            Kursi ekstra
+          </UButton>
+          <UButton
             v-if="bolehAturDenah"
             color="neutral"
             variant="outline"
@@ -559,7 +576,7 @@ async function sesudahDenah() {
 
     <ResponsiveSheet
       v-model:open="lembarBuka"
-      :title="lembar === 'berdiri' ? 'Tiket standing' : `Booking ${kursiDipilih.length} kursi`"
+      :title="lembar === 'berdiri' ? 'Tiket standing' : kursiDipilih.length ? `Booking ${kursiDipilih.length} kursi` : 'Booking kursi ekstra'"
       detail
     >
       <div class="grid gap-3">
@@ -699,7 +716,22 @@ async function sesudahDenah() {
             @update:model-value="isiHargaSpesial"
           />
         </UFormField>
-        <EventVoucherSnack v-model="form.voucher" />
+        <EventKursiEkstra
+          v-model="form.ekstra"
+          :kelas="data?.classes ?? []"
+          :gratis="gratis"
+        />
+        <UFormField
+          label="Nomor voucher snack"
+          help="Boleh dikosongkan. Bonus, tidak menambah tagihan."
+        >
+          <UInput
+            v-model="form.voucher"
+            maxlength="200"
+            placeholder="Misalnya 001, 002, 003"
+            class="w-full"
+          />
+        </UFormField>
         <UCheckbox
           v-model="pesanDulu"
           label="Booking, belum bayar"
@@ -721,7 +753,7 @@ async function sesudahDenah() {
         />
 
         <div
-          v-if="lembar === 'kursi' && !kasir"
+          v-if="lembar === 'kursi' && kursiDipilih.length && !kasir"
           class="flex flex-wrap items-end gap-2 border-t border-default pt-3"
         >
           <UFormField
@@ -843,7 +875,7 @@ async function sesudahDenah() {
             <EventJenisTiket
               :ticket-only="bookingById.get(t.orderId)!.ticket_only"
               :open-bill="bookingById.get(t.orderId)!.open_bill"
-              :vouchers="bookingById.get(t.orderId)!.vouchers"
+              :voucher="bookingById.get(t.orderId)!.voucher"
               :voucher-makan="bookingById.get(t.orderId)!.voucher_makan"
               size="lg"
             />
