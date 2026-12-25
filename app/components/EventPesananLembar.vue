@@ -158,9 +158,12 @@ function selesaiPindah() {
 }
 // ── corrections: Manajemen or Finance, the server checks again ──
 const me = useMe()
-const bolehKoreksi = computed(() => (peranEvent(me.value) === 'manajemen' || Boolean(me.value?.modules.includes('finance')))
-  && Boolean(props.pesanan?.box_office) && !menunggu.value && ['Paid', 'Pending'].includes(props.pesanan?.status ?? ''))
+/** A live office order with no refund waiting: its money can still be put right. */
+const bisaDikoreksi = computed(() => Boolean(props.pesanan?.box_office) && !menunggu.value && ['Paid', 'Pending'].includes(props.pesanan?.status ?? ''))
+const bolehKoreksi = computed(() => (peranEvent(me.value) === 'manajemen' || Boolean(me.value?.modules.includes('finance'))) && bisaDikoreksi.value)
 const koreksi = ref({ key: '', metode: '', nominal: '', total: '', alasan: '' })
+/** A payment typed wrong may also be put right by the Reservasi crew; deleting and prices may not. */
+const bolehGantiBayar = computed(() => bolehKoreksi.value || (bisaDikoreksi.value && Boolean(props.bolehUbah && me.value?.modules.includes('reservasi'))))
 function mulai(ke: 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus', r?: PembayaranTiket) {
   koreksi.value = { key: r?.key ?? '', metode: r?.method ?? '', nominal: String(r?.amount ?? ''), total: String(props.pesanan?.total ?? ''), alasan: 'Salah input' }
   langkah.value = ke
@@ -351,7 +354,7 @@ function batalkan() {
                 :class="r.void ? 'text-muted line-through' : 'text-highlighted'"
               >{{ rupiah(r.amount) }}</b>
               <span
-                v-if="bolehKoreksi && !r.void"
+                v-if="bolehGantiBayar && !r.void"
                 class="flex shrink-0 gap-1"
               >
                 <UButton
@@ -364,6 +367,7 @@ function batalkan() {
                   @click="mulai('ubahBayar', r)"
                 />
                 <UButton
+                  v-if="bolehKoreksi"
                   color="error"
                   variant="outline"
                   icon="i-lucide-trash-2"
