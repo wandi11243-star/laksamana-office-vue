@@ -269,6 +269,7 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                 >{{ waktuWib(p.created) }}</span>
                 <EventJenisTiket
                   :ticket-only="p.ticket_only"
+                  :open-bill="p.open_bill"
                   size="sm"
                   class="mt-1"
                 />
@@ -363,6 +364,7 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
             </span>
             <EventJenisTiket
               :ticket-only="p.ticket_only"
+              :open-bill="p.open_bill"
               class="justify-self-start"
             />
             <span class="flex flex-wrap gap-1.5">

@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar } from '~/utils/event-denah'
-import type { BuktiBayar, ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
+import { JENIS_PESANAN, STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar } from '~/utils/event-denah'
+import type { JenisPesanan, BuktiBayar, ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
 import { angka, rupiah } from '~/utils/format'
 
 const props = defineProps<{ eventId: string, bolehUbah: boolean, kasir: boolean }>()
@@ -114,7 +114,7 @@ const hargaKursi = (k: ObjekDenah) => kelasById.value.get(k.class_id ?? '')?.pri
 const totalDipilih = computed(() => kursiDipilih.value.reduce((a, k) => a + hargaKursi(k), 0))
 
 // ── the booking form ──
-const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', email: '', tiketOnly: false, metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '', promo: 'tanpa', bukti: null as File | null })
+const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', email: '', jenis: 'paket' as JenisPesanan, metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '', promo: 'tanpa', bukti: null as File | null })
 const form = ref(baru())
 const lembar = ref<'' | 'kursi' | 'berdiri'>('')
 const lembarBuka = computed({ get: () => lembar.value !== '', set: v => (lembar.value = v ? lembar.value : '') })
@@ -218,7 +218,8 @@ async function simpan() {
     name: f.nama.trim(),
     phone: f.hp.trim(),
     email: f.email.trim() || undefined,
-    ticket_only: f.tiketOnly,
+    ticket_only: f.jenis === 'tiket_saja',
+    open_bill: f.jenis === 'open_bill',
     promo_id: promo.value?.id,
     seats: berdiri ? [] : kursiDipilih.value.map(k => ({ id: k.id, ...(promoKursi.value.has(k.id) ? {} : harga(Number(f.harga[k.id]) || 0, hargaKursi(k))) })),
     general: berdiri && kelasStanding.value
@@ -653,11 +654,29 @@ async function sesudahDenah() {
           />
         </UFormField>
 
-        <UCheckbox
-          v-model="form.tiketOnly"
-          label="Ticket Only (tanpa makanan/minuman)"
-          class="min-h-11 items-center"
-        />
+        <div>
+          <p class="mb-1.5 text-sm font-semibold text-highlighted">
+            Menu tamu
+          </p>
+          <div
+            class="grid grid-cols-3 gap-2"
+            role="radiogroup"
+            aria-label="Menu tamu"
+          >
+            <UButton
+              v-for="j in JENIS_PESANAN"
+              :key="j.value"
+              :color="form.jenis === j.value ? 'primary' : 'neutral'"
+              :variant="form.jenis === j.value ? 'solid' : 'outline'"
+              role="radio"
+              :aria-checked="form.jenis === j.value"
+              class="min-h-12 justify-center px-2 text-center text-xs whitespace-normal sm:text-sm"
+              @click="form.jenis = j.value as JenisPesanan"
+            >
+              {{ j.label }}
+            </UButton>
+          </div>
+        </div>
         <UCheckbox
           v-model="pesanDulu"
           label="Booking, belum bayar"
@@ -800,6 +819,7 @@ async function sesudahDenah() {
           >
             <EventJenisTiket
               :ticket-only="bookingById.get(t.orderId)!.ticket_only"
+              :open-bill="bookingById.get(t.orderId)!.open_bill"
               size="lg"
             />
             <EventTandaiMasuk

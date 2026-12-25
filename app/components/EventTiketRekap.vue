@@ -106,8 +106,8 @@ async function batalkan() {
       color="info"
       variant="soft"
       icon="i-lucide-info"
-      title="Untuk mencocokkan, bukan menambah omset"
-      description="Uang tiket ini sudah termasuk omset kasir harian. Tanggalnya adalah tanggal uang diterima."
+      title="Pencatatan khusus event"
+      description="Uang tiket dicatat terpisah, tidak digabung dengan omset kasir harian. Tanggalnya adalah tanggal uang diterima."
       class="mb-4"
     />
     <div class="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
