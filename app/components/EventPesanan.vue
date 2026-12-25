@@ -256,7 +256,9 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
               v-for="p in baris"
               :key="p.id"
               class="cursor-pointer hover:bg-muted"
+              tabindex="0"
               @click="buka(p)"
+              @keydown.enter="buka(p)"
             >
               <td class="px-3 py-3">
                 <b class="block truncate text-highlighted">{{ p.name }}</b>
@@ -322,13 +324,13 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                   class="whitespace-nowrap"
                 />
                 <UButton
-                  :color="bisaBayar(p) ? 'primary' : 'neutral'"
-                  :variant="bisaBayar(p) ? 'solid' : 'outline'"
+                  v-if="bisaBayar(p)"
+                  color="primary"
                   size="sm"
                   class="whitespace-nowrap"
-                  @click.stop="buka(p, bisaBayar(p))"
+                  @click.stop="buka(p, true)"
                 >
-                  {{ bisaBayar(p) ? 'Terima bayar' : 'Rincian' }}
+                  Terima bayar
                 </UButton>
               </td>
             </tr>
@@ -340,7 +342,9 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
           v-for="p in baris"
           :key="p.id"
           class="grid min-w-0 cursor-pointer grid-cols-1 content-between gap-3 rounded-panel border border-default p-3 text-sm"
+          tabindex="0"
           @click="buka(p)"
+          @keydown.enter.self="buka(p)"
         >
           <div class="grid min-w-0 grid-cols-1 gap-2">
             <span class="flex items-start justify-between gap-2">
@@ -425,14 +429,6 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
               @click.stop="buka(p, true)"
             >
               Terima bayar
-            </UButton>
-            <UButton
-              color="neutral"
-              variant="outline"
-              class="min-h-11 justify-center"
-              @click.stop="buka(p)"
-            >
-              Rincian
             </UButton>
           </div>
         </li>

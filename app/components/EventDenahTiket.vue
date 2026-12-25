@@ -765,6 +765,7 @@ async function sesudahDenah() {
             :event-id="eventId"
             :segarkan="sesudahUbah"
             class="mb-2 min-h-11 w-full justify-center"
+            @selesai="lihatMeja = undefined"
           />
         </li>
       </ul>
