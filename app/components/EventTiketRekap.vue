@@ -224,6 +224,24 @@ async function batalkan() {
           icon="i-lucide-gift"
           tone="vip"
         />
+        <AppStat
+          v-if="s.voucher_snack"
+          label="Voucher snack dibagikan"
+          :value="angka(s.voucher_snack.count)"
+          satuan="voucher"
+          :sub="`${angka(s.voucher_snack.orders)} pesanan`"
+          icon="i-lucide-cookie"
+          tone="gold"
+        />
+        <AppStat
+          v-if="s.voucher_makan"
+          label="Voucher Makan"
+          :value="angka(s.voucher_makan.tickets)"
+          satuan="tiket"
+          :sub="`${angka(s.voucher_makan.orders)} pesanan · ${rupiah(s.voucher_makan.amount)}`"
+          icon="i-lucide-utensils"
+          tone="info"
+        />
       </AppStatGrid>
 
       <div class="mb-4 grid gap-4 lg:grid-cols-3">
@@ -260,6 +278,37 @@ async function batalkan() {
           </ul>
         </AppPanel>
       </div>
+
+      <AppPanel
+        v-if="s.voucher_snack"
+        title="Voucher snack"
+        icon="i-lucide-cookie"
+        :count="s.voucher_snack.count"
+        class="mb-4"
+      >
+        <p
+          v-if="!s.voucher_snack.rows.length"
+          class="py-4 text-center text-sm text-muted"
+        >
+          Belum ada nomor voucher yang diisi. Isi di form booking, atau lewat Ubah data pesanan.
+        </p>
+        <ul
+          v-else
+          class="max-h-96 divide-y divide-default overflow-y-auto text-sm"
+        >
+          <li
+            v-for="v in s.voucher_snack.rows"
+            :key="v.order_id"
+            class="flex items-center justify-between gap-4 py-2.5"
+          >
+            <span class="min-w-0">
+              <b class="break-words text-highlighted">{{ v.name }}</b>
+              <span class="block text-xs break-words text-muted num">{{ v.voucher }} · {{ angka(v.tickets) }} tiket<template v-if="!eventId"> · {{ v.event }}</template></span>
+            </span>
+            <b class="shrink-0 num">{{ angka(v.count) }} voucher</b>
+          </li>
+        </ul>
+      </AppPanel>
 
       <AppPanel
         title="Pembayaran"
