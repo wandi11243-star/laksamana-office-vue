@@ -71,7 +71,7 @@ const KOLOM = [
   { value: 'nama', label: 'Nama' },
   { value: 'hp', label: 'Nomor HP' },
 ]
-const STATUS = [{ value: 'semua', label: 'Semua status' }, { value: 'belum', label: 'Belum bayar' }, { value: 'dp', label: 'DP' }, { value: 'lunas', label: 'Lunas' }, { value: 'batal', label: 'Dibatalkan' }, { value: 'refund', label: 'Direfund' }]
+const STATUS = [{ value: 'semua', label: 'Pesanan aktif' }, { value: 'belum', label: 'Belum bayar' }, { value: 'dp', label: 'DP' }, { value: 'lunas', label: 'Lunas' }, { value: 'batal', label: 'Dibatalkan' }, { value: 'refund', label: 'Direfund' }]
 const METODE = [{ value: 'semua', label: 'Semua metode' }, ...METODE_TIKET]
 
 const lihat = ref('')

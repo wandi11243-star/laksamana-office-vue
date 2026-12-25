@@ -224,7 +224,9 @@ function batalkan() {
           </span>
           <div class="min-w-0">
             <p class="text-sm font-semibold text-highlighted">
-              {{ status.label }} · {{ jumlahTiket }} tiket<template v-if="pesanan.ticket_only">
+              {{ status.label }} · {{ jumlahTiket }} tiket<template v-if="pesanan.promo">
+                · Promo {{ pesanan.promo }}
+              </template><template v-if="pesanan.ticket_only">
                 · Ticket Only
               </template>
             </p>

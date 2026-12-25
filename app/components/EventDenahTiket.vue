@@ -115,7 +115,7 @@ const hargaKursi = (k: ObjekDenah) => kelasById.value.get(k.class_id ?? '')?.pri
 const totalDipilih = computed(() => kursiDipilih.value.reduce((a, k) => a + hargaKursi(k), 0))
 
 // ── the booking form ──
-const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', email: '', tiketOnly: false, metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '' })
+const baru = () => ({ channel: 'on_the_spot', nama: '', hp: '', email: '', tiketOnly: false, metode: 'qris_bri', nominal: '', izin: '', alasanBayar: '', harga: {} as Record<string, string>, alasanHarga: '', berdiri: 1, hargaBerdiri: '', promo: 'tanpa' })
 const form = ref(baru())
 const lembar = ref<'' | 'kursi' | 'berdiri'>('')
 const lembarBuka = computed({ get: () => lembar.value !== '', set: v => (lembar.value = v ? lembar.value : '') })
@@ -139,15 +139,32 @@ function bukaForm(jenis: 'kursi' | 'berdiri') {
 }
 const gratis = computed(() => form.value.metode === 'compliment')
 const qtyBerdiri = computed(() => Math.max(1, Math.floor(Number(form.value.berdiri) || 1)))
+// ── promo: picked in the form, priced by the server; this is the preview ──
+const promoBuka = ref(false)
+const promoAktif = computed(() => (data.value?.promos ?? []).filter(p => p.active))
+const promo = computed(() => (gratis.value ? undefined : promoAktif.value.find(p => p.id === form.value.promo)))
+/** One line per seat, or the single standing line. */
+const hitungPromo = computed(() => promo.value
+  ? hargaPromo(promo.value, lembar.value === 'berdiri'
+      ? [{ classId: kelasStanding.value?.id ?? '', list: kelasStanding.value?.price ?? 0, qty: qtyBerdiri.value }]
+      : kursiDipilih.value.map(k => ({ classId: k.class_id ?? '', list: hargaKursi(k), qty: 1 })))
+  : undefined)
+const promoKursi = computed(() => new Map(kursiDipilih.value.flatMap((k, i) => {
+  const h = lembar.value === 'kursi' ? hitungPromo.value?.harga[i] : null
+  return h == null ? [] : [[k.id, h] as const]
+})))
+const promoBerdiri = computed(() => (lembar.value === 'berdiri' ? hitungPromo.value?.harga[0] ?? null : null))
+const nilaiKursi = (k: ObjekDenah) => promoKursi.value.get(k.id) ?? (Number(form.value.harga[k.id]) || 0)
 const totalForm = computed(() => {
   if (gratis.value) return 0
   return lembar.value === 'berdiri'
-    ? (Number(form.value.hargaBerdiri) || 0) * qtyBerdiri.value
-    : kursiDipilih.value.reduce((a, k) => a + (Number(form.value.harga[k.id]) || 0), 0)
+    ? promoBerdiri.value ?? (Number(form.value.hargaBerdiri) || 0) * qtyBerdiri.value
+    : kursiDipilih.value.reduce((a, k) => a + nilaiKursi(k), 0)
 })
+// a promo price is not a price typed over: it needs no reason
 const hargaDiubah = computed(() => !gratis.value && (lembar.value === 'berdiri'
-  ? (Number(form.value.hargaBerdiri) || 0) !== (kelasStanding.value?.price ?? 0)
-  : kursiDipilih.value.some(k => (Number(form.value.harga[k.id]) || 0) !== hargaKursi(k))))
+  ? promoBerdiri.value === null && (Number(form.value.hargaBerdiri) || 0) !== (kelasStanding.value?.price ?? 0)
+  : kursiDipilih.value.some(k => !promoKursi.value.has(k.id) && (Number(form.value.harga[k.id]) || 0) !== hargaKursi(k))))
 const pesanDulu = computed(() => form.value.channel === 'pesan_dulu')
 /** A counter sale is paid on the spot; a booking ahead may wait or pay a part. */
 watch(() => form.value.channel, (c) => {
@@ -188,7 +205,9 @@ async function simpan() {
       ? 'Compliment wajib mencantumkan pemberi izin dan alasan.'
       : hargaDiubah.value && !f.alasanHarga.trim()
         ? 'Harga diubah: alasan wajib diisi.'
-        : dibayar.value > totalForm.value ? `Nominal melebihi total ${rupiah(totalForm.value)}.` : ''
+        : promo.value?.type === 'gratis' && hitungPromo.value?.pesan
+          ? hitungPromo.value.pesan
+          : dibayar.value > totalForm.value ? `Nominal melebihi total ${rupiah(totalForm.value)}.` : ''
   if (salah) return toast.add({ title: salah, color: 'error' })
 
   const berdiri = lembar.value === 'berdiri'
@@ -201,9 +220,10 @@ async function simpan() {
     phone: f.hp.trim(),
     email: f.email.trim() || undefined,
     ticket_only: f.tiketOnly,
-    seats: berdiri ? [] : kursiDipilih.value.map(k => ({ id: k.id, ...harga(Number(f.harga[k.id]) || 0, hargaKursi(k)) })),
+    promo_id: promo.value?.id,
+    seats: berdiri ? [] : kursiDipilih.value.map(k => ({ id: k.id, ...(promoKursi.value.has(k.id) ? {} : harga(Number(f.harga[k.id]) || 0, hargaKursi(k))) })),
     general: berdiri && kelasStanding.value
-      ? [{ class_id: kelasStanding.value.id, qty: qtyBerdiri.value, ...harga(Number(f.hargaBerdiri) || 0, kelasStanding.value.price) }]
+      ? [{ class_id: kelasStanding.value.id, qty: qtyBerdiri.value, ...(promoBerdiri.value === null ? harga(Number(f.hargaBerdiri) || 0, kelasStanding.value.price) : {}) }]
       : [],
     ...(f.metode === 'belum' ? {} : { payment: { method: f.metode, amount: pesanDulu.value && f.nominal ? Number(f.nominal) : undefined, approver: f.izin.trim(), reason: f.alasanBayar.trim() } }),
   })
@@ -417,6 +437,16 @@ async function sesudahDenah() {
           >
             {{ tombolStanding }}
           </UButton>
+          <UButton
+            v-if="bolehAturDenah"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-tag"
+            class="min-h-11"
+            @click="promoBuka = true"
+          >
+            Promo{{ promoAktif.length ? ` (${promoAktif.length})` : '' }}
+          </UButton>
           <template v-if="bolehAturDenah">
             <UButton
               color="neutral"
@@ -579,6 +609,19 @@ async function sesudahDenah() {
           />
         </UFormField>
 
+        <UFormField
+          v-if="promoAktif.length && !gratis"
+          class="min-w-0"
+          label="Promo"
+          :help="promo ? hitungPromo?.pesan || ringkasPromo(promo) : undefined"
+        >
+          <USelect
+            v-model="form.promo"
+            :items="[{ value: 'tanpa', label: 'Tanpa promo' }, ...promoAktif.map(p => ({ value: p.id, label: p.name }))]"
+            class="w-full"
+          />
+        </UFormField>
+
         <template v-if="lembar === 'berdiri'">
           <UFormField
             v-if="kelasBerdiri.length > 1"
@@ -600,10 +643,11 @@ async function sesudahDenah() {
                 class="w-full"
               />
             </UFormField>
-            <UFormField label="Harga per tiket">
+            <UFormField :label="promoBerdiri === null ? 'Harga per tiket' : 'Harga promo (total)'">
               <AppNominal
-                v-model="form.hargaBerdiri"
-                :disabled="gratis"
+                :model-value="promoBerdiri === null ? form.hargaBerdiri : promoBerdiri"
+                :disabled="gratis || promoBerdiri !== null"
+                @update:model-value="form.hargaBerdiri = $event"
               />
             </UFormField>
           </div>
@@ -618,8 +662,9 @@ async function sesudahDenah() {
             :label="`Lt.${k.floor}${k.meja ? ` · ${k.meja}` : ''} · Kursi ${k.label} (${kelasById.get(k.class_id ?? '')?.name ?? '-'})`"
           >
             <AppNominal
-              v-model="form.harga[k.id]"
-              :disabled="gratis"
+              :model-value="promoKursi.get(k.id) ?? form.harga[k.id]"
+              :disabled="gratis || promoKursi.has(k.id)"
+              @update:model-value="form.harga[k.id] = $event"
             />
           </UFormField>
         </div>
@@ -710,6 +755,14 @@ async function sesudahDenah() {
       :denah="data"
       @selesai="sesudahDenah"
       @tutup="ubahDenah = false"
+    />
+    <EventPromo
+      v-if="bolehAturDenah && data"
+      v-model:open="promoBuka"
+      :event-id="eventId"
+      :promos="data.promos ?? []"
+      :kelas="data.classes"
+      :segarkan="refresh"
     />
     <EventDenahTemplat
       v-if="bolehAturDenah"
