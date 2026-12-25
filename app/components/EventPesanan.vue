@@ -8,7 +8,6 @@ import { useLoketTiket } from '~/composables/useLoketTiket'
 import { METODE_TIKET, labelMetode, kelompokKursi, labelSumber, waktuWib } from '~/utils/event-denah'
 import type { PesananTiket } from '~/utils/event-denah'
 import type { UrutKolom } from '~/utils/urut-tabel'
-import { bolehUbahEvent, peranEvent } from '~/utils/layar/event'
 import { angka, rupiah } from '~/utils/format'
 
 const props = defineProps<{ eventId: string, bolehUbah: boolean }>()
@@ -111,37 +110,7 @@ const tempat = (p: PesananTiket) => [
 ]
 const jumlahTiket = (p: PesananTiket) => p.tickets ?? p.seats.length + p.standing
 
-// Guests are marked in from the list itself; scanning their QR on Check-in does the same.
-const me = useMe()
-const toast = useToast()
-const bolehCheckin = computed(() => bolehUbahEvent('checkin', peranEvent(me.value)))
 const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
-const bisaMasuk = (p: PesananTiket) => p.status === 'Paid' && bolehCheckin.value && belumMasuk(p) > 0
-const tamu = ref<PesananTiket>()
-const datang = ref(1)
-const menandai = ref('')
-function mintaMasuk(p: PesananTiket) {
-  // one person: nothing to ask
-  if (belumMasuk(p) === 1) return tandai(p, 1)
-  datang.value = belumMasuk(p)
-  tamu.value = p
-}
-async function tandai(p: PesananTiket, orang: number) {
-  if (menandai.value) return
-  menandai.value = p.id
-  try {
-    const r = await loket.masuk(p.id, (p.arrived ?? 0) + orang)
-    await refresh()
-    tamu.value = undefined
-    toast.add({ title: `✓ ${p.name} masuk ${angka(r.arrived)}/${angka(r.tickets)}`, color: 'success' })
-  }
-  catch (e) {
-    toast.add({ title: apiErrorMessage(e), color: 'error' })
-  }
-  finally {
-    menandai.value = ''
-  }
-}
 </script>
 
 <template>
@@ -345,18 +314,13 @@ async function tandai(p: PesananTiket, orang: number) {
                 </AppStatus>
               </td>
               <td class="space-y-1.5 px-3 py-3 text-right">
-                <UButton
-                  v-if="bisaMasuk(p)"
-                  color="success"
+                <EventTandaiMasuk
+                  :pesanan="p"
+                  :event-id="eventId"
+                  :segarkan="sesudahUbah"
                   size="sm"
-                  icon="i-lucide-door-open"
                   class="whitespace-nowrap"
-                  :loading="menandai === p.id"
-                  :disabled="Boolean(menandai)"
-                  @click.stop="mintaMasuk(p)"
-                >
-                  Tandai masuk
-                </UButton>
+                />
                 <UButton
                   :color="bisaBayar(p) ? 'primary' : 'neutral'"
                   :variant="bisaBayar(p) ? 'solid' : 'outline'"
@@ -448,17 +412,12 @@ async function tandai(p: PesananTiket, orang: number) {
             </AppStatus>
           </div>
           <div class="grid gap-2">
-            <UButton
-              v-if="bisaMasuk(p)"
-              color="success"
-              icon="i-lucide-door-open"
+            <EventTandaiMasuk
+              :pesanan="p"
+              :event-id="eventId"
+              :segarkan="sesudahUbah"
               class="min-h-11 justify-center"
-              :loading="menandai === p.id"
-              :disabled="Boolean(menandai)"
-              @click.stop="mintaMasuk(p)"
-            >
-              Tandai masuk
-            </UButton>
+            />
             <UButton
               v-if="bisaBayar(p)"
               color="primary"
@@ -492,44 +451,6 @@ async function tandai(p: PesananTiket, orang: number) {
         {{ angka(total) }} pesanan
       </p>
     </template>
-
-    <ResponsiveSheet
-      :open="Boolean(tamu)"
-      title="Tandai masuk"
-      :description="tamu ? `${tamu.name} · ${angka(belumMasuk(tamu))} dari ${angka(jumlahTiket(tamu))} belum masuk` : undefined"
-      @update:open="(v: boolean) => { if (!v) tamu = undefined }"
-    >
-      <UFormField
-        v-if="tamu"
-        label="Berapa orang yang datang sekarang?"
-      >
-        <UInputNumber
-          v-model="datang"
-          :min="1"
-          :max="belumMasuk(tamu)"
-          size="xl"
-          class="w-full"
-        />
-      </UFormField>
-      <template #footer>
-        <UButton
-          color="success"
-          class="min-h-12 justify-center"
-          :loading="Boolean(menandai)"
-          :disabled="Boolean(menandai)"
-          @click="tamu && tandai(tamu, datang || 1)"
-        >
-          {{ menandai ? 'Memproses…' : `${angka(datang || 1)} orang masuk` }}
-        </UButton>
-        <UButton
-          color="neutral"
-          variant="outline"
-          @click="tamu = undefined"
-        >
-          Batal
-        </UButton>
-      </template>
-    </ResponsiveSheet>
 
     <EventPesananLembar
       :pesanan="pesanan"

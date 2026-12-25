@@ -62,6 +62,7 @@ const RUPA: Record<string, { kartu: string, ikon: string, kursi: string }> = {
 }
 const rupa = computed(() => RUPA[status.value.color] ?? RUPA.neutral!)
 const jumlahTiket = computed(() => (props.pesanan?.seats.length ?? 0) + (props.pesanan?.standing ?? 0))
+const masuk = computed(() => props.pesanan?.arrived ?? 0)
 const persen = computed(() => (props.pesanan?.total ? Math.min(100, Math.round((props.pesanan.paid / props.pesanan.total) * 100)) : 0))
 const riwayat = computed(() => props.pesanan?.payments ?? [])
 
@@ -226,6 +227,14 @@ function batalkan() {
             </template>
           </p>
         </template>
+        <AppStatus
+          v-if="masuk"
+          :color="masuk < jumlahTiket ? 'info' : 'success'"
+          icon="i-lucide-door-open"
+          class="mt-3"
+        >
+          {{ masuk < jumlahTiket ? `Masuk ${masuk}/${jumlahTiket}` : 'Sudah masuk' }}
+        </AppStatus>
         <AppStatus
           v-if="menunggu"
           color="warning"
@@ -450,6 +459,13 @@ function batalkan() {
       </div>
     </div>
     <template #footer>
+      <EventTandaiMasuk
+        v-if="pesanan && !langkah"
+        :pesanan="pesanan"
+        :event-id="eventId"
+        :segarkan="() => emit('selesai')"
+        class="col-span-2 min-h-12 justify-center"
+      />
       <UButton
         v-if="belum && bolehUbah && !menunggu && langkah === ''"
         color="primary"
