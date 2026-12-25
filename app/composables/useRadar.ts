@@ -85,10 +85,12 @@ export interface RadarVipDp { ada: boolean, total: number | null, rincian: { nom
 
 /** Ticket sales of a ticketed event; `terjual` = booked or paid. */
 export interface RadarTiket {
+  /** places on the plan plus the quota of zones without numbers */
+  kapasitas: number
   total: number
   lunas: number
   masuk: number
-  kelas: { nama: string, harga: number, terjual: number, lunas: number, masuk: number }[]
+  kelas: { nama: string, harga: number, kapasitas: number, terjual: number, lunas: number, masuk: number }[]
   promo: { name: string, type: 'bertingkat' | 'gratis', tiers: { min: number, price: number }[], buy: number, free: number }[]
   paket: { nama: string, paket: string, area: string, harga: number, free: boolean }[]
   catatanPaket: string
