@@ -26,6 +26,7 @@ const buka = computed({ get: () => Boolean(props.pesanan) && !lain.value, set: (
   if (!v && !lain.value) emit('tutup')
 } })
 
+const berkas = ref<File | null>(null)
 const terima = ref({ metode: 'qris_bri', nominal: '', izin: '', alasan: '', batal: '', hangus: false })
 const refund = ref({ nominal: '', metode: 'transfer_uob', alasan: '' })
 /** an action as a tile: icon above the word, easy to hit with a thumb */
@@ -38,6 +39,7 @@ let kunci = ''
 watch(() => props.pesanan?.id, () => {
   langkah.value = props.langsungBayar ? 'bayar' : ''
   terima.value = { metode: 'qris_bri', nominal: '', izin: '', alasan: '', batal: '', hangus: false }
+  berkas.value = null
   refund.value = { nominal: '', metode: 'transfer_uob', alasan: '' }
   kunci = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }, { immediate: true })
@@ -118,6 +120,12 @@ async function bayar() {
   let hasil: BuktiBayar | undefined
   await jalankan('bayar', async () => {
     const o = await loket.bayar(p.id, { key: kunci, method: t.metode, amount: Number(t.nominal) || undefined, approver: t.izin.trim(), reason: t.alasan.trim() })
+    const slip = t.metode === 'compliment' ? null : berkas.value
+    if (slip) {
+      await loket.unggahBukti(p.id, slip).catch((e) => {
+        toast.add({ title: `Pembayaran tersimpan, tapi bukti bayar gagal diunggah: ${apiErrorMessage(e)}`, color: 'warning', duration: 10000 })
+      })
+    }
     const paid = sudahDibayar(o)
     hasil = { nama: p.name, hp: p.phone, dibayar: paid - before, sisa: o.payment_status === 'Paid' ? 0 : o.total - paid }
   }, 'Pembayaran tersimpan.')
@@ -368,6 +376,16 @@ function batalkan() {
           </ul>
         </section>
 
+        <EventBukti
+          v-if="pesanan.box_office && (pesanan.proofs?.length || (bolehUbah && riwayat.length))"
+          :key="pesanan.id"
+          :order-id="pesanan.id"
+          :event-id="eventId"
+          :daftar="pesanan.proofs ?? []"
+          :boleh-ubah="bolehUbah"
+          :segarkan="() => emit('selesai')"
+        />
+
         <div
           v-if="wa || bisaPindah || bisaRefund || bolehKoreksi || pesanan.status === 'Paid' || (belum && bolehUbah)"
           class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]"
@@ -452,6 +470,7 @@ function batalkan() {
         v-model:nominal="terima.nominal"
         v-model:izin="terima.izin"
         v-model:alasan="terima.alasan"
+        v-model:berkas="berkas"
         :sisa="pesanan.remaining"
         :boleh-dp="bolehDp"
       />

@@ -20,6 +20,20 @@ const metode = defineModel<string>('metode', { required: true })
 const nominal = defineModel<string>('nominal', { required: true })
 const izin = defineModel<string>('izin', { required: true })
 const alasan = defineModel<string>('alasan', { required: true })
+/** the slip to file with this payment, optional */
+const berkas = defineModel<File | null>('berkas', { default: null })
+
+const toast = useToast()
+function pilihBerkas(e: Event) {
+  const el = e.target as HTMLInputElement
+  const f = el.files?.[0] ?? null
+  const salah = f ? tolakBukti(f) : ''
+  if (salah) {
+    toast.add({ title: salah, color: 'error' })
+    el.value = ''
+  }
+  berkas.value = salah ? null : f
+}
 
 const pilihan = computed(() => (props.bolehBelum ? [{ value: 'belum', label: 'Belum bayar' }, ...METODE_TIKET] : METODE_TIKET))
 const bayar = computed(() => !['belum', 'compliment'].includes(metode.value))
@@ -95,6 +109,19 @@ const dibayar = computed(() => Number(isi.value) || 0)
         </UButton>
       </div>
     </div>
+
+    <UFormField
+      v-if="bayar"
+      label="Bukti bayar (opsional)"
+      help="Foto atau PDF bukti transfer / QRIS."
+    >
+      <input
+        type="file"
+        accept="image/*,application/pdf"
+        class="block w-full min-w-0 text-sm file:me-3 file:min-h-11 file:rounded-[10px] file:border file:border-default file:bg-default file:px-3 file:font-semibold"
+        @change="pilihBerkas"
+      >
+    </UFormField>
 
     <div
       v-if="metode === 'compliment'"

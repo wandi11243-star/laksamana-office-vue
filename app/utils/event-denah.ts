@@ -26,6 +26,7 @@ export interface RefundTiket { status: string, amount: number, method: string, r
 /** One live ticket of an order, for the e-ticket screen. */
 export interface TiketPesanan { id: string, number: string, qr: string, status: string, class: string, seat: string, table: string, floor: string }
 export interface BookingDenah {
+  proofs?: BuktiFile[]
   tickets?: number
   arrived?: number
   id: string
@@ -44,6 +45,8 @@ export interface BookingDenah {
   remaining: number
   payments: PembayaranTiket[]
 }
+/** A photo or PDF of a transfer / QRIS slip filed with an order. */
+export interface BuktiFile { key: string, name: string, at: string, by: string }
 /** One payment received; `void` = recorded wrongly, no longer counted. */
 export interface PembayaranTiket { key: string, method: string, amount: number, at: string | null, by: string, void: boolean }
 /** What the "money received" sheet shows and sends on WhatsApp. */
@@ -242,6 +245,7 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 
 /** One order as the booking sheet and the order list show it. */
 export interface PesananTiket {
+  proofs?: BuktiFile[]
   /** name of the promo chosen at booking; '' = none */
   promo?: string
   /** tickets of this order already scanned in at the door */

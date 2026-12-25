@@ -26,6 +26,13 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     pindah: (orderId: string, moves: { from: string, to: string }[]) => kirim(`/event/bookings/${orderId}/move`, { moves }),
     ajukanRefund: (orderId: string, body: { amount: number, method: string, reason: string }) => kirim(`/event/bookings/${orderId}/refunds`, body),
     setujuiRefund: (refundId: string) => kirim(`/event/refunds/${refundId}/approve`),
+    /** Photos are shrunk first: a phone shot is several MB and uploads crawl. */
+    unggahBukti: async (orderId: string, file: File) => {
+      const data = await buktiKeDataUri(file)
+      return kirim(`/event/bookings/${orderId}/proofs`, { dataBase64: data, fileName: namaBukti(file, data), mimeType: data.slice(5, data.indexOf(';')) })
+    },
+    bukti: (orderId: string, key: string) => api<Blob>(`/event/bookings/${orderId}/proofs/${key}`, { responseType: 'blob' }),
+    hapusBukti: (orderId: string, key: string) => api(`/event/bookings/${orderId}/proofs/${key}`, { method: 'DELETE' }),
     simpanPromo: (promos: unknown[]) => api(`${acara()}/promos`, { method: 'PUT', body: { promos } }),
     masuk: (orderId: string, arrived: number) => kirim<{ arrived: number, tickets: number }>(`/event/bookings/${orderId}/arrivals`, { arrived }),
     koreksi: (orderId: string, body: { reason: string, total?: number, remove?: boolean, payment?: { key: string, method: string, amount: number } }) => kirim(`/event/bookings/${orderId}/corrections`, body),
