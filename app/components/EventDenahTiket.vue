@@ -10,7 +10,7 @@ import { JENIS_PESANAN, ekstraKosong, isiEkstra, STATUS_KURSI, cocokKursi, denah
 import type { JenisPesanan, BuktiBayar, ObjekDenah, PesananTiket, SaringDenah, StatusKursi } from '~/utils/event-denah'
 import { angka, rupiah } from '~/utils/format'
 
-const props = defineProps<{ eventId: string, bolehUbah: boolean, kasir: boolean }>()
+const props = defineProps<{ eventId: string, bolehUbah: boolean, kasir: boolean, bolehKunci?: boolean }>()
 const emit = defineEmits<{ berubah: [] }>()
 
 const toast = useToast()
@@ -281,6 +281,8 @@ async function bukaKunci() {
   const k = lihatKunci.value
   if (k && await jalankan('buka', () => loket.kunci([k.id], false, ''), `Kursi ${k.label} dibuka lagi.`)) lihatKunci.value = undefined
 }
+/** Reservasi sells like a cashier but may lock and unlock too. */
+const bisaKunci = computed(() => props.bolehUbah && (props.bolehKunci || !props.kasir))
 /** Every locked seat of the opened table, released in one go. */
 const terkunciMeja = computed(() => kursiMeja.value.filter(k => k.status === 'locked'))
 const alasanTerkunci = computed(() => [...new Set(terkunciMeja.value.map(k => k.lock_reason).filter(Boolean))].join(', '))
@@ -760,7 +762,7 @@ async function sesudahDenah() {
         />
 
         <div
-          v-if="lembar === 'kursi' && kursiDipilih.length && !kasir"
+          v-if="lembar === 'kursi' && kursiDipilih.length && bisaKunci"
           class="flex flex-wrap items-end gap-2 border-t border-default pt-3"
         >
           <UFormField
@@ -881,7 +883,7 @@ async function sesudahDenah() {
           >
             <span class="min-w-0 break-words text-sm text-muted">{{ alasanTerkunci || 'Tidak dijual.' }}</span>
             <UButton
-              v-if="bolehAturDenah"
+              v-if="bisaKunci"
               color="primary"
               icon="i-lucide-lock-open"
               class="ms-auto min-h-11"
@@ -894,7 +896,7 @@ async function sesudahDenah() {
             <span
               v-else
               class="text-sm text-muted"
-            >Dibuka lewat Event › Ticketing.</span>
+            >Dibuka oleh tim Event atau Reservasi.</span>
           </div>
           <div
             v-if="bookingById.has(t.orderId)"
@@ -945,7 +947,7 @@ async function sesudahDenah() {
     >
       <template #footer>
         <UButton
-          v-if="bolehUbah && !kasir"
+          v-if="bisaKunci"
           color="primary"
           :loading="sibuk === 'buka'"
           :disabled="Boolean(sibuk)"
