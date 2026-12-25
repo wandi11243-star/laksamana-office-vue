@@ -8,6 +8,7 @@ import { useLoketTiket } from '~/composables/useLoketTiket'
 import { METODE_TIKET, labelMetode, kelompokKursi, labelSumber, waktuWib } from '~/utils/event-denah'
 import type { PesananTiket } from '~/utils/event-denah'
 import type { UrutKolom } from '~/utils/urut-tabel'
+import { bolehUbahEvent, peranEvent } from '~/utils/layar/event'
 import { angka, rupiah } from '~/utils/format'
 
 const props = defineProps<{ eventId: string, bolehUbah: boolean }>()
@@ -33,7 +34,7 @@ const halQ = diAlamat('hal', '1')
 const hal = computed({ get: () => Number(halQ.value) || 1, set: v => (halQ.value = String(v)) })
 
 // Column headers sort on the server: the plugin's own sort would only order this page.
-const URUT = ['name', 'seats', 'total', 'remaining', 'status']
+const URUT = ['name', 'seats', 'tickets', 'total', 'paid', 'remaining', 'status']
 const sort = computed(() => (URUT.includes(String(route.query.sort)) ? String(route.query.sort) : undefined))
 const dir = computed(() => (sort.value ? (route.query.dir === 'desc' ? 'desc' : 'asc') : undefined))
 function urutkan(e: Event) {
@@ -100,16 +101,47 @@ const tampilStatus = (p: PesananTiket) => p.refund && p.status !== 'Refunded'
           ? { teks: 'DP', color: 'info' as const, icon: 'i-lucide-circle-dashed' }
           : { teks: 'Belum bayar', color: 'warning' as const, icon: 'i-lucide-clock' }
       : { teks: p.status === 'Refunded' ? 'Direfund' : 'Dibatalkan', color: 'neutral' as const, icon: 'i-lucide-x' }
-/** One entry per table (or loose chairs) of a floor, shown as a small label each. */
+/** One label per table (or loose chairs) with every chair number, then the people without a chair. */
 const tempat = (p: PesananTiket) => [
   ...kelompokKursi(p.seats).map(g => ({
     lantai: `Lt.${g.floor}`,
-    teks: g.meja ? `${g.nama} · ${g.nomor.length} kursi` : g.nomor.length > 4 ? `${g.nomor.length} kursi` : `Kursi ${g.nomor.join(', ')}`,
+    teks: `${g.meja ? `${g.nama} · kursi` : 'Kursi'} ${g.nomor.join(', ')}`,
   })),
-  ...(p.standing ? [{ lantai: '', teks: `${p.standing} standing` }] : []),
+  ...(p.standing ? [{ lantai: '', teks: `Tanpa kursi · ${angka(p.standing)} orang` }] : []),
 ]
-/** "Sudah masuk 2/10", empty until someone of the order is scanned in. */
-const masuk = (p: PesananTiket) => (p.arrived ? `Sudah masuk ${angka(p.arrived)}/${angka(p.seats.length + p.standing)}` : '')
+const jumlahTiket = (p: PesananTiket) => p.tickets ?? p.seats.length + p.standing
+
+// Guests are marked in from the list itself; scanning their QR on Check-in does the same.
+const me = useMe()
+const toast = useToast()
+const bolehCheckin = computed(() => bolehUbahEvent('checkin', peranEvent(me.value)))
+const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
+const bisaMasuk = (p: PesananTiket) => p.status === 'Paid' && bolehCheckin.value && belumMasuk(p) > 0
+const tamu = ref<PesananTiket>()
+const datang = ref(1)
+const menandai = ref('')
+function mintaMasuk(p: PesananTiket) {
+  // one person: nothing to ask
+  if (belumMasuk(p) === 1) return tandai(p, 1)
+  datang.value = belumMasuk(p)
+  tamu.value = p
+}
+async function tandai(p: PesananTiket, orang: number) {
+  if (menandai.value) return
+  menandai.value = p.id
+  try {
+    const r = await loket.masuk(p.id, (p.arrived ?? 0) + orang)
+    await refresh()
+    tamu.value = undefined
+    toast.add({ title: `✓ ${p.name} masuk ${angka(r.arrived)}/${angka(r.tickets)}`, color: 'success' })
+  }
+  catch (e) {
+    toast.add({ title: apiErrorMessage(e), color: 'error' })
+  }
+  finally {
+    menandai.value = ''
+  }
+}
 </script>
 
 <template>
@@ -215,12 +247,14 @@ const masuk = (p: PesananTiket) => (p.arrived ? `Sudah masuk ${angka(p.arrived)}
           @urut-kolom="urutkan"
         >
           <colgroup>
-            <col class="w-52">
+            <col class="w-44">
             <col>
-            <col class="w-32">
+            <col class="w-16">
+            <col class="w-28">
+            <col class="w-28">
+            <col class="w-28">
             <col class="w-36">
             <col class="w-36">
-            <col class="w-40">
           </colgroup>
           <thead class="bg-muted text-left text-xs text-muted">
             <tr class="border-b border-default">
@@ -231,7 +265,13 @@ const masuk = (p: PesananTiket) => (p.arrived ? `Sudah masuk ${angka(p.arrived)}
                 Kursi
               </th>
               <th class="px-3 py-3 text-right font-semibold">
+                Tiket
+              </th>
+              <th class="px-3 py-3 text-right font-semibold">
                 Total
+              </th>
+              <th class="px-3 py-3 text-right font-semibold">
+                Dibayar
               </th>
               <th class="px-3 py-3 text-right font-semibold">
                 Sisa
@@ -269,21 +309,17 @@ const masuk = (p: PesananTiket) => (p.arrived ? `Sudah masuk ${angka(p.arrived)}
                   >{{ t.lantai }}</b>{{ t.teks }}</span>
                 </span>
               </td>
+              <td class="px-3 py-3 text-right font-bold text-highlighted num">
+                {{ angka(jumlahTiket(p)) }}
+              </td>
               <td class="px-3 py-3 text-right font-semibold text-highlighted num">
                 {{ rupiah(p.total) }}
               </td>
+              <td class="px-3 py-3 text-right text-highlighted num">
+                {{ rupiah(p.paid) }}
+              </td>
               <td class="px-3 py-3 text-right num">
-                <template v-if="p.status === 'Pending'">
-                  <b class="block text-error">{{ rupiah(p.remaining) }}</b>
-                  <span
-                    v-if="p.paid"
-                    class="block text-xs text-muted"
-                  >dibayar {{ rupiah(p.paid) }}</span>
-                </template>
-                <span
-                  v-else
-                  class="text-muted"
-                >—</span>
+                <b :class="p.remaining ? 'text-error' : 'font-normal text-muted'">{{ rupiah(p.remaining) }}</b>
               </td>
               <td class="px-3 py-3">
                 <AppStatus
@@ -298,12 +334,29 @@ const masuk = (p: PesananTiket) => (p.arrived ? `Sudah masuk ${angka(p.arrived)}
                 </template><template v-if="p.ticket_only">
                   · Ticket Only
                 </template></span>
-                <span
-                  v-if="masuk(p)"
-                  class="mt-1 block text-xs font-semibold text-success num"
-                >{{ masuk(p) }}</span>
+                <AppStatus
+                  v-if="p.arrived"
+                  :color="belumMasuk(p) > 0 ? 'info' : 'success'"
+                  icon="i-lucide-door-open"
+                  size="sm"
+                  class="mt-1"
+                >
+                  {{ belumMasuk(p) > 0 ? `Masuk ${angka(p.arrived)}/${angka(jumlahTiket(p))}` : 'Sudah masuk' }}
+                </AppStatus>
               </td>
-              <td class="px-3 py-3 text-right">
+              <td class="space-y-1.5 px-3 py-3 text-right">
+                <UButton
+                  v-if="bisaMasuk(p)"
+                  color="success"
+                  size="sm"
+                  icon="i-lucide-door-open"
+                  class="whitespace-nowrap"
+                  :loading="menandai === p.id"
+                  :disabled="Boolean(menandai)"
+                  @click.stop="mintaMasuk(p)"
+                >
+                  Tandai masuk
+                </UButton>
                 <UButton
                   :color="bisaBayar(p) ? 'primary' : 'neutral'"
                   :variant="bisaBayar(p) ? 'solid' : 'outline'"
@@ -347,18 +400,65 @@ const masuk = (p: PesananTiket) => (p.arrived ? `Sudah masuk ${angka(p.arrived)}
                 class="me-1 text-muted"
               >{{ t.lantai }}</b>{{ t.teks }}</span>
             </span>
-            <span class="text-xs text-muted num">
-              Total <b class="text-highlighted">{{ rupiah(p.total) }}</b>
-              <template v-if="p.status === 'Pending'">
-                · dibayar {{ rupiah(p.paid) }} · <b class="text-error">sisa {{ rupiah(p.remaining) }}</b>
-              </template>
-            </span>
-            <span
-              v-if="masuk(p)"
-              class="text-xs font-semibold text-success num"
-            >{{ masuk(p) }}</span>
+            <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs num">
+              <div>
+                <dt class="text-muted">
+                  Jumlah tiket
+                </dt>
+                <dd class="text-sm font-bold text-highlighted">
+                  {{ angka(jumlahTiket(p)) }}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-muted">
+                  Total
+                </dt>
+                <dd class="text-sm font-bold text-highlighted">
+                  {{ rupiah(p.total) }}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-muted">
+                  Dibayar
+                </dt>
+                <dd class="text-sm text-highlighted">
+                  {{ rupiah(p.paid) }}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-muted">
+                  Sisa
+                </dt>
+                <dd
+                  class="text-sm"
+                  :class="p.remaining ? 'font-bold text-error' : 'text-muted'"
+                >
+                  {{ rupiah(p.remaining) }}
+                </dd>
+              </div>
+            </dl>
+            <AppStatus
+              v-if="p.arrived"
+              :color="belumMasuk(p) > 0 ? 'info' : 'success'"
+              icon="i-lucide-door-open"
+              size="sm"
+              class="justify-self-start"
+            >
+              {{ belumMasuk(p) > 0 ? `Masuk ${angka(p.arrived)}/${angka(jumlahTiket(p))}` : 'Sudah masuk' }}
+            </AppStatus>
           </div>
           <div class="grid gap-2">
+            <UButton
+              v-if="bisaMasuk(p)"
+              color="success"
+              icon="i-lucide-door-open"
+              class="min-h-11 justify-center"
+              :loading="menandai === p.id"
+              :disabled="Boolean(menandai)"
+              @click.stop="mintaMasuk(p)"
+            >
+              Tandai masuk
+            </UButton>
             <UButton
               v-if="bisaBayar(p)"
               color="primary"
@@ -392,6 +492,44 @@ const masuk = (p: PesananTiket) => (p.arrived ? `Sudah masuk ${angka(p.arrived)}
         {{ angka(total) }} pesanan
       </p>
     </template>
+
+    <ResponsiveSheet
+      :open="Boolean(tamu)"
+      title="Tandai masuk"
+      :description="tamu ? `${tamu.name} · ${angka(belumMasuk(tamu))} dari ${angka(jumlahTiket(tamu))} belum masuk` : undefined"
+      @update:open="(v: boolean) => { if (!v) tamu = undefined }"
+    >
+      <UFormField
+        v-if="tamu"
+        label="Berapa orang yang datang sekarang?"
+      >
+        <UInputNumber
+          v-model="datang"
+          :min="1"
+          :max="belumMasuk(tamu)"
+          size="xl"
+          class="w-full"
+        />
+      </UFormField>
+      <template #footer>
+        <UButton
+          color="success"
+          class="min-h-12 justify-center"
+          :loading="Boolean(menandai)"
+          :disabled="Boolean(menandai)"
+          @click="tamu && tandai(tamu, datang || 1)"
+        >
+          {{ menandai ? 'Memproses…' : `${angka(datang || 1)} orang masuk` }}
+        </UButton>
+        <UButton
+          color="neutral"
+          variant="outline"
+          @click="tamu = undefined"
+        >
+          Batal
+        </UButton>
+      </template>
+    </ResponsiveSheet>
 
     <EventPesananLembar
       :pesanan="pesanan"

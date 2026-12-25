@@ -70,7 +70,7 @@ const kursi = computed(() => kelompokKursi(props.pesanan?.seats ?? []))
 const wa = computed(() => {
   const p = props.pesanan
   if (!p || (!belum.value && p.status !== 'Paid')) return ''
-  const tempat = [ringkasKursi(p.seats), p.standing ? `${p.standing} tiket standing` : ''].filter(Boolean).join(' · ')
+  const tempat = [ringkasKursi(p.seats), p.standing ? `${p.standing} tiket tanpa kursi` : ''].filter(Boolean).join(' · ')
   return tautanWa(p.phone, belum.value
     ? [
         `Halo ${p.name}, pesanan tiket Anda di Laksamana Muda belum lunas.`,
@@ -270,8 +270,8 @@ function batalkan() {
               v-if="pesanan.standing"
               class="rounded-panel border border-default p-3"
             >
-              <b class="block text-highlighted">Standing</b>
-              <span class="num">{{ pesanan.standing }} tiket</span>
+              <b class="block text-highlighted">Tanpa kursi</b>
+              <span class="num">{{ pesanan.standing }} orang</span>
             </li>
           </ul>
         </section>

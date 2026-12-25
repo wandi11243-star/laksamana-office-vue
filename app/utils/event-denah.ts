@@ -239,6 +239,7 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 export interface PesananTiket {
   /** tickets of this order already scanned in at the door */
   arrived?: number
+  tickets?: number
   id: string
   name: string
   phone: string
