@@ -38,7 +38,7 @@ const AKSI: Record<string, string> = {
   booked: 'Pesanan dibuat', dp: 'Terima DP', paid: 'Lunas', arrived: 'Tamu masuk', moved: 'Pindah kursi',
   seats_added: 'Kursi ditambah', exchanged: 'Tiket ditukar', contact_corrected: 'Data pesanan diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
   payment_voided: 'Pembayaran dihapus', removed: 'Pesanan dihapus', cancelled: 'Dibatalkan', dp_forfeited: 'Dibatalkan, DP hangus',
-  arrival_undone: 'Tamu masuk dibatalkan', restored: 'Pesanan dipulihkan', seats_removed: 'Tambahan dibatalkan',
+  arrival_undone: 'Tamu masuk dibatalkan', restored: 'Pesanan dipulihkan', seats_removed: 'Tambahan dibatalkan', places_removed: 'Kursi dihapus',
   refunded: 'Direfund', proof_added: 'Bukti bayar diunggah', proof_removed: 'Bukti bayar dihapus',
 }
 export const labelAksi = (a: string) => AKSI[a] ?? a
@@ -50,6 +50,7 @@ export interface RefundTiket { status: string, amount: number, method: string, r
 /** One live ticket of an order, for the e-ticket screen. */
 export interface TiketPesanan { id: string, number: string, qr: string, status: string, class: string, seat: string, table: string, floor: string }
 export interface BookingDenah {
+  extras?: KursiEkstra[]
   voucher_makan?: boolean
   /** snack voucher numbers given as a bonus, free text */
   voucher?: string
@@ -278,16 +279,38 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 
 /** One order as the booking sheet and the order list show it. */
 /** Places not drawn on the plan: `price` is for all `qty` of them, 0 = free. */
-export interface KursiEkstra { note: string, qty: number, price: number, tier: string }
+export interface KursiEkstra { line: number, note: string, qty: number, price: number, tier: string, meja: string, floor: string }
+/** Its note, unless that only repeats the table's name. */
+export function catatanEkstra(e: KursiEkstra) {
+  return [e.meja, `meja ${e.meja}`, namaMeja(e.meja)].some(n => n.toLowerCase() === e.note.toLowerCase()) ? '' : e.note
+}
+/** "Meja 34 · ekstra 88A"; without a table only its note. */
+export function judulEkstra(e: KursiEkstra) {
+  return e.meja ? `${namaMeja(e.meja)} · ekstra ${catatanEkstra(e)}`.trim() : `Kursi ekstra ${e.note}`
+}
+/** The tables of a plan to choose from, each with the class of its chairs. */
+export function daftarMeja(objek: ObjekDenah[]) {
+  const peta = new Map<string, { value: string, label: string, kelas: string }>()
+  for (const k of objek) {
+    if (k.kind === 'area' || k.kind === 'table' || !k.meja || peta.has(kunciMeja(k))) continue
+    peta.set(kunciMeja(k), { value: kunciMeja(k), label: `${namaMeja(k.meja)} · Lantai ${k.floor}`, kelas: k.class_id ?? '' })
+  }
+  return [...peta.values()].sort((a, b) => urutAngka(a.label, b.label))
+}
 
 /** The extra-chair rows of a form; `harga` null = the class price. */
-export interface EkstraIsian { note: string, qty: number | undefined, kelas: string, harga: string | null }
-export const ekstraKosong = (): EkstraIsian => ({ note: '', qty: undefined, kelas: '', harga: null })
+export interface EkstraIsian { note: string, qty: number | undefined, kelas: string, harga: string | null, meja: string }
+/** `meja` = a value of daftarMeja(), '' = no table */
+export const ekstraKosong = (meja = '', kelas = ''): EkstraIsian => ({ note: '', qty: undefined, kelas, harga: null, meja })
 /** What the server takes, or nothing when no extra chair is asked for. */
 export function isiEkstra(e: EkstraIsian, kelas: { id: string, price: number }[], gratis = false) {
   const qty = Math.max(0, Math.floor(Number(e.qty) || 0))
   const c = kelas.find(k => k.id === e.kelas) ?? kelas[0]
-  return qty && c ? { class_id: c.id, qty, price: gratis ? 0 : Number(e.harga ?? c.price) || 0, note: e.note.trim() } : null
+  const batas = e.meja.indexOf('|')
+  const meja = e.meja.slice(batas + 1)
+  return qty && c
+    ? { class_id: c.id, qty, price: gratis ? 0 : Number(e.harga ?? c.price) || 0, note: e.note.trim() || (meja && namaMeja(meja)), ...(meja ? { meja, floor: e.meja.slice(0, batas) } : {}) }
+    : null
 }
 
 export interface PesananTiket {
@@ -299,7 +322,7 @@ export interface PesananTiket {
   voucher?: string
   proofs?: BuktiFile[]
   /** what each place was sold for; a zone line covers `capacity` people */
-  lines?: { seat_id: string, price: number, capacity: number }[]
+  lines?: { seat_id: string, price: number, capacity: number, kind?: string }[]
   log?: CatatanPesanan[]
   additions?: TambahanTiket[]
   /** name of the promo chosen at booking; '' = none */
@@ -403,20 +426,40 @@ export function kelompokKursi(kursi: KursiPesanan[]) {
     .sort((a, b) => urutAngka(a.floor, b.floor) || urutAngka(a.meja, b.meja))
 }
 
+/** Orders with extra chairs at a table, by kunciMeja(). */
+export function ekstraPerMeja(bookings: BookingDenah[]) {
+  const peta = new Map<string, { b: BookingDenah, ekstra: KursiEkstra[] }[]>()
+  for (const b of bookings) {
+    for (const e of b.extras ?? []) {
+      if (!e.meja) continue
+      const isi = peta.get(kunciMeja(e)) ?? []
+      const punya = isi.find(x => x.b.id === b.id)
+      if (punya) punya.ekstra.push(e)
+      else isi.push({ b, ekstra: [e] })
+      peta.set(kunciMeja(e), isi)
+    }
+  }
+  return peta
+}
+
 /** Who sits at a table: one row per order, and one per status for seats without an order. */
-export function isiMeja(kursi: ObjekDenah[]) {
-  const peta = new Map<string, { orderId: string, status: StatusKursi, nomor: string[] }>()
+export function isiMeja(kursi: ObjekDenah[], tambahan: { b: BookingDenah, ekstra: KursiEkstra[] }[] = []) {
+  const peta = new Map<string, { orderId: string, status: StatusKursi, nomor: string[], ekstra: KursiEkstra[] }>()
   for (const k of kursi) {
     const status = k.status ?? 'free'
     if (status === 'free') continue
     const kunci = k.order_id || status
-    const g = peta.get(kunci) ?? { orderId: k.order_id ?? '', status, nomor: [] }
+    const g = peta.get(kunci) ?? { orderId: k.order_id ?? '', status, nomor: [], ekstra: [] }
     g.nomor.push(k.label)
     peta.set(kunci, g)
   }
+  for (const { b, ekstra } of tambahan) {
+    const status: StatusKursi = b.status === 'Paid' ? (b.arrived ? 'checked_in' : 'paid') : b.paid ? 'partial' : 'unpaid'
+    peta.set(b.id, { ...(peta.get(b.id) ?? { orderId: b.id, status, nomor: [] }), ekstra })
+  }
   return [...peta.values()]
     .map(g => ({ ...g, nomor: g.nomor.sort(urutAngka) }))
-    .sort((a, b) => urutAngka(a.nomor[0]!, b.nomor[0]!))
+    .sort((a, b) => Number(!a.nomor.length) - Number(!b.nomor.length) || urutAngka(a.nomor[0] ?? '', b.nomor[0] ?? ''))
 }
 
 /** One line for the order list: "Lt.1 · Meja 32 (6), U1 (7) · Lt.2 · Kursi 4, 5". */

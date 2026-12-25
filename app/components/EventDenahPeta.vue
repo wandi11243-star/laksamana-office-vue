@@ -13,6 +13,8 @@ const props = defineProps<{
   dipilih: Set<string>
   /** ids that match the search; null = no filter */
   cocok: Set<string> | null
+  /** extra chairs per table (kunciMeja), marked "+2" on it */
+  ekstra?: Map<string, number>
 }>()
 const emit = defineEmits<{ kursi: [ObjekDenah], meja: [ObjekDenah[]] }>()
 
@@ -61,6 +63,17 @@ const tebal = (keadaan: string) => (['tanpa', 'kosong'].includes(keadaan) ? 2 : 
 
 /** Plans differ in units (old ones draw seats 18 wide): sizes and zoom follow the seat. */
 const lebarKursi = computed(() => kursi.value[0]?.w ?? 44)
+/** "+2" for extra chairs, on the first spot of the table's edge no chair covers. */
+const tandaEkstra = computed(() => meja.value.flatMap(({ o }) => {
+  const n = props.ekstra?.get(kunciMeja({ floor: o.floor, meja: o.label }))
+  if (!n) return []
+  const [kiri, tengah, kanan] = [o.x, o.x + o.w / 2, o.x + o.w]
+  const [atas, pusat, bawah] = [o.y, o.y + o.h / 2, o.y + o.h]
+  const titik = [...(['circle', 'diamond'].includes(o.shape) ? [] : [[kanan, atas]]), [tengah, atas], [kanan, pusat], [tengah, bawah], [kiri, pusat]]
+    .map(([x, y]) => ({ x: x!, y: y!, jarak: Math.min(...kursi.value.map(k => Math.hypot(k.x + k.w / 2 - x!, k.y + k.h / 2 - y!))) }))
+  const bebas = titik.find(t => t.jarak >= lebarKursi.value * 1.1) ?? titik.reduce((a, b) => (b.jarak > a.jarak ? b : a))
+  return [{ id: o.id, n, ...bebas }]
+}))
 function skalaAwal() {
   const lebar = kotak.value?.clientWidth
   if (!lebar) return
@@ -269,6 +282,27 @@ defineExpose({ keObjek })
             :font-size="k.w * 0.4"
           >{{ STATUS_KURSI[k.status ?? 'free'].tanda }}</text>
         </g>
+        <g
+          v-for="t in tandaEkstra"
+          :key="t.id"
+          class="pointer-events-none"
+        >
+          <circle
+            :cx="t.x"
+            :cy="t.y"
+            :r="lebarKursi * 0.5"
+            class="fill-primary stroke-white"
+            stroke-width="3"
+          />
+          <text
+            :x="t.x"
+            :y="t.y"
+            text-anchor="middle"
+            dominant-baseline="central"
+            class="fill-white font-bold"
+            :font-size="lebarKursi * 0.5"
+          >+{{ t.n }}</text>
+        </g>
       </svg>
     </div>
     <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
@@ -310,6 +344,16 @@ defineExpose({ keObjek })
           aria-hidden="true"
         />
         Meja terisi sebagian
+      </li>
+      <li
+        v-if="tandaEkstra.length"
+        class="flex items-center gap-1.5"
+      >
+        <span
+          class="grid size-4 place-items-center rounded-full bg-primary text-[9px] font-bold text-white"
+          aria-hidden="true"
+        >+</span>
+        Kursi ekstra
       </li>
       <li
         v-if="kursiTakDijual.length"

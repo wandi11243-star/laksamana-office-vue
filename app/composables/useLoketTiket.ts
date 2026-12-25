@@ -38,6 +38,8 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     simpanPromo: (promos: unknown[]) => api(`${acara()}/promos`, { method: 'PUT', body: { promos } }),
     masuk: (orderId: string, arrived: number) => kirim<{ arrived: number, tickets: number }>(`/event/bookings/${orderId}/arrivals`, { arrived }),
     batalMasuk: (orderId: string, arrived: number) => kirim<{ arrived: number, tickets: number }>(`/event/bookings/${orderId}/arrivals/undo`, { arrived }),
+    hapusKursi: (orderId: string, body: Record<string, unknown>) => kirim(`/event/bookings/${orderId}/seats/remove`, body),
+    mejaEkstra: (orderId: string, line: number, meja: string, floor: string) => kirim(`/event/bookings/${orderId}/extras/table`, { line, meja, floor }),
     batalTambah: (orderId: string, key: string) => kirim(`/event/bookings/${orderId}/seats/undo`, { key }),
     pulihkan: (orderId: string) => kirim(`/event/bookings/${orderId}/restore`),
     kontak: (orderId: string, body: { name: string, phone: string, jenis?: string, voucher?: string }) => kirim(`/event/bookings/${orderId}/contact`, body),

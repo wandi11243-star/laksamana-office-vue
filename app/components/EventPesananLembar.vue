@@ -6,8 +6,8 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { JENIS_PESANAN, METODE_TIKET, jenisPesanan, isiCatatan, kelompokKursi, labelAksi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
-import type { BuktiBayar, JenisPesanan, PembayaranTiket, PesananTiket, TambahanTiket } from '~/utils/event-denah'
+import { JENIS_PESANAN, METODE_TIKET, jenisPesanan, isiCatatan, judulEkstra, kelompokKursi, labelAksi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
+import type { BuktiBayar, JenisPesanan, KursiEkstra, PembayaranTiket, PesananTiket, TambahanTiket } from '~/utils/event-denah'
 import { manajemenEvent } from '~/utils/layar/event'
 import { rupiah } from '~/utils/format'
 
@@ -17,9 +17,9 @@ const emit = defineEmits<{ tutup: [], selesai: [] }>()
 const toast = useToast()
 const loket = useLoketTiket(() => props.eventId)
 /** '' = the order itself; the others are one action each. */
-const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tambah' | 'tukar' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus' | 'kontak' | 'batalTambah'>('')
+const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tambah' | 'tukar' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus' | 'kontak' | 'batalTambah' | 'mejaEkstra' | 'hapusKursi'>('')
 /** The seat map and the e-tickets open in their own sheet, in place of this one. */
-const lain = computed(() => ['pindah', 'tambah', 'tukar', 'tiket'].includes(langkah.value))
+const lain = computed(() => ['pindah', 'tambah', 'tukar', 'tiket', 'mejaEkstra', 'hapusKursi'].includes(langkah.value))
 /** The seat map takes the whole sheet's place while seats are being moved. */
 const buka = computed({ get: () => Boolean(props.pesanan) && !lain.value, set: (v) => {
   // closing to make way for another sheet is not the user closing the order
@@ -208,6 +208,11 @@ function pulihkan() {
   const id = props.pesanan!.id
   return jalankan('pulih', () => loket.pulihkan(id), 'Pesanan dipulihkan.')
 }
+const ekstraDipilih = ref<KursiEkstra>()
+function mulaiMeja(e: KursiEkstra) {
+  ekstraDipilih.value = e
+  langkah.value = 'mejaEkstra'
+}
 const tambahan = ref<TambahanTiket>()
 function mintaBatalTambah(t: TambahanTiket) {
   tambahan.value = t
@@ -370,12 +375,24 @@ function batalkan() {
               <span class="num">{{ pesanan.standing }} orang</span>
             </li>
             <li
-              v-for="(e, i) in pesanan.extras ?? []"
-              :key="i"
-              class="min-w-0 rounded-panel border border-default p-3"
+              v-for="e in pesanan.extras ?? []"
+              :key="e.line"
+              class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-panel border border-default p-3"
             >
-              <b class="block break-words text-highlighted">Kursi ekstra {{ e.note }}</b>
-              <span class="num">{{ e.qty }} orang · {{ e.tier }} · {{ e.price ? rupiah(e.price) : 'Free' }}</span>
+              <span class="min-w-0">
+                <b class="block break-words text-highlighted">{{ judulEkstra(e) }}</b>
+                <span class="num">{{ e.qty }} orang · {{ e.tier }} · {{ e.price ? rupiah(e.price) : 'Free' }}</span>
+              </span>
+              <UButton
+                v-if="bisaTambah"
+                :color="e.meja ? 'neutral' : 'primary'"
+                variant="outline"
+                icon="i-lucide-map-pin"
+                class="min-h-11"
+                @click="mulaiMeja(e)"
+              >
+                {{ e.meja ? 'Ganti meja' : 'Pilih meja' }}
+              </UButton>
             </li>
           </ul>
         </section>
@@ -519,6 +536,16 @@ function batalkan() {
             @click="langkah = 'pindah'"
           >
             Pindah kursi
+          </UButton>
+          <UButton
+            v-if="bisaTambah"
+            color="error"
+            variant="soft"
+            icon="i-lucide-eraser"
+            :class="KOTAK"
+            @click="langkah = 'hapusKursi'"
+          >
+            Hapus kursi
           </UButton>
           <UButton
             v-if="wa"
@@ -922,6 +949,22 @@ function batalkan() {
   <EventTambahKursi
     v-if="pesanan && langkah === 'tambah'"
     :pesanan="pesanan"
+    :event-id="eventId"
+    @tutup="langkah = ''"
+    @selesai="selesaiPindah"
+  />
+  <EventHapusKursi
+    v-if="pesanan && langkah === 'hapusKursi'"
+    :pesanan="pesanan"
+    :event-id="eventId"
+    @tutup="langkah = ''"
+    @selesai="selesaiPindah"
+    @semua="belum && !pesanan.paid ? langkah = 'batal' : mulai('hapus')"
+  />
+  <EventMejaEkstra
+    v-if="pesanan && ekstraDipilih && langkah === 'mejaEkstra'"
+    :pesanan="pesanan"
+    :ekstra="ekstraDipilih"
     :event-id="eventId"
     @tutup="langkah = ''"
     @selesai="selesaiPindah"

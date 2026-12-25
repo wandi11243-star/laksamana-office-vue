@@ -45,7 +45,7 @@ const nilaiLama = computed(() => {
   let total = 0
   for (const l of props.pesanan.lines ?? []) {
     if (l.seat_id) total += lepas.value.has(l.seat_id) ? l.price : 0
-    else {
+    else if (l.kind !== 'extra') {
       const n = Math.min(sisa, l.capacity)
       sisa -= n
       total += Math.floor(l.price * n / l.capacity)

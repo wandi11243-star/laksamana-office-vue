@@ -1,16 +1,17 @@
 <!--
   Add seats to an order that exists (the group grew): tap free seats or a whole
   table, or count zone tickets, then save. A paid order takes the difference at
-  once, so the QR codes its guests already hold keep working.
+  once, so the QR codes its guests already hold keep working. With `meja` it only
+  asks for extra chairs at that table.
 -->
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { METODE_TIKET, ekstraKosong, isiEkstra } from '~/utils/event-denah'
+import { METODE_TIKET, daftarMeja, ekstraKosong, isiEkstra, namaMeja } from '~/utils/event-denah'
 import type { ObjekDenah, PesananTiket } from '~/utils/event-denah'
 import { angka, rupiah } from '~/utils/format'
 
-const props = defineProps<{ pesanan: PesananTiket, eventId: string }>()
+const props = defineProps<{ pesanan: PesananTiket, eventId: string, meja?: { floor: string, meja: string, kelas: string } }>()
 const emit = defineEmits<{ tutup: [], selesai: [] }>()
 
 const toast = useToast()
@@ -70,7 +71,10 @@ const baris = computed(() => (denah.value?.classes ?? []).map(c => ({
 })).filter(c => c.n > 0))
 const hargaSatu = (c: { id: string, price: number }) => (gratis.value ? 0 : Number(harga.value[c.id] ?? c.price) || 0)
 // ── extra chairs that are not drawn on the plan ──
-const ekstra = ref(ekstraKosong())
+const ekstra = ref(props.meja
+  ? { ...ekstraKosong(`${props.meja.floor}|${props.meja.meja}`, props.meja.kelas), qty: 1 }
+  : ekstraKosong())
+const pilihanMeja = computed(() => daftarMeja(semua.value))
 const isianEkstra = computed(() => isiEkstra(ekstra.value, denah.value?.classes ?? [], gratis.value))
 const qtyEkstra = computed(() => isianEkstra.value?.qty ?? 0)
 const hargaEkstra = computed(() => isianEkstra.value?.price ?? 0)
@@ -83,7 +87,7 @@ const sibuk = ref(false)
 async function simpan() {
   if (sibuk.value || !jumlah.value) return
   if (!gratis.value && baris.value.some(c => hargaSatu(c) <= 0)) return toast.add({ title: 'Harga per tiket belum diisi.', color: 'error' })
-  if (qtyEkstra.value && !ekstra.value.note.trim()) return toast.add({ title: 'Isi catatan kursi ekstra, misalnya 88A meja 34.', color: 'error' })
+  if (isianEkstra.value && !isianEkstra.value.note) return toast.add({ title: 'Pilih meja atau isi catatan kursi ekstra.', color: 'error' })
   sibuk.value = true
   const rinci = (c: { id: string, price: number }) => ({
     price: hargaSatu(c),
@@ -115,9 +119,9 @@ async function simpan() {
 <template>
   <ResponsiveSheet
     v-model:open="buka"
-    :title="`Tambah kursi · ${pesanan.name}`"
-    description="Ketuk meja atau kursi kosong. Tiketnya masuk ke pesanan ini."
-    lebar="besar"
+    :title="`${meja ? `Kursi ekstra ${namaMeja(meja.meja)}` : 'Tambah kursi'} · ${pesanan.name}`"
+    :description="meja ? 'Tiketnya masuk ke pesanan ini.' : 'Ketuk meja atau kursi kosong. Tiketnya masuk ke pesanan ini.'"
+    :lebar="meja ? undefined : 'besar'"
     detail
   >
     <UAlert
@@ -145,10 +149,12 @@ async function simpan() {
       class="grid grid-cols-1 gap-3"
     >
       <AppSeg
+        v-if="!meja"
         v-model="lantai"
         :options="lantaiAda.map(l => ({ value: l, label: `Lantai ${l}` }))"
       />
       <EventDenahPeta
+        v-if="!meja"
         :objek="tampil"
         :dipilih="dipilih"
         :cocok="null"
@@ -176,7 +182,7 @@ async function simpan() {
         </li>
       </ul>
       <UFormField
-        v-for="c in zona"
+        v-for="c in meja ? [] : zona"
         :key="c.id"
         :label="`Tiket ${c.name} tanpa kursi`"
         :help="`Sisa ${angka(c.free)} tiket`"
@@ -194,6 +200,7 @@ async function simpan() {
       <EventKursiEkstra
         v-model="ekstra"
         :kelas="denah.classes ?? []"
+        :meja="pilihanMeja"
         :gratis="gratis"
       />
       <template v-if="!gratis">
@@ -252,7 +259,7 @@ async function simpan() {
         :disabled="sibuk || !jumlah"
         @click="simpan"
       >
-        {{ sibuk ? 'Memproses…' : !jumlah ? 'Pilih kursi dulu' : bayarSekarang ? `Terima ${rupiah(tambahan)} & tambah` : `Tambah ${jumlah} tiket` }}
+        {{ sibuk ? 'Memproses…' : !jumlah ? (meja ? 'Isi jumlah orang' : 'Pilih kursi dulu') : bayarSekarang ? `Terima ${rupiah(tambahan)} & tambah` : `Tambah ${jumlah} tiket` }}
       </UButton>
       <UButton
         color="neutral"
