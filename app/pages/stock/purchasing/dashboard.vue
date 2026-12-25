@@ -493,7 +493,7 @@ function jadwalKartu(rows: OrderStock[]): Jadwal[] {
 const kunciArsip = (rows: OrderStock[]) => rows.filter(o => perluJadwal(o) && !o.tglJemput)
 const menyimpanJadwal = ref<string | null>(null)
 async function simpanJadwal(j: Jadwal, tgl: string, kunci: string) {
-  if (!/^d{4}-d{2}-d{2}$/.test(tgl)) return
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) return
   menyimpanJadwal.value = kunci
   let ok = 0
   try {
@@ -510,6 +510,8 @@ async function simpanJadwal(j: Jadwal, tgl: string, kunci: string) {
         if (!(await tanganiKonflik(e, () => ordersQ.refresh()))) toast.add({ title: `Gagal menyimpan jadwal ${o.item}`, description: apiErrorMessage(e), color: 'error' })
       }
     }
+    // Nothing saved: the errors above already say why, never report success.
+    if (!ok) return
     await catatLog([{ modul: 'purchasing', aksi: 'jadwal_jemput', ringkas: `Jemput ${j.vendor} ${tgl}: ${ok} barang` }])
     await ordersQ.refresh()
     toast.add({ title: 'Tanggal jemput tersimpan', description: `${ok} barang ${j.vendor} muncul di Jemput Hari Ini pada ${tglPendek(tgl)}.`, color: 'success' })

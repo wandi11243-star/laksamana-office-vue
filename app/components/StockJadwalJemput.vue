@@ -24,6 +24,10 @@ const nilai = ref(props.tgl)
 watch(() => props.tgl, (v) => {
   nilai.value = v
 })
+// Saving is over: show what the server holds, so a date that failed to save never looks saved.
+watch(() => props.menyimpan, (sibuk) => {
+  if (!sibuk) nilai.value = props.tgl
+})
 function pilih(v: string) {
   nilai.value = v
   if (v && v !== props.tgl) emit('simpan', v)
@@ -52,6 +56,8 @@ function pilih(v: string) {
         v-if="bisaUbah"
         :model-value="nilai"
         :min="min"
+        :clearable="false"
+        :disabled="menyimpan"
         placeholder="Isi tanggal jemput"
         class="min-w-48 flex-1"
         @update:model-value="pilih(String($event ?? ''))"
