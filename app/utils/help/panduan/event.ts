@@ -251,7 +251,7 @@ export default {
         ] },
         { t: 'catatan', nada: 'info', judul: 'Mencari dan mengunci',
           isi: 'Cari menurut meja, nomor kursi, nama, atau nomor HP, dan saring menurut area atau status. '
-            + 'Kursi yang tidak dijual (sponsor, undangan) bisa *dikunci* dari form booking; peran Kasir tidak bisa mengunci.' },
+            + 'Kursi yang tidak dijual (sponsor, undangan) bisa *dikunci* dari form booking. Untuk menjualnya lagi, tekan mejanya di denah lalu *Buka kunci*, atau tekan satu nomor kursinya kalau hanya kursi itu yang dibuka. Peran Kasir dan halaman Reservasi tidak bisa mengunci atau membuka kunci.' },
         { t: 'langkah', judul: 'Check-in di hari H', isi: [
           'Buka menu *Check-In*.',
           'Pilih acaranya.',
