@@ -47,6 +47,7 @@ export interface RefundTiket { status: string, amount: number, method: string, r
 /** One live ticket of an order, for the e-ticket screen. */
 export interface TiketPesanan { id: string, number: string, qr: string, status: string, class: string, seat: string, table: string, floor: string }
 export interface BookingDenah {
+  vouchers?: VoucherSnack[]
   proofs?: BuktiFile[]
   log?: CatatanPesanan[]
   tickets?: number
@@ -267,7 +268,19 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 }
 
 /** One order as the booking sheet and the order list show it. */
+/** A snack voucher given as a bonus; recorded only, never part of the bill. */
+export interface VoucherSnack { nominal: number, qty: number }
+export interface VoucherIsian { nominal: string, qty: number }
+/** The rows of the form that are really filled in. */
+export const isiVoucher = (rows: VoucherIsian[]): VoucherSnack[] => rows
+  .map(v => ({ nominal: Number(v.nominal) || 0, qty: Math.min(100, Math.max(1, Math.floor(Number(v.qty) || 1))) }))
+  .filter(v => v.nominal > 0)
+export const ringkasVoucher = (v: VoucherSnack[]) => v.map(x => `${x.qty} × Rp ${x.nominal.toLocaleString('id-ID')}`).join(', ')
+
 export interface PesananTiket {
+  /** normal price of a compliment order; `total` stays 0 there */
+  free_value?: number
+  vouchers?: VoucherSnack[]
   proofs?: BuktiFile[]
   /** what each place was sold for; a zone line covers `capacity` people */
   lines?: { seat_id: string, price: number, capacity: number }[]
