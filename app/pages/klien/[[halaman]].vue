@@ -51,6 +51,7 @@ import {
   KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt, ketKeaktifanMkt, opsiSaringKeaktifanMkt, opsiSaringTingkatMkt,
   syaratTingkatMkt,
 } from '~/utils/marketing-tingkat'
+import { bacaBedaKlienMkt, cariDobelMkt } from '~/utils/marketing-gabung'
 
 definePageMeta({
   access: ['marketing'],
@@ -307,6 +308,12 @@ function followUp(id: string) {
 
 const aturanBuka = ref(false)
 
+// ---- duplicates (only for whoever may delete a client, since merging deletes one) ----
+const dobelBuka = ref(false)
+const jumlahDobel = computed(() => (can('del_client')
+  ? cariDobelMkt(st.value.clients, bacaBedaKlienMkt(st.value.settings.bedaKlien)).pasangan.length
+  : 0))
+
 // ---- export ----
 function ekspor() {
   const rows = data.value
@@ -386,6 +393,14 @@ async function terapkan() {
         color="neutral"
         variant="outline"
         @click="aturanBuka = true"
+      />
+      <UButton
+        v-if="can('del_client')"
+        :label="jumlahDobel ? `Data dobel (${jumlahDobel})` : 'Data dobel'"
+        icon="i-lucide-merge"
+        color="neutral"
+        variant="outline"
+        @click="dobelBuka = true"
       />
       <UButton
         label="Export Excel"
@@ -796,6 +811,7 @@ async function terapkan() {
       </p>
     </MarketingGerbang>
 
+    <MarketingGabungKlien v-model:open="dobelBuka" />
     <MarketingTingkatAturan v-model:open="aturanBuka" />
     <MarketingClientDetail
       v-model:open="detailBuka"

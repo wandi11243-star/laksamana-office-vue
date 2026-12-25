@@ -25,6 +25,11 @@ defineProps<{
    * Other values leave phones unaffected (bottom sheet).
    */
   lebar?: boolean | 'sedang' | 'penuh' | 'besar'
+  /**
+   * Draw above any other sheet. For the confirmation host: it is mounted before the pages, so without this a
+   * question asked from inside a sheet opens hidden behind that sheet.
+   */
+  diAtas?: boolean
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -38,7 +43,7 @@ const desktop = useMediaQuery('(min-width: 1024px)')
     :title="title"
     :description="description"
     :fullscreen="lebar === 'penuh'"
-    :ui="detail ? {
+    :ui="diAtas ? { overlay: 'z-[60]', content: 'z-[60]' } : detail ? {
       content: 'max-w-4xl rounded-xl',
       // Big name + status title: room around it and a clear gap to the date line (owner, Nov 2026).
       header: 'shrink-0 px-4 pt-5 pb-4 sm:px-6',
@@ -76,7 +81,7 @@ const desktop = useMediaQuery('(min-width: 1024px)')
     :title="title"
     :description="description"
     :close="detail || lebar === 'besar'"
-    :ui="detail || lebar === 'besar' ? {
+    :ui="diAtas ? { overlay: 'z-[60]', content: 'z-[60]' } : detail || lebar === 'besar' ? {
       content: 'max-h-[92dvh]',
       container: 'h-[92dvh] max-h-[92dvh] gap-0 overflow-hidden p-0',
       header: 'shrink-0 px-4 pt-5 pb-4 sm:px-6',

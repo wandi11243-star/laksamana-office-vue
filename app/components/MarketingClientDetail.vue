@@ -27,6 +27,7 @@ const emit = defineEmits<{ edit: [c: ClientMkt], followUp: [id: string] }>()
 const router = useRouter()
 const { data: st } = useStateMkt()
 const { saya, can } = useAksesMkt()
+const toast = useToast()
 
 const c = computed(() => st.value.clients.find(x => x.id === props.clientId) ?? null)
 const evs = computed(() => (c.value ? eventsClientMkt(st.value.events, c.value.id) : []))
@@ -89,10 +90,10 @@ async function hapus() {
   if (!x || !can('del_client')) return
   if (!namaCocok(ketik.value, x.nama)) return
   const fu = st.value.followups.filter(f => f.clientId === x.id)
+  // Re-checked at the moment of deleting: an event may have been added meanwhile.
+  if (eventsClientMkt(st.value.events, x.id).length) return toast.add({ title: 'Client ini sekarang memegang event. Bereskan event-nya lebih dulu.', color: 'error' })
   sibuk.value = true
   const ok = await mktSimpan(async () => {
-    // Re-checked at the moment of deleting: an event may have been added meanwhile.
-    if (eventsClientMkt(st.value.events, x.id).length) throw new Error('Client ini sekarang memegang event. Bereskan event-nya lebih dulu.')
     await hapusMkt('clients', x.id, x.updatedAt)
     for (const f of fu) await hapusMkt('followups', f.id, f.updatedAt)
   }, `${x.nama} dihapus permanen.`, { refType: 'client', action: 'Client dihapus permanen', detail: `${x.nama}${x.perusahaan ? ` · ${x.perusahaan}` : ''} · ${fu.length} follow up · oleh ${saya.value?.user.name ?? ''}` })

@@ -120,6 +120,8 @@ export interface ClientMkt {
   paxBiasa?: number | ''
   /** Broadcasts (utils/marketing-siaran.ts) by id: the day it was sent or skipped, by whom; `hasil` absent = sent. */
   siaran?: Record<string, { tgl: string, oleh?: string, hasil?: 'lewati' | 'stop' }>
+  /** Records merged into this one (utils/marketing-gabung.ts), as they were before they were deleted. */
+  gabungan?: GabunganMkt[]
   createdAt?: string
   lastContact?: string
   /** Legacy: clients born as a Lead carry these; stages live on events. */
@@ -127,6 +129,9 @@ export interface ClientMkt {
   pipeCol?: string
   updatedAt?: number
 }
+
+/** One client record that was merged into another: the day, by whom, and the whole row as it was. */
+export interface GabunganMkt { id: string, tgl: string, oleh: string, data: Record<string, unknown> }
 
 export interface PembayaranMkt { id?: string, no?: string, type?: string, amount?: number | string, method?: string, at?: string, receipt?: unknown, receiptUrl?: string, verified?: boolean, by?: string, dariDpForm?: boolean }
 export type DetailEventMkt = Record<string, unknown>

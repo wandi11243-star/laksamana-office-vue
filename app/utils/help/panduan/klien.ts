@@ -11,7 +11,7 @@ import type { Panduan } from '../tipe'
 export default {
   key: 'klien',
   ringkas: 'Semua klien dalam satu tabel, perorangan dan perusahaan: mencari, menyaring, menambah, mengubah, '
-    + 'melihat tingkat klien dan klien tidur, serta Export dan Import Excel.',
+    + 'melihat tingkat klien dan klien tidur, menggabungkan data dobel, serta Export dan Import Excel.',
   untuk: 'tim marketing dan manajemen',
 
   bagian: [
@@ -35,7 +35,7 @@ export default {
             ['Mencatat peluang dan event klien', 'Marketing › *Sales Pipeline & Event*'],
           ] },
         { t: 'teks', isi: 'Yang bisa membuka kartu ini: yang punya akses Marketing dan hak *Database Klien* di Marketing › *Kelola Akses*. '
-          + 'Menambah, mengubah, dan Import butuh hak ubahnya; tanpa itu, datanya hanya bisa dilihat.' },
+          + 'Menambah, mengubah, Import, menghapus, dan menggabungkan klien butuh hak ubahnya; tanpa itu, datanya hanya bisa dilihat.' },
       ],
     },
 
@@ -152,6 +152,41 @@ export default {
     },
 
     {
+      id: 'dobel', judul: 'Menggabungkan Data Dobel',
+      isi: [
+        { t: 'teks', isi: 'Klien yang tercatat dua kali membuat riwayat, omset, dan tingkatnya terbagi dua. Tombol *Data dobel* di kanan atas '
+          + 'menunjukkan berapa pasangan yang perlu diperiksa. Tombol ini tampil untuk yang boleh menghapus klien, karena '
+          + 'menggabungkan berarti menghapus salah satu datanya.' },
+        { t: 'tabel',
+          kepala: ['Pasangan muncul karena', 'Keterangan'],
+          baris: [
+            ['Nomor HP sama', '0812…, 62812…, dan +62 812… dianggap satu nomor.'],
+            ['Email sama', 'Huruf besar dan kecil dianggap sama.'],
+            ['Nama sama', 'Nama orang yang dihubungi, tanpa sapaan seperti Pak atau Bu. Perusahaan yang sama dengan PIC berbeda tidak dianggap dobel.'],
+          ] },
+        { t: 'langkah', judul: 'Menggabungkan', isi: [
+          'Tekan *Data dobel*, baca kedua datanya, lalu tekan *Gabungkan*.',
+          'Pilih data yang dipakai. Office sudah memilihkan yang event dan isiannya paling banyak; bisa ditukar.',
+          'Periksa *Hasil setelah digabung* dan baris *Ikut dipindahkan*. Isian bertanda *dari data kedua* diambil dari data yang akan dihapus.',
+          'Tekan *Gabungkan*. Muncul konfirmasi berisi data yang dipakai, yang dihapus, dan yang ikut dipindahkan. Tekan *Ya, gabungkan*.',
+        ] },
+        { t: 'daftar', isi: [
+          'Kalau kedua data punya isian berbeda, data yang dipakai menang. Nama, nomor HP, email, dan isian lain dari data kedua ditulis di *Catatan*.',
+          'Kolom yang kosong diisi dari data kedua.',
+          'Kalau salah satunya *Tidak mau dikirimi promo*, hasilnya tetap *Tidak mau*.',
+          'Event, follow up, reservasi VIP, riwayat dan daftar penerima broadcast ikut pindah. Acara rutin disatukan; jadwal follow up yang dipakai yang lebih dulu.',
+          'Data kedua dihapus paling akhir. Kalau prosesnya terputus di tengah (misalnya internet mati), kedua data masih ada: ulangi *Gabungkan*.',
+        ] },
+        { t: 'catatan', nada: 'awas', judul: 'Penggabungan tidak bisa dibatalkan',
+          isi: 'Tidak ada tombol untuk memisahkan lagi. Kalau belum yakin keduanya orang yang sama, jangan digabung dulu; tanyakan ke kliennya.' },
+        { t: 'langkah', judul: 'Kalau ternyata dua orang berbeda', isi: [
+          'Tekan *Bukan orang yang sama*, lalu *Ya, berbeda* pada konfirmasinya. Pasangan itu tidak muncul lagi di daftar siapa pun.',
+          'Salah tekan? Di bagian bawah daftar, tekan *Lihat … pasangan yang ditandai beda*, lalu *Periksa lagi*.',
+        ] },
+      ],
+    },
+
+    {
       id: 'excel', judul: 'Export dan Import Excel',
       isi: [
         { t: 'langkah', judul: 'Export', isi: [
@@ -177,10 +212,6 @@ export default {
         { t: 'teks', isi: 'Rancangan Database Klien punya fitur lain: member & poin, siapa ditawari apa, catat tamu, analitik, '
           + 'kategori & event, dan form tamu. Fitur-fitur itu akan dipindah ke Marketing satu per satu, dan '
           + 'memakai klien dari kartu ini. Sampai saat itu fitur tersebut belum ada di Office.' },
-        { t: 'catatan', nada: 'awas', judul: 'Klien dobel yang terlanjur ada belum digabung',
-          isi: 'Sejak 24 Desember 2026 nomor HP diperiksa setiap kali klien ditambah, jadi klien dobel yang baru tercegah. '
-            + 'Klien yang sudah terlanjur tercatat dua kali belum bisa digabung; penggabungannya menyusul. Sampai saat itu, '
-            + 'ubah data yang paling lengkap dan biarkan yang lain.' },
       ],
     },
   ],
