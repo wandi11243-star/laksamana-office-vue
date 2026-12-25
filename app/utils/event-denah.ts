@@ -393,6 +393,9 @@ export interface RekapTiket {
     net: number
     unpaid: { count: number, amount: number }
     voided: { count: number, amount: number }
+    /** numbers typed on live orders; `count` reads "001-010" as ten */
+    voucher_snack?: { count: number, orders: number, rows: { order_id: string, event: string, name: string, voucher: string, count: number, tickets: number }[] }
+    voucher_makan?: { tickets: number, orders: number, amount: number }
   }
   events: { id: string, title: string }[]
   rows: BarisRekap[]
