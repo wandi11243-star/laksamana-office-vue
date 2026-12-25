@@ -38,6 +38,7 @@ const AKSI: Record<string, string> = {
   booked: 'Pesanan dibuat', dp: 'Terima DP', paid: 'Lunas', arrived: 'Tamu masuk', moved: 'Pindah kursi',
   seats_added: 'Kursi ditambah', exchanged: 'Tiket ditukar', contact_corrected: 'Data pesanan diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
   payment_voided: 'Pembayaran dihapus', removed: 'Pesanan dihapus', cancelled: 'Dibatalkan', dp_forfeited: 'Dibatalkan, DP hangus',
+  arrival_undone: 'Tamu masuk dibatalkan', restored: 'Pesanan dipulihkan', seats_removed: 'Tambahan dibatalkan',
   refunded: 'Direfund', proof_added: 'Bukti bayar diunggah', proof_removed: 'Bukti bayar dihapus',
 }
 export const labelAksi = (a: string) => AKSI[a] ?? a
@@ -54,6 +55,7 @@ export interface BookingDenah {
   voucher?: string
   proofs?: BuktiFile[]
   log?: CatatanPesanan[]
+  additions?: TambahanTiket[]
   tickets?: number
   arrived?: number
   id: string
@@ -73,6 +75,8 @@ export interface BookingDenah {
   remaining: number
   payments: PembayaranTiket[]
 }
+/** Seats added to an order later that can still be taken back. */
+export interface TambahanTiket { key: string, note: string, amount: number, at: string, by: string }
 /** A photo or PDF of a transfer / QRIS slip filed with an order. */
 export interface BuktiFile { key: string, name: string, at: string, by: string }
 /** One payment received; `void` = recorded wrongly, no longer counted. */
@@ -297,6 +301,7 @@ export interface PesananTiket {
   /** what each place was sold for; a zone line covers `capacity` people */
   lines?: { seat_id: string, price: number, capacity: number }[]
   log?: CatatanPesanan[]
+  additions?: TambahanTiket[]
   /** name of the promo chosen at booking; '' = none */
   promo?: string
   /** tickets of this order already scanned in at the door */

@@ -204,7 +204,7 @@ export default {
           'Pilih acaranya, lalu di *Denah & booking* ketuk kursi yang diminta tamu.',
           'Isi nama dan nomor HP. Bisa simpan belum bayar, atau langsung terima pembayaran.',
           'Di tab *Pesanan* cari menurut meja, kursi, nama, atau HP untuk menerima bayar atau membatalkan yang belum bayar.',
-          'Tamu datang: tekan *Tandai masuk* di pesanan atau di mejanya.',
+          'Tamu datang: tekan *Tandai masuk* di pesanan atau di mejanya. Salah tekan: *Batalkan masuk* di tempat yang sama.',
           'Kursi yang tidak dijual bisa dikunci dari form booking; membukanya lagi: tekan mejanya, lalu *Buka kunci*.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Hak akses',

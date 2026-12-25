@@ -252,6 +252,13 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Mencari dan mengunci',
           isi: 'Cari menurut meja, nomor kursi, nama, atau nomor HP, dan saring menurut area atau status. '
             + 'Kursi yang tidak dijual (sponsor, undangan) bisa *dikunci* dari form booking. Untuk menjualnya lagi, tekan mejanya di denah lalu *Buka kunci*, atau tekan satu nomor kursinya kalau hanya kursi itu yang dibuka. Tim Reservasi bisa melakukannya dari *Tiket event* tanpa akses modul Event; peran Kasir tidak bisa.' },
+        { t: 'langkah', judul: 'Salah tekan? Bisa dibatalkan', isi: [
+          'Salah tandai masuk: tekan mejanya atau buka pesanannya, lalu *Batalkan masuk*. Untuk rombongan, isi berapa orang yang dibatalkan.',
+          'Pesanan terlanjur dibatalkan atau dihapus: di tab *Pesanan* saring status *Dibatalkan*, buka pesanannya, lalu *Pulihkan pesanan*. Bisa selama kursinya belum diambil orang lain. Yang sudah lunas mendapat e-ticket baru.',
+          'Salah tambah kursi: buka pesanannya, di bagian *Tambahan* tekan *Batalkan*. Kursinya kosong lagi dan pembayaran tambahannya dicoret.',
+          'Salah catat uang: *Hapus pembayaran* lalu catat lagi. Kursi terkunci: *Buka kunci*. Pindah atau tukar tiket: ulangi ke kursi semula.',
+          'Refund yang sudah disetujui Manajemen tidak bisa dibatalkan, karena uangnya sudah dikembalikan.',
+        ] },
         { t: 'langkah', judul: 'Check-in di hari H', isi: [
           'Buka menu *Check-In*.',
           'Pilih acaranya.',
