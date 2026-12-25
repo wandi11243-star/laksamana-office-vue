@@ -48,6 +48,8 @@ export default {
     {
       id: 'baca', judul: 'Membaca Papannya',
       isi: [
+        { t: 'catatan', nada: 'info', judul: 'Tiket acara',
+          isi: 'Kalau ada acara berticketing dalam 14 hari, bagian atas Radar menampilkan jumlah tiket terjual per kategori (yang lunas dan sudah masuk), harga per tiket, promo, dan *Isi menu / paket*. Isi menu diambil dari briefing acara (Event › buka acaranya › E.3). Uang penjualan tidak ditampilkan.' },
         { t: 'langkah', isi: [
           'Buka *Radar* untuk gambaran cepat, atau *Kalender Terpadu* untuk melihat sebulan.',
           'Klik sebuah baris untuk membuka panel detailnya.',
