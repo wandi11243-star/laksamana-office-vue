@@ -64,7 +64,7 @@ const RUPA: Record<string, { kartu: string, ikon: string, kursi: string }> = {
   neutral: { kartu: 'border-default bg-muted', ikon: 'bg-elevated text-muted', kursi: 'bg-elevated text-muted' },
 }
 const rupa = computed(() => RUPA[status.value.color] ?? RUPA.neutral!)
-const jumlahTiket = computed(() => (props.pesanan?.seats.length ?? 0) + (props.pesanan?.standing ?? 0))
+const jumlahTiket = computed(() => props.pesanan?.tickets ?? (props.pesanan?.seats.length ?? 0) + (props.pesanan?.standing ?? 0))
 const masuk = computed(() => props.pesanan?.arrived ?? 0)
 const persen = computed(() => (props.pesanan?.total ? Math.min(100, Math.round((props.pesanan.paid / props.pesanan.total) * 100)) : 0))
 const riwayat = computed(() => props.pesanan?.payments ?? [])
@@ -268,6 +268,7 @@ function batalkan() {
               :ticket-only="pesanan.ticket_only"
               :open-bill="pesanan.open_bill"
               :vouchers="pesanan.vouchers"
+              :voucher-makan="pesanan.voucher_makan"
               size="lg"
               class="mt-1"
             />
@@ -324,7 +325,7 @@ function batalkan() {
           :title="`${menunggu ? 'Refund diajukan' : 'Direfund'} ${rupiah(pesanan.refund.amount)}${pesanan.refund.method ? ` lewat ${labelMetode(pesanan.refund.method)}` : ''}`"
           :description="`${pesanan.refund.reason || 'Tanpa alasan'}${menunggu ? ' — menunggu keputusan Manajemen di Approval.' : ''}`"
         />
-        <section v-if="kursi.length || pesanan.standing">
+        <section v-if="kursi.length || pesanan.standing || pesanan.extras?.length">
           <AppSectionTitle title="Kursi" />
           <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <li
@@ -351,6 +352,14 @@ function batalkan() {
             >
               <b class="block text-highlighted">Tanpa kursi</b>
               <span class="num">{{ pesanan.standing }} orang</span>
+            </li>
+            <li
+              v-for="(e, i) in pesanan.extras ?? []"
+              :key="i"
+              class="min-w-0 rounded-panel border border-default p-3"
+            >
+              <b class="block break-words text-highlighted">Kursi ekstra {{ e.note }}</b>
+              <span class="num">{{ e.qty }} orang · {{ e.tier }} · {{ e.price ? rupiah(e.price) : 'Free' }}</span>
             </li>
           </ul>
         </section>

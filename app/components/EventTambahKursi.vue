@@ -69,14 +69,21 @@ const baris = computed(() => (denah.value?.classes ?? []).map(c => ({
   n: c.seated ? [...dipilih.value].filter(id => perId.value.get(id)?.class_id === c.id).length : qty(c.id),
 })).filter(c => c.n > 0))
 const hargaSatu = (c: { id: string, price: number }) => (gratis.value ? 0 : Number(harga.value[c.id] ?? c.price) || 0)
-const jumlah = computed(() => baris.value.reduce((t, c) => t + c.n, 0))
-const tambahan = computed(() => baris.value.reduce((t, c) => t + c.n * hargaSatu(c), 0))
+// ── extra chairs that are not drawn on the plan ──
+const ekstra = ref({ note: '', qty: undefined as number | undefined, kelas: '', harga: null as string | null })
+const kelasEkstra = computed(() => (denah.value?.classes ?? []).find(c => c.id === ekstra.value.kelas) ?? denah.value?.classes?.[0])
+const qtyEkstra = computed(() => Math.max(0, Math.floor(Number(ekstra.value.qty) || 0)))
+const hargaEkstra = computed(() => (gratis.value ? 0 : Number(ekstra.value.harga ?? kelasEkstra.value?.price) || 0))
+
+const jumlah = computed(() => baris.value.reduce((t, c) => t + c.n, 0) + qtyEkstra.value)
+const tambahan = computed(() => baris.value.reduce((t, c) => t + c.n * hargaSatu(c), 0) + qtyEkstra.value * hargaEkstra.value)
 const bayarSekarang = computed(() => lunas.value && tambahan.value > 0)
 
 const sibuk = ref(false)
 async function simpan() {
   if (sibuk.value || !jumlah.value) return
   if (!gratis.value && baris.value.some(c => hargaSatu(c) <= 0)) return toast.add({ title: 'Harga per tiket belum diisi.', color: 'error' })
+  if (qtyEkstra.value && !ekstra.value.note.trim()) return toast.add({ title: 'Isi catatan kursi ekstra, misalnya 88A meja 34.', color: 'error' })
   sibuk.value = true
   const rinci = (c: { id: string, price: number }) => ({
     price: hargaSatu(c),
@@ -88,6 +95,9 @@ async function simpan() {
       key: kunci,
       seats: [...dipilih.value].map(id => ({ id, ...rinci(baris.value.find(c => c.id === perId.value.get(id)?.class_id)!) })),
       general: baris.value.filter(c => !c.seated).map(c => ({ class_id: c.id, qty: c.n, ...rinci(c) })),
+      extra: qtyEkstra.value && kelasEkstra.value
+        ? [{ class_id: kelasEkstra.value.id, qty: qtyEkstra.value, price: hargaEkstra.value, note: ekstra.value.note.trim() }]
+        : [],
       ...(bayarSekarang.value ? { payment: { method: metode.value } } : {}),
     })
     toast.add({ title: `${n} tiket ditambahkan ke ${props.pesanan.name}.`, color: 'success' })
@@ -183,6 +193,54 @@ async function simpan() {
           class="w-full"
         />
       </UFormField>
+      <div class="grid gap-3 rounded-panel border border-default p-3">
+        <p class="text-sm font-semibold text-highlighted">
+          Kursi ekstra <span class="font-normal text-muted">(tidak digambar di denah)</span>
+        </p>
+        <UFormField label="Jumlah orang">
+          <UInput
+            v-model="ekstra.qty"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            max="100"
+            placeholder="0"
+            class="w-full"
+          />
+        </UFormField>
+        <template v-if="qtyEkstra">
+          <UFormField
+            label="Catatan"
+            required
+          >
+            <UInput
+              v-model="ekstra.note"
+              maxlength="60"
+              placeholder="Misalnya 88A, meja 34"
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField label="Kelas">
+            <USelect
+              :model-value="kelasEkstra?.id"
+              :items="(denah.classes ?? []).map(c => ({ value: c.id, label: c.name }))"
+              class="w-full"
+              @update:model-value="ekstra.kelas = String($event)"
+            />
+          </UFormField>
+          <UFormField
+            v-if="!gratis"
+            label="Harga per tiket"
+            help="Isi 0 kalau free."
+          >
+            <AppNominal
+              :model-value="ekstra.harga ?? String(kelasEkstra?.price ?? 0)"
+              class="w-full"
+              @update:model-value="ekstra.harga = String($event)"
+            />
+          </UFormField>
+        </template>
+      </div>
       <template v-if="!gratis">
         <UFormField
           v-for="c in baris"
