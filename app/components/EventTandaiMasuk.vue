@@ -11,6 +11,7 @@ import type { PesananTiket } from '~/utils/event-denah'
 import { angka } from '~/utils/format'
 
 defineOptions({ inheritAttrs: false })
+const emit = defineEmits<{ selesai: [] }>()
 /** `segarkan` reads the screen again; the button stays busy until it has. */
 const props = defineProps<{ pesanan: PesananTiket, eventId: string, segarkan: () => unknown }>()
 
@@ -37,6 +38,7 @@ async function tandai(orang: number) {
     const r = await loket.masuk(props.pesanan.id, (props.pesanan.arrived ?? 0) + orang)
     await props.segarkan()
     tanya.value = false
+    emit('selesai')
     toast.add({ title: `✓ ${nama} masuk ${angka(r.arrived)}/${angka(r.tickets)}`, color: 'success' })
   }
   catch (e) {

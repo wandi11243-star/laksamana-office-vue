@@ -7,7 +7,8 @@
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
 import { METODE_TIKET, kelompokKursi, labelMetode, labelSumber, ringkasKursi, sudahDibayar, tautanWa, waktuWib } from '~/utils/event-denah'
-import type { BuktiBayar, PesananTiket } from '~/utils/event-denah'
+import type { BuktiBayar, PembayaranTiket, PesananTiket } from '~/utils/event-denah'
+import { peranEvent } from '~/utils/layar/event'
 import { rupiah } from '~/utils/format'
 
 const props = defineProps<{ pesanan?: PesananTiket, eventId: string, bolehUbah: boolean, langsungBayar?: boolean }>()
@@ -16,7 +17,7 @@ const emit = defineEmits<{ tutup: [], selesai: [] }>()
 const toast = useToast()
 const loket = useLoketTiket(() => props.eventId)
 /** '' = the order itself; the others are one action each. */
-const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tiket'>('')
+const langkah = ref<'' | 'bayar' | 'batal' | 'refund' | 'pindah' | 'tiket' | 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus'>('')
 /** The seat map and the e-tickets open in their own sheet, in place of this one. */
 const lain = computed(() => langkah.value === 'pindah' || langkah.value === 'tiket')
 /** The seat map takes the whole sheet's place while seats are being moved. */
@@ -139,13 +140,42 @@ function ajukan() {
   return jalankan('refund', () => loket.ajukanRefund(id, { amount: jumlah, method: r.metode, reason: r.alasan.trim() }), 'Refund diajukan. Menunggu persetujuan Manajemen di Approval.')
 }
 /** whether the footer has a main button; without one a phone shows Tutup there */
-const adaAksi = computed(() => langkah.value === 'refund'
+const adaAksi = computed(() => langkah.value === 'refund' || Boolean(langkahKoreksi.value)
   || (belum.value && props.bolehUbah && (langkah.value !== '' || !menunggu.value)))
 const bisaPindah = computed(() => props.bolehUbah && Boolean(props.pesanan?.seats.some(k => k.id))
   && (props.pesanan?.status === 'Paid' || belum.value))
 function selesaiPindah() {
   emit('selesai')
   langkah.value = ''
+}
+// ── corrections: Manajemen or Finance, the server checks again ──
+const me = useMe()
+const bolehKoreksi = computed(() => (peranEvent(me.value) === 'manajemen' || Boolean(me.value?.modules.includes('finance')))
+  && Boolean(props.pesanan?.box_office) && !menunggu.value && ['Paid', 'Pending'].includes(props.pesanan?.status ?? ''))
+const koreksi = ref({ key: '', metode: '', nominal: '', total: '', alasan: '' })
+function mulai(ke: 'ubahBayar' | 'hapusBayar' | 'harga' | 'hapus', r?: PembayaranTiket) {
+  koreksi.value = { key: r?.key ?? '', metode: r?.method ?? '', nominal: String(r?.amount ?? ''), total: String(props.pesanan?.total ?? ''), alasan: 'Salah input' }
+  langkah.value = ke
+}
+const TOMBOL = { ubahBayar: 'Simpan pembayaran', hapusBayar: 'Hapus pembayaran', harga: 'Simpan harga', hapus: 'Hapus pesanan' }
+const langkahKoreksi = computed(() => (langkah.value in TOMBOL ? langkah.value as keyof typeof TOMBOL : undefined))
+function simpanKoreksi() {
+  const k = koreksi.value
+  const jenis = langkahKoreksi.value
+  const reason = k.alasan.trim()
+  if (!jenis) return
+  if (!reason) return toast.add({ title: 'Isi alasannya.', color: 'error' })
+  const id = props.pesanan!.id
+  const nominal = Number(k.nominal) || 0
+  const total = Number(k.total) || 0
+  if (jenis === 'ubahBayar' && nominal < 1) return toast.add({ title: 'Isi nominalnya.', color: 'error' })
+  if (jenis === 'harga' && total < 1) return toast.add({ title: 'Isi harganya.', color: 'error' })
+  return jalankan(jenis, () => jenis === 'hapusBayar'
+    ? loket.batalBayar(id, reason, k.key || undefined)
+    : loket.koreksi(id, jenis === 'hapus'
+        ? { reason, remove: true }
+        : jenis === 'harga' ? { reason, total } : { reason, payment: { key: k.key, method: k.metode, amount: nominal } }),
+  jenis === 'hapus' ? 'Pesanan dihapus, kursinya kosong lagi.' : 'Koreksi tersimpan.')
 }
 function batalkan() {
   const alasan = terima.value.batal.trim()
@@ -310,12 +340,34 @@ function batalkan() {
                 class="shrink-0 num"
                 :class="r.void ? 'text-muted line-through' : 'text-highlighted'"
               >{{ rupiah(r.amount) }}</b>
+              <span
+                v-if="bolehKoreksi && !r.void"
+                class="flex shrink-0 gap-1"
+              >
+                <UButton
+                  v-if="r.method !== 'compliment'"
+                  color="neutral"
+                  variant="outline"
+                  icon="i-lucide-pencil"
+                  aria-label="Ubah pembayaran"
+                  class="size-11 justify-center"
+                  @click="mulai('ubahBayar', r)"
+                />
+                <UButton
+                  color="error"
+                  variant="outline"
+                  icon="i-lucide-trash-2"
+                  aria-label="Hapus pembayaran"
+                  class="size-11 justify-center"
+                  @click="mulai('hapusBayar', r)"
+                />
+              </span>
             </li>
           </ul>
         </section>
 
         <div
-          v-if="wa || bisaPindah || bisaRefund || pesanan.status === 'Paid' || (belum && bolehUbah)"
+          v-if="wa || bisaPindah || bisaRefund || bolehKoreksi || pesanan.status === 'Paid' || (belum && bolehUbah)"
           class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]"
         >
           <UButton
@@ -368,6 +420,26 @@ function batalkan() {
             @click="langkah = 'batal'"
           >
             Batalkan
+          </UButton>
+          <UButton
+            v-if="bolehKoreksi"
+            color="neutral"
+            variant="soft"
+            icon="i-lucide-pencil"
+            :class="KOTAK"
+            @click="mulai('harga')"
+          >
+            Ubah harga
+          </UButton>
+          <UButton
+            v-if="bolehKoreksi"
+            color="error"
+            variant="soft"
+            icon="i-lucide-trash-2"
+            :class="KOTAK"
+            @click="mulai('hapus')"
+          >
+            Hapus pesanan
           </UButton>
         </div>
       </template>
@@ -434,6 +506,74 @@ function batalkan() {
       </div>
 
       <div
+        v-else-if="langkahKoreksi"
+        class="grid gap-3"
+      >
+        <template v-if="langkah === 'ubahBayar'">
+          <UFormField label="Nominal yang diterima">
+            <AppNominal
+              v-model="koreksi.nominal"
+              size="xl"
+              class="w-full"
+            />
+          </UFormField>
+          <div
+            class="grid grid-cols-3 gap-2"
+            role="radiogroup"
+            aria-label="Metode bayar"
+          >
+            <UButton
+              v-for="m in METODE_KEMBALI"
+              :key="m.value"
+              :color="koreksi.metode === m.value ? 'primary' : 'neutral'"
+              :variant="koreksi.metode === m.value ? 'solid' : 'outline'"
+              role="radio"
+              :aria-checked="koreksi.metode === m.value"
+              class="min-h-12 justify-center px-2 text-center text-xs whitespace-normal sm:text-sm"
+              @click="koreksi.metode = m.value"
+            >
+              {{ m.label }}
+            </UButton>
+          </div>
+          <p class="text-muted">
+            Kalau jadi kurang dari total, pesanan kembali belum lunas dan e-ticket lamanya tidak berlaku.
+          </p>
+        </template>
+        <UFormField
+          v-else-if="langkah === 'harga'"
+          label="Harga seluruh pesanan"
+          help="Tidak boleh di bawah uang yang sudah diterima. Kalau jadi kurang bayar, e-ticket lamanya tidak berlaku."
+        >
+          <AppNominal
+            v-model="koreksi.total"
+            size="xl"
+            class="w-full"
+          />
+        </UFormField>
+        <p
+          v-else-if="langkah === 'hapusBayar'"
+          class="text-muted"
+        >
+          Catatan uang ini dicoret. Pesanan yang tadinya lunas kembali belum lunas; kursinya tetap dipegang.
+        </p>
+        <p
+          v-else
+          class="text-muted"
+        >
+          Semua pembayarannya dicoret, tiketnya tidak berlaku, dan kursinya kosong lagi.
+        </p>
+        <UFormField
+          label="Alasan"
+          required
+        >
+          <UInput
+            v-model="koreksi.alasan"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+
+      <div
         v-else-if="langkah === 'batal'"
         class="grid gap-3"
       >
@@ -465,6 +605,7 @@ function batalkan() {
         :event-id="eventId"
         :segarkan="() => emit('selesai')"
         class="col-span-2 min-h-12 justify-center"
+        @selesai="emit('tutup')"
       />
       <UButton
         v-if="belum && bolehUbah && !menunggu && langkah === ''"
@@ -503,6 +644,16 @@ function batalkan() {
         @click="ajukan"
       >
         {{ sibuk === 'refund' ? 'Memproses…' : `Ajukan refund ${rupiah(Number(nominalRefund) || 0)}` }}
+      </UButton>
+      <UButton
+        v-if="langkahKoreksi"
+        :color="langkah === 'hapus' || langkah === 'hapusBayar' ? 'error' : 'primary'"
+        class="col-span-2 min-h-12 justify-center"
+        :loading="sibuk === langkah"
+        :disabled="Boolean(sibuk)"
+        @click="simpanKoreksi"
+      >
+        {{ sibuk === langkah ? 'Memproses…' : TOMBOL[langkahKoreksi] }}
       </UButton>
       <UButton
         color="neutral"
