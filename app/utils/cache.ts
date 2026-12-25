@@ -18,15 +18,25 @@ export function stempelCache(key: string) {
   cap.set(key, Date.now())
 }
 
-/** useAsyncData getCachedData: serve the payload while the stamp is young. */
+/**
+ * useAsyncData getCachedData: serve the payload while the stamp is young.
+ * Mount only: Nuxt asks here on refresh() too, and a writer's refresh must reach
+ * the server even when the copy is a few seconds old.
+ */
 export function bacaCache(ttlMs: number = TTL_MASTER) {
-  return (key: string) => {
+  return (key: string, _app?: NuxtApp, ctx?: { cause: string }) => {
+    if (ctx && ctx.cause !== 'initial') return undefined
     const t = cap.get(key)
     const data = useNuxtApp().payload.data[key]
     if (t !== undefined && Date.now() - t < ttlMs && data !== undefined) return data
     cap.delete(key)
     return undefined
   }
+}
+
+/** A copy of this key is already on screen, so its next read can run quietly (`useApi(true)`). */
+export function sudahDimuat(key: string): boolean {
+  return useNuxtApp().payload.data[key] != null
 }
 
 // ---- stale-while-revalidate for the per-module state documents ----

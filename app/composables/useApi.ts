@@ -38,8 +38,11 @@ export const useToken = () => {
  *
  *   const api = useApi()
  *   const { data } = await api<Envelope<Me>>('/me')
+ *
+ * `diam` = a background read: it never brings up the busy screen (AppProses).
+ * For data the screen already shows a copy of, or can work without.
  */
-export function useApi() {
+export function useApi(diam = false) {
   const token = useToken()
   const { apiBase } = useRuntimeConfig().public
 
@@ -77,6 +80,7 @@ export function useApi() {
       }
       const method = (options?.method ?? (typeof request === 'string' ? 'GET' : request.method)).toUpperCase()
       const jenis = method === 'GET' || method === 'HEAD' ? 'baca' : 'tulis'
+      if (diam && jenis === 'baca') return Reflect.apply(target, receiver, args)
       aktivitas.value[jenis]++
       return Promise.resolve().then(() => Reflect.apply(target, receiver, args)).finally(() => {
         aktivitas.value[jenis]--

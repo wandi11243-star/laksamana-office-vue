@@ -202,6 +202,22 @@ console.log('\nbatch-stock: judul batch, bukan kode')
   cek('pilihan bernama: rinciannya di bawah judul', bernama.label === 'Pasar Kamis' && /^datang .* · 2 barang$/.test(bernama.description), JSON.stringify(bernama))
 }
 
+console.log('\nbatch-stock: Bar dan Kitchen tidak tercampur')
+{
+  const area = { Ayam: ['Kitchen'], Beras: ['Kitchen'], Sirup: ['Bar'], Teh: ['Bar'], Gula: ['Bar', 'Kitchen'] }
+  const pecah = rows => B.pecahPerTim(rows, i => area[i] ?? []).map(x => [x.tim, x.baris.map(b => b.item)])
+  const r = (pic, item, tim = 'Bar') => ({ pic, item, tim })
+  samakan('dua divisi dalam satu batch jadi dua bagian', pecah([r('Arif', 'Sirup'), r('Putra', 'Ayam'), r('Arif', 'Gula'), r('Putra', 'Gula')]), [['Bar', ['Sirup', 'Gula']], ['Kitchen', ['Ayam', 'Gula']]])
+  samakan('satu pemesan tidak dipecah walau ada barang divisi lain', pecah([r('Arif', 'Sirup'), r('Arif', 'Teh'), r('Arif', 'Ayam')]), [['Bar', ['Sirup', 'Teh', 'Ayam']]])
+  samakan('dua pemesan sedivisi tetap satu', pecah([r('Putra', 'Ayam', 'Kitchen'), r('Aditya', 'Beras', 'Kitchen')]), [['Kitchen', ['Ayam', 'Beras']]])
+  samakan('batch tanpa tim memakai divisi pemesannya', pecah([r('Putra', 'Ayam', ''), r('Putra', 'Gula', '')]), [['Kitchen', ['Ayam', 'Gula']]])
+  samakan('master belum dimuat: apa adanya', pecah([r('A', 'x'), r('B', 'y')]), [['Bar', ['x', 'y']]])
+  samakan('gabung hanya ke batch sedivisi', [
+    B.batchSetim({ tim: 'Bar' }, ['Bar']), B.batchSetim({ tim: 'Bar' }, ['Kitchen'], 'Putra'), B.batchSetim({ tim: 'Kitchen, Bar' }, ['Bar']),
+    B.batchSetim({ tim: '', pic: 'Putra' }, ['Kitchen'], 'Putra'), B.batchSetim({ tim: '', pic: 'Arif' }, ['Kitchen'], 'Putra'), B.batchSetim({ tim: 'Bar' }, []),
+  ], [true, false, true, true, false, true])
+}
+
 console.log('\nangka: isian jumlah gaya Indonesia')
 {
   samakan('tampil titik ribuan & koma', [N.tulisAngka(15000), N.tulisAngka('1250.5'), N.tulisAngka(0), N.tulisAngka(''), N.tulisAngka(null)], ['15.000', '1.250,5', '0', '', ''])
