@@ -26,6 +26,7 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     pindah: (orderId: string, moves: { from: string, to: string }[]) => kirim(`/event/bookings/${orderId}/move`, { moves }),
     ajukanRefund: (orderId: string, body: { amount: number, method: string, reason: string }) => kirim(`/event/bookings/${orderId}/refunds`, body),
     setujuiRefund: (refundId: string) => kirim(`/event/refunds/${refundId}/approve`),
+    simpanPromo: (promos: unknown[]) => api(`${acara()}/promos`, { method: 'PUT', body: { promos } }),
     masuk: (orderId: string, arrived: number) => kirim<{ arrived: number, tickets: number }>(`/event/bookings/${orderId}/arrivals`, { arrived }),
     koreksi: (orderId: string, body: { reason: string, total?: number, remove?: boolean, payment?: { key: string, method: string, amount: number } }) => kirim(`/event/bookings/${orderId}/corrections`, body),
     tiket: (orderId: string) => api<Envelope<TiketPesanan[]>>(`/event/bookings/${orderId}/tickets`).then(r => r.data),

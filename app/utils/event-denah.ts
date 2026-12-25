@@ -54,6 +54,8 @@ export function tautanWa(hp: string, baris: string[]) {
   return nomor.length < 9 ? '' : `https://wa.me/${nomor}?text=${encodeURIComponent(baris.join('\n'))}`
 }
 export interface KelasDenah { id: string, name: string, price: number, seated: boolean, total: number, free: number }
+/** A promo of one event: cheaper per ticket from a quantity on, or buy `buy` get `free`. */
+export interface PromoTiket { id: string, name: string, type: 'bertingkat' | 'gratis', class_ids: string[], active: boolean, tiers: { min: number, price: number }[], buy: number, free: number }
 export interface TemplatDenah { id: string, name: string, created: string | null, by: string, seats: number, tables: number, floors: string[], builtin: boolean }
 /** What bringing a plan up to the house plan changes; `applied` once it was done. */
 export interface PerbaruanDenah { moved: number, added: number, removed: number, removed_tables: string[], version: string, applied: boolean }
@@ -63,6 +65,7 @@ export interface DenahTiket {
   objects: ObjekDenah[]
   bookings: BookingDenah[]
   classes: KelasDenah[]
+  promos?: PromoTiket[]
   categories: { key: string, name: string, total: number, free: number, price_min: number, price_max: number }[]
   unpaid: { count: number, amount: number }
   /** table reservations sitting on a floor this event sells */
@@ -239,6 +242,8 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 
 /** One order as the booking sheet and the order list show it. */
 export interface PesananTiket {
+  /** name of the promo chosen at booking; '' = none */
+  promo?: string
   /** tickets of this order already scanned in at the door */
   arrived?: number
   tickets?: number
