@@ -238,11 +238,12 @@ async function bukaKunci() {
 }
 
 // ── an existing booking ──
-const pesanan = computed<PesananTiket | undefined>(() => {
-  const b = bookingById.value.get(lihatBooking.value)
+function pesananDari(id: string): PesananTiket | undefined {
+  const b = bookingById.value.get(id)
   if (!b) return undefined
   return { ...b, box_office: b.channel !== '', seats: semuaKursi.value.filter(k => k.order_id === b.id) }
-})
+}
+const pesanan = computed(() => pesananDari(lihatBooking.value))
 const bukaBooking = (id: string) => (lihatBooking.value = id)
 async function sesudahUbah() {
   await refresh()
@@ -750,7 +751,7 @@ async function sesudahDenah() {
               <span
                 v-if="bookingById.has(t.orderId)"
                 class="num block text-xs text-muted"
-              >{{ STATUS_KURSI[t.status].label }}<template v-if="bookingById.get(t.orderId)!.remaining"> · sisa {{ rupiah(bookingById.get(t.orderId)!.remaining) }}</template></span>
+              >{{ STATUS_KURSI[t.status].label }}<template v-if="bookingById.get(t.orderId)!.arrived"> · masuk {{ bookingById.get(t.orderId)!.arrived }}/{{ bookingById.get(t.orderId)!.tickets }}</template><template v-if="bookingById.get(t.orderId)!.remaining"> · sisa {{ rupiah(bookingById.get(t.orderId)!.remaining) }}</template></span>
             </span>
             <UIcon
               v-if="bookingById.has(t.orderId)"
@@ -758,6 +759,13 @@ async function sesudahDenah() {
               class="size-5 shrink-0 text-muted"
             />
           </component>
+          <EventTandaiMasuk
+            v-if="pesananDari(t.orderId)"
+            :pesanan="pesananDari(t.orderId)!"
+            :event-id="eventId"
+            :segarkan="sesudahUbah"
+            class="mb-2 min-h-11 w-full justify-center"
+          />
         </li>
       </ul>
       <template #footer>

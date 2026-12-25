@@ -26,6 +26,8 @@ export interface RefundTiket { status: string, amount: number, method: string, r
 /** One live ticket of an order, for the e-ticket screen. */
 export interface TiketPesanan { id: string, number: string, qr: string, status: string, class: string, seat: string, table: string, floor: string }
 export interface BookingDenah {
+  tickets?: number
+  arrived?: number
   id: string
   name: string
   phone: string
