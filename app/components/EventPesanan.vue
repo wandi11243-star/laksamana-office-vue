@@ -270,6 +270,7 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                 <EventJenisTiket
                   :ticket-only="p.ticket_only"
                   :open-bill="p.open_bill"
+                  :vouchers="p.vouchers"
                   size="sm"
                   class="mt-1"
                 />
@@ -290,7 +291,11 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                 {{ angka(jumlahTiket(p)) }}
               </td>
               <td class="px-3 py-3 text-right font-semibold text-highlighted num">
-                {{ rupiah(p.total) }}
+                {{ rupiah(p.free_value || p.total) }}
+                <span
+                  v-if="p.free_value"
+                  class="block text-xs font-normal text-muted"
+                >Compliment</span>
               </td>
               <td class="px-3 py-3 text-right text-highlighted num">
                 {{ rupiah(p.paid) }}
@@ -365,6 +370,7 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
             <EventJenisTiket
               :ticket-only="p.ticket_only"
               :open-bill="p.open_bill"
+              :vouchers="p.vouchers"
               class="justify-self-start"
             />
             <span class="flex flex-wrap gap-1.5">
@@ -391,7 +397,10 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                   Total
                 </dt>
                 <dd class="text-sm font-bold text-highlighted">
-                  {{ rupiah(p.total) }}
+                  {{ rupiah(p.free_value || p.total) }}<span
+                    v-if="p.free_value"
+                    class="block text-xs font-normal text-muted"
+                  >Compliment</span>
                 </dd>
               </div>
               <div>
