@@ -107,6 +107,7 @@ const tempat = (p: PesananTiket) => [
     teks: `${g.meja ? `${g.nama} · kursi` : 'Kursi'} ${g.nomor.join(', ')}`,
   })),
   ...(p.standing ? [{ lantai: '', teks: `Tanpa kursi · ${angka(p.standing)} orang` }] : []),
+  ...(p.extras ?? []).map(e => ({ lantai: '', teks: `Ekstra ${e.note} · ${angka(e.qty)} orang${e.price ? '' : ' (free)'}` })),
 ]
 const jumlahTiket = (p: PesananTiket) => p.tickets ?? p.seats.length + p.standing
 
@@ -271,6 +272,7 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                   :ticket-only="p.ticket_only"
                   :open-bill="p.open_bill"
                   :vouchers="p.vouchers"
+                  :voucher-makan="p.voucher_makan"
                   size="sm"
                   class="mt-1"
                 />
@@ -371,6 +373,7 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
               :ticket-only="p.ticket_only"
               :open-bill="p.open_bill"
               :vouchers="p.vouchers"
+              :voucher-makan="p.voucher_makan"
               class="justify-self-start"
             />
             <span class="flex flex-wrap gap-1.5">

@@ -26,9 +26,11 @@ export const JENIS_PESANAN = [
   { value: 'paket', label: 'Menu Paket', color: 'neutral' as const, icon: 'i-lucide-utensils' },
   { value: 'tiket_saja', label: 'Ticket Only', color: 'warning' as const, icon: 'i-lucide-ticket' },
   { value: 'open_bill', label: 'Open Bill', color: 'info' as const, icon: 'i-lucide-receipt-text' },
+  { value: 'voucher_makan', label: 'Voucher Makan', color: 'success' as const, icon: 'i-lucide-utensils-crossed' },
 ]
-export type JenisPesanan = 'paket' | 'tiket_saja' | 'open_bill'
-export const jenisPesanan = (o: { ticket_only?: boolean, open_bill?: boolean }): JenisPesanan => (o.open_bill ? 'open_bill' : o.ticket_only ? 'tiket_saja' : 'paket')
+export type JenisPesanan = 'paket' | 'tiket_saja' | 'open_bill' | 'voucher_makan'
+export const jenisPesanan = (o: { ticket_only?: boolean, open_bill?: boolean, voucher_makan?: boolean }): JenisPesanan =>
+  (o.voucher_makan ? 'voucher_makan' : o.open_bill ? 'open_bill' : o.ticket_only ? 'tiket_saja' : 'paket')
 
 /** One line of an order's activity trail, oldest first as the server sends it. */
 export interface CatatanPesanan { at: string | null, by: string, action: string, note: string }
@@ -47,6 +49,7 @@ export interface RefundTiket { status: string, amount: number, method: string, r
 /** One live ticket of an order, for the e-ticket screen. */
 export interface TiketPesanan { id: string, number: string, qr: string, status: string, class: string, seat: string, table: string, floor: string }
 export interface BookingDenah {
+  voucher_makan?: boolean
   vouchers?: VoucherSnack[]
   proofs?: BuktiFile[]
   log?: CatatanPesanan[]
@@ -277,7 +280,12 @@ export const isiVoucher = (rows: VoucherIsian[]): VoucherSnack[] => rows
   .filter(v => v.nominal > 0)
 export const ringkasVoucher = (v: VoucherSnack[]) => v.map(x => `${x.qty} × Rp ${x.nominal.toLocaleString('id-ID')}`).join(', ')
 
+/** Places not drawn on the plan: `price` is for all `qty` of them, 0 = free. */
+export interface KursiEkstra { note: string, qty: number, price: number, tier: string }
+
 export interface PesananTiket {
+  extras?: KursiEkstra[]
+  voucher_makan?: boolean
   /** normal price of a compliment order; `total` stays 0 there */
   free_value?: number
   vouchers?: VoucherSnack[]

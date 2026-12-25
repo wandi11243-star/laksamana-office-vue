@@ -131,12 +131,21 @@ function gantiKelas(id: string) {
 }
 function bukaForm(jenis: 'kursi' | 'berdiri') {
   form.value = baru()
+  hargaSpesial.value = ''
   for (const k of kursiDipilih.value) form.value.harga[k.id] = String(hargaKursi(k))
   form.value.hargaBerdiri = String(kelasStanding.value?.price ?? 0)
   kunciKirim = kunciBaru()
   lembar.value = jenis
 }
 const gratis = computed(() => form.value.metode === 'compliment')
+/** one special price for every ticket of a meal-voucher booking */
+const hargaSpesial = ref('')
+function isiHargaSpesial(v: string) {
+  hargaSpesial.value = v
+  form.value.promo = 'tanpa'
+  for (const id of Object.keys(form.value.harga)) form.value.harga[id] = v
+  form.value.hargaBerdiri = v
+}
 const qtyBerdiri = computed(() => Math.max(1, Math.floor(Number(form.value.berdiri) || 1)))
 // ── promo: picked in the form, priced by the server; this is the preview ──
 const promoBuka = ref(false)
@@ -220,6 +229,7 @@ async function simpan() {
     email: f.email.trim() || undefined,
     ticket_only: f.jenis === 'tiket_saja',
     open_bill: f.jenis === 'open_bill',
+    voucher_makan: f.jenis === 'voucher_makan',
     vouchers: isiVoucher(f.voucher),
     promo_id: promo.value?.id,
     seats: berdiri ? [] : kursiDipilih.value.map(k => ({ id: k.id, ...(promoKursi.value.has(k.id) ? {} : harga(Number(f.harga[k.id]) || 0, hargaKursi(k))) })),
@@ -660,7 +670,7 @@ async function sesudahDenah() {
             Menu tamu
           </p>
           <div
-            class="grid grid-cols-3 gap-2"
+            class="grid grid-cols-2 gap-2 sm:grid-cols-4"
             role="radiogroup"
             aria-label="Menu tamu"
           >
@@ -678,6 +688,17 @@ async function sesudahDenah() {
             </UButton>
           </div>
         </div>
+        <UFormField
+          v-if="form.jenis === 'voucher_makan' && !gratis"
+          label="Harga spesial per tiket"
+          help="Mengisi harga semua tiket pesanan ini. Harga bebas."
+        >
+          <AppNominal
+            :model-value="hargaSpesial"
+            class="w-full"
+            @update:model-value="isiHargaSpesial"
+          />
+        </UFormField>
         <EventVoucherSnack v-model="form.voucher" />
         <UCheckbox
           v-model="pesanDulu"
@@ -823,6 +844,7 @@ async function sesudahDenah() {
               :ticket-only="bookingById.get(t.orderId)!.ticket_only"
               :open-bill="bookingById.get(t.orderId)!.open_bill"
               :vouchers="bookingById.get(t.orderId)!.vouchers"
+              :voucher-makan="bookingById.get(t.orderId)!.voucher_makan"
               size="lg"
             />
             <EventTandaiMasuk

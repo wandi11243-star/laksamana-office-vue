@@ -6,8 +6,8 @@
 import { jenisPesanan, JENIS_PESANAN, ringkasVoucher } from '~/utils/event-denah'
 import type { VoucherSnack } from '~/utils/event-denah'
 
-const props = defineProps<{ ticketOnly: boolean, openBill?: boolean, vouchers?: VoucherSnack[], size?: 'sm' | 'md' | 'lg' }>()
-const jenis = computed(() => JENIS_PESANAN.find(j => j.value === jenisPesanan({ ticket_only: props.ticketOnly, open_bill: props.openBill }))!)
+const props = defineProps<{ ticketOnly: boolean, openBill?: boolean, voucherMakan?: boolean, vouchers?: VoucherSnack[], size?: 'sm' | 'md' | 'lg' }>()
+const jenis = computed(() => JENIS_PESANAN.find(j => j.value === jenisPesanan({ ticket_only: props.ticketOnly, open_bill: props.openBill, voucher_makan: props.voucherMakan }))!)
 </script>
 
 <template>
