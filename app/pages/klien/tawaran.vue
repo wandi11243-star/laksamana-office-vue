@@ -94,7 +94,7 @@ function buatSiaran(p: PaketMkt) {
 const eventBuka = ref(false)
 const awalEvent = shallowRef<{ client: string, nama?: string, jenis?: string } | null>(null)
 function catatPeluang(id: string, p: PaketMkt) {
-  awalEvent.value = { client: id, ...awalPeluangMkt(p) }
+  awalEvent.value = { client: id, ...awalPeluangMkt(p, st.value.events.filter(e => e.clientId === id), hari) }
   eventBuka.value = true
 }
 </script>

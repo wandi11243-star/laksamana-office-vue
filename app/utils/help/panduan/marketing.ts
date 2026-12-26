@@ -51,6 +51,7 @@ export default {
         { t: 'langkah', isi: [
           'Buka *Sales Pipeline & Event*, tekan tombol event baru.',
           'Isi *Nama Event* dan pilih *client*-nya. Client baru bisa dibuat dari sini juga; kalau nomornya sudah tercatat, tekan *Pakai data ini* supaya klien yang sudah ada yang dipilih.',
+          'Pilih *Jenis Event*. Wajib dipilih, awalnya kosong. *Lainnya* hanya kalau tidak ada yang cocok di daftar (misalnya akikah atau arisan), lalu tulis jenisnya.',
           'Isi *Tanggal acara* kalau klien sudah menentukan. Kalau belum, kosongkan saja dan isi nanti di detail event; jangan diisi tanggal hari ini sebagai pengganti.',
           'Jawab *Pengakuan Omset*. Ini WAJIB, dan pilihannya cuma dua.',
           'Simpan.',

@@ -252,7 +252,7 @@ export default {
         { t: 'langkah', judul: 'Menindaklanjuti', isi: [
           'Centang klien yang mau dikirimi, atau *Pilih semua*, lalu tekan *Broadcast*. Form broadcast terbuka dengan pesan paketnya. Izin, nomor, jeda, dan batas harian broadcast tetap berlaku.',
           'Di atas daftar tertulis berapa yang bisa dikirimi sekarang. Klien yang masih dalam jeda ditandai *baru dikirimi, bisa lagi* beserta tanggalnya.',
-          'Untuk satu klien, tekan *Catat peluang*. Form event terbuka dengan klien dan nama paketnya sudah terisi. Setelah disimpan, klien itu keluar dari daftar paket tersebut.',
+          'Untuk satu klien, tekan *Catat peluang*. Form event terbuka dengan klien dan nama paketnya sudah terisi (di *Ajak datang lagi* namanya diketik sendiri, dan jenis eventnya mengikuti event terakhir klien itu). Setelah disimpan, klien itu keluar dari daftar paket tersebut.',
         ] },
       ],
     },
