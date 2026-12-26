@@ -378,16 +378,24 @@ export function semuaTawaranMkt(paket: PaketMkt[], b: BahanTawaranMkt) {
 
 const JENIS_PELUANG: Partial<Record<PolaPaketMkt, string>> = { bukber: 'Gathering', gathering: 'Gathering', ultah: 'Birthday' }
 
+/** The type of the client's latest event that happened; "Lainnya" (typed by hand) when there is none to go by. */
+function jenisTerakhirMkt(events: EventMkt[], hari: string): string {
+  const jadi = events.filter(e => eventJadiDatangMkt(e, hari)).sort((a, b) => tglSah(b.tanggal).localeCompare(tglSah(a.tanggal)))
+  const jenis = jadi[0]?.jenis ?? ''
+  return JENIS_EVENT_MKT.includes(jenis) ? jenis : 'Lainnya'
+}
+
 /**
  * What "Catat peluang" starts the event form with. The new event must count as this package's kind, or the client
  * stays on the list: a renamed buka puasa package keeps the words that mark a Ramadan event in the event's name.
  */
-export function awalPeluangMkt(p: PaketMkt): { nama: string, jenis?: string } {
+export function awalPeluangMkt(p: PaketMkt, events: EventMkt[] = [], hari = ''): { nama: string, jenis: string } {
   const ramadan = ikutRamadanMkt({ nama: p.nama, jenis: '', tanggal: '' })
   return {
     // "Ajak datang lagi" is not an event: the name is typed.
     nama: p.pola === 'kangen' ? '' : p.pola === 'bukber' && !ramadan ? `Buka puasa bersama · ${p.nama}` : p.nama,
-    jenis: JENIS_PELUANG[p.pola] ?? (p.kriteria.jenisEvent || undefined),
+    // Never left to the form's first option: that saved a "Wedding" nobody asked for.
+    jenis: JENIS_PELUANG[p.pola] ?? (p.kriteria.jenisEvent || jenisTerakhirMkt(events, hari)),
   }
 }
 

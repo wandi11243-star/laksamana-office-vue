@@ -142,6 +142,10 @@ const siapa = r => r.calon.map(x => x.c.id)
   const ganti = { ...T.PAKET_BAWAAN[0], nama: 'Paket Puasa Hemat' }
   const baru = { id: 'e', clientId: 'r', tanggal: '', status: 'Lead', ...T.awalPeluangMkt(ganti) }
   cek('paket bukber yang diganti nama: peluangnya tetap terhitung Ramadan', jalan([baru]).calon.length, 0)
+  const kangen = T.PAKET_BAWAAN.find(p => p.pola === 'kangen')
+  const lalu = [{ jenis: 'Seminar', tanggal: '2025-01-05', status: 'Event Done' }, { jenis: 'Gathering', tanggal: '2025-06-05', status: 'Event Done' }, { jenis: 'Birthday', tanggal: '2026-06-05', status: 'Lost' }]
+  cek('ajak datang lagi: jenis dari event terakhir yang jadi', T.awalPeluangMkt(kangen, lalu, '2026-12-26').jenis, 'Gathering')
+  cek('tanpa event yang jadi: Lainnya, bukan pilihan pertama', T.awalPeluangMkt(kangen, [], '2026-12-26').jenis, 'Lainnya')
   cek('nama paket yang sudah jelas tidak ditambahi', T.awalPeluangMkt(T.PAKET_BAWAAN[0]), { nama: 'Buka puasa bersama', jenis: 'Gathering' })
   const geser = jalan([{ id: 'e', clientId: 'r', nama: 'Bukber', jenis: 'Gathering', tanggal: '', status: 'Lost', createdAt: '2026-05-01', updatedAt: Date.parse('2026-12-24T10:00:00Z') }])
   cek('Lost dengan digeser di Pipeline (tanpa follow up) tetap dihitung baru menolak', [geser.calon.length, geser.menolak], [0, 1])

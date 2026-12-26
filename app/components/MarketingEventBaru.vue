@@ -34,7 +34,7 @@ const { data: st } = useStateMkt()
 const { saya } = useAksesMkt()
 
 const BARU = '__new__'
-const f = reactive({ client: '', cnama: '', chp: '', nama: '', jenis: JENIS_EVENT_MKT[0]!, jenisLain: '', tanggal: '', pax: '', menuFix: '' })
+const f = reactive({ client: '', cnama: '', chp: '', nama: '', jenis: '', jenisLain: '', tanggal: '', pax: '', menuFix: '' })
 const sibuk = ref(false)
 /** "Tetap simpan" ticked for the quick client's number (MarketingNomorSama). */
 const tetapHp = ref(false)
@@ -51,7 +51,7 @@ watch(open, (o) => {
   if (!o) return
   // The event's own day: the one clicked in the calendar, else empty until the client names it
   // (24 Dec 2026: "today" was saved unchanged, so a fresh lead read as "Acara hari ini", then as past).
-  Object.assign(f, { client: props.awal?.client ?? '', cnama: '', chp: '', nama: props.awal?.nama ?? '', jenis: props.awal?.jenis ?? JENIS_EVENT_MKT[0], jenisLain: '', tanggal: props.tanggalAwal || '', pax: '', menuFix: '' })
+  Object.assign(f, { client: props.awal?.client ?? '', cnama: '', chp: '', nama: props.awal?.nama ?? '', jenis: props.awal?.jenis ?? '', jenisLain: '', tanggal: props.tanggalAwal || '', pax: '', menuFix: '' })
   tetapHp.value = false
 }, { immediate: true })
 
@@ -60,6 +60,8 @@ async function simpan() {
   if (!me) return
   const nama = f.nama.trim()
   if (!f.client || !nama) return toast.add({ title: 'Lengkapi data', description: 'Client & Nama Event wajib.', color: 'error' })
+  // Chosen by hand: a preselected first option saved "Wedding" whenever nobody touched the field.
+  if (!f.jenis) return toast.add({ title: 'Jenis event belum dipilih', description: 'Pilih jenis acaranya dulu.', color: 'error' })
   const jenisLain = f.jenis === 'Lainnya' ? f.jenisLain.trim() : ''
   if (f.jenis === 'Lainnya' && !jenisLain) return toast.add({ title: 'Jenis event belum ditulis', description: 'Pilihan "Lainnya" harus ditulis jenisnya.', color: 'error' })
   if (!MENU_FIX_MKT.some(x => x.v === f.menuFix)) {
@@ -170,15 +172,21 @@ async function simpan() {
           v-model="f.jenis"
           size="lg"
           :items="JENIS_EVENT_MKT"
+          placeholder="Pilih jenis event"
           class="w-full"
         />
-        <UInput
-          v-if="f.jenis === 'Lainnya'"
-          v-model="f.jenisLain"
-          size="lg"
-          placeholder="Tulis jenis eventnya"
-          class="mt-2 w-full"
-        />
+        <template v-if="f.jenis === 'Lainnya'">
+          <UInput
+            v-model="f.jenisLain"
+            size="lg"
+            placeholder="Contoh: Akikah, Arisan"
+            aria-label="Jenis event lainnya"
+            class="mt-2 w-full"
+          />
+          <p class="mt-1 text-xs text-muted">
+            Hanya kalau tidak ada di daftar.
+          </p>
+        </template>
       </UFormField>
       <UFormField
         label="Tanggal acara"
