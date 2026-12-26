@@ -1,17 +1,17 @@
 /*
   PANDUAN: Database Klien
   ---------------------------------------------------------------------------
-  Kuncinya 'klien'. Kartu Database Klien: satu halaman berisi semua klien
-  Marketing, perorangan dan perusahaan, dalam satu tabel (app/pages/klien).
-  Dibuka dengan akses Marketing dan hak Database Klien di Marketing › Kelola
+  Kuncinya 'klien'. Kartu Database Klien: semua klien Marketing, perorangan dan
+  perusahaan, dalam satu tabel, ditambah ringkasan, analitik, kelompok,
+  tawaran, dan pengaturan (app/pages/klien). Dibuka dengan akses Marketing dan hak Database Klien di Marketing › Kelola
   Akses. Fitur yang memakai kliennya ada di bab Marketing.
 */
 import type { Panduan } from '../tipe'
 
 export default {
   key: 'klien',
-  ringkas: 'Semua klien dalam satu tabel, perorangan dan perusahaan: mencari, menyaring, menambah, mengubah, '
-    + 'melihat tingkat klien dan klien tidur, riwayat reservasi, menyimpan segmen, menggabungkan data dobel, serta Export dan Import Excel.',
+  ringkas: 'Semua klien, perorangan dan perusahaan: mencari, menambah, mengubah, tingkat klien dan klien tidur, '
+    + 'riwayat reservasi, segmen, ringkasan, analitik, perusahaan, kategori acara, tawaran paket, pengaturan, data dobel, serta Export dan Import Excel.',
   untuk: 'tim marketing dan manajemen',
 
   bagian: [
@@ -28,7 +28,12 @@ export default {
         { t: 'tabel',
           kepala: ['Yang ingin dilakukan', 'Tempatnya'],
           baris: [
-            ['Mencari, menambah, atau mengubah klien', 'Kartu *Database Klien* (halaman ini)'],
+            ['Mencari, menambah, atau mengubah klien', 'Menu *Klien*'],
+            ['Melihat keadaan klien dan yang perlu dikerjakan', 'Menu *Ringkasan*'],
+            ['Omset per bulan, asal klien, dan potensi', 'Menu *Ringkasan* › tab *Analitik*'],
+            ['Riwayat satu perusahaan, atau siapa yang pernah event apa', 'Menu *Kelompok* › tab *Perusahaan* atau *Kategori & event*'],
+            ['Mencari klien yang cocok untuk sebuah paket', 'Menu *Tawaran*'],
+            ['Mengubah aturan, paket, dan batas', 'Menu *Pengaturan*'],
             ['Menghubungi klien yang jadwal follow up-nya tiba', 'Marketing › *Antrian Follow Up*'],
             ['Mengirim promo ke banyak klien', 'Marketing › *Broadcast WhatsApp*'],
             ['Mengucapkan ulang tahun', 'Marketing › *Ulang tahun klien*'],
@@ -167,17 +172,114 @@ export default {
     },
 
     {
+      id: 'ringkasan', judul: 'Ringkasan',
+      isi: [
+        { t: 'teks', isi: 'Menu *Ringkasan* menunjukkan keadaan database klien dalam satu layar. Semua angkanya dihitung dari data klien dan event, tidak ada yang diisi.' },
+        { t: 'tabel',
+          kepala: ['Bagian', 'Isinya'],
+          baris: [
+            ['Kartu di atas', 'Total klien, klien aktif, klien tidur, dan klien baru bulan ini (menurut tanggal diinput).'],
+            ['Perlu dikerjakan', 'Follow up terlambat dan hari ini, ulang tahun dan HUT 7 hari ke depan, serta tiap paket yang ada calonnya.'],
+            ['Keaktifan dan Tingkat', 'Jumlah klien di tiap tanda. Tekan barisnya untuk membuka tabel klien yang sudah disaring.'],
+            ['Data yang perlu dilengkapi', 'Klien tanpa nomor WhatsApp, belum ditanya izin promo, tanpa tanggal lahir, atau tanpa nama PIC. Tekan untuk melihat orangnya, lalu isi lewat *Edit*.'],
+          ] },
+      ],
+    },
+
+    {
+      id: 'analitik', judul: 'Analitik',
+      isi: [
+        { t: 'teks', isi: 'Menu *Ringkasan* › tab *Analitik*. Pilih periodenya: *12 bulan*, *Tahun ini*, atau *Semua*. Omset dan jenis event hanya dari event berstatus *Event Done*.' },
+        { t: 'daftar', isi: [
+          '*Per bulan* selalu 12 bulan terakhir: omset, jumlah event, dan klien baru.',
+          '*Asal klien* diambil dari *Source* klien yang diinput pada periode itu, beserta berapa yang sampai mengadakan event.',
+          '*Klien kembali* adalah klien yang sudah lebih dari sekali event, dari semua klien yang pernah event, sepanjang waktu.',
+          '*Belanja terbesar* berisi 10 klien teratas pada periode itu. *Yang tidak jadi* berisi peluang *Lost* beserta catatan follow up-nya.',
+        ] },
+        { t: 'tabel',
+          kepala: ['Kelompok', 'Artinya'],
+          baris: [
+            ['Kembangkan', 'Belanjanya belum tinggi, tetapi tandanya kuat. Ini yang paling layak didekati.'],
+            ['Jaga', 'Belanja tinggi dan potensi tinggi.'],
+            ['Hargai', 'Belanja tinggi, potensi biasa.'],
+            ['Rawat', 'Cukup lewat promo dan broadcast.'],
+          ] },
+        { t: 'teks', isi: '*Skor potensi* dijumlahkan dari tanda yang ada, dan tiap tanda ditulis di bawah nama klien. Bawaannya: punya perusahaan 30, '
+          + 'rombongan 10 orang ke atas 25 (6 sampai 9 orang dapat 10), makin sering event 20 (minimal 2 event dalam 90 hari, lebih banyak dari 90 hari '
+          + 'sebelumnya), dua jenis event atau lebih 15, dan boleh dikirimi promo 10. Skor 45 ke atas dihitung *potensi tinggi*. *Belanja tinggi* adalah 10% '
+          + 'teratas dalam 12 bulan. Semua angka ini bisa diubah di *Pengaturan*.' },
+      ],
+    },
+
+    {
+      id: 'kelompok', judul: 'Perusahaan dan Kategori & Event',
+      isi: [
+        { t: 'teks', isi: 'Menu *Kelompok* › tab *Perusahaan* mengumpulkan semua kontak satu perusahaan, dengan event dan belanjanya dijumlahkan. '
+          + '"PT Maju" dan "Maju" dianggap satu; ejaan lainnya disebut supaya bisa disamakan lewat *Edit*.' },
+        { t: 'daftar', isi: [
+          'Cari menurut nama perusahaan atau nama kontak, atau saring menurut industri.',
+          'Tekan perusahaannya untuk melihat kontak dan riwayat event. Tekan kontaknya untuk membuka kartu klien.',
+          '*Broadcast ke kontak* mengirim ke semua kontak perusahaan itu (butuh hak ubah).',
+        ] },
+        { t: 'teks', isi: 'Tab *Kategori & event* menjawab "siapa saja yang pernah event apa".' },
+        { t: 'langkah', judul: 'Mencari, misalnya siapa saja yang ikut Boxing', isi: [
+          'Ketik di kotak cari. Yang dibaca nama event, jenis event, dan *Acara rutin* di profil klien.',
+          'Atau tekan salah satu *Jenis event*, atau salah satu *Acara rutin*.',
+          'Secara bawaan hanya event *Deal*, *Confirmed*, dan *Event Done* yang dihitung. Centang *Termasuk yang masih penawaran atau batal* untuk ikut menghitung sisanya.',
+          'Kalau mau dikirimi promo, tekan *Broadcast ke daftar ini*.',
+        ] },
+      ],
+    },
+
+    {
+      id: 'tawaran', judul: 'Tawaran: Siapa Cocok Ditawari Apa',
+      isi: [
+        { t: 'teks', isi: 'Menu *Tawaran* (judul halamannya *Cocok ditawari*) menunjukkan klien yang cocok untuk tiap paket, beserta alasannya, urut dari yang paling cocok.' },
+        { t: 'tabel',
+          kepala: ['Paket bawaan', 'Siapa yang muncul'],
+          baris: [
+            ['Buka puasa bersama', 'Pernah bukber atau gathering, atau bukber tercatat sebagai acara rutin. Tidak muncul kalau Ramadan ini sudah dibuatkan.'],
+            ['Gathering perusahaan', 'Perusahaan yang gathering terakhirnya sudah lewat 150 hari, HUT-nya dalam 90 hari, atau gathering jadi acara rutinnya.'],
+            ['Pesta ulang tahun', 'Berulang tahun 1 sampai 45 hari lagi.'],
+            ['Ajak datang lagi', 'Pernah event di sini, lalu *Mulai jarang* atau *Klien tidur*.'],
+          ] },
+        { t: 'daftar', isi: [
+          'Buka puasa dan gathering ditampilkan satu baris per perusahaan.',
+          'Yang tidak ditampilkan: sedang diurus atau sudah dipesan untuk acara sejenis, baru menolak (*Lost*) dalam 60 hari, dan yang tidak mau dikirimi promo. Jumlahnya disebut di bawah daftar.',
+          'Tanggal Ramadan dihitung dari kalender Hijriah, jadi bisa beda sehari dari penetapan resmi.',
+          'Di kartu klien, bagian *Cocok ditawari* muncul kalau ada paket yang cocok untuknya.',
+        ] },
+        { t: 'langkah', judul: 'Menindaklanjuti', isi: [
+          'Centang klien yang mau dikirimi, atau *Pilih semua*, lalu tekan *Broadcast*. Form broadcast terbuka dengan pesan paketnya. Izin, nomor, jeda, dan batas harian broadcast tetap berlaku.',
+          'Di atas daftar tertulis berapa yang bisa dikirimi sekarang. Klien yang masih dalam jeda ditandai *baru dikirimi, bisa lagi* beserta tanggalnya.',
+          'Untuk satu klien, tekan *Catat peluang*. Form event terbuka dengan klien dan nama paketnya sudah terisi. Setelah disimpan, klien itu keluar dari daftar paket tersebut.',
+        ] },
+      ],
+    },
+
+    {
       id: 'pengaturan', judul: 'Halaman Pengaturan',
       isi: [
-        { t: 'teks', isi: 'Menu *Pengaturan* di Database Klien berisi aturan yang dipakai bersama semua kru. Menu ini tampil untuk yang boleh membuka Marketing › *Pengaturan*.' },
+        { t: 'teks', isi: 'Menu *Pengaturan* berisi aturan yang dipakai bersama semua kru, dibagi dalam tab. Menu ini tampil untuk yang boleh membuka Marketing › *Pengaturan*.' },
         { t: 'tabel',
-          kepala: ['Bagian', 'Yang bisa diubah'],
+          kepala: ['Tab', 'Yang bisa diubah'],
           baris: [
-            ['Aturan tingkat klien', 'Syarat VIP, Loyal, Regular, serta batas hari keaktifan.'],
-            ['Segmen tersimpan', 'Ganti nama atau hapus segmen (butuh hak ubah Database Klien). Membuat segmen tetap dari halaman Database Klien.'],
-            ['Broadcast WhatsApp', 'Jeda per klien (bawaan 7 hari, 1 sampai 90) dan batas pesan per orang per hari (bawaan 80, 1 sampai 200).'],
-            ['Usulan hadiah ulang tahun', 'Teks usulan tiap tingkat dan HUT perusahaan. Yang dikosongkan kembali ke bawaan.'],
+            ['Klien', 'Syarat VIP, Loyal, Regular, batas hari keaktifan, serta poin *Skor potensi*.'],
+            ['Paket', 'Menyalakan atau mematikan paket, mengubah nama dan pesannya, dan menambah paket sendiri (paling banyak 20).'],
+            ['Segmen', 'Ganti nama atau hapus segmen (butuh hak ubah Database Klien). Membuat segmen tetap dari menu *Klien*.'],
+            ['Broadcast', 'Jeda per klien (bawaan 7 hari, 1 sampai 90) dan batas pesan per orang per hari (bawaan 80, 1 sampai 200).'],
+            ['Ulang tahun', 'Teks usulan hadiah tiap tingkat dan HUT perusahaan. Yang dikosongkan kembali ke bawaan.'],
+            ['Riwayat', '50 catatan terakhir: siapa mengubah data klien atau pengaturan, dan kapan.'],
           ] },
+        { t: 'langkah', judul: 'Menambah paket', isi: [
+          'Tab *Paket*, tekan *Paket baru*, beri nama.',
+          'Pilih minimal satu syarat: jenis klien, pernah event tertentu, atau acara rutin. Klien harus memenuhi semuanya.',
+          'Tulis pesan WhatsApp-nya. *{sapaan}* dan *{perusahaan}* diisi sendiri untuk tiap klien. Lalu *Simpan paket*.',
+        ] },
+        { t: 'daftar', isi: [
+          'Empat paket bawaan bisa diubah pesan dan namanya atau dimatikan, tetapi aturannya tetap dan tidak bisa dihapus.',
+          'Pesan bawaan paket belum memuat harga atau isi paket. Sesuaikan sebelum dipakai.',
+        ] },
         { t: 'catatan', nada: 'awas', judul: 'Batas broadcast',
           isi: 'Angka bawaan dibuat supaya nomor WhatsApp tidak diblokir. Menaikkan batas harian atau memperpendek jeda menambah risikonya.' },
       ],
@@ -267,9 +369,8 @@ export default {
     {
       id: 'menyusul', judul: 'Yang Menyusul',
       isi: [
-        { t: 'teks', isi: 'Rancangan Database Klien punya fitur lain: member & poin, siapa ditawari apa, catat tamu, analitik, '
-          + 'kategori & event, dan form tamu. Fitur-fitur itu akan dipindah ke Marketing satu per satu, dan '
-          + 'memakai klien dari kartu ini. Sampai saat itu fitur tersebut belum ada di Office.' },
+        { t: 'teks', isi: 'Rancangan Database Klien masih punya fitur yang belum ada di Office: member & poin, catat tamu, dan form tamu. '
+          + 'Sampai dibuat, fitur itu belum bisa dipakai.' },
       ],
     },
   ],

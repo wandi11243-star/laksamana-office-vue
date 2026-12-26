@@ -4,6 +4,8 @@
   client went), then the text with what the first client will actually receive. "Buat daftar kirim"
   fixes the list; editing later changes only the name and the text.
   Saved in Marketing's settings (`kampanyeWa`), read-modify-write. Rules: utils/marketing-siaran.ts.
+  `awal` starts a new one from a list picked elsewhere (Database Klien › Cocok ditawari, Perusahaan, Kategori):
+  its name, text and clients; who of them may be sent to is still decided here.
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
@@ -17,7 +19,11 @@ import { opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt } fro
 import { bacaSegmenKlienMkt, ketSaringKlienMkt, saringKlienMkt } from '~/utils/marketing-segmen'
 import { fTglP, hariIni, tambahHari } from '~/utils/format'
 
-const props = defineProps<{ kampanye?: KampanyeWaMkt | null }>()
+const props = defineProps<{
+  kampanye?: KampanyeWaMkt | null
+  /** `ket` says where the list came from ("Cocok ditawari: Pesta ulang tahun"). */
+  awal?: { nama: string, teks?: string, ids: string[], ket: string } | null
+}>()
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ tersimpan: [id: string] }>()
 
@@ -34,7 +40,8 @@ const sibuk = ref(false)
 watch(open, (o) => {
   if (!o) return
   const k = props.kampanye
-  Object.assign(f, { nama: k?.nama ?? '', teks: k?.teks ?? PESAN_SIARAN_BAWAAN, segmen: SEMUA, industri: SEMUA, rombongan: SEMUA, acara: SEMUA, pic: SEMUA })
+  const a = props.awal
+  Object.assign(f, { nama: k?.nama ?? a?.nama ?? '', teks: k?.teks ?? (a?.teks || PESAN_SIARAN_BAWAAN), segmen: SEMUA, industri: SEMUA, rombongan: SEMUA, acara: SEMUA, pic: SEMUA })
 }, { immediate: true })
 
 // Saved in Database Klien; who is in one is worked out now, then fixed in the send list like any other group.
@@ -42,6 +49,7 @@ const daftarSegmen = computed(() => bacaSegmenKlienMkt(st.value.settings.segmenK
 const segmen = computed(() => daftarSegmen.value.find(s => s.id === f.segmen))
 const opsiSegmen = computed(() => [{ value: SEMUA, label: 'Tanpa segmen' }, ...daftarSegmen.value.map(s => ({ value: s.id, label: s.nama }))])
 const segmenSaring = computed<SaringSiaranMkt['segmen']>(() => {
+  if (props.awal && !props.kampanye) return { nama: props.awal.ket, ids: new Set(props.awal.ids) }
   if (f.segmen === SEMUA) return undefined
   const s = segmen.value
   // Deleted by someone else while this form is open: nobody, not everybody.
@@ -116,7 +124,9 @@ async function simpan() {
     : {
         id: `kw_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
         nama, teks: f.teks.trim(), dibuat: hari, oleh: saya.value?.user.name ?? '',
-        asal: asalSiaranMkt(saring.value, namaUser), penerima: rencana.value.ok.map(c => c.id),
+        // A list picked elsewhere is named as it is, not as a segment.
+        asal: props.awal ? asalSiaranMkt(saring.value, namaUser).replace(`Segmen: ${props.awal.ket}`, props.awal.ket) : asalSiaranMkt(saring.value, namaUser),
+        penerima: rencana.value.ok.map(c => c.id),
       }
   sibuk.value = true
   const ok = await mktSimpan(
@@ -163,7 +173,14 @@ async function simpan() {
     </p>
     <template v-else>
       <!-- Shown even with none saved (owner, 25 Dec 2026): a field that appears only later cannot be found. -->
+      <p
+        v-if="awal"
+        class="mb-4 text-sm text-muted"
+      >
+        {{ awal.ket }} · {{ awal.ids.length }} klien dipilih. Pilihan di bawah hanya mempersempit.
+      </p>
       <UFormField
+        v-else
         label="Segmen tersimpan"
         :help="segmen ? ketSaringKlienMkt(segmen.saring).join(' · ') : daftarSegmen.length ? 'Disimpan dari Database Klien. Pilihan di bawahnya mempersempit lagi.' : 'Belum ada segmen, simpan dulu dari Database Klien.'"
         class="mb-4"

@@ -23,6 +23,8 @@ import { hariIni } from '~/utils/format'
 const props = defineProps<{
   /** The date the form opens on (a day clicked in the calendar); today otherwise. */
   tanggalAwal?: string
+  /** A client already chosen, and the event to start from (Database Klien › Cocok ditawari). */
+  awal?: { client: string, nama?: string, jenis?: string } | null
 }>()
 const open = defineModel<boolean>('open', { default: false })
 
@@ -49,7 +51,7 @@ watch(open, (o) => {
   if (!o) return
   // The event's own day: the one clicked in the calendar, else empty until the client names it
   // (24 Dec 2026: "today" was saved unchanged, so a fresh lead read as "Acara hari ini", then as past).
-  Object.assign(f, { client: '', cnama: '', chp: '', nama: '', jenis: JENIS_EVENT_MKT[0], jenisLain: '', tanggal: props.tanggalAwal || '', pax: '', menuFix: '' })
+  Object.assign(f, { client: props.awal?.client ?? '', cnama: '', chp: '', nama: props.awal?.nama ?? '', jenis: props.awal?.jenis ?? JENIS_EVENT_MKT[0], jenisLain: '', tanggal: props.tanggalAwal || '', pax: '', menuFix: '' })
   tetapHp.value = false
 }, { immediate: true })
 

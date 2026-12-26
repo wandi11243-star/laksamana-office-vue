@@ -39,7 +39,7 @@ export function perusahaanMkt(c?: { perusahaan?: string | null } | null): string
 }
 
 /** A name without case, punctuation and the legal form ("PT", "CV" ...), to tell whether two names are one. */
-const intiNamaMkt = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ')
+export const intiNamaMkt = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ')
   .replace(/\b(pt|cv|ud|pd|tbk|persero)\b/g, ' ').replace(/\s+/g, ' ').trim()
 
 /**

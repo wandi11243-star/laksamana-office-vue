@@ -3,7 +3,7 @@
   Laid out after the owner's CRM file (25 Dec 2026): a wide side panel; head with initials and tags
   (stage, Repeat, level and activity, utils/marketing-tingkat.ts); the actions on top, staying while
   scrolling: WhatsApp, Follow Up and Edit (edit_client), delete (del_client); then one card each for the
-  key figures (with why the level, the next follow-up and the note), Riwayat Event, Riwayat Reservasi,
+  key figures (with why the level, the next follow-up and the note), Cocok ditawari (utils/klien-tawaran.ts, only when a package fits), Riwayat Event, Riwayat Reservasi,
   Data diri, Profil & izin (the answers marketing collects, in the form's order, with "Lengkapi" when some
   are missing, and which recurring events the team is reminded of and from when) and Riwayat Follow Up.
 
@@ -22,6 +22,7 @@ import { waTautan } from '~/utils/wa'
 import { bacaAcaraRutinMkt, bacaPaxMkt, orangMkt, perusahaanMkt, profilDitanyaMkt, profilKosongMkt, tulisHutMkt } from '~/utils/marketing-profil'
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
 import { KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt } from '~/utils/marketing-tingkat'
+import { tawaranKlienMkt } from '~/utils/klien-tawaran'
 
 const props = defineProps<{ clientId: string | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -29,7 +30,7 @@ const emit = defineEmits<{ edit: [c: ClientMkt], followUp: [id: string] }>()
 
 const router = useRouter()
 const { data: st } = useStateMkt()
-const { saya, can } = useAksesMkt()
+const { saya, can, canView } = useAksesMkt()
 const toast = useToast()
 // Reservation history holds guest data of Reservasi: only for accounts that may open it.
 const me = useMe()
@@ -103,6 +104,15 @@ const acara = computed(() => bacaAcaraRutinMkt(c.value?.acaraRutin))
 const pax = computed(() => bacaPaxMkt(c.value?.paxBiasa))
 const hari = hariIni()
 const pengingat = computed(() => (c.value ? jadwalPengingatMkt(c.value, hari) : []))
+
+// ---- cocok ditawari ----
+const { paket, bahan } = useKlienTawaran()
+// Only while the card is open: it walks every client.
+const cocok = computed(() => (open.value && c.value ? tawaranKlienMkt(paket.value, bahan.value, c.value.id) : []))
+function lihatPaket(id: string) {
+  open.value = false
+  router.push({ path: '/klien/tawaran', query: { paket: id } })
+}
 
 function buka(id: string) {
   open.value = false
@@ -275,6 +285,35 @@ async function hapus() {
             </dd>
           </div>
         </dl>
+      </AppPanel>
+
+      <AppPanel
+        v-if="cocok.length"
+        title="Cocok ditawari"
+        class="last:mb-0"
+      >
+        <ul class="divide-y divide-default text-sm">
+          <li
+            v-for="x in cocok"
+            :key="x.p.id"
+            class="flex items-start justify-between gap-3 py-2"
+          >
+            <span class="min-w-0">
+              <b class="block break-words">{{ x.p.nama }}</b>
+              <span class="text-xs text-muted">{{ x.calon.alasan.join(' · ') }}</span>
+            </span>
+            <!-- The list is a Database Klien screen; this card also opens from Marketing screens. -->
+            <UButton
+              v-if="canView('crm')"
+              label="Lihat daftar"
+              color="neutral"
+              variant="outline"
+              size="xs"
+              class="shrink-0"
+              @click="lihatPaket(x.p.id)"
+            />
+          </li>
+        </ul>
       </AppPanel>
 
       <AppPanel
