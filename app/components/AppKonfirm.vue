@@ -22,7 +22,6 @@ function tutup(ya: boolean) {
     v-model:open="buka"
     :title="aktif?.judul ?? ''"
     :description="aktif?.isi"
-    di-atas
   >
     <div
       v-if="aktif?.ringkasan?.length || aktif?.barang?.length"

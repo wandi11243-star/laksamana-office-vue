@@ -9,12 +9,7 @@ const shell: ModulShell = {
   // their screens. Its bell (unread notifications) arrives with the
   // Notification Center (#60).
   lonceng: { label: 'Notifikasi', to: '/marketing/notifications' },
-  // The bell, and the birthdays nobody has greeted yet on the Ulang tahun klien row and its tab.
-  lencana: () => {
-    const mkt = useLencanaMkt()
-    const ultah = useLencanaUlangTahun()
-    return computed(() => ({ ...mkt.value, ...ultah.value }))
-  },
+  lencana: () => useLencanaMkt(),
   // The old footer showed "<role> · <division>" (updateTopUser, :4813-4816).
   peran: (me) => {
     const u = sayaMkt(me, usePeranMkt().value.users)?.user
