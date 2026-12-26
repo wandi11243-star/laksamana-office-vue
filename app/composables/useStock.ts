@@ -10,7 +10,7 @@ import type { OpnameRingkas, ProdukCatat } from '~/utils/stock-catat'
 import type { BarisBeliTerkirimMkt, MenuBeliMkt } from '~/utils/marketing-beli'
 import { ifMatch, versiDari, type Versi } from '~/utils/versi'
 import { hasAccess, isAdminOf } from '~/composables/useMe'
-import { bacaCache, stempelCache } from '~/utils/cache'
+import { TTL_MASTER, bacaCache, cacheSegar, stempelCache, sudahDimuat } from '~/utils/cache'
 
 // ---------------------------------------------------------------- Resep for the crew (module `tree`)
 
@@ -141,22 +141,23 @@ export interface OpnameCatatan extends OpnameRingkas {
 export interface VersiMap { versions: Record<string, Versi> }
 
 /** `GET /stock/products` — a list; also accepts the legacy `{nama: {…}}` map. */
-export async function getProducts(): Promise<{ rows: ProdukStock[], versions: Record<string, Versi> }> {
-  const r = await useApi()<Envelope<ProdukStock[] | Record<string, ProdukStock>>>('/stock/products')
+export async function getProducts(diam = false): Promise<{ rows: ProdukStock[], versions: Record<string, Versi> }> {
+  const r = await useApi(diam)<Envelope<ProdukStock[] | Record<string, ProdukStock>>>('/stock/products')
   return { rows: normalisasiProdukStock(r.data as ProdukStock[] | Record<string, ProdukStock>), versions: (r.meta?.versions ?? {}) as Record<string, Versi> }
 }
 
 /**
  * The product master under ONE canonical key (#147): ten screens read it
  * under ten keys, fetching it ten times per session. Writers keep calling
- * their refresh() (always refetches); the TTL bounds staleness elsewhere.
+ * their refresh() (always refetches). After the TTL the last copy still shows
+ * at once and is refetched quietly, so opening a menu never waits for it again.
  */
 export function useProdukStock() {
   return useAsyncData('stock-produk', async () => {
-    const r = await getProducts()
+    const r = await getProducts(sudahDimuat('stock-produk'))
     stempelCache('stock-produk')
     return r
-  }, { dedupe: 'defer', default: () => ({ rows: [] as ProdukStock[], versions: {} as Record<string, Versi> }), getCachedData: bacaCache() })
+  }, { dedupe: 'defer', default: () => ({ rows: [] as ProdukStock[], versions: {} as Record<string, Versi> }), getCachedData: cacheSegar(TTL_MASTER) })
 }
 
 /** `POST /stock/products` — purchasing/hpp only; a usage-only account cannot add (gap noted in stock.md D.17). */
@@ -380,8 +381,8 @@ export interface BatchGabung { batchId: string, batchName?: string, tglDatang?: 
 /** `GET /stock/orders` — exact filters, ordered by rowIndex. Without
  *  `page`/`per_page` the server returns every row (legacy compat); with them
  *  it returns one page plus `meta.total`. Extra params pass through as-is. */
-export async function listOrders(params?: Record<string, string | number | undefined>) {
-  const r = await useApi()<Envelope<OrderStock[]>>('/stock/orders', {
+export async function listOrders(params?: Record<string, string | number | undefined>, diam = false) {
+  const r = await useApi(diam)<Envelope<OrderStock[]>>('/stock/orders', {
     params: Object.fromEntries(Object.entries(params ?? {}).filter(([, v]) => v !== undefined && v !== '')),
   })
   const meta = r.meta ?? {}
@@ -396,8 +397,8 @@ export async function listOrders(params?: Record<string, string | number | undef
 }
 
 /** `GET /stock/orders/batches?tim=&tgl=` — batches that can still be joined. */
-export async function joinableBatches(tim?: string, tgl?: string) {
-  const r = await useApi()<Envelope<BatchGabung[]>>('/stock/orders/batches', {
+export async function joinableBatches(tim?: string, tgl?: string, diam = false) {
+  const r = await useApi(diam)<Envelope<BatchGabung[]>>('/stock/orders/batches', {
     params: { tim: tim || undefined, tgl: tgl || undefined },
   })
   return { rows: r.data ?? [] }
@@ -425,7 +426,7 @@ export async function createBatch(body: {
     batchId: string
     batchName: string
     orders: OrderStock[]
-    mergedItems: string[]
+    mergedItems: { item: string, qty: number, unit: string }[]
     /** A "Gudang Bar" batch skips Check-in: rows taken at once, stock already lowered. */
     langsung?: { diterima: number, ck?: { disinkron?: number, error?: string } }
     /** Held for the head's approval: no order exists yet (batchId/batchName absent). */
@@ -707,16 +708,16 @@ export interface CkMutasi {
 }
 
 /** `GET /stock/ck/balance?gudang=` — never stored, always SUM(masuk) − SUM(keluar). */
-export async function ckBalance(gudang: Gudang = 'ck') {
-  const r = await useApi()<Envelope<CkSaldo[]>>('/stock/ck/balance', {
+export async function ckBalance(gudang: Gudang = 'ck', diam = false) {
+  const r = await useApi(diam)<Envelope<CkSaldo[]>>('/stock/ck/balance', {
     params: { gudang: gudang === 'bar' ? 'bar' : undefined },
   })
   return { rows: r.data ?? [] }
 }
 
 /** `GET /stock/ck/movements?from=&to=&gudang=` — newest first. */
-export async function ckMovements(dari?: string, ke?: string, gudang: Gudang = 'ck') {
-  const r = await useApi()<Envelope<CkMutasi[]>>('/stock/ck/movements', {
+export async function ckMovements(dari?: string, ke?: string, gudang: Gudang = 'ck', diam = false) {
+  const r = await useApi(diam)<Envelope<CkMutasi[]>>('/stock/ck/movements', {
     params: { from: dari || undefined, to: ke || undefined, gudang: gudang === 'bar' ? 'bar' : undefined },
   })
   return { rows: r.data ?? [], versions: (r.meta?.versions ?? {}) as Record<string, Versi> }

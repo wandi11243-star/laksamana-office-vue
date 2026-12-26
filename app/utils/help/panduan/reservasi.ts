@@ -196,6 +196,38 @@ export default {
     },
 
     {
+      id: 'tiket', judul: 'Tiket Event',
+      isi: [
+        { t: 'teks', isi: 'Menu *Tiket event* berisi denah kursi dan pesanan yang sama dengan Event › Ticketing. '
+          + 'Kursi yang dijual di sini langsung terlihat terjual di sana, begitu juga sebaliknya.' },
+        { t: 'langkah', judul: 'Booking kursi dan terima bayar', isi: [
+          'Pilih acaranya, lalu di *Denah & booking* ketuk kursi yang diminta tamu.',
+          'Isi nama dan nomor HP. Bisa simpan belum bayar, atau langsung terima pembayaran.',
+          'Di tab *Pesanan* cari menurut meja, kursi, nama, atau HP untuk menerima bayar atau membatalkan yang belum bayar.',
+          'Tamu datang: tekan *Tandai masuk* di pesanan atau di mejanya. Salah tekan: *Batalkan masuk* di tempat yang sama.',
+          'Kursi yang tidak dijual bisa dikunci dari form booking; membukanya lagi: tekan mejanya, lalu *Buka kunci*.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Hak akses',
+          isi: 'Tidak perlu akses modul Event. Yang boleh mengubah adalah peran dengan *Input Reservasi* tingkat Ubah di *Kelola Akses*; peran lain hanya bisa melihat.' },
+        { t: 'catatan', nada: 'info', judul: 'Yang tidak bisa dari Reservasi',
+          isi: 'Harga kelas tiket, promo, pasang denah, dan rekap uang diurus Event dan Finance. Pengembalian uang diputuskan Manajemen.' },
+      ],
+    },
+
+    {
+      id: 'malam-event', judul: 'Tanggal Event Bertiket',
+      isi: [
+        { t: 'teks', isi: 'Saat ada event bertiket, lantai yang kursinya dijual ditutup untuk reservasi meja mulai 3 jam sebelum acara sampai '
+          + 'hari itu selesai, supaya satu meja tidak terpakai dua kali. Form input menampilkan peringatannya, dan penyimpanan ditolak.' },
+        { t: 'daftar', isi: [
+          'Jam yang lebih awal, tanggal lain, dan lantai yang tidak dipakai event tetap bisa dipesan.',
+          'Tamu yang mau duduk di acara itu dibookingkan lewat menu *Tiket event*.',
+          'Reservasi yang sudah ada sebelum event dipasang tetap tersimpan dan bisa ditandai datang; pindahkan mejanya atau jadwalnya.',
+        ] },
+      ],
+    },
+
+    {
       id: 'masalah', judul: 'Masalah Umum',
       isi: [
         { t: 'tabel',

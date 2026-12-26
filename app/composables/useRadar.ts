@@ -83,6 +83,20 @@ export interface RadarKlien {
 /** VIP down payment: everyone sees whether it came in, the amounts only with `bolehUang`. */
 export interface RadarVipDp { ada: boolean, total: number | null, rincian: { nominal: number, metode: string }[] }
 
+/** Ticket sales of a ticketed event; `terjual` = booked or paid. */
+export interface RadarTiket {
+  /** places on the plan plus the quota of zones without numbers */
+  kapasitas: number
+  total: number
+  lunas: number
+  masuk: number
+  kelas: { nama: string, harga: number, kapasitas: number, terjual: number, lunas: number, masuk: number }[]
+  promo: { name: string, type: 'bertingkat' | 'gratis', tiers: { min: number, price: number }[], buy: number, free: number }[]
+  paket: { nama: string, paket: string, area: string, harga: number, free: boolean }[]
+  catatanPaket: string
+  menu: { key: string, name: string, ket: string }[]
+}
+
 export interface RadarDetail extends RadarAgenda {
   bolehUang: boolean
   klien?: RadarKlien | null
@@ -90,6 +104,8 @@ export interface RadarDetail extends RadarAgenda {
   vip?: { mktPIC: string, hp: string, perusahaan: string, catatan: string, dp?: RadarVipDp }
   event?: { venue: string, category: string, capacity: number | string | null, pic: string, co_pic: string, theme: string, is_ticketed: boolean, description: string }
   talents?: { nama: string, jam: string, tipe: string }[]
+  /** Only a ticketed Event-module event, and only from Radar. */
+  tiket?: RadarTiket
 }
 
 export interface RadarPromo {

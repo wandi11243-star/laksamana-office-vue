@@ -56,7 +56,8 @@ export default {
           'Periksa *rekapnya* — daftar itu yang benar-benar akan dikirim.',
           'Konfirmasi.',
         ] },
-        { t: 'teks', isi: 'Di langkah konfirmasi kamu bisa memilih *Batch baru* atau *Gabung batch*. Yang bisa digabungi hanya batch yang masih terbuka: belum diproses dan belum diarsip, dan batch yang sudah diarsip tidak muncul. Batch ditampilkan dengan *judul* (misalnya "Belanja Kitchen · datang Kam, 3 Des · 5 barang"), bukan kode. Bila belum ada batch terbuka, pilihannya otomatis *Batch baru* dan kotak *Nama batch* boleh diisi judul sendiri, mis. "Belanja pasar Kamis". Order juga otomatis bergabung ke batch belanja hari ini.' },
+        { t: 'teks', isi: 'Di langkah konfirmasi kamu bisa memilih *Batch baru* atau *Gabung batch*. Yang bisa digabungi hanya batch yang masih terbuka: belum diproses dan belum diarsip, dan batch yang sudah diarsip tidak muncul. Batch ditampilkan dengan *judul* (misalnya "Belanja Kitchen · datang Kam, 3 Des · 5 barang"), bukan kode. Bila belum ada batch terbuka, pilihannya otomatis *Batch baru* dan kotak *Nama batch* boleh diisi judul sendiri, mis. "Belanja pasar Kamis". Order juga otomatis bergabung ke batch belanja hari ini milik *divisi yang sama*; batch divisi lain tidak ditawarkan, jadi order Bar dan Kitchen tidak tercampur. Order menunggu daftar batch selesai dimuat sebelum tombol *Kirim pesanan* aktif.' },
+        { t: 'teks', isi: 'Baris baru bisa ditambah dari tombol *Tambah baris* di pojok kanan atas (di HP berupa ikon +; barisnya muncul paling atas) atau *Tambah baris bahan* di bawah daftar. Di form *Minta* dan *Kirim* gudang caranya sama.' },
         { t: 'catatan', judul: 'Bahan yang muncul mengikuti divisimu',
           isi: 'Form Order Belanja, Gudang Bar, dan Central Kitchen hanya menampilkan bahan yang *Area*-nya '
             + 'sesuai divisimu (Kitchen, Bar, atau Floor), ditambah bahan yang Area-nya kosong (dipakai semua '
@@ -115,6 +116,10 @@ export default {
           'Tandai yang diterima. Yang kurang atau rusak dicatat apa adanya.',
           'Simpan.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'Bar dan Kitchen tampil terpisah',
+          isi: 'Kalau satu batch belanja berisi pesanan dari dua divisi, Check-in menampilkannya sebagai dua kartu, '
+            + 'misalnya *Belanja Bar* dan *Belanja Kitchen*. Pembagiannya mengikuti siapa yang memesan. Tiap kartu '
+            + 'ditandai dan disimpan sendiri-sendiri.' },
         { t: 'catatan', nada: 'awas', judul: 'Jangan menandai lengkap kalau tidak lengkap',
           isi: 'Yang kurang harus tercatat sebagai kurang. Menandainya lengkap supaya layarnya '
             + 'bersih membuat selisihnya muncul di stock opname beberapa hari kemudian, tanpa '

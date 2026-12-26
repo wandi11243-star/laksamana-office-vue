@@ -18,7 +18,8 @@
 import type { OrderStock } from '~/composables/useStock'
 import { bolehUbahOrdering, catatLog, deleteOrder, gudangDariBatch, listOrders, patchOrder, useProdukStock } from '~/composables/useStock'
 import { SATUAN_TERSEDIA } from '~/utils/stock-catat'
-import { judulBatch, ketDibuat, namaOtomatis } from '~/utils/batch-stock'
+import { judulBatch, ketDibuat, namaOtomatis, pecahPerTim } from '~/utils/batch-stock'
+import { cacheSegar, sudahDimuat } from '~/utils/cache'
 import { apiErrorMessage } from '~/composables/useApi'
 import { hariIni, tambahHari, tglPanjang, tglPendek } from '~/utils/format'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
@@ -52,29 +53,53 @@ const ambilSampai = computed(() => {
 // Every status, archived included: Purchasing archiving a line ("Arsip") must
 // not take it off Check-in — goods still arrive and are ticked here, as in the
 // old screen, which read the whole order history regardless of status.
-const daftarQ = useAsyncData('stock-checkin', () => listOrders({ from: ambilDari.value, to: ambilSampai.value }), {
+const daftarQ = useAsyncData('stock-checkin', () => listOrders({ from: ambilDari.value, to: ambilSampai.value }, sudahDimuat('stock-checkin')), {
   watch: [ambilDari, ambilSampai],
+  // Opening the menu again shows the last list at once, then refreshes it.
+  getCachedData: cacheSegar(),
   default: () => ({ rows: [] as OrderStock[], versions: {} as Record<string, Versi> }),
 })
 const versi = computed(() => daftarQ.data.value?.versions ?? {})
 
+const produkQ = useProdukStock()
+/** Divisions a product is set for (Database › Area). */
+const areaBarang = computed(() => new Map((produkQ.data.value?.rows ?? []).map((p) => {
+  const v = (p as { area?: unknown }).area
+  return [p.nama, (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map(x => String(x ?? '').trim()).filter(Boolean)]
+})))
+
 interface Po { kunci: string, nama: string, dibuat: string, tgl: string, tim: string, baris: OrderStock[] }
 const semuaPo = computed<Po[]>(() => {
-  const grup = new Map<string, Po>()
+  const grup = new Map<string, OrderStock[]>()
   for (const o of daftarQ.data.value?.rows ?? []) {
     const gd = gudangDariBatch(o.batchName)
     // Gudang Bar requests are taken at once (no check-in); only an old batch
     // still waiting stays here, or nothing could ever finish it (old `:5837-5842`).
     if (gd === 'bar' && o.kedatangan === 'Datang') continue
     const kunci = o.batchId || o.nomorOrder
-    let po = grup.get(kunci)
-    if (!po) {
-      po = { kunci, nama: judulBatch(o), dibuat: namaOtomatis(o.batchName) ? ketDibuat(o.timestamp) : '', tgl: o.tglDatang || '', tim: o.tim || '', baris: [] }
-      grup.set(kunci, po)
-    }
-    po.baris.push(o)
+    const baris = grup.get(kunci)
+    if (baris) baris.push(o)
+    else grup.set(kunci, [o])
   }
-  return [...grup.values()].sort((a, b) => (a.tgl < b.tgl ? 1 : -1))
+  const hasil: Po[] = []
+  for (const [kunci, semua] of grup) {
+    // Bar and Kitchen lines sitting in one shopping batch become two cards.
+    const bagian = gudangDariBatch(semua[0]!.batchName)
+      ? [{ tim: semua[0]!.tim || '', baris: semua }]
+      : pecahPerTim(semua, item => areaBarang.value.get(item) ?? [])
+    for (const { tim, baris } of bagian) {
+      const o = baris[0]!
+      hasil.push({
+        kunci: bagian.length > 1 ? `${kunci}|${tim}` : kunci,
+        nama: judulBatch({ batchName: o.batchName, tim }),
+        dibuat: namaOtomatis(o.batchName) ? ketDibuat(o.timestamp) : '',
+        tgl: o.tglDatang || '',
+        tim,
+        baris,
+      })
+    }
+  }
+  return hasil.sort((a, b) => (a.tgl < b.tgl ? 1 : -1))
 })
 
 // Pending carry-over only when the range touches today or later (F.16).
@@ -165,7 +190,6 @@ function cekDatang(o: OrderStock): boolean {
   return datang.value[o.nomorOrder] ?? (o.kedatangan || '') === 'Datang'
 }
 /** Units offered for one line: the product's own units, the line's unit, else the standard list. */
-const produkQ = useProdukStock()
 function opsiSatuan(o: OrderStock): string[] {
   const p = produkQ.data.value?.rows.find(r => r.nama === o.item)
   const punya = ((p?.satuan as string[] | undefined) ?? []).filter(Boolean)

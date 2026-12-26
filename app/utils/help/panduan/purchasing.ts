@@ -129,6 +129,10 @@ export default {
         { t: 'teks', isi: 'Di *Gabung per vendor*, tiap barang menampilkan *kapan diinput* (waktu order dikirim) di samping PIC-nya, dan judul kelompok menunjukkan rentang waktunya.' },
         { t: 'catatan', nada: 'info', judul: 'Batch punya judul, bukan kode',
           isi: 'Kelompok belanja ditampilkan dengan judul yang mudah dibaca, misalnya "Belanja Kitchen · datang Kam, 3 Des · 5 barang", bukan kode BATCH-… Batch yang namanya diketik orang dipakai apa adanya.' },
+        { t: 'catatan', nada: 'info', judul: 'Arsip terkunci sampai tanggal jemput diisi',
+          isi: 'Berlaku untuk vendor yang barangnya tidak bisa dijemput di hari yang sama. Pilih tanggalnya di kotak '
+            + '*Isi tanggal jemput*: langsung tersimpan, kotaknya berubah biru, dan tombol arsip terbuka. Barangnya '
+            + 'muncul di *Jemput Hari Ini* pada tanggal itu. Kalau gagal tersimpan, kotaknya kosong lagi.' },
         { t: 'catatan', nada: 'info', judul: 'Jadwal jemput & hari tutup vendor ada di masternya',
           isi: 'Isilah kolom itu di Database & Vendor. Itu yang menahan orang datang ke vendor '
             + 'pada hari ia tutup.' },

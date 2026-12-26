@@ -195,6 +195,7 @@ export const bolehLayar = (key: string) => (me: Me) => bolehBuka(key, roleReserv
 export const LAYAR_RESERVASI: Layar[] = [
   { key: 'dashboard', label: 'Dashboard & recap', desc: 'Data reservasi, denah meja, dan antrean dalam satu halaman.', icon: 'i-lucide-layout-dashboard', to: '/reservasi/dashboard', grup: 'Operasi', boleh: bolehLayar('dashboard') },
   { key: 'input', label: 'Input reservasi', desc: 'Isi data tamu. Target: selesai di bawah 2 menit.', icon: 'i-lucide-calendar-plus', to: '/reservasi/input', grup: 'Operasi', boleh: bolehLayar('input') },
+  { key: 'tiket', label: 'Tiket event', desc: 'Booking kursi dan terima bayar untuk acara bertiket.', icon: 'i-lucide-ticket', to: '/reservasi/tiket', grup: 'Operasi', boleh: bolehLayar('dashboard') },
   { key: 'finance', label: 'Dana masuk (DP)', desc: 'Cek uang DP yang benar-benar masuk.', icon: 'i-lucide-receipt', to: '/reservasi/finance', grup: 'Keuangan', boleh: bolehLayar('finance') },
   { key: 'riwayat', label: 'Riwayat', desc: 'Arsip reservasi yang sudah lewat, dasar CRM dan evaluasi.', icon: 'i-lucide-history', to: '/reservasi/riwayat', grup: 'Data & analisa', boleh: bolehLayar('riwayat') },
   { key: 'analitik', label: 'Analitik', desc: 'Insight bisnis dari seluruh data reservasi.', icon: 'i-lucide-chart-column', to: '/reservasi/analitik', grup: 'Data & analisa', boleh: bolehLayar('analitik') },

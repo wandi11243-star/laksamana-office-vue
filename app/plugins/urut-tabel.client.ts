@@ -21,7 +21,8 @@
 // Opt out: `data-no-urut` on the table (or an ancestor) or on one `<th>`.
 // Skipped automatically: empty / "#" / "No" / "Aksi" headers, headers that are
 // themselves controls, tables with draggable rows, bodies with group rows, and
-// date pickers (UCalendar draws its month as a <table role="application">).
+// calendar grids (UCalendar is a <table> with role="application": its weekday
+// headers got sort arrows and a click shuffled the weeks).
 import { bandingKunci, kunciTeks, type ArahUrut, type Kunci, type UrutKolom } from '~/utils/urut-tabel'
 
 interface Status { indeks: number, arah: ArahUrut, luar: boolean }
@@ -38,7 +39,7 @@ export default defineNuxtPlugin(() => {
   const labelOf = (th: Element) => th.textContent?.replace(/\s+/g, ' ').trim() ?? ''
 
   function bisaUrut(th: HTMLTableCellElement): boolean {
-    if (th.closest('[data-no-urut], table[role="application"]') || th.closest('tfoot')) return false
+    if (th.closest('[data-no-urut], table[role="application"], table[role="grid"]') || th.closest('tfoot')) return false
     const thead = th.closest('thead')
     const kepala = thead ? barisKepala(thead) : null
     if (!kepala || th.parentElement !== kepala) return false

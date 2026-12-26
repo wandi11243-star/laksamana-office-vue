@@ -7,10 +7,12 @@
   first (`:5697`); the menu badge counts the same two queues (`emsAntriApproval`).
 -->
 <script setup lang="ts">
-import type { Acara, KelasTiket, Kursi, OrderTiket, Refund, Tiket } from '~/composables/useEvent'
+import type { Acara, OrderTiket, Refund, Tiket } from '~/composables/useEvent'
 import { patchEvent, useDaftarEvent } from '~/composables/useEvent'
 import { fmtTglEms, fmtTglJamEms, statusPengajuan } from '~/utils/event-hitung'
-import { jalankanRefund, refundGantung, ringkasRefund } from '~/utils/event-refund'
+import { useLoketTiket } from '~/composables/useLoketTiket'
+import { labelMetode } from '~/utils/event-denah'
+import { refundGantung } from '~/utils/event-refund'
 import type { RefundBaris } from '~/utils/event-refund'
 import { apiErrorMessage } from '~/composables/useApi'
 import { bolehSetujui, peranEvent } from '~/utils/layar/event'
@@ -32,8 +34,6 @@ const { data: daftar, status, refresh } = useDaftarEvent<Acara>('events', {}, 'e
 const { data: daftarRefund, refresh: refreshRefund } = useDaftarEvent<Refund>('refunds', {}, 'event-approval-refunds')
 const { data: daftarOrder, refresh: refreshOrder } = useDaftarEvent<OrderTiket>('orders', {}, 'event-approval-orders')
 const { data: daftarTiket, refresh: refreshTiket } = useDaftarEvent<Tiket>('tickets', {}, 'event-approval-tickets')
-const { data: daftarKursi, refresh: refreshKursi } = useDaftarEvent<Kursi>('seats', {}, 'event-approval-seats')
-const { data: daftarKelas, refresh: refreshKelas } = useDaftarEvent<KelasTiket>('ticket-classes', {}, 'event-approval-classes')
 
 /** First-load skeleton for the three recap cards below: show skeleton cells
  *  until the first lists land. Refetch keeps old numbers, so the cards never
@@ -55,15 +55,16 @@ const antreRefund = computed(() => daftarRefund.value.rows.filter(r => (r.status
   .sort((a, b) => String(a.requested_at ?? '').localeCompare(String(b.requested_at ?? ''))))
 const sudahRefund = computed(() => daftarRefund.value.rows.filter(r => (r.status ?? '') !== 'Pending' && adaOrder(r))
   .sort((a, b) => String(b.decided_at ?? b.approved_at ?? '').localeCompare(String(a.decided_at ?? a.approved_at ?? ''))))
-// the held amount is the ORDER total — what the buyer gets back (:5700)
-const totalOrder = (r: Refund) => Number(orderDariId.value.get(r.order_id ?? '')?.total) || 0
+// what goes back to the buyer: the amount asked; old requests gave the whole order
+const totalOrder = (r: Refund) => Number(r.amount ?? orderDariId.value.get(r.order_id ?? '')?.total) || 0
+const lewat = (r: Refund) => (r.method ? ` · lewat ${labelMetode(String(r.method))}` : '')
 const nilaiTertahan = computed(() => antreRefund.value.reduce((a, r) => a + totalOrder(r), 0))
 const pembeli = (r: Refund) => orderDariId.value.get(r.order_id ?? '')
 const acaraRefund = (r: Refund) => daftar.value.rows.find(e => e.id === pembeli(r)?.event_id)
 const nTiket = (r: Refund) => daftarTiket.value.rows.filter(t => t.order_item_id === r.order_id).length
 const tglKecil = (x: unknown) => (x ? fmtTglEms(String(x).slice(0, 10)) : '')
 
-const muatUlang = () => Promise.all([refresh(), refreshRefund(), refreshOrder(), refreshTiket(), refreshKursi(), refreshKelas()])
+const muatUlang = () => Promise.all([refresh(), refreshRefund(), refreshOrder(), refreshTiket()])
 
 async function simpanPutusan(e: Acara, setuju: boolean, alasan: string) {
   try {
@@ -133,76 +134,33 @@ async function putuskanRefund(r: Refund, setuju: boolean) {
     tolakRefund.value = r
     return
   }
-  // Approving runs the refund itself (`approveRefundYakin :10217`): the order
-  // goes Refunded, its tickets Cancelled, seats & class quota back — never
-  // just the request status.
-  const order = orderDariId.value.get(r.order_id ?? '')
-  if (!order) {
-    toast.add({ title: 'Pesanannya sudah tidak ada.', color: 'error' })
-    return
+  await jalankanPersetujuan(r, 'Refund disetujui: tiket dibatalkan dan kursinya dilepas.')
+}
+
+/** The server does it all in one go (order, tickets, seats, quota) or nothing. */
+async function jalankanPersetujuan(r: Refund, pesan: string) {
+  try {
+    await useLoketTiket('').setujuiRefund(r.id)
+    toast.add({ title: pesan, color: 'success' })
   }
-  const hasil = await jalankanRefund({
-    refund: r,
-    order,
-    tiket: daftarTiket.value.rows,
-    kursi: daftarKursi.value.rows,
-    kelas: daftarKelas.value.rows,
-    versi: {
-      refund: daftarRefund.value.versions[r.id],
-      order: daftarOrder.value.versions[order.id],
-      tiket: daftarTiket.value.versions,
-      kursi: daftarKursi.value.versions,
-      kelas: daftarKelas.value.versions,
-    },
-    patch: patchEvent,
-    nama: namaSaya.value,
-  })
-  if (hasil.konflik) await tanganiKonflik(hasil.galat, muatUlang)
-  else await muatUlang()
-  if (hasil.ok) {
-    toast.add({ title: `Refund disetujui — ${hasil.tiketBatal} tiket dibatalkan & kursinya dilepas.`, color: 'success' })
+  catch (err) {
+    toast.add({ title: apiErrorMessage(err), color: 'error' })
   }
-  else {
-    toast.add({ title: 'Refund disetujui sebagian', description: ringkasRefund(hasil), color: 'warning' })
+  finally {
+    await muatUlang()
   }
 }
 
 // Repair for approvals from the old version that only flipped the request
-// status (`selesaikanRefund :10187`): runs the same execution, keeps Approved.
+// status (`selesaikanRefund :10187`): the same endpoint finishes them.
 const selesaikanId = ref('')
 const sheetSelesaikan = computed({ get: () => selesaikanId.value !== '', set: v => (selesaikanId.value = v ? selesaikanId.value : '') })
 const refundDipilih = computed(() => daftarRefund.value.rows.find(x => x.id === selesaikanId.value))
 const orderDipilih = computed(() => orderDariId.value.get(refundDipilih.value?.order_id ?? ''))
 async function selesaikan() {
   const r = refundDipilih.value
-  const order = orderDipilih.value
   sheetSelesaikan.value = false
-  if (!r || !order) return
-  const hasil = await jalankanRefund({
-    refund: r,
-    order,
-    tiket: daftarTiket.value.rows,
-    kursi: daftarKursi.value.rows,
-    kelas: daftarKelas.value.rows,
-    versi: {
-      refund: daftarRefund.value.versions[r.id],
-      order: daftarOrder.value.versions[order.id],
-      tiket: daftarTiket.value.versions,
-      kursi: daftarKursi.value.versions,
-      kelas: daftarKelas.value.versions,
-    },
-    patch: patchEvent,
-    nama: namaSaya.value,
-    selesaikan: true,
-  })
-  if (hasil.konflik) await tanganiKonflik(hasil.galat, muatUlang)
-  else await muatUlang()
-  if (hasil.ok) {
-    toast.add({ title: `Refund diselesaikan — ${hasil.tiketBatal} tiket dibatalkan & kursinya dilepas.`, color: 'success' })
-  }
-  else {
-    toast.add({ title: 'Refund diselesaikan sebagian', description: ringkasRefund(hasil), color: 'warning' })
-  }
+  if (r) await jalankanPersetujuan(r, 'Refund diselesaikan: tiket dibatalkan dan kursinya dilepas.')
 }
 
 // counts as the old tabs show them: nothing when zero
@@ -427,6 +385,10 @@ const kosong = computed(() => {
           </template>
           <template #nominal-cell="{ row }">
             <span class="num">{{ rupiah(totalOrder(row.original)) }}</span>
+            <span
+              v-if="row.original.method"
+              class="block text-xs text-muted"
+            >{{ labelMetode(String(row.original.method)) }}</span>
           </template>
           <template #alasan-cell="{ row }">
             <span class="text-xs">{{ String(row.original.reason ?? '') || '—' }}</span>
@@ -513,7 +475,7 @@ const kosong = computed(() => {
             class="px-4 py-3 text-sm"
           >
             <b class="block">{{ pembeli(r)?.buyer_name || '—' }} · <span class="num">{{ rupiah(totalOrder(r)) }}</span></b>
-            <span class="block text-xs text-muted">{{ acaraRefund(r)?.title || '(event terhapus)' }} · {{ String(r.reason ?? '') || '—' }}</span>
+            <span class="block text-xs text-muted">{{ acaraRefund(r)?.title || '(event terhapus)' }} · {{ String(r.reason ?? '') || '—' }}{{ lewat(r) }}</span>
             <span
               v-if="gantung(r) && riwayat !== 'antri'"
               class="mt-1 flex flex-wrap items-center gap-1.5"

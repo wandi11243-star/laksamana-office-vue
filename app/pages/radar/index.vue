@@ -53,6 +53,9 @@ watch([dua], () => {
   hal14.value = 1
 })
 
+/** Today's and the next Event-module events: their ticket sales sit on top of the board. */
+const acaraTiket = computed(() => agenda.value.filter(a => a.sumber === 'evt' && dDay(a.tgl) >= 0 && dDay(a.tgl) <= 14).slice(0, 3))
+
 const resHariIni = computed(() => resTgl(res.value, hari))
 const agHariIni = computed(() => agendaTgl(agenda.value, hari))
 
@@ -86,6 +89,12 @@ useSegarSenyap(refresh, () => buka.value)
     >
       <b>Papan tidak terbaca:</b> {{ apiErrorMessage(error) }}
     </p>
+
+    <RadarTiketAcara
+      v-for="a in acaraTiket"
+      :key="a.id"
+      :a="a"
+    />
 
     <AppPanel>
       <div class="flex flex-wrap items-center gap-3">

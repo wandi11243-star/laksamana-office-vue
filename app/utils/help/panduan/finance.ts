@@ -96,6 +96,12 @@ export default {
         { t: 'teks', isi: '*Buku Kas Kecil* menampilkan seluruh transaksi berikut saldo berjalan '
           + 'tiap pos. *Pos & Kategori* tempat daftar pos dan kategorinya diatur — isinya '
           + 'jarang berubah, jadi jangan dicari tiap hari.' },
+        { t: 'langkah', judul: 'Rekap tiket event', isi: [
+          'Buka *Rekap Tiket Event*, pilih acara, rentang tanggal uang diterima, atau metode.',
+          'Lihat jumlah per metode, kelas, dan sumber, lalu cocokkan dengan mutasi bank atau EDC. *Unduh CSV* bila perlu.',
+          'Uang tiket adalah *pencatatan khusus event*: tidak digabung dengan omset kasir harian.',
+          'Pembayaran yang salah dicatat bisa *Batalkan* dengan alasan; pesanannya kembali belum bayar.',
+        ] },
       ],
     },
 

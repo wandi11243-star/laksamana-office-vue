@@ -484,10 +484,11 @@ export function teksTotal(tot: Record<string, number>): string {
   return e.map(([u, v]) => `${fmtQty(v)} ${u}`).join(' · ')
 }
 
+// One formatter for every call: building a new one per number made the warehouse tables slow to open.
+const FORMAT_QTY = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
 /** Quantities are often fractional; drop trailing zeros ("2", "2,25"). */
 export function fmtQty(n: unknown): string {
-  const v = Number(n) || 0
-  return v.toLocaleString('id-ID', { maximumFractionDigits: 2 })
+  return FORMAT_QTY.format(Number(n) || 0)
 }
 
 // ------------------------------------------------------- CK balance display
