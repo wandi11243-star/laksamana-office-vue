@@ -522,6 +522,12 @@ async function simpanJadwal(j: Jadwal, tgl: string, kunci: string) {
 }
 const ikonTim = (tim?: string) => tim === 'Kitchen' ? 'i-lucide-cooking-pot' : tim === 'Bar' ? 'i-lucide-martini' : tim === 'Floor' ? 'i-lucide-armchair' : 'i-lucide-tag'
 
+// --- Order: recap of the whole queue, sent straight to the vendors' WhatsApp (StockOrderVendor) ---
+const sheetOrder = ref(false)
+/** Lines that go to a vendor: not a warehouse request, not bought online, not arrived yet. */
+const bisaDiorder = (o: OrderStock) => bukanCk(o) && !o.kedatangan && !onlineTanpaVendor(o)
+const jmlOrder = computed(() => aktif.value.filter(bisaDiorder).length)
+
 function unduhCsv() {
   const sel = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
   const rows = sub.value === 'arsip' ? arsipHari.value.flatMap(h => h.baris) : poItem.value.flatMap(p => p.baris)
@@ -545,6 +551,14 @@ function unduhCsv() {
       Peran Purchasing kamu hanya boleh <b>melihat</b> halaman ini.
     </p>
     <template #actions>
+      <UButton
+        v-if="bisaUbah"
+        :label="jmlOrder ? `Order (${jmlOrder})` : 'Order'"
+        icon="i-lucide-send"
+        title="Order ke vendor lewat WhatsApp"
+        :disabled="!jmlOrder"
+        @click="sheetOrder = true"
+      />
       <UButton
         label="Refresh"
         icon="i-lucide-refresh-cw"
@@ -1112,6 +1126,17 @@ function unduhCsv() {
         />
       </div>
     </AppPanel>
+
+    <StockOrderVendor
+      v-if="bisaUbah"
+      v-model:open="sheetOrder"
+      :vendors="vendorQ.data.value?.rows ?? []"
+      :layak="bisaDiorder"
+      :vendor-awal="vendorEfektif"
+      :tutup="vendorTutupPada"
+      :event-belum="hitungEvent"
+      @berubah="segarkan()"
+    />
 
     <ResponsiveSheet
       v-model:open="sheetWa"
