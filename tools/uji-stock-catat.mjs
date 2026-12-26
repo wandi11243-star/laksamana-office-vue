@@ -13,6 +13,7 @@ import * as W from '../app/utils/wa-vendor.ts'
 import * as B from '../app/utils/batch-stock.ts'
 import * as N from '../app/utils/angka.ts'
 import * as K from '../app/utils/pack-stock.ts'
+import * as V from '../app/utils/order-vendor.ts'
 
 let ok = 0
 let gagal = 0
@@ -248,6 +249,22 @@ console.log('\npack-stock: cara barang gudang disimpan')
   // opening and saving a stored product must not change how it is stored
   const bolakBalik = [{ packIsi: 500, packSatuan: 'Gram' }, { packIsi: 0, packSatuan: 'Pcs' }, { packIsi: 2.5, packSatuan: 'Kg' }]
   samakan('buka lalu simpan tidak mengubah data', bolakBalik.map(p => K.kirimPack({ sumber: 'both', ...K.muatPack(p) })), bolakBalik)
+}
+
+// --- Monitor Order › Order pop-up ---
+{
+  const o = x => ({ nomorOrder: 'A', item: 'Ayam', qty: 8, unit: 'Kg', tglDatang: '2026-12-30', note: '-', ...x })
+  const wa = x => ({ id: 'WA1', status: 'terkirim', vendor: 'Toko A', qty: 5, dasar: 0, unit: 'Kg', at: '2026-12-29 09:15:00', ...x })
+  const b = x => V.barisOrderVendor(o(x), 'Toko A', '2026-12-29')
+  samakan('baris baru: ikut, jumlah utuh, catatan "-" kosong', [b({}).ikut, b({}).qty, b({}).catatan, b({}).ket], [true, 8, '', ''])
+  samakan('ditambah dapur: hanya tambahannya', [b({ kirimWa: wa({}) }).qty, b({ kirimWa: wa({}) }).ikut], [3, true])
+  samakan('dikembalikan dari arsip: utuh, tidak ikut dulu', [b({ kirimWa: wa({ qty: 8 }) }).qty, b({ kirimWa: wa({ qty: 8 }) }).ikut], [8, false])
+  samakan('tidak pasti: tidak ikut, bagian lama tetap dihitung', [b({ kirimWa: wa({ status: 'ragu', qty: 8, dasar: 5 }) }).qty, b({ kirimWa: wa({ status: 'ragu', qty: 8 }) }).ragu, b({ kirimWa: wa({ status: 'mengirim' }) }).ikut], [3, 'WA1', false])
+  samakan('satuan berubah: dihitung dari awal', V.sudahDiorder(o({ kirimWa: wa({ unit: 'Pack' }) })), 0)
+  samakan('tanggal lewat: tidak ikut', b({ tglDatang: '2026-12-28' }).ikut, false)
+  samakan('kurang vendor / jumlah', [{ vendor: '', qty: 1 }, { vendor: 'A', qty: '' }, { vendor: 'A', qty: '0' }, { vendor: 'A', qty: '1.5' }].map(V.kurangBaris), ['Pilih vendornya', 'Isi jumlahnya', 'Isi jumlahnya', ''])
+  const p = V.pesanPerVendor([b({}), { ...b({}), vendor: 'Toko B' }, { ...b({}), tgl: '2026-12-29' }, b({}), { ...b({}), ikut: false }])
+  samakan('satu pesan per vendor per tanggal, terdekat dulu', p.map(x => [x.vendor, x.tgl, x.baris.length]), [['Toko A', '2026-12-29', 1], ['Toko A', '2026-12-30', 2], ['Toko B', '2026-12-30', 1]])
 }
 
 console.log('\n' + (gagal ? 'GAGAL ' + gagal : 'SEMUA OK') + ' — ' + ok + ' cek\n')

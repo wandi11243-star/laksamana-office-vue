@@ -374,6 +374,8 @@ export interface OrderStock {
   /** Vendor chosen when Purchasing ordered an event's bought menu (Monitor Order › Event); else the product's main vendor applies. */
   vendor?: string
   terarsip?: boolean
+  /** Last WhatsApp order of this line (Monitor Order › Order). `qty` = ordered in total, `dasar` = surely ordered before that message. */
+  kirimWa?: { id: string, status: 'mengirim' | 'ragu' | 'terkirim', vendor: string, qty: number, dasar?: number, unit: string, oleh?: string, at?: string }
 }
 
 export interface BatchGabung { batchId: string, batchName?: string, tglDatang?: string, tim?: string, pic?: string, waktu?: string, jmlItem?: number, terarsip?: boolean }
@@ -584,6 +586,36 @@ export async function archiveOrders(ids: string[], buka = false) {
     method: 'POST',
     body: { orderIds: ids },
   })
+  return r.data
+}
+
+/** `GET /stock/vendor-wa` — is the Purchasing WhatsApp number connected; `uji` = every message goes to one test number. */
+export async function statusVendorWa() {
+  const r = await useApi(true)<Envelope<{ siap: boolean, uji: boolean }>>('/stock/vendor-wa')
+  return r.data
+}
+
+export interface KirimVendorWa {
+  vendor: string
+  items: { nomorOrder: string, qty: number, version: string }[]
+  tglJemput?: string
+  /** Only answer the text. */
+  pratinjau?: boolean
+  /** Send again although an earlier send may have arrived. */
+  paksa?: boolean
+  /** The unsure send did arrive: close the lines without a second message. */
+  sudahMasuk?: boolean
+}
+
+/** `POST /stock/vendor-wa` — one vendor, one arrival date, one WhatsApp message; sent lines are archived. */
+export async function kirimVendorWa(body: KirimVendorWa) {
+  const r = await useApi()<Envelope<{ status: 'terkirim' | 'ragu' | 'pratinjau', id: string, vendor: string, nomor: string, jumlah: number, teks: string, uji: boolean }>>('/stock/vendor-wa', { method: 'POST', body })
+  return r.data
+}
+
+/** `POST /stock/vendor-wa/laporan` — one recap (who sent, which vendors) to the Purchasing WhatsApp group; each send is reported once. */
+export async function laporVendorWa(ids: string[]) {
+  const r = await useApi()<Envelope<{ dilaporkan: number }>>('/stock/vendor-wa/laporan', { method: 'POST', body: { ids } })
   return r.data
 }
 

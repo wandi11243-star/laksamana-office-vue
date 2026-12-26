@@ -120,6 +120,19 @@ export default {
           ['Tandai diambil', 'Permintaan selesai dan stok CK langsung terpotong. Check-in Penerimaan ikut tercentang.'],
           ['Tutup tanpa potong stok', 'Permintaan hilang dari daftar (diarsipkan), stok CK tidak berubah. Untuk permintaan lama yang sudah diselesaikan dengan cara lain.'],
         ] },
+        { t: 'langkah', judul: 'Order ke semua vendor sekaligus (tombol Order)', isi: [
+          'Di *Monitor Order*, tekan *Order* di kanan atas. Terbuka rekap semua barang yang belum diorder.',
+          'Periksa tiap barang: *jumlah* dan *vendor* bisa diganti. Tekan *×* kalau barangnya tidak ikut dikirim; permintaannya tetap ada di Monitor Order.',
+          'Tekan *Lanjut*. Barang dikelompokkan menjadi satu pesan per vendor per tanggal datang. *Lihat pesan* menunjukkan isi chatnya. Vendor yang wajib jadwal jemput harus diisi tanggalnya dulu.',
+          'Tekan *Kirim*. Pesan langsung terkirim dari nomor WhatsApp Purchasing, satu per satu. Yang berhasil otomatis masuk *Arsip selesai* dan tetap muncul di Check-in Penerimaan.',
+          'Antar pesan ada jeda 4–8 detik supaya nomornya aman, jadi jangan tutup halaman sampai selesai.',
+          'Setelah semua terkirim, *grup WhatsApp Purchasing* menerima satu rekap: siapa yang mengirim order, ke vendor mana, dan barangnya apa.',
+          'Balasan vendor dibaca Admin Purchasing seperti biasa.',
+        ] },
+        { t: 'catatan', nada: 'awas', judul: 'Kalau tertulis "Tidak pasti terkirim"',
+          isi: 'WhatsApp tidak memberi jawaban, jadi pesannya bisa sudah masuk bisa belum. Cek chat vendor itu di HP Purchasing, lalu pilih *Sudah masuk* atau *Kirim ulang*. '
+            + 'Sistem sengaja tidak mengirim ulang sendiri supaya vendor tidak menerima order dobel.' },
+        { t: 'teks', isi: 'Kalau dapur menambah jumlah barang yang sudah diorder, barang itu muncul lagi di *Order* dan hanya *tambahannya* yang dikirim. Barang yang tanggal datangnya sudah lewat awalnya tidak ikut; tekan *Ikutkan* kalau tetap mau diorder.' },
         { t: 'langkah', judul: 'Mengirim pesan ke vendor lewat WhatsApp', isi: [
           'Di *Monitor Order*, tekan kirim chat pada satu barang, atau *Kirim chat borongan* di kelompok *Gabung per vendor*.',
           'Terbuka *Draf chat vendor*: nama vendor dan nomor WA di kepala, ringkasan (tanggal datang, PIC, jumlah barang), tabel barang, dan pratinjau pesan dalam gelembung chat yang bisa dilipat.',
