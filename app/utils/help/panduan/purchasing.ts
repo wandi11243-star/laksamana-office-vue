@@ -125,6 +125,8 @@ export default {
           'Periksa tiap barang: *jumlah* dan *vendor* bisa diganti. Tekan *×* kalau barangnya tidak ikut dikirim; permintaannya tetap ada di Monitor Order.',
           'Tekan *Lanjut*. Barang dikelompokkan menjadi satu pesan per vendor per tanggal datang. *Lihat pesan* menunjukkan isi chatnya. Vendor yang wajib jadwal jemput harus diisi tanggalnya dulu.',
           'Tekan *Kirim*. Pesan langsung terkirim dari nomor WhatsApp Purchasing, satu per satu. Yang berhasil otomatis masuk *Arsip selesai* dan tetap muncul di Check-in Penerimaan.',
+          'Antar pesan ada jeda 4–8 detik supaya nomornya aman, jadi jangan tutup halaman sampai selesai.',
+          'Setelah semua terkirim, *grup WhatsApp Purchasing* menerima satu rekap: siapa yang mengirim order, ke vendor mana, dan barangnya apa.',
           'Balasan vendor dibaca Admin Purchasing seperti biasa.',
         ] },
         { t: 'catatan', nada: 'awas', judul: 'Kalau tertulis "Tidak pasti terkirim"',

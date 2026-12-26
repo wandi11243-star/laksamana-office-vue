@@ -9,8 +9,9 @@
   an unsure send is never repeated without a person checking the phone.
 -->
 <script setup lang="ts">
+import { useEventListener } from '@vueuse/core'
 import type { OrderStock, VendorStock } from '~/composables/useStock'
-import { kirimVendorWa, listOrders, statusVendorWa } from '~/composables/useStock'
+import { kirimVendorWa, laporVendorWa, listOrders, statusVendorWa } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
 import { barisOrderVendor, kurangBaris, pesanPerVendor, type BarisOrderVendor, type PesanVendor } from '~/utils/order-vendor'
 import { tglPendek, ymdLokal } from '~/utils/format'
@@ -137,12 +138,28 @@ async function lihat(p: Kiriman) {
   }
 }
 
+/** Sends of this press not yet told to the Purchasing group. */
+let belumLapor: string[] = []
+/** One recap to the group per press; the order itself is already sent, so a failure only warns. */
+async function lapor() {
+  const ids = belumLapor
+  belumLapor = []
+  if (!ids.length) return
+  try {
+    await laporVendorWa(ids)
+  }
+  catch (e) {
+    toast.add({ title: 'Order terkirim, tapi grup Purchasing belum dikabari', description: apiErrorMessage(e), color: 'warning' })
+  }
+}
+
 async function kirimSatu(p: Kiriman, opsi: { paksa?: boolean, sudahMasuk?: boolean } = {}) {
   p.status = 'mengirim'
   p.ket = ''
   try {
     const r = await kirimVendorWa({ ...isi(p), paksa: opsi.paksa || p.baris.some(b => b.ragu) || undefined, sudahMasuk: opsi.sudahMasuk })
     p.status = r.status === 'ragu' ? 'ragu' : 'terkirim'
+    belumLapor.push(r.id)
   }
   catch (e) {
     // No answer from our own server either: the message may have gone out.
@@ -158,12 +175,13 @@ async function kirimSemua() {
   try {
     const antre = [...belum.value]
     for (const [i, p] of antre.entries()) {
-      // a short breath between messages, like a person would send them
-      if (i) await jeda(1500)
+      // 4–8 s between messages, like a person: a burst can get the number blocked
+      if (i) await jeda(4000 + Math.random() * 4000)
       await kirimSatu(p)
     }
     const ok = antre.filter(p => p.status === 'terkirim').length
     if (ok) toast.add({ title: `Order terkirim ke ${ok} vendor`, color: 'success' })
+    await lapor()
   }
   finally {
     mengirim.value = false
@@ -179,6 +197,7 @@ async function putuskan(p: Kiriman, sudahMasuk: boolean) {
     // Our server did finish it after all: the lines have left the queue.
     if (p.baris.every(b => !r.rows.some(o => o.nomorOrder === b.nomor))) p.status = 'terkirim'
     else await kirimSatu(p, sudahMasuk ? { sudahMasuk } : { paksa: true })
+    await lapor()
   }
   catch (e) {
     toast.add({ title: 'Gagal memeriksa order', description: apiErrorMessage(e), color: 'error' })
@@ -203,12 +222,14 @@ async function tandaiMasuk(id: string) {
   })) return
   menutup.value = id
   try {
-    await kirimVendorWa({
+    const r = await kirimVendorWa({
       vendor: w.vendor,
       items: rows.map(o => ({ nomorOrder: o.nomorOrder, qty: Number(o.kirimWa!.qty) - Number(o.kirimWa!.dasar ?? 0), version: versi.value[o.nomorOrder] ?? '-' })),
       sudahMasuk: true,
     })
     baris.value = baris.value.filter(b => b.ragu !== id)
+    belumLapor.push(r.id)
+    await lapor()
     emit('berubah')
   }
   catch (e) {
@@ -218,6 +239,11 @@ async function tandaiMasuk(id: string) {
     menutup.value = ''
   }
 }
+
+// Closing the tab halfway would leave vendors unsent and the group untold.
+useEventListener('beforeunload', (e: BeforeUnloadEvent) => {
+  if (mengirim.value) e.preventDefault()
+})
 
 const buka = computed({
   get: () => open.value,
@@ -516,6 +542,12 @@ const TANDA = {
           </p>
         </li>
       </ul>
+      <p
+        v-if="langkah === 'kirim' && !memuat && !galat"
+        class="text-xs text-muted"
+      >
+        Pesan dikirim satu per satu dengan jeda beberapa detik. Setelah selesai, grup Purchasing dikabari siapa yang mengirim. Jangan tutup halaman ini sampai selesai.
+      </p>
     </div>
 
     <template #footer>

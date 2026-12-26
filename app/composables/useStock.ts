@@ -609,7 +609,13 @@ export interface KirimVendorWa {
 
 /** `POST /stock/vendor-wa` — one vendor, one arrival date, one WhatsApp message; sent lines are archived. */
 export async function kirimVendorWa(body: KirimVendorWa) {
-  const r = await useApi()<Envelope<{ status: 'terkirim' | 'ragu' | 'pratinjau', vendor: string, nomor: string, jumlah: number, teks: string, uji: boolean }>>('/stock/vendor-wa', { method: 'POST', body })
+  const r = await useApi()<Envelope<{ status: 'terkirim' | 'ragu' | 'pratinjau', id: string, vendor: string, nomor: string, jumlah: number, teks: string, uji: boolean }>>('/stock/vendor-wa', { method: 'POST', body })
+  return r.data
+}
+
+/** `POST /stock/vendor-wa/laporan` — one recap (who sent, which vendors) to the Purchasing WhatsApp group; each send is reported once. */
+export async function laporVendorWa(ids: string[]) {
+  const r = await useApi()<Envelope<{ dilaporkan: number }>>('/stock/vendor-wa/laporan', { method: 'POST', body: { ids } })
   return r.data
 }
 
