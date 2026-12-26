@@ -321,6 +321,10 @@ export default {
           'Buka *Event Brief & Quotation* untuk mencetak penawarannya.',
           'Kalau sudah deal, terbitkan invoice-nya di *Invoice & Payment*.',
         ] },
+        { t: 'catatan', nada: 'info', judul: 'Omset di Dashboard dan Reporting beda dengan di Database Klien',
+          isi: '*Dashboard* dan *Reporting* menghitung event berstatus Confirmed, Deal, dan Event Done menurut tanggal acaranya, '
+            + 'jadi acara yang belum terlaksana sudah ikut. Omset di kartu *Database Klien* hanya menghitung *Event Done*. '
+            + 'Karena itu angka bulan yang sama bisa berbeda, dan itu bukan salah hitung.' },
         { t: 'catatan', nada: 'info', judul: 'Status invoice mengikuti status event',
           isi: 'Event berstatus *Deal* atau *Event Done* yang nilainya sudah terisi selalu tampil di *Invoice & Payment*. Belum dibayar: '
             + '*Unpaid*, lalu *Overdue* mulai H-7 dan sesudah acaranya. Sudah dibayar sebagian: *Pending*. Lunas: *Paid*. Event yang '

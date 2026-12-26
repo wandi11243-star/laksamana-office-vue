@@ -177,7 +177,7 @@ const namaDepan = computed(() => String(saya.value?.user.name ?? '').split(' ')[
           :value="rupiah(revBulan)"
           icon="i-lucide-wallet"
           tone="success"
-          :sub="`${BULAN[+bulanIni.slice(5, 7) - 1]} (berjalan)`"
+          :sub="`${BULAN[+bulanIni.slice(5, 7) - 1]} (berjalan) · termasuk Deal yang belum terlaksana`"
         />
         <AppStat
           label="DP Pending"
@@ -294,7 +294,7 @@ const namaDepan = computed(() => String(saya.value?.user.name ?? '').split(' ')[
             Pendapatan 6 Bulan
           </h3>
           <p class="mb-3 text-xs text-muted">
-            Dari event yang sudah Deal / selesai · nominal dalam Rupiah.
+            Dari event Confirmed, Deal, atau selesai, termasuk yang belum terlaksana · nominal dalam Rupiah.
           </p>
           <div class="grid h-44 grid-cols-6 items-end gap-2">
             <div
