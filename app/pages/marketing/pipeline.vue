@@ -68,7 +68,9 @@ const ringkas = computed(() => PIPE_COLS_MKT.map((k) => {
   const it = aktif.value.filter(e => kolomPipeMkt(e) === k)
   return { k, n: it.length, v: it.reduce((a, e) => a + grand(e), 0) }
 }))
-const totalAktif = computed(() => aktif.value.reduce((a, e) => a + grand(e), 0))
+// The tile leaves Lost out, as the "Pindahkan ke Lost?" confirm promises; the board still draws its column.
+const peluangAktif = computed(() => aktif.value.filter(e => kolomPipeMkt(e) !== 'Lost'))
+const totalAktif = computed(() => peluangAktif.value.reduce((a, e) => a + grand(e), 0))
 
 // ---- kanban (AppKanban owns the drag state; guards stay here) ----
 const kolomKanban = computed(() => PIPE_COLS_MKT.map(c => ({
@@ -107,7 +109,11 @@ async function pindahkan() {
   const ubah: Partial<EventMkt> = { pipeCol: ke, status: ke }
   sibuk.value = true
   const ok = await mktSimpan(
-    () => tambalMkt<EventMkt>('events', e.id, ubah, e.updatedAt),
+    async () => {
+      await tambalMkt<EventMkt>('events', e.id, ubah, e.updatedAt)
+      // Deal/Lost: the client's stale follow-up date closes with it (Antrian Follow Up).
+      await tutupJadwalKlienSetelahMkt(st.value.clients.find(c => c.id === e.clientId), ke)
+    },
     ke === 'Deal' ? undefined : `${e.nama}: ${dari} → ${ke}`,
     { refType: 'event', refId: e.id, action: 'Pipeline dipindah', detail: `${dari} → ${ke}` },
   )
@@ -288,13 +294,13 @@ const kosong = computed(() => {
       <div class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         <div
           class="col-span-2 rounded-panel border border-primary-300 bg-primary-50 p-3 sm:col-span-1"
-          :title="`${aktif.length} peluang · ${rupiah(totalAktif)}`"
+          :title="`${peluangAktif.length} peluang · ${rupiah(totalAktif)}`"
         >
           <p class="text-xs font-bold tracking-wide text-primary-800 uppercase">
             Peluang Aktif
           </p>
           <p class="num font-display text-2xl font-bold text-highlighted">
-            {{ aktif.length }}
+            {{ peluangAktif.length }}
           </p>
           <p class="text-xs text-muted">
             {{ pic ? depan(pic) : 'seluruh tim' }}

@@ -3,13 +3,20 @@
   the group, and every screen of the group shows its siblings here, so the
   sidebar stays short as screens are added. Only screens the viewer may open are
   listed; with one (or no group) nothing is drawn. On a phone the row scrolls
-  sideways. Drawn once by layouts/default.vue, never by a page.
+  sideways. Drawn once by layouts/default.vue, never by a page (keyed by module,
+  so the module's badges are read once per module).
+
+  A tab carries the module's red badge for its screen (ModulShell.lencana), the
+  same number the sidebar row adds up, so a count on the row can be traced to
+  the tab that holds it (Marketing › Ulang tahun klien, Dec 2026).
 -->
 <script setup lang="ts">
 const me = useMe()
 const route = useRoute()
 const { shell } = useModulShell()
 const siap = useMenuSiap()
+const lencana = shell.value?.lencana?.()
+const angka = (key: string) => lencana?.value[key] ?? 0
 
 const tab = computed(() => {
   const s = shell.value
@@ -41,6 +48,14 @@ const tab = computed(() => {
           class="size-4"
         />
         {{ l.label }}
+        <UBadge
+          v-if="angka(l.key) > 0"
+          :label="String(angka(l.key))"
+          color="error"
+          variant="solid"
+          size="sm"
+          class="normal-case"
+        />
       </NuxtLink>
     </div>
   </nav>

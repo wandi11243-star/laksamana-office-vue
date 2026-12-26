@@ -31,10 +31,17 @@
     "uji:event-refund": "node tools/uji-event-refund.mjs",
     "uji:konten": "node tools/uji-konten.mjs",
     "uji:marketing": "node tools/uji-marketing.mjs",
+    "uji:marketing-antrian": "node tools/uji-marketing-antrian.mjs",
     "uji:marketing-event": "node tools/uji-marketing-event.mjs",
+    "uji:marketing-gabung": "node tools/uji-marketing-gabung.mjs",
+    "uji:marketing-segmen": "node tools/uji-marketing-segmen.mjs",
+    "uji:marketing-reservasi": "node tools/uji-marketing-reservasi.mjs",
     "uji:marketing-kalk": "node tools/uji-marketing-kalk.mjs",
     "uji:marketing-keuangan": "node tools/uji-marketing-keuangan.mjs",
+    "uji:marketing-profil": "node tools/uji-marketing-profil.mjs",
+    "uji:marketing-siaran": "node tools/uji-marketing-siaran.mjs",
     "uji:marketing-sistem": "node tools/uji-marketing-sistem.mjs",
+    "uji:marketing-tingkat": "node tools/uji-marketing-tingkat.mjs",
     "uji:marketing-tugas": "node tools/uji-marketing-tugas.mjs",
     "uji:marketing-vip": "node tools/uji-marketing-vip.mjs",
     "uji:paralel": "node tools/uji-paralel.mjs",
@@ -42,7 +49,8 @@
     "uji:promosi-konten": "node tools/uji-promosi-konten.mjs",
     "uji:sistem-konten": "node tools/uji-sistem-konten.mjs",
     "uji:stock-hpp": "node tools/uji-stock-hpp.mjs",
-    "uji:tagihan": "node tools/uji-tagihan.mjs"
+    "uji:tagihan": "node tools/uji-tagihan.mjs",
+    "uji:ulang-tahun": "node tools/uji-ulang-tahun.mjs"
   },
   "dependencies": {
     "@iconify-json/lucide": "^1.2.137",

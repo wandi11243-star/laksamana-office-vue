@@ -1,0 +1,679 @@
+<!--
+  Database Klien › Pengaturan (owner, 25 Dec 2026: "bagian kontrol ... terutama settings itu nanti wajib dengan
+  halaman baru"): what the team decides once and everything else follows, in tabs (?tab=). Klien: aturan tingkat
+  and the points of the potential score. Paket: what Cocok ditawari offers. Segmen: rename and delete (they are
+  made on the client table, where the filters are). Broadcast's two limits, the birthday gift texts, and Riwayat:
+  who changed clients and settings. All of it is in Marketing's settings document, so it opens to whoever may open
+  Marketing › Pengaturan. Data restore / reset from the owner's CRM file is left out on purpose, and access stays
+  in Marketing › Kelola Akses.
+-->
+<script setup lang="ts">
+import type { SegmenKlienMkt } from '~/utils/marketing-segmen'
+import type { UsulanHadiahMkt } from '~/utils/ulang-tahun'
+import type { PaketMkt } from '~/utils/klien-tawaran'
+import type { SetelanPotensiMkt } from '~/utils/klien-analitik'
+import {
+  MAKS_NAMA_PAKET_MKT, OPSI_JENIS_PAKET, PAKET_BAWAAN, bacaPaketMkt, hapusPaketMkt, ketPaketMkt, salahPaketMkt,
+  simpanPaketMkt,
+} from '~/utils/klien-tawaran'
+import { POTENSI_BAWAAN, bacaPotensiMkt, salahPotensiMkt } from '~/utils/klien-analitik'
+import { opsiSaringAcaraMkt } from '~/utils/marketing-profil'
+import { SETTING_MKT_BAWAAN } from '~/utils/marketing'
+import { laluMkt } from '~/utils/marketing-keuangan'
+import {
+  MAKS_NAMA_SEGMEN_MKT, bacaSegmenKlienMkt, gantiNamaSegmenMkt, hapusSegmenMkt, ketSaringKlienMkt, salahSegmenMkt,
+  saringKlienMkt,
+} from '~/utils/marketing-segmen'
+import { BATAS_SIARAN_BAWAAN, bacaBatasSiaranMkt, isiPesanSiaranMkt, salahBatasSiaranMkt } from '~/utils/marketing-siaran'
+import { MAKS_USULAN_HADIAH, bacaUsulanHadiahMkt } from '~/utils/ulang-tahun'
+import { KEAKTIFAN_MKT, TINGKAT_MKT, syaratTingkatMkt } from '~/utils/marketing-tingkat'
+import { konfirm } from '~/composables/useKonfirm'
+import { hariIni } from '~/utils/format'
+
+definePageMeta({ access: ['marketing'] })
+
+const toast = useToast()
+const route = useRoute()
+const router = useRouter()
+
+type Tab = 'klien' | 'paket' | 'segmen' | 'broadcast' | 'ultah' | 'riwayat'
+const TAB: { value: Tab, label: string }[] = [
+  { value: 'klien', label: 'Klien' },
+  { value: 'paket', label: 'Paket' },
+  { value: 'segmen', label: 'Segmen' },
+  { value: 'broadcast', label: 'Broadcast' },
+  { value: 'ultah', label: 'Ulang tahun' },
+  { value: 'riwayat', label: 'Riwayat' },
+]
+const tab = computed<Tab>({
+  get: () => TAB.find(t => t.value === route.query.tab)?.value ?? 'klien',
+  set: v => void router.replace({ query: { ...route.query, tab: v } }),
+})
+const { data: st, error } = useStateMkt()
+const { saya, can, canView } = useAksesMkt()
+const { aturan, ringkas: tingkatKlien } = useTingkatKlienMkt()
+const oleh = () => saya.value?.user.name ?? ''
+
+const sibuk = ref('')
+/** One key of Marketing's settings, written over the latest stored document, with a Log Activity line. */
+async function simpanSetelan(kunci: string, nilai: (lama: unknown) => unknown, pesan: string, action: string, detail: string) {
+  if (sibuk.value || !canView('settings')) return false
+  sibuk.value = kunci
+  const ok = await mktSimpan(
+    () => tulisDokumenMkt<Record<string, unknown>>('settings', lama => ({ ...SETTING_MKT_BAWAAN, ...(lama ?? {}), [kunci]: nilai(lama?.[kunci]) })),
+    pesan,
+    { refType: 'setting', action, detail: `${detail} · oleh ${oleh()}` },
+  )
+  sibuk.value = ''
+  return ok
+}
+
+// ---- aturan tingkat ----
+const aturanBuka = ref(false)
+const ringkasAturan = computed(() => [
+  { label: TINGKAT_MKT.vip.label, isi: syaratTingkatMkt(aturan.value, 'vip') },
+  { label: TINGKAT_MKT.loyal.label, isi: syaratTingkatMkt(aturan.value, 'loyal') },
+  { label: TINGKAT_MKT.regular.label, isi: syaratTingkatMkt(aturan.value, 'regular') || 'tidak dipakai' },
+  { label: KEAKTIFAN_MKT.aktif.label, isi: `sampai ${aturan.value.aktif} hari` },
+  { label: KEAKTIFAN_MKT.tidur.label, isi: `setelah ${aturan.value.tidur} hari` },
+])
+
+// ---- skor potensi ----
+const potensi = computed(() => bacaPotensiMkt(st.value.settings.potensiKlien))
+const POIN: { k: keyof SetelanPotensiMkt, label: string }[] = [
+  { k: 'perusahaan', label: 'Punya perusahaan' },
+  { k: 'rombongan', label: 'Rombongan 10 orang ke atas' },
+  { k: 'naik', label: 'Makin sering event (90 hari)' },
+  { k: 'ragam', label: 'Dua jenis event atau lebih' },
+  { k: 'izin', label: 'Boleh dikirimi promo' },
+  { k: 'ambang', label: 'Skor untuk potensi tinggi' },
+  { k: 'persenTinggi', label: 'Belanja tinggi: teratas (%)' },
+]
+const teksPotensi = (s: SetelanPotensiMkt) => Object.fromEntries(POIN.map(p => [p.k, String(s[p.k])])) as Record<keyof SetelanPotensiMkt, string>
+const fPotensi = reactive(teksPotensi(potensi.value))
+watch(() => JSON.stringify(potensi.value), () => Object.assign(fPotensi, teksPotensi(potensi.value)), { immediate: true })
+// An empty box is not a number here (Number('') would read as 0).
+const potensiDiketik = computed(() => Object.fromEntries(POIN.map(p => [p.k, fPotensi[p.k] === '' ? Number.NaN : Number(fPotensi[p.k])])) as unknown as SetelanPotensiMkt)
+const salahPotensi = computed(() => salahPotensiMkt(potensiDiketik.value))
+const potensiBerubah = computed(() => POIN.some(p => potensiDiketik.value[p.k] !== potensi.value[p.k]))
+async function simpanPotensi() {
+  if (salahPotensi.value) return
+  const nilai = potensiDiketik.value
+  await simpanSetelan('potensiKlien', () => nilai, 'Skor potensi disimpan untuk semua kru.', 'Skor potensi klien diubah', POIN.map(p => `${p.label}: ${nilai[p.k]}`).join(' · '))
+}
+
+// ---- paket penawaran ----
+const paket = computed(() => bacaPaketMkt(st.value.settings.paketTawaran))
+const bawaan = (id: string) => PAKET_BAWAAN.some(p => p.id === id)
+const SEMUA = '__semua'
+const paketBuka = ref(false)
+const fPaket = reactive({ id: '', nama: '', pesan: '', pola: 'kriteria' as PaketMkt['pola'], aktif: true, jenisKlien: SEMUA, jenisEvent: SEMUA, acara: SEMUA })
+const opsiJenisKlien = [{ value: SEMUA, label: 'Semua klien' }, { value: 'perorangan', label: 'Perorangan' }, { value: 'perusahaan', label: 'Perusahaan' }]
+const opsiJenisEvent = [{ value: SEMUA, label: 'Tidak disyaratkan' }, ...OPSI_JENIS_PAKET.map(j => ({ value: j, label: j }))]
+const opsiAcara = computed(() => {
+  const isi = opsiSaringAcaraMkt(st.value.clients).filter(o => o.value && o.value !== '__kosong').map(o => ({ value: o.value, label: o.value }))
+  // A package may name an event no client holds any more: keep it visible.
+  if (fPaket.acara !== SEMUA && !isi.some(o => o.value === fPaket.acara)) isi.push({ value: fPaket.acara, label: fPaket.acara })
+  return [{ value: SEMUA, label: 'Tidak disyaratkan' }, ...isi]
+})
+function ubahPaket(p: PaketMkt | null) {
+  Object.assign(fPaket, {
+    id: p?.id ?? `pk_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    nama: p?.nama ?? '',
+    pesan: p?.pesan ?? '{sapaan}, salam dari Laksamana Muda. ',
+    pola: p?.pola ?? 'kriteria',
+    aktif: p?.aktif ?? true,
+    jenisKlien: p?.kriteria.jenisKlien || SEMUA,
+    jenisEvent: p?.kriteria.jenisEvent || SEMUA,
+    acara: p?.kriteria.acara || SEMUA,
+  })
+  paketBuka.value = true
+}
+const paketDiketik = computed<PaketMkt>(() => {
+  const v = (x: string) => (x === SEMUA ? '' : x)
+  return {
+    id: fPaket.id,
+    nama: fPaket.nama.trim(),
+    pola: fPaket.pola,
+    pesan: fPaket.pesan.trim(),
+    aktif: fPaket.aktif,
+    kriteria: { jenisKlien: v(fPaket.jenisKlien) as PaketMkt['kriteria']['jenisKlien'], jenisEvent: v(fPaket.jenisEvent), acara: v(fPaket.acara) },
+  }
+})
+const contohPesan = computed(() => isiPesanSiaranMkt(fPaket.pesan, { nama: 'Bu Rina Wijaya', perusahaan: 'PT Maju Bersama' }))
+async function simpanPaket() {
+  const p = paketDiketik.value
+  const salah = salahPaketMkt(p, paket.value)
+  if (salah) return toast.add({ title: 'Belum bisa disimpan', description: salah, color: 'error' })
+  if (await simpanSetelan('paketTawaran', lama => simpanPaketMkt(lama, p), `Paket ${p.nama} disimpan.`, 'Paket penawaran disimpan', p.nama))
+    paketBuka.value = false
+}
+async function nyalakan(p: PaketMkt, aktif: boolean) {
+  await simpanSetelan('paketTawaran', lama => simpanPaketMkt(lama, { ...p, aktif }), `Paket ${p.nama} ${aktif ? 'dinyalakan' : 'dimatikan'}.`, aktif ? 'Paket penawaran dinyalakan' : 'Paket penawaran dimatikan', p.nama)
+}
+async function hapusPaket(p: PaketMkt) {
+  const ya = await konfirm({ judul: `Hapus paket "${p.nama}"?`, isi: 'Paket ini hilang dari Cocok ditawari untuk semua kru. Data klien tidak berubah.', tombol: 'Ya, hapus paket' })
+  if (!ya) return
+  await simpanSetelan('paketTawaran', lama => hapusPaketMkt(lama, p.id), `Paket "${p.nama}" dihapus.`, 'Paket penawaran dihapus', p.nama)
+}
+
+// ---- riwayat ----
+const riwayat = computed(() => st.value.activities
+  .filter(x => x.refType === 'client' || x.refType === 'setting')
+  .sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? '')))
+  .slice(0, 50))
+
+// ---- segmen ----
+const segmen = computed(() => bacaSegmenKlienMkt(st.value.settings.segmenKlien))
+const jumlahSegmen = (s: SegmenKlienMkt) => saringKlienMkt(st.value.clients, st.value.events, s.saring, tingkatKlien, hariIni()).length
+const namaBuka = ref(false)
+const dipilih = ref<SegmenKlienMkt | null>(null)
+const namaBaru = ref('')
+function mulaiGanti(s: SegmenKlienMkt) {
+  dipilih.value = s
+  namaBaru.value = s.nama
+  namaBuka.value = true
+}
+async function gantiNama() {
+  const s = dipilih.value
+  if (!s || !can('edit_client')) return
+  const salah = salahSegmenMkt(namaBaru.value, segmen.value.filter(x => x.id !== s.id))
+  if (salah) return toast.add({ title: 'Belum bisa disimpan', description: salah, color: 'error' })
+  const nama = namaBaru.value.trim()
+  if (nama === s.nama) {
+    namaBuka.value = false
+    return
+  }
+  if (await simpanSetelan('segmenKlien', lama => gantiNamaSegmenMkt(lama, s.id, nama), 'Nama segmen diganti.', 'Segmen klien diganti nama', `${s.nama} → ${nama}`))
+    namaBuka.value = false
+}
+async function hapusSegmen(s: SegmenKlienMkt) {
+  if (!can('edit_client')) return
+  const ya = await konfirm({ judul: `Hapus segmen "${s.nama}"?`, isi: 'Segmen ini hilang untuk semua kru. Data kliennya tetap ada.', tombol: 'Ya, hapus segmen' })
+  if (!ya) return
+  await simpanSetelan('segmenKlien', lama => hapusSegmenMkt(lama, s.id), `Segmen "${s.nama}" dihapus.`, 'Segmen klien dihapus', s.nama)
+}
+
+// ---- broadcast ----
+const batas = computed(() => bacaBatasSiaranMkt(st.value.settings.batasSiaran))
+const fBatas = reactive({ jeda: '', maks: '' })
+// Refilled only when the stored numbers change, so a reload does not wipe what is being typed.
+watch(() => `${batas.value.jeda}|${batas.value.maks}`, () => Object.assign(fBatas, { jeda: String(batas.value.jeda), maks: String(batas.value.maks) }), { immediate: true })
+const batasDiketik = computed(() => ({ jeda: Number(fBatas.jeda), maks: Number(fBatas.maks) }))
+const salahBatas = computed(() => salahBatasSiaranMkt(batasDiketik.value))
+const batasBerubah = computed(() => batasDiketik.value.jeda !== batas.value.jeda || batasDiketik.value.maks !== batas.value.maks)
+async function simpanBatas() {
+  if (salahBatas.value) return
+  const nilai = batasDiketik.value
+  await simpanSetelan('batasSiaran', () => nilai, 'Batas broadcast disimpan untuk semua kru.', 'Batas broadcast diubah', `jeda ${nilai.jeda} hari · ${nilai.maks} pesan per hari`)
+}
+
+// ---- hadiah ulang tahun ----
+const USULAN: { k: keyof UsulanHadiahMkt, label: string }[] = [
+  { k: 'vip', label: TINGKAT_MKT.vip.label },
+  { k: 'loyal', label: TINGKAT_MKT.loyal.label },
+  { k: 'regular', label: TINGKAT_MKT.regular.label },
+  { k: 'baru', label: TINGKAT_MKT.baru.label },
+  { k: 'hut', label: 'HUT perusahaan' },
+]
+const usulan = computed(() => bacaUsulanHadiahMkt(st.value.settings.usulanHadiah))
+const fUsulan = reactive<UsulanHadiahMkt>({ ...usulan.value })
+watch(() => JSON.stringify(usulan.value), () => Object.assign(fUsulan, usulan.value), { immediate: true })
+const usulanBerubah = computed(() => USULAN.some(u => fUsulan[u.k].trim() !== usulan.value[u.k]))
+async function simpanUsulan() {
+  const nilai = bacaUsulanHadiahMkt(fUsulan)
+  if (await simpanSetelan('usulanHadiah', () => nilai, 'Usulan hadiah disimpan untuk semua kru.', 'Usulan hadiah ulang tahun diubah', USULAN.map(u => `${u.label}: ${nilai[u.k]}`).join(' · ')))
+    Object.assign(fUsulan, nilai)
+}
+</script>
+
+<template>
+  <AppPage
+    title="Pengaturan"
+    description="Aturan yang dipakai bersama semua kru untuk klien."
+  >
+    <MarketingGerbang
+      layar="settings"
+      tetap
+    >
+      <UAlert
+        v-if="error"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        :title="`Gagal memuat data Marketing: ${apiErrorMessage(error)}`"
+        class="mb-5"
+      />
+      <template v-else>
+        <div class="mb-5">
+          <AppSeg
+            v-model="tab"
+            :options="TAB"
+            aria-label="Bagian pengaturan"
+          />
+        </div>
+        <AppPanel
+          v-if="tab === 'klien'"
+          title="Aturan tingkat klien"
+          description="Menentukan tanda VIP, Loyal, Regular, dan keaktifan."
+        >
+          <template #actions>
+            <UButton
+              label="Ubah aturan"
+              icon="i-lucide-pencil"
+              color="neutral"
+              variant="outline"
+              @click="aturanBuka = true"
+            />
+          </template>
+          <dl class="grid gap-x-4 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <div
+              v-for="a in ringkasAturan"
+              :key="a.label"
+            >
+              <dt class="text-xs text-muted">
+                {{ a.label }}
+              </dt>
+              <dd>{{ a.isi }}</dd>
+            </div>
+          </dl>
+        </AppPanel>
+
+        <AppPanel
+          v-if="tab === 'klien'"
+          title="Skor potensi"
+          description="Tampil di Analitik. Tiap poin selalu disertai alasannya."
+        >
+          <form
+            class="space-y-3"
+            @submit.prevent="simpanPotensi"
+          >
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <UFormField
+                v-for="p in POIN"
+                :key="p.k"
+                :label="p.label"
+                :help="`Bawaan ${POTENSI_BAWAAN[p.k]}.`"
+              >
+                <AppAngka
+                  v-model="fPotensi[p.k]"
+                  :desimal="0"
+                  class="w-full"
+                />
+              </UFormField>
+            </div>
+            <p
+              v-if="salahPotensi"
+              class="text-sm text-error"
+              role="alert"
+            >
+              {{ salahPotensi }}
+            </p>
+            <UButton
+              type="submit"
+              label="Simpan skor"
+              icon="i-lucide-check"
+              :disabled="!!salahPotensi || !potensiBerubah"
+              :loading="sibuk === 'potensiKlien'"
+            />
+          </form>
+        </AppPanel>
+
+        <AppPanel
+          v-if="tab === 'paket'"
+          title="Paket penawaran"
+          :count="paket.length"
+          description="Yang ditawarkan di Cocok ditawari. Paket bawaan bisa diubah atau dimatikan, tidak bisa dihapus."
+        >
+          <template #actions>
+            <UButton
+              label="Paket baru"
+              icon="i-lucide-plus"
+              @click="ubahPaket(null)"
+            />
+          </template>
+          <ul class="divide-y divide-default">
+            <li
+              v-for="p in paket"
+              :key="p.id"
+              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+            >
+              <span class="min-w-0 flex-1 basis-56">
+                <b class="block break-words text-highlighted">{{ p.nama }}</b>
+                <span class="block text-xs text-muted">{{ ketPaketMkt(p) }}</span>
+              </span>
+              <span class="flex items-center gap-3">
+                <USwitch
+                  :model-value="p.aktif"
+                  :disabled="!!sibuk"
+                  :aria-label="`Paket ${p.nama} ${p.aktif ? 'menyala' : 'mati'}`"
+                  @update:model-value="nyalakan(p, $event)"
+                />
+                <UButton
+                  label="Ubah"
+                  icon="i-lucide-pencil"
+                  color="neutral"
+                  variant="outline"
+                  size="sm"
+                  @click="ubahPaket(p)"
+                />
+                <UButton
+                  v-if="!bawaan(p.id)"
+                  icon="i-lucide-trash-2"
+                  color="error"
+                  variant="outline"
+                  size="sm"
+                  :aria-label="`Hapus paket ${p.nama}`"
+                  :disabled="!!sibuk"
+                  @click="hapusPaket(p)"
+                />
+              </span>
+            </li>
+          </ul>
+        </AppPanel>
+
+        <AppPanel
+          v-if="tab === 'segmen'"
+          title="Segmen tersimpan"
+          :count="segmen.length"
+          description="Buat segmen baru dari saringan di halaman Database Klien."
+        >
+          <p
+            v-if="!segmen.length"
+            class="text-sm text-muted"
+          >
+            Belum ada segmen.
+          </p>
+          <ul
+            v-else
+            class="divide-y divide-default"
+          >
+            <li
+              v-for="s in segmen"
+              :key="s.id"
+              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+            >
+              <span class="min-w-0">
+                <b class="block break-words text-highlighted">{{ s.nama }}</b>
+                <span class="block text-xs text-muted">{{ ketSaringKlienMkt(s.saring).join(' · ') }}</span>
+                <span class="block text-xs text-muted">{{ jumlahSegmen(s) }} klien sekarang{{ s.oleh ? ` · dibuat ${s.oleh}` : '' }}</span>
+              </span>
+              <span
+                v-if="can('edit_client')"
+                class="flex gap-2"
+              >
+                <UButton
+                  label="Ganti nama"
+                  icon="i-lucide-pencil"
+                  color="neutral"
+                  variant="outline"
+                  size="sm"
+                  @click="mulaiGanti(s)"
+                />
+                <UButton
+                  icon="i-lucide-trash-2"
+                  color="error"
+                  variant="outline"
+                  size="sm"
+                  :aria-label="`Hapus segmen ${s.nama}`"
+                  :disabled="!!sibuk"
+                  @click="hapusSegmen(s)"
+                />
+              </span>
+            </li>
+          </ul>
+        </AppPanel>
+
+        <AppPanel
+          v-if="tab === 'broadcast'"
+          title="Broadcast WhatsApp"
+          description="Penjaga supaya klien tidak diserbu promo dan nomor WhatsApp tidak diblokir."
+        >
+          <form
+            class="space-y-3"
+            @submit.prevent="simpanBatas"
+          >
+            <div class="grid gap-3 sm:grid-cols-2">
+              <UFormField
+                label="Jeda per klien (hari)"
+                :help="`Bawaan ${BATAS_SIARAN_BAWAAN.jeda} hari.`"
+              >
+                <AppAngka
+                  v-model="fBatas.jeda"
+                  :desimal="0"
+                  class="w-full"
+                />
+              </UFormField>
+              <UFormField
+                label="Batas pesan per orang per hari"
+                :help="`Bawaan ${BATAS_SIARAN_BAWAAN.maks}. Makin besar, makin berisiko diblokir WhatsApp.`"
+              >
+                <AppAngka
+                  v-model="fBatas.maks"
+                  :desimal="0"
+                  class="w-full"
+                />
+              </UFormField>
+            </div>
+            <p
+              v-if="salahBatas"
+              class="text-sm text-error"
+              role="alert"
+            >
+              {{ salahBatas }}
+            </p>
+            <UButton
+              type="submit"
+              label="Simpan batas"
+              icon="i-lucide-check"
+              :disabled="!!salahBatas || !batasBerubah"
+              :loading="sibuk === 'batasSiaran'"
+            />
+          </form>
+        </AppPanel>
+
+        <AppPanel
+          v-if="tab === 'ultah'"
+          title="Usulan hadiah ulang tahun"
+          description="Tampil di Marketing › Ulang tahun klien. Yang dikosongkan kembali ke teks bawaan."
+        >
+          <form
+            class="space-y-3"
+            @submit.prevent="simpanUsulan"
+          >
+            <div class="grid gap-3 sm:grid-cols-2">
+              <UFormField
+                v-for="u in USULAN"
+                :key="u.k"
+                :label="u.label"
+              >
+                <UInput
+                  v-model="fUsulan[u.k]"
+                  :maxlength="MAKS_USULAN_HADIAH"
+                  class="w-full"
+                />
+              </UFormField>
+            </div>
+            <UButton
+              type="submit"
+              label="Simpan usulan"
+              icon="i-lucide-check"
+              :disabled="!usulanBerubah"
+              :loading="sibuk === 'usulanHadiah'"
+            />
+          </form>
+        </AppPanel>
+
+        <AppPanel
+          v-if="tab === 'riwayat'"
+          title="Riwayat perubahan"
+          description="50 catatan terakhir tentang data klien dan pengaturan."
+        >
+          <p
+            v-if="!riwayat.length"
+            class="text-sm text-muted"
+          >
+            Belum ada catatan.
+          </p>
+          <ul
+            v-else
+            class="divide-y divide-default text-sm"
+          >
+            <li
+              v-for="(x, i) in riwayat"
+              :key="x.id ?? i"
+              class="py-2.5"
+            >
+              <b class="block break-words text-highlighted">{{ x.action }}</b>
+              <span class="block break-words text-muted">{{ x.detail }}</span>
+              <span class="block text-xs text-muted">{{ [x.by, x.at && laluMkt(x.at)].filter(Boolean).join(' · ') }}</span>
+            </li>
+          </ul>
+        </AppPanel>
+
+        <p
+          v-if="canView('staff')"
+          class="text-sm text-muted"
+        >
+          Siapa yang boleh membuka dan mengubah diatur di
+          <NuxtLink
+            to="/marketing/staff"
+            class="font-semibold text-primary underline"
+          >Marketing › Kelola Akses</NuxtLink>.
+        </p>
+      </template>
+    </MarketingGerbang>
+
+    <MarketingTingkatAturan v-model:open="aturanBuka" />
+
+    <ResponsiveSheet
+      v-model:open="paketBuka"
+      :title="paket.some(p => p.id === fPaket.id) ? 'Ubah paket' : 'Paket baru'"
+      lebar="sedang"
+    >
+      <form
+        id="form-paket"
+        class="space-y-4"
+        @submit.prevent="simpanPaket"
+      >
+        <UFormField
+          label="Nama paket"
+          required
+        >
+          <UInput
+            v-model="fPaket.nama"
+            :maxlength="MAKS_NAMA_PAKET_MKT"
+            placeholder="Contoh: Paket Natal kantor"
+            class="w-full"
+          />
+        </UFormField>
+        <template v-if="fPaket.pola === 'kriteria'">
+          <p class="text-sm text-muted">
+            Klien harus memenuhi semua syarat yang dipilih. Pilih minimal satu.
+          </p>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <UFormField label="Jenis klien">
+              <USelect
+                v-model="fPaket.jenisKlien"
+                :items="opsiJenisKlien"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Pernah event">
+              <USelect
+                v-model="fPaket.jenisEvent"
+                :items="opsiJenisEvent"
+                class="w-full"
+              />
+            </UFormField>
+            <UFormField label="Acara rutin">
+              <USelect
+                v-model="fPaket.acara"
+                :items="opsiAcara"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+        </template>
+        <p
+          v-else
+          class="text-sm text-muted"
+        >
+          {{ ketPaketMkt(paketDiketik) }}
+        </p>
+        <UFormField
+          label="Pesan WhatsApp"
+          help="{sapaan} dan {perusahaan} diisi otomatis per klien."
+          required
+        >
+          <UTextarea
+            v-model="fPaket.pesan"
+            :rows="5"
+            autoresize
+            class="w-full"
+          />
+        </UFormField>
+        <div class="rounded-xl bg-muted p-3 text-sm">
+          <p class="text-xs text-muted">
+            Contoh yang diterima
+          </p>
+          <p class="break-words whitespace-pre-line">
+            {{ contohPesan }}
+          </p>
+        </div>
+      </form>
+      <template #footer>
+        <UButton
+          type="submit"
+          form="form-paket"
+          label="Simpan paket"
+          icon="i-lucide-check"
+          :loading="sibuk === 'paketTawaran'"
+        />
+        <UButton
+          label="Batal"
+          color="neutral"
+          variant="outline"
+          @click="paketBuka = false"
+        />
+      </template>
+    </ResponsiveSheet>
+
+    <ResponsiveSheet
+      v-model:open="namaBuka"
+      title="Ganti nama segmen"
+      :description="dipilih ? ketSaringKlienMkt(dipilih.saring).join(' · ') : ''"
+    >
+      <form
+        id="form-nama-segmen"
+        @submit.prevent="gantiNama"
+      >
+        <UFormField
+          label="Nama segmen"
+          required
+        >
+          <UInput
+            v-model="namaBaru"
+            :maxlength="MAKS_NAMA_SEGMEN_MKT"
+            class="w-full"
+          />
+        </UFormField>
+      </form>
+      <template #footer>
+        <UButton
+          type="submit"
+          form="form-nama-segmen"
+          label="Simpan"
+          icon="i-lucide-check"
+          :loading="sibuk === 'segmenKlien'"
+        />
+        <UButton
+          label="Batal"
+          color="neutral"
+          variant="outline"
+          @click="namaBuka = false"
+        />
+      </template>
+    </ResponsiveSheet>
+  </AppPage>
+</template>

@@ -27,6 +27,8 @@ export interface Modul {
    * in auth.global.ts; the API behind it enforces its own rule.
    */
   boleh?: (me: Me | null) => boolean
+  /** The 403 text for someone `boleh` turns away. Omit = "hanya untuk admin sebuah modul". */
+  tolak?: string
   /** Home-screen widgets, in order. Shown when the user holds the module. */
   widgets?: Component[]
   /** One live line on the module's Beranda card ("Dashboard tim"). Falls back to `desc`. */
@@ -78,6 +80,15 @@ export const MODUL: Modul[] = [
   // and whoever runs Event the "tampil di website" switch.
   { key: 'homepage', label: 'Homepage', desc: 'Menu, berita & event website', icon: 'i-lucide-globe', group: 'Marketing & Event', access: ['menu', 'news', 'homepage'], greenfield: true },
   { key: 'marketing', label: 'Marketing', desc: 'CRM dan event', icon: 'i-laks-megaphone', group: 'Marketing & Event', access: ['marketing'] },
+  // Marketing's clients and their birthdays had a card of their own, `ulang_tahun` (21-23 Dec 2026), removed on 23 Dec
+  // (owner): its client list is Database Klien below, its birthday pages are Marketing › Ulang tahun klien.
+  // Database Klien: the one page of client data (owner, 23 Dec 2026: "acuan semua datanya tetap ada di kartu database
+  // klien"). Marketing's clients, individuals and companies, in one table (pages/klien); Marketing keeps the features
+  // that use them, and its own Database Client menu moved here. Opens with Marketing's access key, and inside with
+  // Marketing's Database Klien right (Kelola Akses), which the screen checks itself (utils/layar/klien.ts).
+  // From 21 to 23 Dec 2026 this card showed the owner's CRM file in a frame, superadmin only; that file stays in
+  // public/database-klien as the design reference for its features, which move into Marketing one by one.
+  { key: 'klien', label: 'Database Klien', desc: 'Semua klien, perorangan & perusahaan', icon: 'i-lucide-contact', group: 'Marketing & Event', access: ['marketing'] },
   { key: 'finance', label: 'Finance', desc: 'Omset, kas kecil, brankas', icon: 'i-laks-wallet', group: 'Bisnis & Target', access: ['kompas', 'finance', 'brankas'] },
   { key: 'bd', label: 'Task Management', desc: 'Task, project & purchasing', icon: 'i-laks-briefcase', group: 'Bisnis & Target', access: ['bd'] },
   { key: 'hlife', label: 'Howandi Life OS', desc: 'Akses Nahkoda', icon: 'i-lucide-compass', group: 'Bisnis & Target', access: ['howandi_life'] },

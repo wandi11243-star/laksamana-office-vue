@@ -82,6 +82,12 @@ cek('rundown: durasi → selesai', E.selesaiRundownMkt('09:00', '30 menit') === 
 cek('mirror meja: "M12, M13 (2 meja)"', E.ringkasNilaiMkt('text', ['M12', 'M13']) === 'M12, M13' && E.ringkasNilaiMkt('ynnote', { v: true, note: 'bawa sendiri' }) === 'Ya — bawa sendiri')
 cek('WA invoice memuat total & sisa', E.pesanInvoiceWaMkt(ev({ rincianItem: [{ desc: 'Paket', harga: 1000 }] }), 'PT X', ST).includes('GRAND TOTAL'))
 
+cek('detail ikut jenis/tanggal/pax baris event (Finance membaca detail)', (() => {
+  const d = E.detailSelarasMkt({ atas: { nama: 'X', jenis: 'Gathering', tanggal: '2027-03-20', pax: 45 }, detail: { jenis: 'Wedding', tanggal: null, pax: 30, catatan: 'a' } })
+  return sama(d, { jenis: 'Gathering', tanggal: '2027-03-20', pax: 45, catatan: 'a' })
+})())
+cek('detail: tanggal yang dikosongkan ikut kosong, yang tidak ada di draft tetap', sama(E.detailSelarasMkt({ atas: { tanggal: '' }, detail: { jenis: 'Wedding', tanggal: '2027-01-01' } }), { jenis: 'Wedding', tanggal: '' }))
+
 console.log('\nmarketing-event: brief')
 const dok = E.buildBriefDocMkt(ev({ highlight: 'Rahasia', sistemBayar: 'DP', picAcara: 'Andi' }, { pax: 10 }), 'PT X', ST, 'internal')
 cek('internal memuat highlight + keuangan', dok.includes('Rahasia') && dok.includes('Keuangan (internal)'))

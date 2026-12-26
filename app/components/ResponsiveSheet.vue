@@ -14,6 +14,11 @@ defineProps<{
   /** Wider modal and bounded, independently scrollable body for long record details. */
   detail?: boolean
   /**
+   * A record card (owner request, Dec 2026: the client card): a wide panel from the right on desktop, the tall
+   * bottom sheet on phones. The body is paper, so the content sits in white cards on it.
+   */
+  samping?: boolean
+  /**
    * Wider dialog for a form whose fields sit side by side (owner request,
    * Nov 2026: "Rabu, 18…" was cut in a 3-column row of the default 512px
    * dialog). `true` = 896px for three or more columns; 'sedang' = 672px for two
@@ -25,6 +30,11 @@ defineProps<{
    * Other values leave phones unaffected (bottom sheet).
    */
   lebar?: boolean | 'sedang' | 'penuh' | 'besar'
+  /**
+   * Draw above any other sheet. For the confirmation host: it is mounted before the pages, so without this a
+   * question asked from inside a sheet opens hidden behind that sheet.
+   */
+  diAtas?: boolean
 }>()
 
 const open = defineModel<boolean>('open', { default: false })
@@ -32,13 +42,37 @@ const desktop = useMediaQuery('(min-width: 1024px)')
 </script>
 
 <template>
+  <USlideover
+    v-if="desktop && samping"
+    v-model:open="open"
+    :title="title"
+    :description="description"
+    :ui="{
+      content: 'max-w-3xl',
+      header: 'items-start py-4 ps-4 pe-14 sm:ps-5 sm:pe-14',
+      body: 'bg-muted px-4 pt-0 pb-4 sm:px-5 sm:pt-0 sm:pb-5',
+    }"
+  >
+    <template
+      v-if="$slots.title"
+      #title
+    >
+      <slot name="title" />
+    </template>
+    <template
+      v-if="$slots.default"
+      #body
+    >
+      <slot />
+    </template>
+  </USlideover>
   <UModal
-    v-if="desktop"
+    v-else-if="desktop"
     v-model:open="open"
     :title="title"
     :description="description"
     :fullscreen="lebar === 'penuh'"
-    :ui="detail ? {
+    :ui="diAtas ? { overlay: 'z-[60]', content: 'z-[60]' } : detail ? {
       content: 'max-w-4xl rounded-xl',
       // Big name + status title: room around it and a clear gap to the date line (owner, Nov 2026).
       header: 'shrink-0 px-4 pt-5 pb-4 sm:px-6',
@@ -75,13 +109,13 @@ const desktop = useMediaQuery('(min-width: 1024px)')
     v-model:open="open"
     :title="title"
     :description="description"
-    :close="detail || lebar === 'besar'"
-    :ui="detail || lebar === 'besar' ? {
+    :close="detail || samping || lebar === 'besar'"
+    :ui="diAtas ? { overlay: 'z-[60]', content: 'z-[60]' } : detail || samping || lebar === 'besar' ? {
       content: 'max-h-[92dvh]',
       container: 'h-[92dvh] max-h-[92dvh] gap-0 overflow-hidden p-0',
       header: 'shrink-0 px-4 pt-5 pb-4 sm:px-6',
       description: 'mt-2.5',
-      body: 'min-h-0 flex-1 overflow-y-auto px-4 py-3',
+      body: samping ? 'min-h-0 flex-1 overflow-y-auto bg-muted px-4 pt-0 pb-[calc(1rem+env(safe-area-inset-bottom))]' : 'min-h-0 flex-1 overflow-y-auto px-4 py-3',
       footer: 'shrink-0 border-t border-default bg-default px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]',
     } : undefined"
   >

@@ -27,7 +27,7 @@ const progres = (e: EventMkt) => {
   const tpl = st.value.taskTemplates as unknown as TemplateTugasMkt[]
   return Math.round(kat.reduce((a, d) => a + progresDivMkt(e, d, tpl), 0) / kat.length)
 }
-const live = computed(() => pengingatMkt(st.value.events, st.value.clients, st.value.settings, hari, progres))
+const live = computed(() => pengingatMkt(st.value.events, st.value.clients, st.value.settings, hari, progres, st.value.followups))
 const riwayat = computed<NotifMkt[]>(() => [...((st.value.notifs as unknown as NotifMkt[] | undefined) ?? [])].sort((a, b) => String(b.at ?? '').localeCompare(String(a.at ?? ''))))
 const belum = computed(() => belumDibacaMkt(riwayat.value))
 
