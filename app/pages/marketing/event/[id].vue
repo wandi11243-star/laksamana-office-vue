@@ -21,13 +21,13 @@ import {
 } from '~/utils/marketing'
 import type { DrafEventMkt } from '~/utils/marketing-event'
 import {
-  KUNCI_ATAS_EVENT_MKT, adaIsiOverviewMkt, bentrokJadwalMkt, detailSelarasMkt,
+  KUNCI_ATAS_EVENT_MKT, adaIsiOverviewMkt, bentrokJadwalMkt,
   nilaiFieldMkt, noKwitansiMkt, progresSeksiMkt, ringkasHapusMkt,
   ringkasNilaiMkt, seqBerikutMkt, sinkronDpMkt, tabTerlihatMkt, terlihatSeksiMkt,
 } from '~/utils/marketing-event'
 import { dpLabel, eventFinance, rincianPenawaran } from '~/utils/marketing-uang'
 import { ikonStatusMkt, warnaStatusMkt } from '~/utils/status-marketing'
-import { formatFbMkt, getDokumenMkt, hapusMkt, lepasKunciMejaMkt, mktSimpan, simpanDokumenMkt, tambalMkt, tutupJadwalKlienSetelahMkt, useAksesMkt, useStateMkt, versiDokumenMkt } from '~/composables/useMarketing'
+import { formatFbMkt, getDokumenMkt, hapusMkt, lepasKunciMejaMkt, mktSimpan, simpanDokumenMkt, tambalMkt, useAksesMkt, useStateMkt, versiDokumenMkt } from '~/composables/useMarketing'
 import { rupiah } from '~/utils/format'
 
 definePageMeta({ access: ['marketing'] })
@@ -132,7 +132,7 @@ async function simpanOtomatis() {
   // Half-filled is fine: the old autosave stored whatever was typed.
   autoState.value = 'menyimpan'
   try {
-    await tambalMkt<EventMkt>('events', e.id, { ...kirim.atas, detail: detailSelarasMkt(kirim), payments: kirim.payments }, e.updatedAt)
+    await tambalMkt<EventMkt>('events', e.id, { ...kirim.atas, detail: kirim.detail, payments: kirim.payments }, e.updatedAt)
     drafBersih.value = JSON.stringify(kirim)
     barusanDisimpan = drafBersih.value
     autoState.value = 'bersih'
@@ -156,13 +156,13 @@ async function simpan(tabId: string, lanjut?: string) {
   clearTimeout(autoTimer)
   sibuk.value = true
   try {
-    const patch: Record<string, unknown> = { ...draf.value.atas, detail: detailSelarasMkt(draf.value), payments: draf.value.payments }
+    const patch: Record<string, unknown> = { ...draf.value.atas, detail: draf.value.detail, payments: draf.value.payments }
     if (tabId === 'finance') {
       // Rincian rows added but never filled are not billed lines: drop them.
       const rinci = draf.value.detail.rincianItem
       if (Array.isArray(rinci)) {
         draf.value.detail.rincianItem = rinci.filter((r: { desc?: unknown, harga?: unknown }) => String(r?.desc ?? '').trim() || +(r?.harga as number ?? 0))
-        patch.detail = detailSelarasMkt(draf.value)
+        patch.detail = draf.value.detail
       }
       const centang = !!draf.value.detail.dpPaid
       const s = sinkronDpMkt({ ...e, detail: draf.value.detail, payments: draf.value.payments } as EventMkt, centang, noKwitansiMkt(st.value.settings), saya.value?.user.name ?? '')
@@ -221,11 +221,7 @@ async function pindahTahap() {
   const ubah: Partial<EventMkt> = { pipeCol: ke, status: ke }
   tahapKe.value = null
   const ok = await mktSimpan(
-    async () => {
-      await tambalMkt<EventMkt>('events', e.id, ubah, e.updatedAt)
-      // Deal/Lost: the client's stale follow-up date closes with it (Antrian Follow Up).
-      await tutupJadwalKlienSetelahMkt(st.value.clients.find(c => c.id === e.clientId), ke)
-    },
+    () => tambalMkt<EventMkt>('events', e.id, ubah, e.updatedAt),
     ke === 'Deal' ? undefined : `Tahap diperbarui · ${dari} → ${ke}`,
     { refType: 'event', refId: e.id, action: 'Tahap diubah', detail: `${dari} → ${ke}` },
   )
@@ -550,7 +546,7 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
         <AppStat
           :label="dpLabel(uang)"
           :value="rupiah(uang.dp)"
-          :sub="!uang.grand ? 'Belum ada tagihan' : uang.paid >= uang.dp ? 'Terpenuhi' : 'Belum masuk'"
+          :sub="uang.paid >= uang.dp ? 'Terpenuhi' : 'Belum masuk'"
           icon="i-lucide-wallet"
           :tone="uang.paid >= uang.dp ? 'success' : 'warning'"
         />
