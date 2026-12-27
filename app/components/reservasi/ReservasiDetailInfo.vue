@@ -447,6 +447,17 @@ async function lihatBukti(dataRef: string | undefined, nama: string | undefined)
     </div>
 
     <div
+      v-if="r.tanpaDpAlasan && r.dpStatus !== 'Sudah'"
+      class="rounded-lg border border-default p-3 text-base"
+    >
+      <p class="mb-1 text-xs font-bold uppercase tracking-wide text-muted">
+        Disimpan tanpa DP
+      </p>
+      <p class="whitespace-pre-wrap text-default">
+        {{ r.tanpaDpAlasan }}
+      </p>
+    </div>
+    <div
       v-if="r.notes"
       class="rounded-lg border border-default p-3 text-base"
     >

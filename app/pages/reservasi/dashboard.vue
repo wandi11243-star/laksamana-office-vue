@@ -53,6 +53,7 @@ const bolehHapus = computed(() => bolehAksi('deleteReservation', role.value))
 // Every Reservasi user may open/close for the public (owner, Nov 2026), not only admins.
 const kelolaPenutupan = computed(() => true)
 const sheetTutupUmum = ref(false)
+const sheetAturan = ref(false)
 type Penutupan = { from: string, to: string }
 const jadwalTutup = useSectionVersi<Penutupan[]>('publicClosures')
 const penutupan = computed(() => jadwalTutup.data.value?.data ?? [])
@@ -1516,6 +1517,14 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
         </AppStatus>
       </div>
       <UButton
+        v-if="bolehMaster"
+        label="Aturan reservasi"
+        icon="i-lucide-settings-2"
+        color="neutral"
+        variant="outline"
+        @click="sheetAturan = true"
+      />
+      <UButton
         v-if="bolehEdit"
         label="WA koordinasi"
         icon="i-lucide-message-circle"
@@ -2355,6 +2364,11 @@ const statusPax = (r: Reservasi) => (normStatus(r.status) === 'Datang' ? `${arri
         @sharing="onMejaSharing"
       />
     </div>
+
+    <ReservasiAturan
+      v-if="bolehMaster"
+      v-model:open="sheetAturan"
+    />
 
     <ResponsiveSheet
       v-model:open="sheetTutupUmum"

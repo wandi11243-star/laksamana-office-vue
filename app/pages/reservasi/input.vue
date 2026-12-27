@@ -29,6 +29,7 @@ import { cariTamuLewatNama, cariTamuLewatNomor, direktoriTamu, kelompokBarisTamu
 import { fmtRupiah, hariIni, normTime, rupiahVal, tambahHari, tglPendek } from '~/utils/format'
 import { bolehAksi, roleReservasi } from '~/utils/layar/reservasi'
 import { rentangVipMkt } from '~/utils/marketing-vip'
+import { hariWajibDp, lewatBatasJam, malamReservasi, namaMalam, type AturanReservasi } from '~/utils/aturan-reservasi'
 import { useMediaQuery } from '@vueuse/core'
 import { parseDate, type DateValue } from '@internationalized/date'
 import { usePollReservasi } from '~/composables/usePollReservasi'
@@ -91,6 +92,7 @@ const form = reactive({
   lunas: false,
   dpMethod: '',
   dpAmount: '',
+  tanpaDpAlasan: '',
   source: '',
   member: 'tidak' as 'ya' | 'tidak',
   memberNo: '',
@@ -310,6 +312,7 @@ function isiForm(r: Reservasi) {
     lunas: !!r.lunas,
     dpMethod: r.dpMethod ?? '',
     dpAmount: r.dpAmount ? String(r.dpAmount) : '',
+    tanpaDpAlasan: r.tanpaDpAlasan ?? '',
     source: r.source ?? '',
     member: r.member ? 'ya' : 'tidak',
     memberNo: r.memberNo ?? '',
@@ -537,9 +540,27 @@ const vipHariIni = computed(() => (sekitar.value ?? []).filter(r => r.vip && r.d
   && r.status !== 'Cancelled' && r.status !== 'No-show' && rentangVipMkt(r.time, r.timeEnd)))
 const fmtVip = (r: Reservasi) => r.name + ' · ' + [normTime(r.time), normTime(r.timeEnd)].filter(Boolean).join(' – ') + ' WIB'
   + (r.table ? ' (meja ' + r.table + ')' : '')
+/**
+ * The admin's booking rules per day. Like the closures they judge a new or moved
+ * booking only, and never VIP or a seated walk-in; the API refuses the same.
+ */
+const { data: aturan } = useSection<AturanReservasi | null>('aturanReservasi')
+const jadwalDinilai = computed(() => {
+  const row = lama.value
+  return !!form.date && !row?.vip && !(row?.source === 'Walk-in' && row.status === 'Datang')
+    && !(row?.date === form.date && normTime(row.time) === normTime(form.time))
+})
+const batasJam = computed(() => (jadwalDinilai.value ? lewatBatasJam(aturan.value, form.date, normTime(form.time)) : ''))
+const malam = computed(() => namaMalam(form.date, normTime(form.time)))
+const perluDp = computed(() => jadwalDinilai.value && hariWajibDp(aturan.value, form.date, normTime(form.time))
+  && malamReservasi(lama.value?.date ?? '', normTime(lama.value?.time ?? ''))?.tgl !== malamReservasi(form.date, normTime(form.time))?.tgl)
+/** Kelola Akses editors may pass the DP rule with a written reason. */
+const bolehTanpaDp = computed(() => bolehAksi('master', roleReservasi(me.value)))
 const pesanTutup = computed(() => tutupAktif.value
   ? 'Reservasi umum ditutup untuk jam ini. Pilih jam mulai ' + tutupAktif.value.to.replace('T', ' ') + ' WIB atau sesudahnya.'
-  : '')
+  : batasJam.value
+    ? `Reservasi ${malam.value} malam hanya untuk jam datang sebelum ${batasJam.value.replace(':', '.')}. Pilih jam yang lebih awal.`
+    : '')
 
 const WAJIB: [string, string][] = [['name', 'Nama Tamu'], ['phone', 'No. HP'], ['date', 'Tanggal'], ['time', 'Jam Datang'], ['pax', 'Jumlah Pax']]
 
@@ -567,6 +588,10 @@ function validasi(): boolean {
   }
   if (!form.table) {
     galat.value = 'Meja wajib dipilih — klik meja pada denah'
+    return false
+  }
+  if (perluDp.value && form.dpStatus !== 'Sudah' && !(bolehTanpaDp.value && form.tanpaDpAlasan.trim())) {
+    galat.value = `Reservasi hari ${malam.value} wajib DP. ${bolehTanpaDp.value ? 'Isi DP-nya, atau tulis alasan tanpa DP.' : 'Pilih Sudah DP, lalu isi nominal dan buktinya.'}`
     return false
   }
   return true
@@ -630,7 +655,7 @@ const bacaBukti = (): Promise<Bukti> => Promise.all([
 /** Everything the form owns EXCEPT the deposit: who, when, which table, the notes. */
 type FieldForm = Pick<Reservasi,
   'name' | 'phone' | 'date' | 'time' | 'timeEnd' | 'pax' | 'table' | 'sharing' | 'category'
-  | 'foodReq' | 'drinkReq' | 'source' | 'member' | 'memberNo' | 'notes'>
+  | 'foodReq' | 'drinkReq' | 'source' | 'member' | 'memberNo' | 'notes' | 'tanpaDpAlasan'>
 
 function fieldForm(): FieldForm {
   return {
@@ -650,6 +675,8 @@ function fieldForm(): FieldForm {
     member: form.member === 'ya',
     memberNo: form.memberNo,
     notes: form.notes,
+    // Only sent when it is what lets the save through; otherwise the stored one stays.
+    tanpaDpAlasan: perluDp.value && form.dpStatus !== 'Sudah' ? form.tanpaDpAlasan.trim() : lama.value?.tanpaDpAlasan,
   }
 }
 
@@ -929,6 +956,16 @@ async function hapus() {
       class="mb-4"
     />
 
+    <UAlert
+      v-if="perluDp && form.dpStatus !== 'Sudah'"
+      :title="`Reservasi hari ${malam} wajib DP`"
+      :description="bolehTanpaDp ? 'Isi nominal dan bukti DP di bawah. Sebagai admin kamu bisa menyimpan tanpa DP dengan menulis alasannya.' : 'Isi nominal dan bukti DP di bawah sebelum menyimpan.'"
+      icon="i-lucide-wallet"
+      color="warning"
+      variant="subtle"
+      class="mb-4"
+    />
+
     <!-- One panel, two columns, in the old form's order (:4330-4497). -->
     <AppPanel>
       <div class="grid grid-cols-1 gap-x-4 gap-y-4 lg:grid-cols-2">
@@ -1164,6 +1201,19 @@ async function hapus() {
             Lunas (bayar penuh) — kwitansi jadi pelunasan
           </label>
         </UFormField>
+        <UFormField
+          v-if="perluDp && form.dpStatus !== 'Sudah' && bolehTanpaDp"
+          label="Alasan tanpa DP (khusus admin)"
+          help="Tercatat di Log Activity bersama namamu."
+        >
+          <UInput
+            v-model="form.tanpaDpAlasan"
+            maxlength="200"
+            placeholder="mis. tamu owner, sponsor"
+            size="xl"
+            class="w-full"
+          />
+        </UFormField>
         <template v-if="form.dpStatus === 'Sudah'">
           <UFormField label="Metode / tujuan pembayaran">
             <USelect
@@ -1191,6 +1241,13 @@ async function hapus() {
             required
           >
             <div class="space-y-2">
+              <p class="flex items-start gap-2 rounded-xl bg-warning/10 p-3 text-sm text-default">
+                <UIcon
+                  name="i-lucide-triangle-alert"
+                  class="mt-0.5 size-4 shrink-0 text-warning"
+                />
+                <span><b>Wajib upload foto bukti DP yang benar.</b> Pastikan nama pengirim, nominal, dan tanggal transfernya terbaca dan sesuai. Jangan upload foto lain.</span>
+              </p>
               <UFileUpload
                 :model-value="buktiDpBaru"
                 accept="image/*,application/pdf"
@@ -1318,6 +1375,13 @@ async function hapus() {
       </div>
 
       <div class="mt-6 flex flex-wrap items-center gap-2 border-t border-default pt-4">
+        <!-- The same message as on top: the save button is a long scroll below it. -->
+        <p
+          v-if="galat || pesanTutup"
+          class="w-full text-sm font-semibold text-error"
+        >
+          {{ galat || pesanTutup }}
+        </p>
         <UButton
           :label="modeEdit ? 'Simpan perubahan' : 'Simpan reservasi'"
           icon="i-lucide-save"
