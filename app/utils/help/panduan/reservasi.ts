@@ -67,6 +67,11 @@ export default {
             + 'tidak bisa dicocokkan dengan mutasi bank oleh siapa pun, dan baru ketahuan berhari-hari '
             + 'kemudian. Kalau buktinya belum ada, simpan dulu reservasinya tanpa DP, lalu tambahkan '
             + 'DP-nya begitu foto buktinya masuk.' },
+        { t: 'catatan', nada: 'info', judul: 'Batas jam dan hari wajib DP',
+          isi: 'Admin mengaturnya di *Dashboard & Recap* › *Aturan reservasi*, per hari dalam seminggu atau per tanggal. '
+            + '*Batas jam*: reservasi dengan jam datang mulai jam itu ditolak; jam 00.00 sampai sebelum 05.00 dihitung malam hari sebelumnya. '
+            + '*Wajib DP*: reservasi tidak bisa disimpan sebelum nominal dan bukti DP diisi. Admin bisa melewati dengan menulis alasan, dan tercatat di Log Activity. '
+            + 'Tamu walk-in yang langsung duduk dan reservasi yang sudah ada tidak terkena aturan ini.' },
         { t: 'catatan', nada: 'info', judul: 'Reservasi lama yang DP-nya terlanjur tanpa bukti',
           isi: 'Reservasi yang dibuat sebelum aturan ini tidak dikunci. Kamu masih bisa membetulkan '
             + 'nama atau jamnya; sistem cuma bertanya sekali untuk mengingatkan.' },

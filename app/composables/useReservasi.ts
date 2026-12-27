@@ -136,6 +136,8 @@ export interface Reservasi {
   izinTumpang: IzinTumpang | null
   log: ReservasiLog[]
   cancelReason: string
+  /** Why an admin saved it without DP on a day that needs one (Aturan reservasi). */
+  tanpaDpAlasan?: string
   // Transfer fields of the first instalment, kept in step with dps[0] for old links.
   tfDate: string
   tfTime: string
