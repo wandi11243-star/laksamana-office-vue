@@ -162,7 +162,7 @@ export default {
       id: 'denah', judul: 'Denah Meja',
       isi: [
         { t: 'teks', isi: 'Tab *Denah Meja* menggambar susunan meja untuk satu tanggal. Meja yang '
-          + 'sudah dipesan ditandai, dan yang masih bebas bisa langsung dipilih.' },
+          + 'sudah dipesan ditandai, dan yang masih bebas bisa langsung dipilih. Saat kamu mencari nama tamu, mejanya menyala dan meja lain meredup, tetapi semua meja tetap bisa ditekan.' },
         { t: 'gambar', berkas: 'reservasi/denah.png',
           teks: 'Denah meja untuk satu tanggal. Warna meja mengikuti zonanya.',
           tandai: [

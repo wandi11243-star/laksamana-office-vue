@@ -14,6 +14,7 @@ import * as B from '../app/utils/batch-stock.ts'
 import * as N from '../app/utils/angka.ts'
 import * as K from '../app/utils/pack-stock.ts'
 import * as V from '../app/utils/order-vendor.ts'
+import * as L from '../app/utils/vendor-tutup.ts'
 
 let ok = 0
 let gagal = 0
@@ -265,6 +266,17 @@ console.log('\npack-stock: cara barang gudang disimpan')
   samakan('kurang vendor / jumlah', [{ vendor: '', qty: 1 }, { vendor: 'A', qty: '' }, { vendor: 'A', qty: '0' }, { vendor: 'A', qty: '1.5' }].map(V.kurangBaris), ['Pilih vendornya', 'Isi jumlahnya', 'Isi jumlahnya', ''])
   const p = V.pesanPerVendor([b({}), { ...b({}), vendor: 'Toko B' }, { ...b({}), tgl: '2026-12-29' }, b({}), { ...b({}), ikut: false }])
   samakan('satu pesan per vendor per tanggal, terdekat dulu', p.map(x => [x.vendor, x.tgl, x.baris.length]), [['Toko A', '2026-12-29', 1], ['Toko A', '2026-12-30', 2], ['Toko B', '2026-12-30', 1]])
+}
+
+// Closed days of a vendor against the arrival date (28 Dec 2026 is a Monday).
+{
+  const v = { A: { nama: 'A', tutupHari: [0] }, B: { nama: 'B', tutupHari: '0,6' }, C: { nama: 'C' } }
+  samakan('tutup hari Minggu', ['A', 'B', 'C'].map(n => L.vendorTutupTgl(v[n], '2026-12-27')), [true, true, false])
+  samakan('Senin semua buka, tanggal kosong tidak menuduh tutup', [L.vendorTutupTgl(v.A, '2026-12-28'), L.vendorTutupTgl(v.A, ''), L.vendorTutupTgl(undefined, '2026-12-27')], [false, false, false])
+  samakan('saran: hanya yang buka dan terdaftar', L.vendorBuka(v, 'A', ['B', 'Hilang', 'C'], '2026-12-27'), ['C'])
+  samakan('saran: vendor utama dulu kalau buka', L.vendorBuka(v, 'A', ['C'], '2026-12-28'), ['A', 'C'])
+  samakan('tanpa pengganti', L.vendorBuka(v, 'A', undefined, '2026-12-27'), [])
+  samakan('nama hari', [L.namaHariTgl('2026-12-27'), L.namaHariTgl('')], ['Minggu', 'hari itu'])
 }
 
 console.log('\n' + (gagal ? 'GAGAL ' + gagal : 'SEMUA OK') + ' — ' + ok + ' cek\n')
