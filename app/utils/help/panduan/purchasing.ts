@@ -149,6 +149,10 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Jadwal jemput & hari tutup vendor ada di masternya',
           isi: 'Isilah kolom itu di Database & Vendor. Itu yang menahan orang datang ke vendor '
             + 'pada hari ia tutup.' },
+        { t: 'catatan', nada: 'info', judul: 'Vendor utama tutup di hari kedatangan',
+          isi: 'Di *Order*, barangnya diberi catatan dan disarankan ke vendor alternatif yang buka. Tekan *Tetap …* kalau tetap mau '
+            + 'ke vendor utama. Vendor yang tutup tetap bisa dipilih dan dikirimi order. Kalau belum ada penggantinya, isi '
+            + '*vendor alternatif* barang itu di Database & Vendor.' },
       ],
     },
 

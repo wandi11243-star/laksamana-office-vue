@@ -9,13 +9,14 @@
   in the confirmation sheet, as on the old screen's "Konfirmasi Pesanan".
 -->
 <script setup lang="ts">
-import { NAMA_DIVISI_ACC, bolehUbahOrdering, catatLog, createBatch, gudangDariBatch, joinableBatches, useProdukStock } from '~/composables/useStock'
+import { NAMA_DIVISI_ACC, bolehUbahOrdering, catatLog, createBatch, gudangDariBatch, joinableBatches, useProdukStock, useVendorStock } from '~/composables/useStock'
 import { batchSetim, judulBatch, namaOtomatis, pilihanBatch } from '~/utils/batch-stock'
 import { cacheSegar } from '~/utils/cache'
 import { apiErrorMessage } from '~/composables/useApi'
 import { isAdminOf } from '~/composables/useMe'
 import { hariIni, tambahHari, tglPendek } from '~/utils/format'
 import { SATUAN_TERSEDIA, bahanUntukPemesan, satuanTerbesar, timDariKeterangan } from '~/utils/stock-catat'
+import { namaHariTgl, vendorBuka, vendorTutupTgl } from '~/utils/vendor-tutup'
 
 definePageMeta({ access: ['ordering'] })
 
@@ -99,6 +100,25 @@ tambahBaris()
 tambahBaris()
 
 const siap = computed(() => baris.value.filter(b => b.item.trim() && (Number(b.qty) || 0) > 0))
+
+/**
+ * Owner, Dec 2026: the item's vendor is closed on the arrival date and no other
+ * vendor of it is open. A note only: the order can still be sent. (With an open
+ * backup Purchasing moves the line, so nothing is said.) The vendor list loads
+ * quietly; without it there is simply no note.
+ */
+const vendorQ = useVendorStock()
+const petaVendor = computed(() => Object.fromEntries((vendorQ.data.value?.rows ?? []).map(v => [v.nama, v])))
+const vendorLibur = computed(() => {
+  const m = new Map<string, string>()
+  for (const { item } of baris.value) {
+    const p = item ? produk.value.find(x => x.nama === item) : undefined
+    if (!p?.utama || p.sumber === 'ck' || p.sumber === 'bar') continue
+    if (vendorTutupTgl(petaVendor.value[p.utama], tgl.value) && !vendorBuka(petaVendor.value, p.utama, p.cadangan, tgl.value).length) m.set(item, p.utama)
+  }
+  return m
+})
+const jmlLibur = computed(() => siap.value.filter(b => vendorLibur.value.has(b.item)).length)
 
 // --- category picker ----------------------------------------------------------
 const pemilih = ref<{ open: boolean, k: number | null }>({ open: false, k: null })
@@ -473,6 +493,12 @@ async function kirim() {
               />
             </UFormField>
           </div>
+          <p
+            v-if="vendorLibur.has(b.item)"
+            class="mt-2 break-words text-xs font-semibold text-warning"
+          >
+            Vendor {{ vendorLibur.get(b.item) }} libur di hari itu ({{ tglPendek(tgl) }}), dan belum ada vendor lain untuk barang ini. Tetap bisa diorder, tapi barangnya mungkin tidak datang di hari itu.
+          </p>
         </div>
       </div>
       <!-- Add rows where the eye already is: right under the last row (owner
@@ -645,6 +671,13 @@ async function kirim() {
           </template>
         </div>
 
+        <p
+          v-if="jmlLibur"
+          class="rounded-xl border-l-4 border-warning bg-warning/10 px-4 py-2.5 text-sm text-warning"
+        >
+          <b>{{ jmlLibur }} barang vendornya libur di hari kedatangan ({{ tglPendek(tgl) }}).</b> Kalau tidak buru-buru, ganti tanggal datangnya. Kalau tetap mau, langsung kirim saja.
+        </p>
+
         <!-- What -->
         <div>
           <p class="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted">
@@ -662,6 +695,10 @@ async function kirim() {
                   v-if="b.note.trim()"
                   class="block break-words text-xs text-muted"
                 >{{ b.note.trim() }}</span>
+                <span
+                  v-if="vendorLibur.has(b.item)"
+                  class="block break-words text-xs font-semibold text-warning"
+                >{{ vendorLibur.get(b.item) }} libur hari {{ namaHariTgl(tgl) }}</span>
               </span>
               <span class="shrink-0 rounded-md bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold-deep num">
                 {{ Math.max(1, Number(b.qty) || 1) }} {{ b.unit }}

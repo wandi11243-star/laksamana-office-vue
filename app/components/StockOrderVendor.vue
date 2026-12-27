@@ -15,6 +15,7 @@ import { kirimVendorWa, laporVendorWa, listOrders, statusVendorWa } from '~/comp
 import { apiErrorMessage } from '~/composables/useApi'
 import { barisOrderVendor, kurangBaris, pesanPerVendor, type BarisOrderVendor, type PesanVendor } from '~/utils/order-vendor'
 import { tglPendek, ymdLokal } from '~/utils/format'
+import { namaHariTgl, vendorBuka, vendorTutupTgl } from '~/utils/vendor-tutup'
 
 const props = defineProps<{
   vendors: VendorStock[]
@@ -22,8 +23,8 @@ const props = defineProps<{
   layak: (o: OrderStock) => boolean
   /** The vendor a line starts with. */
   vendorAwal: (o: OrderStock) => string
-  /** Is this vendor closed on that date? */
-  tutup: (vendor: string, tgl?: string) => boolean
+  /** The line's main vendor and its backups, for the advice when one is closed. */
+  pemasok: (o: OrderStock) => { utama: string, cadangan: string[] }
   /** Event menus still to order, which live in the Event tab. */
   eventBelum: number
 }>()
@@ -71,7 +72,29 @@ watch(open, (v) => {
   void muat()
 }, { immediate: true })
 
-const opsiVendor = computed(() => props.vendors.map(v => v.nama).sort((a, b) => a.localeCompare(b)))
+const petaVendor = computed(() => Object.fromEntries(props.vendors.map(v => [v.nama, v])))
+const tutup = (nama: string, tgl: string) => vendorTutupTgl(petaVendor.value[nama], tgl)
+/** Every vendor per arrival date; one closed that day says so but stays selectable. */
+const opsiVendor = computed(() => {
+  const nama = props.vendors.map(v => v.nama).sort((a, b) => a.localeCompare(b))
+  return Object.fromEntries([...new Set(baris.value.map(b => b.tgl))].map(tgl => [
+    tgl,
+    nama.map(n => ({ value: n, label: tutup(n, tgl) ? `${n} (tutup ${namaHariTgl(tgl)})` : n })),
+  ]))
+})
+/**
+ * Closed on the arrival day (owner, Dec 2026): say it and advise an open vendor,
+ * never block. `pindah` = the main vendor is closed and an open one is already
+ * filled in; `saran` = the chosen one is closed; the names are one tap away.
+ */
+function infoTutup(b: BarisOrderVendor): { jenis: 'pindah' | 'saran', utama: string, pilihan: string[] } | null {
+  const o = asli.value[b.nomor]
+  if (!o || !b.vendor) return null
+  const { utama, cadangan } = props.pemasok(o)
+  if (tutup(b.vendor, b.tgl)) return { jenis: 'saran', utama, pilihan: vendorBuka(petaVendor.value, utama, cadangan, b.tgl).slice(0, 3) }
+  return utama && utama !== b.vendor && tutup(utama, b.tgl) ? { jenis: 'pindah', utama, pilihan: [utama] } : null
+}
+const jmlTutup = computed(() => ikut.value.filter(b => infoTutup(b)).length)
 const perluJemput = (nama: string) => !!props.vendors.find(v => v.nama === nama)?.perluJadwalJemput
 
 /** Lines per arrival date; changing a vendor never moves a line. */
@@ -321,6 +344,12 @@ const TANDA = {
         >
           {{ eventBelum }} menu event yang belum diorder ada di tab Event, tidak termasuk di sini.
         </p>
+        <p
+          v-if="jmlTutup"
+          class="rounded-xl border-l-4 border-warning bg-warning/10 px-4 py-2.5 text-sm text-warning"
+        >
+          <b>{{ jmlTutup }} barang vendornya tutup di hari kedatangan.</b> Disarankan pakai vendor lain yang buka. Kalau tetap mau ke vendor itu, order tetap bisa dikirim.
+        </p>
         <section
           v-for="g in perTanggal"
           :key="g.tgl"
@@ -380,7 +409,8 @@ const TANDA = {
                 <div class="min-w-0">
                   <USelectMenu
                     v-model="b.vendor"
-                    :items="opsiVendor"
+                    :items="opsiVendor[b.tgl]"
+                    value-key="value"
                     icon="i-lucide-store"
                     placeholder="Pilih vendor"
                     :search-input="{ placeholder: 'Cari vendor…' }"
@@ -389,12 +419,40 @@ const TANDA = {
                     :aria-label="`Vendor ${b.item}`"
                     class="w-full"
                   />
-                  <p
-                    v-if="b.vendor && tutup(b.vendor, b.tgl)"
-                    class="mt-1 text-xs font-semibold text-warning"
+                  <template
+                    v-for="(t, i) in [infoTutup(b)]"
+                    :key="i"
                   >
-                    Vendor ini tutup di hari itu.
-                  </p>
+                    <div
+                      v-if="t"
+                      class="mt-1.5"
+                    >
+                      <p class="break-words text-xs font-semibold text-warning">
+                        <template v-if="t.jenis === 'pindah'">
+                          Vendor utama {{ t.utama }} tutup hari {{ namaHariTgl(b.tgl) }}, jadi dipindah ke {{ b.vendor }}.
+                        </template>
+                        <template v-else>
+                          {{ b.vendor }} tutup hari {{ namaHariTgl(b.tgl) }}.
+                          {{ t.pilihan.length ? 'Disarankan pindah ke:' : 'Belum ada vendor pengganti yang terdaftar. Pilih vendor lain, atau tetap kirim.' }}
+                        </template>
+                      </p>
+                      <div
+                        v-if="t.pilihan.length"
+                        class="mt-1.5 flex flex-wrap gap-1.5"
+                      >
+                        <UButton
+                          v-for="n in t.pilihan"
+                          :key="n"
+                          :label="t.jenis === 'pindah' ? `Tetap ${n}` : n"
+                          size="sm"
+                          :color="t.jenis === 'pindah' ? 'neutral' : 'primary'"
+                          :variant="t.jenis === 'pindah' ? 'outline' : 'soft'"
+                          class="max-w-full"
+                          @click="b.vendor = n"
+                        />
+                      </div>
+                    </div>
+                  </template>
                 </div>
               </div>
             </li>
@@ -477,6 +535,12 @@ const TANDA = {
           </div>
           <p class="mt-2 break-words text-sm text-default">
             {{ p.baris.map(b => `${b.item} ${String(b.qty).replace('.', ',')} ${b.unit}`.trim()).join(', ') }}
+          </p>
+          <p
+            v-if="tutup(p.vendor, p.tgl) && p.status !== 'terkirim'"
+            class="mt-2 text-sm font-semibold text-warning"
+          >
+            {{ p.vendor }} tutup hari {{ namaHariTgl(p.tgl) }}. Tetap bisa dikirim.
           </p>
           <p
             v-if="p.ket"

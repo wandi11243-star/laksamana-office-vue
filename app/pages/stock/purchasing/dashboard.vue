@@ -15,6 +15,7 @@ import type { OrderStock, TemplateChat, VendorStock } from '~/composables/useSto
 import { apiErrorMessage } from '~/composables/useApi'
 import { fTglP, jam, tglLabel, tglPendek, ymdLokal } from '~/utils/format'
 import { unduhCsvStock } from '~/utils/stock-catat'
+import { namaHariTgl, vendorBuka, vendorTutupTgl } from '~/utils/vendor-tutup'
 import { warnaKategori } from '~/utils/kategori-warna'
 import { tanganiKonflik, type Versi } from '~/utils/versi'
 
@@ -403,49 +404,21 @@ const vendorPilih = ref<Record<string, string>>({})
  * `pitaVendorTutup`, `kotakJadwalJemput`). Everything reads the vendor + product
  * masters already loaded above — no new fetch. */
 
-/** Day names share `Date.getDay()` numbering (0 Sunday), like the old `HARI_NAMA`. */
-const HARI_NAMA = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
-
 const vendorMap = computed<Record<string, VendorStock>>(() => {
   const m: Record<string, VendorStock> = {}
   for (const v of vendorQ.data.value?.rows ?? []) m[v.nama] = v
   return m
 })
 
-/** Closed days of a vendor, normalised to 0–6 (old `tutupHariOf`). */
-const tutupHariOf = (nama: string) => {
-  const raw = vendorMap.value[nama]?.tutupHari as unknown
-  const l = Array.isArray(raw) ? raw : (typeof raw === 'string' ? raw.split(',') : [])
-  const out: number[] = []
-  for (const x of l) {
-    const n = parseInt(String(x), 10)
-    if (n >= 0 && n <= 6 && !out.includes(n)) out.push(n)
-  }
-  return out.sort()
-}
-/** Weekday of a date string, null when unreadable — never guessed as open (old `hariDari`). */
-const hariDari = (tgl?: string) => {
-  const s = normalisasiTgl(tgl)
-  if (!s) return null
-  const d = new Date(`${s}T00:00:00`)
-  return Number.isNaN(d.getTime()) ? null : d.getDay()
-}
-const vendorTutupPada = (nama: string, tgl?: string) => {
-  const h = hariDari(tgl)
-  if (h === null) return false
-  return tutupHariOf(nama).includes(h)
-}
+const vendorTutupPada = (nama: string, tgl?: string) => vendorTutupTgl(vendorMap.value[nama], normalisasiTgl(tgl))
 /** Which vendor serves this arrival date: the main one while open, else the
  *  first open backup in purchasing's priority order (old `pilihVendorHari`). */
 const pilihVendorHari = (utama: string, cadangan: string[], tgl?: string) => {
   if (!vendorTutupPada(utama, tgl)) return { pakai: utama, tutup: false, adaGanti: false }
-  const ganti = (cadangan ?? []).find(v => vendorMap.value[v] && v !== utama && !vendorTutupPada(v, tgl))
+  const ganti = vendorBuka(vendorMap.value, utama, cadangan, normalisasiTgl(tgl))[0]
   return { pakai: ganti || utama, tutup: true, adaGanti: !!ganti }
 }
-const hariNama = (tgl?: string) => {
-  const h = hariDari(tgl)
-  return h === null ? 'hari itu' : HARI_NAMA[h]
-}
+const hariNama = (tgl?: string) => namaHariTgl(normalisasiTgl(tgl))
 
 /* The old net always filtered CK lines out of Monitor Order; these stay as a
  * safety net for rows whose batch name went missing server-side (old `:3398-3411`). */
@@ -459,7 +432,7 @@ const pilihanHari = (o: OrderStock) => pilihVendorHari(utamaVend(o), cadanganOf(
 /** Dropdown options: closed vendors stay selectable, just labelled (old `opsiVendorHari`). */
 const opsiVendor = (o: OrderStock) => {
   const utama = utamaVend(o)
-  const ket = (v: string) => vendorTutupPada(v, o.tglDatang) ? ' — TUTUP hari ini' : ''
+  const ket = (v: string) => vendorTutupPada(v, o.tglDatang) ? ` — tutup ${hariNama(o.tglDatang)}` : ''
   const keluar = utama ? [{ value: utama, label: `Utama: ${utama}${ket(utama)}` }] : []
   for (const v of cadanganOf(o.item)) {
     if (!vendorMap.value[v] || v === utama) continue
@@ -469,6 +442,8 @@ const opsiVendor = (o: OrderStock) => {
 }
 /** Effective vendor: the shopper's pick, defaulting to the vendor open on the arrival date. */
 const vendorEfektif = (o: OrderStock) => vendorPilih.value[o.nomorOrder] || pilihanHari(o).pakai || utamaVend(o)
+/** The item's main vendor and backups, for the Order pop-up's closed-day advice. */
+const pemasokOf = (o: OrderStock) => ({ utama: utamaVend(o), cadangan: cadanganOf(o.item) })
 /** The pickup date is judged on the MAIN vendor, never the dropdown pick (old `:3236-3249`). */
 const perluJadwal = (o: OrderStock) => !dariCk(o) && !tanpaVendor(o) && !!vendorMap.value[utamaVend(o)]?.perluJadwalJemput
 
@@ -1133,7 +1108,7 @@ function unduhCsv() {
       :vendors="vendorQ.data.value?.rows ?? []"
       :layak="bisaDiorder"
       :vendor-awal="vendorEfektif"
-      :tutup="vendorTutupPada"
+      :pemasok="pemasokOf"
       :event-belum="hitungEvent"
       @berubah="segarkan()"
     />

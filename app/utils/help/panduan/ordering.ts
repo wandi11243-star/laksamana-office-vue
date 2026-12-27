@@ -67,6 +67,9 @@ export default {
           isi: 'Itu satu-satunya kesempatan memeriksa sebelum ordernya berangkat. Bacalah '
             + 'jumlahnya, bukan cuma nama barangnya — salah ketik jumlah baru ketahuan saat '
             + 'barangnya datang.' },
+        { t: 'catatan', nada: 'info', judul: 'Muncul catatan "vendor libur"',
+          isi: 'Vendor barang itu tutup di tanggal kedatangan yang kamu pilih, dan belum ada vendor lain untuk barang itu. '
+            + 'Order tetap bisa dikirim. Kalau tidak buru-buru, pilih tanggal lain.' },
         { t: 'catatan', nada: 'info', judul: 'Kalau muncul peringatan duplikat',
           isi: 'Berarti ada pengajuan serupa yang sudah masuk, mungkin dari rekanmu. Baca dulu '
             + 'isinya sebelum meneruskan — dua order untuk barang yang sama berarti barangnya '
