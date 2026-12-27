@@ -765,30 +765,37 @@ const kunciL1 = computed(() => dayTypeLayout(master.value, tglDenah.value))
 const kunciL2 = computed(() => dayTypeLayout2(master.value, tglDenah.value))
 const denahTerpilih = computed(() => getLayout(master.value, layerMap.value === 2 ? kunciL2.value : kunciL1.value))
 
-/** A filter that hides part of the rows must not be used to add guests or move tables. */
+/**
+ * A filter that hides part of the rows must not be used to add guests or move
+ * tables. The two search boxes are not such a filter (owner, Dec 2026: "klik
+ * denahnya malah ga bisa ditekan"): the map keeps every booking and only lights
+ * up the matches, so its tables stay clickable.
+ */
 const saringBerlaku = computed(() => !!(filter.fromHour || filter.toHour || saringAktif(filter.status) || saringAktif(filter.category)
-  || saringAktif(filter.lantai) || saringAktif(filter.kursi) || saringAktif(filter.dp) || saringAktif(filter.pic) || saringAktif(filter.ctype) || filter.q || cari.value || filter.mode !== 'day'))
+  || saringAktif(filter.lantai) || saringAktif(filter.kursi) || saringAktif(filter.dp) || saringAktif(filter.pic) || saringAktif(filter.ctype) || filter.mode !== 'day'))
 const reservasiDenah = computed(() => saringBerlaku.value ? dayList.value : semuaHari.value ?? [])
 
 /**
- * The search box on the map tab (owner, Nov 2026): the tables of the matching
+ * The search boxes on the map tab (owner, Nov 2026): the tables of the matching
  * guests (name / phone) or a matching table number light up, the rest dim.
- * null = no search, so the map draws as usual.
+ * null = no search, so the map draws as usual. The same tables keep the same
+ * array: a data refresh must not jump floors or scroll the map again.
  */
-const sorotDenah = computed<string[] | null>(() => {
-  const q = cariLower.value
-  if (!q) return null
+const sorotDenah = computed<string[] | null>((lama) => {
+  const kata = [cariLower.value, filter.q.trim().toLowerCase()].filter(Boolean)
+  if (!kata.length) return null
   const ids = new Set<string>()
   for (const r of reservasiDenah.value) {
     if (['Cancelled', 'No-show'].includes(normStatus(r.status))) continue
-    if (String(r.name ?? '').toLowerCase().includes(q) || String(r.phone ?? '').includes(q)) tablesOf(r).forEach(t => ids.add(t))
+    if (kata.every(q => String(r.name ?? '').toLowerCase().includes(q) || String(r.phone ?? '').includes(q))) tablesOf(r).forEach(t => ids.add(t))
   }
   for (const k of [kunciL1.value, kunciL2.value]) {
     for (const t of getLayout(master.value, k)?.tables ?? []) {
-      if (String(t.id).toLowerCase() === q) ids.add(String(t.id))
+      if (kata.every(q => String(t.id).toLowerCase() === q)) ids.add(String(t.id))
     }
   }
-  return [...ids]
+  const baru = [...ids]
+  return lama && lama.join() === baru.join() ? lama : baru
 })
 
 /** Jump to the floor that holds the match when the current one has none. */
