@@ -1241,6 +1241,13 @@ async function hapus() {
             required
           >
             <div class="space-y-2">
+              <p class="flex items-start gap-2 rounded-xl bg-warning/10 p-3 text-sm text-default">
+                <UIcon
+                  name="i-lucide-triangle-alert"
+                  class="mt-0.5 size-4 shrink-0 text-warning"
+                />
+                <span><b>Wajib upload foto bukti DP yang benar.</b> Pastikan nama pengirim, nominal, dan tanggal transfernya terbaca dan sesuai. Jangan upload foto lain.</span>
+              </p>
               <UFileUpload
                 :model-value="buktiDpBaru"
                 accept="image/*,application/pdf"
