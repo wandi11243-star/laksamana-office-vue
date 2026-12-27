@@ -4,6 +4,7 @@
   tap a table to act on its seats.
 -->
 <script setup lang="ts">
+import { useEventListener, useResizeObserver } from '@vueuse/core'
 import { STATUS_KURSI, kunciMeja, rapatkanDenah, ringkasMeja, bernama, titikWajik, ukuranDenah, urutArea, warnaArea } from '~/utils/event-denah'
 import type { ObjekDenah } from '~/utils/event-denah'
 
@@ -15,13 +16,25 @@ const props = defineProps<{
   cocok: Set<string> | null
   /** extra chairs per table (kunciMeja), marked "+2" on it */
   ekstra?: Map<string, number>
+  /** version B: the whole floor fits the screen, picked seats solid blue, zoom on the plan, statuses explained above it */
+  baru?: boolean
+  /** version B on the whole screen */
+  penuh?: boolean
 }>()
 const emit = defineEmits<{ kursi: [ObjekDenah], meja: [ObjekDenah[]] }>()
 
 const skala = ref(1)
+/** Room for the plan in version B, px; undefined = as tall as it is. */
+const tinggi = ref<number>()
 const kotak = ref<HTMLElement>()
 const tampil = computed(() => rapatkanDenah(props.objek))
-const ukuran = computed(() => ukuranDenah(tampil.value))
+const ukuran = computed(() => {
+  const u = ukuranDenah(tampil.value)
+  if (!props.baru || !tampil.value.length) return { x: 0, y: 0, ...u }
+  // version B trims the empty margin, so everything comes out a little bigger
+  const [x, y] = [Math.min(...tampil.value.map(o => o.x)) - 16, Math.min(...tampil.value.map(o => o.y)) - 16]
+  return { x, y, w: u.w - 24 - x, h: u.h - 24 - y }
+})
 const kursiMeja = computed(() => {
   const m = new Map<string, ObjekDenah[]>()
   for (const o of tampil.value) {
@@ -77,33 +90,88 @@ const tandaEkstra = computed(() => meja.value.flatMap(({ o }) => {
 function skalaAwal() {
   const lebar = kotak.value?.clientWidth
   if (!lebar) return
+  tinggi.value = props.baru && (lebar >= 640 || props.penuh) ? ruangTinggi() : undefined
   // a phone keeps seats finger sized and pans; anything wider opens on the whole floor
-  skala.value = lebar < 640 ? Math.min(2, 40 / lebarKursi.value) : Math.min(1.6, (lebar - 2) / ukuran.value.w)
+  skala.value = lebar < 640 ? Math.min(2, 40 / lebarKursi.value) : skalaPas(lebar)
+}
+/** The scale that shows the whole floor: as wide as the box, in version B as tall as well and clear of the zoom buttons. */
+const skalaPas = (lebar: number) => Math.min(1.6, (lebar - (tinggi.value ? 58 : 2)) / ukuran.value.w, tinggi.value ? (tinggi.value - 2) / ukuran.value.h : Infinity)
+/** What is left under the buttons above the plan: on the whole screen down to the booking bar, otherwise one screen below the app's own bar. */
+function ruangTinggi() {
+  const atas = kotak.value!.getBoundingClientRect().top
+  if (props.penuh) return Math.max(260, window.innerHeight - atas - (window.innerWidth < 640 ? 118 : 72))
+  const panel = kotak.value!.closest('section')?.getBoundingClientRect().top ?? atas
+  return Math.max(420, window.innerHeight - 72 - (atas - panel) - 16)
 }
 onMounted(skalaAwal)
-watch(() => props.objek[0]?.floor, skalaAwal, { flush: 'post' })
+watch(() => [props.objek[0]?.floor, props.baru, props.penuh], skalaAwal, { flush: 'post' })
+useEventListener(window, 'resize', () => props.baru && skalaAwal())
+// the box can settle after the window did (the sidebar comes or goes)
+let lebarLama = 0
+useResizeObserver(kotak, () => {
+  const lebar = kotak.value?.offsetWidth ?? 0
+  if (props.baru && lebarLama && lebar !== lebarLama) skalaAwal()
+  lebarLama = lebar
+})
 
 const zoom = (kali: number) => (skala.value = Math.min(3, Math.max(0.2, skala.value * kali)))
+const ALAT = [
+  { label: 'Perbesar denah', icon: 'i-lucide-zoom-in', aksi: () => zoom(1.25) },
+  { label: 'Perkecil denah', icon: 'i-lucide-zoom-out', aksi: () => zoom(0.8) },
+  { label: 'Lihat semua', icon: 'i-lucide-scan', aksi: () => lihatSemua() },
+]
 /** The screen decides what a table tap does; it gets every seat of the table. */
 function tekanMeja(isi: ObjekDenah[]) {
   if (isi.length) emit('meja', isi)
 }
 function lihatSemua() {
-  if (kotak.value) skala.value = Math.min(1.6, (kotak.value.clientWidth - 2) / ukuran.value.w)
+  if (kotak.value) skala.value = skalaPas(kotak.value.clientWidth)
 }
 /** Centre the box on an object (search result). */
 function keObjek(asli: ObjekDenah) {
   const el = kotak.value
   const o = tampil.value.find(x => x.id === asli.id)
   if (!el || !o) return
-  el.scrollTo({ left: (o.x + o.w / 2) * skala.value - el.clientWidth / 2, top: (o.y + o.h / 2) * skala.value - el.clientHeight / 2, behavior: 'smooth' })
+  el.scrollTo({ left: (o.x + o.w / 2 - ukuran.value.x) * skala.value - el.clientWidth / 2, top: (o.y + o.h / 2 - ukuran.value.y) * skala.value - el.clientHeight / 2, behavior: 'smooth' })
 }
-defineExpose({ keObjek })
+/** Where a seat is on screen right now, and how many pixels a metre of the plan takes there. */
+function letakKursi(id: string) {
+  const r = kotak.value?.querySelector(`[data-kursi="${CSS.escape(id)}"] circle`)?.getBoundingClientRect()
+  if (!r?.width) return undefined
+  const [x, y] = [r.left + r.width / 2, r.top + r.height / 2]
+  // the ring around a chair is half a metre wide
+  return x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight ? undefined : { x, y, px: r.width / 0.52 }
+}
+/** Something above the plan changed height: fit again, unless the crew zoomed in themselves. */
+function paskan() {
+  const lebar = kotak.value?.clientWidth
+  if (lebar && Math.abs(skala.value - skalaPas(lebar)) < 0.001) skalaAwal()
+}
+defineExpose({ keObjek, letakKursi, paskan })
 </script>
 
 <template>
-  <div>
-    <div class="mb-2 flex flex-wrap items-center gap-2">
+  <div :class="baru ? 'relative' : ''">
+    <div
+      v-if="baru"
+      class="absolute top-2 right-2 z-1 grid gap-1.5"
+    >
+      <UButton
+        v-for="t in ALAT"
+        :key="t.label"
+        color="neutral"
+        variant="outline"
+        :icon="t.icon"
+        class="size-11 justify-center shadow-panel"
+        :aria-label="t.label"
+        :title="t.label"
+        @click="t.aksi"
+      />
+    </div>
+    <div
+      v-else
+      class="mb-2 flex flex-wrap items-center gap-2"
+    >
       <UButton
         color="neutral"
         variant="outline"
@@ -132,13 +200,16 @@ defineExpose({ keObjek })
     </div>
     <div
       ref="kotak"
-      class="max-h-[70dvh] overflow-auto lg:max-h-none overscroll-x-contain rounded-panel border border-default bg-muted"
+      class="overflow-auto overscroll-x-contain rounded-panel border border-default bg-muted"
+      :class="tinggi ? 'flex pe-14' : 'max-h-[70dvh] lg:max-h-none'"
+      :style="tinggi ? { height: `${tinggi}px` } : undefined"
     >
       <svg
         :width="ukuran.w * skala"
         :height="ukuran.h * skala"
-        :viewBox="`0 0 ${ukuran.w} ${ukuran.h}`"
-        class="block select-none"
+        :viewBox="`${ukuran.x} ${ukuran.y} ${ukuran.w} ${ukuran.h}`"
+        class="block shrink-0 select-none"
+        :class="tinggi ? 'm-auto' : ''"
       >
         <g
           v-for="a in area"
@@ -242,6 +313,7 @@ defineExpose({ keObjek })
         <g
           v-for="k in kursi"
           :key="k.id"
+          :data-kursi="k.id"
           class="cursor-pointer"
           role="button"
           :aria-label="`Kursi ${k.label}${k.meja ? `, meja ${k.meja}` : ''}, ${STATUS_KURSI[k.status ?? 'free'].label}`"
@@ -252,7 +324,7 @@ defineExpose({ keObjek })
             :cx="k.x + k.w / 2"
             :cy="k.y + k.h / 2"
             :r="k.w * 0.57"
-            :class="STATUS_KURSI[k.status ?? 'free'].isi"
+            :class="baru && dipilih.has(k.id) ? 'fill-denah-pilih stroke-denah-pilih' : STATUS_KURSI[k.status ?? 'free'].isi"
             stroke-width="2"
           />
           <circle
@@ -260,7 +332,8 @@ defineExpose({ keObjek })
             :cx="k.x + k.w / 2"
             :cy="k.y + k.h / 2"
             :r="k.w * 0.57 + 3"
-            class="fill-none stroke-primary"
+            class="fill-none"
+            :class="baru ? 'stroke-denah-pilih' : 'stroke-primary'"
             stroke-width="5"
           />
           <text
@@ -270,7 +343,7 @@ defineExpose({ keObjek })
             dominant-baseline="central"
             class="font-bold"
             :font-size="k.w * 0.6"
-            :class="STATUS_KURSI[k.status ?? 'free'].tulis"
+            :class="baru && dipilih.has(k.id) ? 'fill-white' : STATUS_KURSI[k.status ?? 'free'].tulis"
           >{{ k.label }}</text>
           <text
             v-if="STATUS_KURSI[k.status ?? 'free'].tanda"
@@ -307,7 +380,7 @@ defineExpose({ keObjek })
     </div>
     <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
       <li
-        v-for="(s, kunci) in STATUS_KURSI"
+        v-for="[kunci, s] in baru ? [] : Object.entries(STATUS_KURSI)"
         :key="kunci"
         class="flex items-center gap-1.5"
       >
@@ -324,6 +397,16 @@ defineExpose({ keObjek })
         {{ s.label }}<template v-if="s.tanda">
           ({{ s.tanda }})
         </template>
+      </li>
+      <li
+        v-if="baru"
+        class="flex items-center gap-1.5"
+      >
+        <span
+          class="size-4 rounded-full bg-denah-pilih"
+          aria-hidden="true"
+        />
+        Kursi pilihan
       </li>
       <li
         v-if="meja.length"

@@ -169,7 +169,20 @@ export function ringkasMeja(kursi: ObjekDenah[]) {
   return { total, kosong, keadaan: satu as Exclude<StatusKursi, 'free'> | 'penuh', teks: 'PENUH' }
 }
 
-export interface SaringDenah { q: string, kolom: 'semua' | 'meja' | 'kursi' | 'nama' | 'hp', area: string, status: StatusKursi | '' }
+/** `penuh` = every seat that is not free, whatever the reason. */
+export type SaringStatus = StatusKursi | 'penuh' | ''
+export interface SaringDenah { q: string, kolom: 'semua' | 'meja' | 'kursi' | 'nama' | 'hp', area: string, status: SaringStatus }
+/** The status bar above the plan: every status, always, because it explains the colours too. */
+export const SARING_STATUS: { nilai: SaringStatus, label: string, pendek?: string, warna: string, titik: string, isi: string }[] = [
+  { nilai: 'free', label: 'Kosong', warna: 'denah-kosong', titik: 'bg-denah-kosong ring-1 ring-meja-kosong-ink', isi: 'bg-meja-kosong-ink text-white' },
+  { nilai: 'penuh', label: 'Penuh', warna: 'denah-penuh', titik: 'bg-denah-penuh', isi: 'bg-denah-penuh text-white' },
+  { nilai: 'unpaid', label: STATUS_KURSI.unpaid.label, warna: 'meja-pending', titik: 'bg-meja-pending text-meja-pending-ink', isi: 'bg-meja-pending text-meja-pending-ink' },
+  { nilai: 'partial', label: STATUS_KURSI.partial.label, warna: 'brand-teal', titik: 'bg-moss-dark text-white', isi: 'bg-moss-dark text-white' },
+  { nilai: 'paid', label: STATUS_KURSI.paid.label, warna: 'meja-confirmed', titik: 'bg-meja-confirmed', isi: 'bg-meja-confirmed-line text-white' },
+  { nilai: 'checked_in', label: STATUS_KURSI.checked_in.label, warna: 'meja-datang', titik: 'bg-meja-datang text-white', isi: 'bg-meja-datang text-white' },
+  { nilai: 'locked', label: STATUS_KURSI.locked.label, pendek: 'Dikunci', warna: 'meja-lain', titik: 'bg-meja-lain text-white', isi: 'bg-meja-lain text-white' },
+  { nilai: 'online', label: STATUS_KURSI.online.label, pendek: 'Online', warna: 'meja-sharing', titik: 'bg-meja-sharing text-white', isi: 'bg-meja-sharing text-white' },
+]
 export const denahDisaring = (s: SaringDenah) => Boolean(s.q.trim() || s.area || s.status)
 
 const digit = (v: string) => v.replace(/\D/g, '').replace(/^(62|0)/, '')
@@ -177,7 +190,7 @@ const digit = (v: string) => v.replace(/\D/g, '').replace(/^(62|0)/, '')
 /** Does this seat match the search and filters? Numbers and tables match whole, names and phones in part. */
 export function cocokKursi(k: ObjekDenah, s: SaringDenah, b?: BookingDenah): boolean {
   if (s.area && k.area !== s.area) return false
-  if (s.status && k.status !== s.status) return false
+  if (s.status === 'penuh' ? (k.status ?? 'free') === 'free' : s.status && k.status !== s.status) return false
   const q = s.q.trim().toLowerCase()
   if (!q) return true
   const uji = {
@@ -247,8 +260,8 @@ function rapatkanSumbu(blok: Blok[], pusat: 'cx' | 'cy', lebar: 'w' | 'h', lain:
  * they come out bigger on screen. Only the drawing; saved positions stay.
  */
 export function rapatkanDenah(objek: ObjekDenah[]): ObjekDenah[] {
-  // a floor traced with its chairs from the owner's drawing is shown exactly as drawn
-  if (objek.some(o => o.shape === 'chair')) return objek
+  // a floor traced from the owner's drawing (its chairs or their coloured grounds) is shown exactly as drawn
+  if (objek.some(o => o.shape === 'chair' || o.shape === 'plain')) return objek
   const kecil = objek.map(o => (o.kind === 'area' && o.label.toUpperCase() === 'STAGE'
     ? { ...o, x: o.x + o.w * 0.2, w: o.w * 0.6, h: o.h * 0.45 }
     : o))
