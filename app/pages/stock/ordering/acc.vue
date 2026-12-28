@@ -6,14 +6,16 @@
   guard is on the server; this screen shows what `GET /stock/approvals`
   answers for the signed-in user. Three tabs, as the old one: Menunggu
   approval and Riwayat approval (head / Ordering admin), Pengajuan saya
-  (everyone). The head may change quantities before approving (0 = drop the
-  item); rejecting needs a reason. Refreshes every 60 s while visible.
+  (everyone). The head may change quantities and units before approving (0 =
+  drop the item); rejecting needs a reason. Refreshes every 60 s while visible.
 -->
 <script setup lang="ts">
 import type { BarisAcc, PengajuanAcc, StatusAcc } from '~/composables/useStock'
-import { NAMA_DIVISI_ACC, cancelApproval, catatLog, decideApproval, useApprovals } from '~/composables/useStock'
+import { NAMA_DIVISI_ACC, cancelApproval, catatLog, decideApproval, useApprovals, useProdukStock } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
+import { tulisAngka } from '~/utils/angka'
 import { tglPendek } from '~/utils/format'
+import { SATUAN_TERSEDIA } from '~/utils/stock-catat'
 
 definePageMeta({ access: ['ordering'] })
 
@@ -34,6 +36,7 @@ const opsiTab = computed(() => [
 ])
 // The first tab until the crew picks one (a head lands on Menunggu, not on Pengajuan saya).
 watch(opsiTab, (o) => {
+  if (!d.value) return // still loading: who heads a division is not known yet
   if (!o.some(x => x.value === tab.value)) tab.value = o[0]!.value
 }, { immediate: true })
 
@@ -55,19 +58,30 @@ const STATUS: Record<StatusAcc, { color: 'warning' | 'success' | 'error' | 'neut
   dibatalkan: { color: 'neutral', label: 'Ditarik pemohon', icon: 'i-lucide-undo-2' },
 }
 
-/** Quantities the head is editing, per request id, by row position. */
-const qtyUbah = ref<Record<string, number[]>>({})
+/** Quantities and units the head is editing, per request id, by row position. */
+interface UbahBaris { qty: number | string, unit: string }
+const ubah = ref<Record<string, UbahBaris[]>>({})
 watch(() => d.value?.menunggu, (list) => {
-  const baru: Record<string, number[]> = {}
-  for (const x of list ?? []) baru[x.id] = qtyUbah.value[x.id] ?? x.orders.map(o => Number(o.qty) || 0)
-  qtyUbah.value = baru
+  const baru: Record<string, UbahBaris[]> = {}
+  for (const x of list ?? []) baru[x.id] = ubah.value[x.id] ?? x.orders.map(o => ({ qty: Number(o.qty) || 0, unit: o.unit }))
+  ubah.value = baru
 }, { immediate: true })
+const berubah = (o: BarisAcc, u?: UbahBaris) => !!u && (Number(o.qty) !== Number(u.qty) || o.unit !== u.unit)
 
-/** Approved quantity of one requested row ("5 → 3"); null when not approved. */
-function akhirOf(x: PengajuanAcc, o: BarisAcc): number | null {
+const produkQ = useProdukStock()
+const satuanProduk = computed(() => new Map(produkQ.data.value.rows.map(p => [p.nama, (p.satuan ?? []).filter(Boolean)])))
+/** The item's own units, or all of them when it has none; the requested one is always there. */
+function satuanOf(o: BarisAcc): string[] {
+  const punya = satuanProduk.value.get(o.item)
+  return [...new Set([o.unit, ...(punya?.length ? punya : SATUAN_TERSEDIA)])].filter(Boolean)
+}
+
+/** What was approved of one requested row ("5 Kg → 3 Pack"); null when not approved. */
+function akhirOf(x: PengajuanAcc, o: BarisAcc): { qty: number, unit: string } | null {
   if (x.status !== 'disetujui' || !Array.isArray(x.ordersAcc)) return null
-  const a = x.ordersAcc.find(z => z.item === o.item && z.unit === o.unit)
-  return a ? Number(a.qty) : 0
+  // The unit may have been changed; the form refuses the same item twice, so the name is enough.
+  const a = x.ordersAcc.find(z => z.item === o.item && z.unit === o.unit) ?? x.ordersAcc.find(z => z.item === o.item)
+  return a ? { qty: Number(a.qty), unit: a.unit } : { qty: 0, unit: o.unit }
 }
 
 const memproses = ref('')
@@ -75,10 +89,10 @@ const konfirmasi = ref<{ open: boolean, x: PengajuanAcc | null }>({ open: false,
 const ringkasSetuju = computed(() => {
   const x = konfirmasi.value.x
   if (!x) return { ada: 0, ubah: 0 }
-  const qs = qtyUbah.value[x.id] ?? []
+  const us = ubah.value[x.id] ?? []
   return {
-    ada: qs.filter(n => n > 0).length,
-    ubah: x.orders.filter((o, i) => Number(o.qty) !== (qs[i] ?? Number(o.qty))).length,
+    ada: us.filter(u => Number(u.qty) > 0).length,
+    ubah: x.orders.filter((o, i) => berubah(o, us[i])).length,
   }
 })
 function bukaSetuju(x: PengajuanAcc) {
@@ -89,7 +103,7 @@ async function setujui() {
   if (!x) return
   memproses.value = x.id
   try {
-    const orders = (qtyUbah.value[x.id] ?? x.orders.map(o => Number(o.qty))).map(n => ({ qty: Math.max(0, Number(n) || 0) }))
+    const orders = (ubah.value[x.id] ?? x.orders).map(u => ({ qty: Math.max(0, Number(u.qty) || 0), unit: u.unit }))
     const r = await decideApproval(x.id, { keputusan: 'setuju', orders })
     await catatLog([{ modul: 'ordering', aksi: 'order_acc_setuju', ringkas: `Approval order ${x.pemohon} (${x.orders.length} barang, tgl ${x.tglDatang})`, data: { accId: x.id, batchId: r.batchId } }])
     konfirmasi.value = { open: false, x: null }
@@ -257,26 +271,38 @@ const daftarTab = computed<PengajuanAcc[]>(() => (d.value ? d.value[tab.value] :
             <li
               v-for="(o, i) in x.orders"
               :key="i"
-              class="flex items-center gap-2 py-1.5"
+              class="flex flex-wrap items-center gap-2 py-2"
             >
-              <span class="min-w-0 flex-1 text-sm">
+              <span class="min-w-40 flex-1 break-words text-sm">
                 <span class="font-semibold text-highlighted">{{ o.item }}</span>
                 <span
                   v-if="o.note && o.note !== '-'"
                   class="text-muted"
                 > — {{ o.note }}</span>
+                <span
+                  v-if="berubah(o, ubah[x.id]?.[i])"
+                  class="block text-xs font-semibold text-warning"
+                >Diminta {{ tulisAngka(o.qty, 3) }} {{ o.unit }}{{ Number(ubah[x.id]![i]!.qty) > 0 ? '' : ', tidak jadi dipesan' }}</span>
               </span>
-              <UInput
-                v-if="qtyUbah[x.id]"
-                v-model.number="qtyUbah[x.id]![i]"
-                type="number"
-                min="0"
-                step="any"
-                class="w-24"
-                :aria-label="`Jumlah ${o.item}`"
-                title="Ubah jumlah sebelum disetujui; 0 = barang ini tidak dipesan"
-              />
-              <span class="w-16 text-sm text-muted">{{ o.unit }}</span>
+              <div
+                v-if="ubah[x.id]?.[i]"
+                class="flex items-center gap-2"
+              >
+                <AppAngka
+                  v-model="ubah[x.id]![i]!.qty"
+                  :desimal="3"
+                  class="w-24"
+                  :aria-label="`Jumlah ${o.item}`"
+                  title="Ubah jumlah sebelum disetujui; 0 = barang ini tidak dipesan"
+                />
+                <USelect
+                  v-model="ubah[x.id]![i]!.unit"
+                  :items="satuanOf(o)"
+                  class="w-28"
+                  :aria-label="`Satuan ${o.item}`"
+                  title="Ubah satuan sebelum disetujui"
+                />
+              </div>
             </li>
           </ul>
         </div>
@@ -342,21 +368,20 @@ const daftarTab = computed<PengajuanAcc[]>(() => (d.value ? d.value[tab.value] :
           </p>
           <ul class="mt-2 flex flex-col divide-y divide-default border-t border-default">
             <li
-              v-for="(o, i) in x.orders"
-              :key="i"
+              v-for="{ o, a } in x.orders.map(o => ({ o, a: akhirOf(x, o) }))"
+              :key="`${o.item}|${o.unit}`"
               class="flex items-center justify-between gap-2 py-1 text-sm"
             >
               <span
                 class="min-w-0 truncate font-semibold"
-                :class="akhirOf(x, o) === 0 ? 'text-dimmed line-through' : 'text-highlighted'"
+                :class="a?.qty === 0 ? 'text-dimmed line-through' : 'text-highlighted'"
               >{{ o.item }}</span>
               <span
                 class="num shrink-0"
-                :class="akhirOf(x, o) !== null && akhirOf(x, o) !== Number(o.qty) ? 'font-bold text-warning' : 'text-muted'"
+                :class="a && berubah(o, a) ? 'font-bold text-warning' : 'text-muted'"
               >
-                <template v-if="akhirOf(x, o) !== null && akhirOf(x, o) !== Number(o.qty)">{{ o.qty }} → {{ akhirOf(x, o) }}</template>
-                <template v-else>{{ o.qty }}</template>
-                {{ o.unit }}
+                <template v-if="a && berubah(o, a)">{{ tulisAngka(o.qty, 3) }}{{ a.unit === o.unit ? '' : ` ${o.unit}` }} → {{ tulisAngka(a.qty, 3) }} {{ a.unit }}</template>
+                <template v-else>{{ tulisAngka(o.qty, 3) }} {{ o.unit }}</template>
               </span>
             </li>
           </ul>
@@ -377,7 +402,7 @@ const daftarTab = computed<PengajuanAcc[]>(() => (d.value ? d.value[tab.value] :
       <div class="flex flex-col gap-3">
         <p class="text-sm text-default">
           Setujui <b>{{ ringkasSetuju.ada }} barang</b> dari <b>{{ konfirmasi.x?.pemohon }}</b><template v-if="ringkasSetuju.ubah">
-            ({{ ringkasSetuju.ubah }} jumlah diubah)
+            ({{ ringkasSetuju.ubah }} barang diubah)
           </template>? Order langsung diteruskan ke Purchasing.
         </p>
         <div class="flex justify-end gap-2">

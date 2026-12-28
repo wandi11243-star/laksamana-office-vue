@@ -5,16 +5,18 @@
   division (read-only), arrival date (tomorrow by default + Hari ini/Besok/Lusa),
   material lines picked from the stock master — searchable per row or from
   category tiles (StockPilihBahan, like the Marketing Menu Kalkulator) — and
-  "N baris siap dikirim". The batch choice (Baru vs Gabung, old `:894-899`) lives
+  "N baris siap dikirim". Quantities take decimals (0,1). The batch choice (Baru vs Gabung, old `:894-899`) lives
   in the confirmation sheet, as on the old screen's "Konfirmasi Pesanan".
 -->
 <script setup lang="ts">
+import { useEventListener } from '@vueuse/core'
 import { NAMA_DIVISI_ACC, bolehUbahOrdering, catatLog, createBatch, gudangDariBatch, joinableBatches, useProdukStock, useVendorStock } from '~/composables/useStock'
 import { batchSetim, judulBatch, namaOtomatis, pilihanBatch } from '~/utils/batch-stock'
+import { geserJumlah, tulisAngka } from '~/utils/angka'
 import { cacheSegar } from '~/utils/cache'
 import { apiErrorMessage } from '~/composables/useApi'
 import { isAdminOf } from '~/composables/useMe'
-import { hariIni, tambahHari, tglPendek } from '~/utils/format'
+import { hariIni, tambahHari, tglPendek, ymdLokal } from '~/utils/format'
 import { SATUAN_TERSEDIA, bahanUntukPemesan, satuanTerbesar, timDariKeterangan } from '~/utils/stock-catat'
 import { namaHariTgl, vendorBuka, vendorTutupTgl } from '~/utils/vendor-tutup'
 
@@ -63,7 +65,8 @@ const pintas = [
   { label: 'Lusa', value: tambahHari(hariIni(), 2) },
 ]
 
-interface BarisOrder { k: number, item: string, qty: number, unit: string, note: string }
+/** `qty` is a number, or the bare number string of AppAngka ("0.1"). */
+interface BarisOrder { k: number, item: string, qty: number | string, unit: string, note: string }
 let nomor = 0
 const baris = ref<BarisOrder[]>([])
 function barisBaru(item = ''): BarisOrder {
@@ -83,12 +86,11 @@ function hapusBaris(k: number) {
   }
   baris.value = baris.value.filter(b => b.k !== k)
 }
-// Like the old `adjustQty`: the stepper clamps at 1, never 0 or empty.
 function naikkan(b: BarisOrder) {
-  b.qty = Math.max(1, Math.round((Number(b.qty) || 0) + 1))
+  b.qty = geserJumlah(b.qty, 1)
 }
 function turunkan(b: BarisOrder) {
-  b.qty = Math.max(1, Math.round((Number(b.qty) || 0) - 1))
+  b.qty = geserJumlah(b.qty, -1)
 }
 function pilihBahan(b: BarisOrder, nama: string) {
   b.item = nama
@@ -196,26 +198,89 @@ function pilihBatchHariIni() {
 watch(batchHariIni, pilihBatchHariIni, { immediate: true })
 
 // --- draft --------------------------------------------------------------------
-const KUNCI_DRAF = 'stock-order-draf'
-function simpanDraf() {
+/*
+ * Saved by itself a moment after every change, and by the button (owner, Dec
+ * 2026). On this device, one per account: a shared tablet must not hand one
+ * crew member's list to the next. An empty form keeps no draft.
+ */
+const KUNCI_DRAF_LAMA = 'stock-order-draf'
+const kunciDraf = computed(() => `${KUNCI_DRAF_LAMA}-${me.value?.id ?? ''}`)
+const adaIsi = computed(() => baris.value.some(b => b.item.trim() || b.note.trim()))
+const draf = ref<{ status: '' | 'menunggu' | 'tersimpan' | 'gagal', at: string }>({ status: '', at: '' })
+const jamDraf = computed(() => {
+  const d = new Date(draf.value.at)
+  if (Number.isNaN(d.getTime())) return ''
+  const hari = ymdLokal(d)
+  const jam = `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`
+  return hari === hariIni() ? jam : `${tglPendek(hari)} ${jam}`
+})
+let tundaDraf: ReturnType<typeof setTimeout> | undefined
+function tulisDraf(): boolean {
+  clearTimeout(tundaDraf)
   try {
-    localStorage.setItem(KUNCI_DRAF, JSON.stringify({ tgl: tgl.value, baris: baris.value }))
-    toast.add({ title: 'Draf tersimpan', description: 'Draf order belanja tersimpan di perangkat ini.', color: 'success' })
+    if (!adaIsi.value) {
+      localStorage.removeItem(kunciDraf.value)
+      draf.value = { status: '', at: '' }
+      return true
+    }
+    const at = new Date().toISOString()
+    localStorage.setItem(kunciDraf.value, JSON.stringify({ tgl: tgl.value, baris: baris.value, at }))
+    draf.value = { status: 'tersimpan', at }
+    return true
   }
   catch {
-    toast.add({ title: 'Draf gagal tersimpan', color: 'error' })
+    draf.value = { status: 'gagal', at: '' }
+    return false
   }
+}
+function simpanDraf() {
+  if (!adaIsi.value) {
+    toast.add({ title: 'Form masih kosong', description: 'Pilih minimal satu bahan dulu.', color: 'warning' })
+    return
+  }
+  if (tulisDraf()) toast.add({ title: 'Draf tersimpan', description: 'Terbuka lagi saat kamu kembali ke halaman ini di perangkat yang sama.', color: 'success' })
+  else toast.add({ title: 'Draf gagal tersimpan', description: 'Browser menolak menyimpan data di perangkat ini.', color: 'error' })
+}
+/** A closed tab or another menu before the pause is over: save what is waiting. */
+function simpanSisaDraf() {
+  if (draf.value.status === 'menunggu') tulisDraf()
 }
 onMounted(() => {
   try {
-    const d = JSON.parse(localStorage.getItem(KUNCI_DRAF) || 'null')
+    const d = JSON.parse(localStorage.getItem(kunciDraf.value) || localStorage.getItem(KUNCI_DRAF_LAMA) || 'null')
+    localStorage.removeItem(KUNCI_DRAF_LAMA)
     if (d && Array.isArray(d.baris) && d.baris.length) {
-      tgl.value = d.tgl || tgl.value
-      baris.value = d.baris.map((b: BarisOrder) => ({ k: ++nomor, item: b.item || '', qty: Number(b.qty) || 1, unit: b.unit || SATUAN_TERSEDIA[0]!, note: b.note || '' }))
+      // an old draft may carry an arrival date that has passed: keep the default then
+      if (d.tgl >= hariIni()) tgl.value = d.tgl
+      baris.value = d.baris.map((b: BarisOrder) => ({ k: ++nomor, item: b.item || '', qty: Number(b.qty) || '', unit: b.unit || SATUAN_TERSEDIA[0]!, note: b.note || '' }))
+      if (adaIsi.value) draf.value = { status: 'tersimpan', at: d.at || '' }
     }
   }
   catch { /* no draft */ }
+  // Only from here on: filling the form from the draft is not a change to save.
+  void nextTick(() => {
+    drafDibaca = true
+  })
 })
+let drafDibaca = false
+watch([tgl, baris], () => {
+  if (!drafDibaca) return
+  clearTimeout(tundaDraf)
+  if (!adaIsi.value) {
+    tulisDraf()
+    return
+  }
+  draf.value.status = 'menunggu'
+  tundaDraf = setTimeout(tulisDraf, 800)
+}, { deep: true })
+useEventListener('pagehide', simpanSisaDraf)
+onBeforeUnmount(simpanSisaDraf)
+/** The draft always comes back, so there must be a way to start over. */
+async function kosongkanForm() {
+  if (!await konfirm({ judul: 'Kosongkan form?', isi: 'Semua barang di form ini dan drafnya dihapus.', tombol: 'Kosongkan' })) return
+  baris.value = [barisBaru(), barisBaru(), barisBaru()]
+  tulisDraf()
+}
 
 // --- pre-submit & kirim ----------------------------------------------------------
 const sheet = ref(false)
@@ -273,7 +338,7 @@ async function kirim() {
     const r = await createBatch({
       orders: siap.value.map(b => ({
         item: b.item.trim(),
-        qty: Math.max(1, Number(b.qty) || 1),
+        qty: Number(b.qty),
         unit: b.unit,
         note: b.note.trim() || '-',
         tglDatang: tgl.value,
@@ -294,14 +359,8 @@ async function kirim() {
     await catatLog([r.menungguAcc
       ? { modul: 'ordering', aksi: 'order_acc_ajukan', ringkas: `Order belanja ${tgl.value} menunggu approval head (${(r.divisi ?? []).join('/')}): ${r.jumlah ?? 0} barang` }
       : { modul: 'ordering', aksi: 'order_baru', ringkas: `${r.created} baris baru, ${r.merged} gabung (${judulHasil.value})` }])
-    try {
-      localStorage.removeItem(KUNCI_DRAF)
-    }
-    catch { /* keep going */ }
-    baris.value = []
-    tambahBaris()
-    tambahBaris()
-    tambahBaris()
+    baris.value = [barisBaru(), barisBaru(), barisBaru()]
+    tulisDraf() // the form is empty now, so this drops the draft
     namaBatch.value = ''
     batchPilih.value = ''
     mode.value = 'baru'
@@ -450,10 +509,9 @@ async function kirim() {
                 aria-label="Kurangi jumlah"
                 @click="turunkan(b)"
               />
-              <UInput
-                v-model.number="b.qty"
-                type="number"
-                min="1"
+              <AppAngka
+                v-model="b.qty"
+                :desimal="3"
                 size="lg"
                 class="w-20"
                 :ui="{ base: 'min-h-10 text-center font-bold' }"
@@ -523,10 +581,41 @@ async function kirim() {
       </div>
 
       <div class="mt-4 flex flex-col gap-3 border-t border-default pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p class="text-sm font-bold text-muted">
-          {{ siap.length }} baris siap dikirim
-        </p>
+        <div>
+          <p class="text-sm font-bold text-muted">
+            {{ siap.length }} baris siap dikirim
+          </p>
+          <p
+            v-if="draf.status"
+            class="mt-1 flex items-center gap-1.5 text-xs"
+            :class="draf.status === 'gagal' ? 'text-error' : 'text-muted'"
+            role="status"
+          >
+            <UIcon
+              :name="{ menunggu: 'i-lucide-loader-circle', tersimpan: 'i-lucide-check', gagal: 'i-lucide-triangle-alert' }[draf.status]"
+              class="size-3.5 shrink-0"
+              :class="draf.status === 'menunggu' ? 'animate-spin' : ''"
+            />
+            <template v-if="draf.status === 'menunggu'">
+              Menyimpan draf…
+            </template>
+            <template v-else-if="draf.status === 'gagal'">
+              Draf tidak bisa disimpan di perangkat ini
+            </template>
+            <template v-else>
+              Draf tersimpan otomatis{{ jamDraf ? ` · ${jamDraf}` : '' }}
+            </template>
+          </p>
+        </div>
         <div class="flex flex-col gap-2 sm:flex-row">
+          <UButton
+            v-if="adaIsi"
+            label="Kosongkan"
+            icon="i-lucide-eraser"
+            color="neutral"
+            variant="ghost"
+            @click="kosongkanForm"
+          />
           <UButton
             label="Simpan draft"
             icon="i-lucide-save"
@@ -701,7 +790,7 @@ async function kirim() {
                 >{{ vendorLibur.get(b.item) }} libur hari {{ namaHariTgl(tgl) }}</span>
               </span>
               <span class="shrink-0 rounded-md bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold-deep num">
-                {{ Math.max(1, Number(b.qty) || 1) }} {{ b.unit }}
+                {{ tulisAngka(b.qty, 3) }} {{ b.unit }}
               </span>
             </li>
           </ul>

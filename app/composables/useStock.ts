@@ -459,7 +459,7 @@ export interface PengajuanAcc {
   batchId: string
   batchName: string
   hasil: { batchId: string, created: number, merged: number } | null
-  /** What was actually approved (the head may change quantities). */
+  /** What was actually approved (the head may change quantities and units). */
   ordersAcc: BarisAcc[] | null
 }
 export interface DaftarAcc {
@@ -477,8 +477,8 @@ export async function listApprovals() {
   return r.data
 }
 
-/** `POST /stock/approvals/{id}/decision` — approve (quantities may change by row) or reject with a reason. */
-export async function decideApproval(id: string, body: { keputusan: 'setuju' | 'tolak', alasan?: string, orders?: { qty: number }[] }) {
+/** `POST /stock/approvals/{id}/decision` — approve (quantities and units may change by row) or reject with a reason. */
+export async function decideApproval(id: string, body: { keputusan: 'setuju' | 'tolak', alasan?: string, orders?: { qty: number, unit?: string }[] }) {
   const r = await useApi()<Envelope<{ keputusan: string, created?: number, merged?: number, batchId?: string }>>(
     `/stock/approvals/${encodeURIComponent(id)}/decision`, { method: 'POST', body })
   return r.data
