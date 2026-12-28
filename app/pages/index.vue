@@ -43,8 +43,8 @@ const grups = computed(() => MODUL_GROUPS
   }))
   .filter(g => g.items.length))
 
-/** Desktop: five tiles across; a small group takes only its own columns, so the next one can sit beside it. */
-const KOLOM = 5
+/** Desktop: five tiles across, six from xl; a small group takes only its own columns, so the next one can sit beside it. */
+const rentang = (n: number) => ({ '--n': Math.min(n, 5), '--nx': Math.min(n, 6) })
 
 const hour = new Date().getHours()
 const greeting = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 18 ? 'Sore' : 'Malam'
@@ -91,15 +91,15 @@ const greeting = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 18 ? 'Sore' :
         />
       </div>
 
-      <div class="grid grid-cols-1 gap-y-7 lg:grid-cols-5 lg:gap-x-3 lg:gap-y-6">
+      <div class="grid grid-cols-1 gap-y-7 lg:grid-cols-5 lg:gap-x-4 lg:gap-y-9 xl:grid-cols-6">
         <section
           v-for="g in grups"
           :key="g.group"
-          class="min-w-0 lg:col-[span_var(--n)]"
-          :style="{ '--n': Math.min(g.items.length, KOLOM) }"
+          class="min-w-0 lg:col-[span_var(--n)] xl:col-[span_var(--nx)]"
+          :style="rentang(g.items.length)"
         >
           <!-- Old launcher group head: spaced caps, a gold count pill, then a hairline. -->
-          <h2 class="mb-3 flex items-center gap-3">
+          <h2 class="mb-3 flex items-center gap-3 lg:mb-4">
             <span class="shrink-0 text-xs font-semibold uppercase tracking-[0.2em] text-muted">{{ g.group }}</span>
             <span class="num shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold-deep">{{ g.items.length }}</span>
             <span
@@ -107,7 +107,7 @@ const greeting = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 18 ? 'Sore' :
               aria-hidden="true"
             />
           </h2>
-          <div class="grid grid-cols-3 gap-2 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))] lg:gap-3">
+          <div class="grid grid-cols-3 gap-2 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))] xl:grid-cols-[repeat(var(--nx),minmax(0,1fr))] lg:gap-4">
             <BerandaModul
               v-for="m in g.items"
               :key="m.key"

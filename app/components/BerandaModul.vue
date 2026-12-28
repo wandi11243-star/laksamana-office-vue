@@ -2,7 +2,7 @@
   One module card on Beranda: the old launcher's card in Miro skin, kept
   minimal — icon tile, then name over a short description, arrow on the right,
   as in the old Office launcher; the module's screens live in its own sidebar,
-  not on the card. Desktop shows five low tiles per row. A module
+  not on the card. Desktop shows five low tiles per row, six from xl. A module
   without its page yet shows "Segera" and has no link.
 
   Beranda carries the Laksamana gold (owner request, Nov 2026) in a deep-gold
@@ -43,17 +43,17 @@ const buka = () => {
     </span>
     <div class="w-full lg:min-w-0 lg:flex-1">
       <!-- Never clipped: a long name ("Task Management") wraps whole instead of "…". -->
-      <h3 class="text-balance break-words text-sm font-semibold leading-tight text-highlighted xl:text-base">
+      <h3 class="text-balance break-words text-sm font-semibold leading-tight text-highlighted min-[1440px]:text-[15px]">
         {{ m.label }}
       </h3>
-      <p class="mt-0.5 hidden text-[11px] font-semibold uppercase leading-snug tracking-wide text-gold-deep lg:line-clamp-2">
+      <p class="mt-0.5 hidden text-[11px] font-semibold uppercase leading-snug tracking-wide text-gold-deep lg:line-clamp-3">
         {{ m.desc }}
       </p>
     </div>
     <UIcon
       v-if="m.ready"
       name="i-lucide-arrow-right"
-      class="hidden size-4 shrink-0 text-dimmed transition group-hover:translate-x-0.5 group-hover:text-gold xl:block"
+      class="hidden size-4 shrink-0 text-dimmed transition group-hover:translate-x-0.5 group-hover:text-gold min-[1700px]:block"
     />
     <span
       v-else
