@@ -15,7 +15,7 @@ import {
 } from '~/composables/useBd'
 import { useBdSegar } from '~/composables/useBdTanda'
 import {
-  PILIHAN_SEMUA, PROJ_STAGES, cariAku, cariTask, cocokKata, cocokTag, divisiTerpakai, lingkupIds, opsiTag, pelaksana, pics, saringArsip, saringLingkup,
+  PILIHAN_SEMUA, PROJ_STAGES, cariAku, cariTask, cocokKata, cocokPrio, cocokTag, divisiTerpakai, lingkupIds, opsiTag, pelaksana, pics, saringArsip, saringLingkup,
   tasksPerluDitutup, todayISO, urutDeadline, urutProjectPerhatian, type ModeArsip,
 } from '~/utils/bd-rumus'
 import type { GZoom } from '~/utils/bd-gantt'
@@ -23,6 +23,7 @@ import { BATAS_TULIS_PARALEL, hitungBerhasilParalel, petaParalel } from '~/utils
 import BdGantt from '~/widgets/bd/BdGantt.vue'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
 import BdPicFilter from '~/widgets/bd/BdPicFilter.vue'
+import BdPrioFilter from '~/widgets/bd/BdPrioFilter.vue'
 import BdProjCard from '~/widgets/bd/BdProjCard.vue'
 import BdProjectSheet from '~/widgets/bd/BdProjectSheet.vue'
 import BdTaskSheet from '~/widgets/bd/BdTaskSheet.vue'
@@ -38,6 +39,8 @@ const TANPA_GRUP = '__tanpa__'
 const fGrup = useState<string[]>('bd-proj-grup', () => [])
 /** Task tags (lower-cased, `kunciTag`); empty = all. Projects have no tag of their own. */
 const fTag = useState<string[]>('bd-proj-tag', () => [])
+/** Task priorities; empty = all. */
+const fPrio = useState<string[]>('bd-proj-prio', () => [])
 const kunciGrup = (p: BdProject) => p.businessGroup?.trim().toLocaleLowerCase('id') || TANPA_GRUP
 const f = useState('bd-proj-filter', () => ({ scope: 'semua', div: PILIHAN_SEMUA, st: 'aktif', view: 'kartu' as 'kartu' | 'kanban' | 'task' | 'timeline', zoom: 'week' as GZoom }))
 /** Projects › Task view: archive switch. */
@@ -56,13 +59,13 @@ const cocokAssign = (t: BdTask) => !fPics.value.length || pelaksana(t).some(id =
 
 /** Projects whose own name matches the search: all their tasks stay in view. */
 const projBernama = computed(() => new Set(state.value.projects.filter(p => cocokKata(p.name, q.value)).map(p => p.id)))
-const lolos = (t: BdTask) => cocokTag(t, fTag.value) && (projBernama.value.has(t.project || '') || cariTask(t, q.value, people.value))
+const lolos = (t: BdTask) => cocokTag(t, fTag.value) && cocokPrio(t, fPrio.value) && (projBernama.value.has(t.project || '') || cariTask(t, q.value, people.value))
 /** Projects holding at least one task that passes the tag and the search. */
 const projBerisi = computed(() => new Set(state.value.tasks.filter(t => t.project && lolos(t)).map(t => t.project!)))
 /** Everything the other filters let through; a Done project sits in the archive by itself. */
 const sebelumArsip = computed(() => saringLingkup(state.value.projects, f.value.scope, lingkup.value, aku.value?.id)
   .filter(p => !fGrup.value.length || fGrup.value.includes(kunciGrup(p)))
-  .filter(p => projBerisi.value.has(p.id) || (!fTag.value.length && projBernama.value.has(p.id)))
+  .filter(p => projBerisi.value.has(p.id) || (!fTag.value.length && !fPrio.value.length && projBernama.value.has(p.id)))
   .filter(f.value.view === 'task' ? () => true : cocokPic)
   .filter(p => f.value.div === PILIHAN_SEMUA || p.div === f.value.div))
 const nArsip = computed(() => sebelumArsip.value.filter(p => p.stage === 'Done').length)
@@ -126,11 +129,12 @@ const opsiGrup = computed(() => {
     .sort((a, b) => Number(a.value === TANPA_GRUP) - Number(b.value === TANPA_GRUP) || a.label.localeCompare(b.label, 'id'))
 })
 const pilihanTag = computed(() => opsiTag(state.value.tasks.filter(t => t.project)))
-const resetAktif = computed(() => mencari.value || fTag.value.length || fGrup.value.length || fPics.value.length || f.value.div !== PILIHAN_SEMUA || f.value.scope !== 'semua' || f.value.st !== 'aktif')
+const resetAktif = computed(() => mencari.value || fTag.value.length || fPrio.value.length || fGrup.value.length || fPics.value.length || f.value.div !== PILIHAN_SEMUA || f.value.scope !== 'semua' || f.value.st !== 'aktif')
 function reset() {
   fPics.value = []
   fGrup.value = []
   fTag.value = []
+  fPrio.value = []
   q.value = ''
   f.value = { ...f.value, div: PILIHAN_SEMUA, scope: 'semua', st: 'aktif' }
 }
@@ -288,6 +292,12 @@ useBdSegar(muatBd, () => bukaProject.value || bukaTask.value || stageSheet.value
             class="w-full"
           />
         </UFormField>
+        <UFormField label="Prioritas task">
+          <BdPrioFilter
+            v-model="fPrio"
+            class="w-full"
+          />
+        </UFormField>
         <UFormField label="Status">
           <USelect
             v-model="f.st"
@@ -389,7 +399,7 @@ useBdSegar(muatBd, () => bukaProject.value || bukaTask.value || stageSheet.value
       >
         <p class="py-4 text-center text-sm text-muted">
           <b class="block text-highlighted">Tidak ada task pada penyaring ini</b>
-          {{ fPics.length ? 'Assign yang dipilih tidak memegang task di project ini. ' : '' }}{{ fTag.length ? 'Coba tag lain atau tekan Reset. ' : '' }}{{ mencari ? 'Coba kata kunci lain. ' : '' }}{{ pTaskArsip === 'aktif' ? 'Task yang sudah Done ada di "Arsip". ' : '' }}{{ mencari && f.st === 'aktif' && nArsip ? 'Ada project yang cocok di arsip: ganti Status ke "Semua".' : '' }}
+          {{ fPics.length ? 'Assign yang dipilih tidak memegang task di project ini. ' : '' }}{{ fTag.length || fPrio.length ? 'Coba tag atau prioritas lain, atau tekan Reset. ' : '' }}{{ mencari ? 'Coba kata kunci lain. ' : '' }}{{ pTaskArsip === 'aktif' ? 'Task yang sudah Done ada di "Arsip". ' : '' }}{{ mencari && f.st === 'aktif' && nArsip ? 'Ada project yang cocok di arsip: ganti Status ke "Semua".' : '' }}
         </p>
       </AppPanel>
     </div>

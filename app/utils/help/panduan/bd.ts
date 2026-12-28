@@ -19,7 +19,7 @@ export default {
         { t: 'tabel',
           kepala: ['Kelompok', 'Menu', 'Isinya'],
           baris: [
-            ['Workspace', 'Dashboard, My Task, Daily Task, Recurring Task, Projects, Calendar, Undangan & Notifikasi, Tiket Sistem', 'Pekerjaan sehari-hari, task berulang, undangan agenda, dan laporan tentang sistem.'],
+            ['Workspace', 'Dashboard, My Task, Recurring Task, Projects, Calendar, Undangan & Notifikasi, Tiket Sistem', 'Pekerjaan sehari-hari, task berulang, undangan agenda, dan laporan tentang sistem.'],
             ['Operasi', 'Promotion, Purchasing', 'Yang menyentuh divisi lain.'],
             ['Sistem', 'Kelola Akses', 'Halaman yang boleh dibuka tiap kru, data kru, dan atasannya.'],
           ] },
@@ -51,6 +51,10 @@ export default {
           isi: 'Tag ada di task, bukan di project. Di halaman *Projects*, saringan *Tag task* menampilkan project yang punya task dengan tag itu; '
             + 'di tampilan Task dan Timeline hanya task bertag itu yang muncul. Di dalam satu project, pilih tag di sebelah tab *Kanban* untuk menyaring task-nya. '
             + 'Kalau memilih beberapa tag, task yang punya salah satunya ikut tampil. Persentase project tetap dihitung dari semua task.' },
+        { t: 'catatan', nada: 'info', judul: 'Prioritas task',
+          isi: 'Setiap kartu dan baris task menampilkan prioritasnya: *Urgent*, *High*, *Medium*, atau *Low*. Ketuk label itu untuk mengganti langsung tanpa membuka form. '
+            + 'Saringan *Semua prioritas* ada di *My Task*, *Recurring Task*, *Projects*, dan di dalam project; boleh memilih lebih dari satu. '
+            + 'Untuk mengurutkan yang paling mendesak di atas, pilih urutan *Prioritas* di *My Task*.' },
         { t: 'catatan', nada: 'info', judul: 'Perubahan task langsung tampil',
           isi: 'Memindah, mencentang, menambah, dan mengedit task langsung terlihat; penyimpanannya berjalan di belakang. '
             + 'Selama menyimpan ada tanda *Menyimpan…* di pojok bawah dan ikon berputar di kartunya, lalu berubah jadi *Tersimpan*. '
@@ -60,14 +64,14 @@ export default {
           isi: 'Papan memperbarui diri kira-kira tiap 20 detik, dan langsung saat kamu kembali ke tab ini. Task yang baru diubah atau ditambah orang lain diberi label *Baru diubah* beserta namanya selama 1 menit. '
             + 'Kalau task itu kamu pegang atau kamu review, muncul juga pesan di pojok bawah. Papan tidak diperbarui saat kamu sedang mengetik, menyeret kartu, atau membuka form.' },
         { t: 'catatan', nada: 'info', judul: 'Mencari task',
-          isi: 'Kotak *Cari* ada di *My Task*, *Projects*, di dalam satu project, *Daily Task*, dan *Recurring Task*. '
+          isi: 'Kotak *Cari* ada di *My Task*, *Projects*, di dalam satu project, dan *Recurring Task*. '
             + 'Daftar, Kanban, dan Timeline langsung menampilkan yang cocok saja saat kamu mengetik. '
             + 'Yang dicari: nama task, deskripsi, sub-task, tag, dan nama orang yang mengerjakan. '
             + 'Di *Projects* nama project ikut dicari, dan project muncul kalau salah satu task-nya cocok; buka tampilan *Task* untuk langsung melihat task-nya. '
             + 'Di *My Task*, hasil yang tidak ada di daftarmu (task orang lain, project, PO) dibuka lewat tulisan *hasil lain* di bawah kotak cari. '
             + 'Yang sudah Done ada di *Arsip*: ganti ke *Semua* untuk ikut mencarinya.' },
-        { t: 'catatan', nada: 'info', judul: 'Daily Task, Recurring Task, dan agenda berulang',
-          isi: '*Daily Task* untuk pekerjaan harian tim yang bisa berulang otomatis (harian, hari kerja, mingguan, 2 mingguan, bulanan). *Recurring Task* menampilkan semua task berulang; tiap task maju sendiri ke jadwal berikutnya, ditandai Done atau tidak. Agenda di Calendar juga bisa berulang dengan pilihan yang sama, dan ada agenda *Reminder*.' },
+        { t: 'catatan', nada: 'info', judul: 'Recurring Task dan agenda berulang',
+          isi: '*Recurring Task* menampilkan semua task berulang (harian, hari kerja, mingguan, 2 mingguan, bulanan); tiap task maju sendiri ke jadwal berikutnya, ditandai Done atau tidak. Task berulang hanya ada di sana (tidak muncul di *My Task*), jadi buka Recurring Task untuk menandainya Done. Angka merah di menunya adalah task berulangmu yang lewat deadline. Agenda di Calendar juga bisa berulang dengan pilihan yang sama, dan ada agenda *Reminder*. Menu *Daily Task* sudah dihapus: task-nya ada di *My Task* pemegangnya, dan task tanpa project cukup dibuat di sana.' },
         { t: 'catatan', nada: 'info', judul: 'Urutan task dan kirim ke WhatsApp',
           isi: 'Urutan task dalam daftar diatur dengan drag, dan kartu Kanban bisa dinaikkan atau diturunkan. Tombol *WhatsApp* membuat rekap per orang dengan pratinjau yang bisa disalin atau dikirim ke grup yang dipilih.' },
         { t: 'catatan', nada: 'info', judul: 'Undangan & Notifikasi',

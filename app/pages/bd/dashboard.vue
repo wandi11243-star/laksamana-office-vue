@@ -292,9 +292,9 @@ async function hapus() {
           </span>
           <span class="line-clamp-2 text-sm font-semibold leading-snug text-highlighted group-hover:text-gold-deep">{{ t.name }}</span>
           <span
-            v-if="namaProject(t.project) || t.daily"
+            v-if="namaProject(t.project)"
             class="truncate text-[11px] text-muted"
-          >{{ namaProject(t.project) || 'Daily' }}</span>
+          >{{ namaProject(t.project) }}</span>
         </button>
       </div>
       <p
@@ -427,7 +427,7 @@ async function hapus() {
             >
               <span class="block truncate text-sm font-semibold text-highlighted">{{ t.name }}</span>
               <span class="block truncate text-[11px] text-muted">
-                {{ namaProject(t.project) || (t.daily ? 'Daily' : t.div || 'Tanpa project') }} · {{ t.status }}
+                {{ namaProject(t.project) || t.div || 'Tanpa project' }} · {{ t.status }}
               </span>
             </button>
             <UButton

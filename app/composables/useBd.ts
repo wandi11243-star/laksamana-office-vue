@@ -117,7 +117,7 @@ export interface BdTask {
   subtasks?: BdSubtask[]
   /** Ids of tasks that must be Done first. Only Done is held (`cekBolehDone`). */
   dependsOn?: string[]
-  /** Daily Task: this task lives on the Daily board, never inside a project. */
+  /** Old Daily Task flag (menu dropped Dec 2026): kept on old rows, shown nowhere. */
   daily?: boolean
   /** Recurrence (`harian`|`kerja`|`mingguan`|`bulanan` + `bulanan_ke`|`bulanan_akhir`|`tahunan` + custom `k/…`); empty = one-off. */
   ulang?: string
@@ -1034,7 +1034,7 @@ export const hapusTiketBd = (t: BdTiket) =>
  * and Kelola Akses itself are not in the list: everyone keeps a home screen,
  * and only admins reach the access page anyway.
  */
-export const LAYAR_DIATUR_BD = ['mytask', 'daily', 'recurring', 'projects', 'calendar', 'inbox', 'tiket', 'promo', 'purchasing'] as const
+export const LAYAR_DIATUR_BD = ['mytask', 'recurring', 'projects', 'calendar', 'inbox', 'tiket', 'promo', 'purchasing'] as const
 
 /** The screen keys hidden from this Office user (empty for BD admins and while settings load). */
 export function layarTersembunyiBd(me: Me | null, akses?: Record<string, string[]>): string[] {

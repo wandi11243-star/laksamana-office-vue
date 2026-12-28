@@ -87,12 +87,6 @@ const sisa = computed(() => dipakai.value.length - tampil.value.length)
           class="text-[11px] text-dimmed"
         >tanpa PIC</span>
         <AppStatus
-          v-if="task.type && task.type !== 'Ad-hoc'"
-          size="sm"
-        >
-          {{ task.type }}
-        </AppStatus>
-        <AppStatus
           v-if="task.deadline"
           :color="od ? 'error' : 'neutral'"
           icon="i-lucide-calendar-clock"
