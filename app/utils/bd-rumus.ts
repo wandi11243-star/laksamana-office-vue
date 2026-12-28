@@ -1013,6 +1013,23 @@ export const tulisMilestone = (m?: { t: string, date?: string }[]) => (m || []).
 export function subs(t: { subtasks?: BdSubtask[] | null } | null | undefined): BdSubtask[] {
   return t && Array.isArray(t.subtasks) ? t.subtasks : []
 }
+/** Words of a search box, lower-cased; empty = no search. */
+const kataCari = (q: string) => String(q || '').toLowerCase().split(/\s+/).filter(Boolean)
+/** Every typed word occurs somewhere in `teks`, whatever the order. */
+export function cocokKata(teks: unknown, q: string): boolean {
+  const s = String(teks || '').toLowerCase()
+  return kataCari(q).every(k => s.includes(k))
+}
+/** Task search of the BD lists: name, description, sub-tasks, tags and the people working on it. */
+export function cariTask(
+  t: { name?: string, desc?: string | null, tags?: unknown, pics?: string[], pic?: string, subtasks?: BdSubtask[] | null },
+  q: string,
+  people: { id: string, name: string }[],
+): boolean {
+  if (!kataCari(q).length) return true
+  const nama = pelaksana(t).map(id => people.find(o => o.id === id)?.name)
+  return cocokKata([t.name, t.desc, ...subs(t).map(x => x.t), ...tagsOf(t).map(x => `#${x}`), ...nama].filter(Boolean).join('\n'), q)
+}
 /** `subHitung` — `{n, d}` = total / done. */
 export function subHitung(t: { subtasks?: BdSubtask[] | null } | null | undefined): { n: number, d: number } {
   const s = subs(t)

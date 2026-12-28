@@ -14,8 +14,8 @@ import {
   bdSimpan, centangSub, hapusTaskDenganUrutan, pesanHapusTask, tambalBd, toggleTask, useBdState, versiBaris,
 } from '~/composables/useBd'
 import {
-  PILIHAN_SEMUA, PROJ_STAGES, cariAku, cocokTag, divisiTerpakai, lingkupIds, opsiTag, pelaksana, pics, saringArsip, saringLingkup,
-  subs, tasksPerluDitutup, todayISO, urutDeadline, urutProjectPerhatian, type ModeArsip,
+  PILIHAN_SEMUA, PROJ_STAGES, cariAku, cariTask, cocokKata, cocokTag, divisiTerpakai, lingkupIds, opsiTag, pelaksana, pics, saringArsip, saringLingkup,
+  tasksPerluDitutup, todayISO, urutDeadline, urutProjectPerhatian, type ModeArsip,
 } from '~/utils/bd-rumus'
 import type { GZoom } from '~/utils/bd-gantt'
 import BdGantt from '~/widgets/bd/BdGantt.vue'
@@ -38,9 +38,11 @@ const fGrup = useState<string[]>('bd-proj-grup', () => [])
 const fTag = useState<string[]>('bd-proj-tag', () => [])
 const kunciGrup = (p: BdProject) => p.businessGroup?.trim().toLocaleLowerCase('id') || TANPA_GRUP
 const f = useState('bd-proj-filter', () => ({ scope: 'semua', div: PILIHAN_SEMUA, st: 'aktif', view: 'kartu' as 'kartu' | 'kanban' | 'task' | 'timeline', zoom: 'week' as GZoom }))
-/** Projects › Task view state: archive switch + keyword (the box redraws only its own list). */
+/** Projects › Task view: archive switch. */
 const pTaskArsip = ref<ModeArsip>('aktif')
-const pTaskQ = ref('')
+/** Search over all four views: a project's name, or anything `cariTask` reads in its tasks. */
+const q = ref('')
+const mencari = computed(() => !!q.value.trim())
 
 const people = computed(() => state.value.people)
 const aku = computed(() => cariAku(people.value, me.value))
@@ -50,13 +52,15 @@ const cocokPic = (o: { pics?: string[], pic?: string }) => !fPics.value.length |
  * assigned to Wandi inside someone else's project must still surface. */
 const cocokAssign = (t: BdTask) => !fPics.value.length || pelaksana(t).some(id => fPics.value.includes(id))
 
-const punyaTag = (t: BdTask) => cocokTag(t, fTag.value)
-/** Projects holding at least one task with a picked tag. */
-const projBertag = computed(() => new Set(state.value.tasks.filter(t => t.project && punyaTag(t)).map(t => t.project!)))
+/** Projects whose own name matches the search: all their tasks stay in view. */
+const projBernama = computed(() => new Set(state.value.projects.filter(p => cocokKata(p.name, q.value)).map(p => p.id)))
+const lolos = (t: BdTask) => cocokTag(t, fTag.value) && (projBernama.value.has(t.project || '') || cariTask(t, q.value, people.value))
+/** Projects holding at least one task that passes the tag and the search. */
+const projBerisi = computed(() => new Set(state.value.tasks.filter(t => t.project && lolos(t)).map(t => t.project!)))
 /** Everything the other filters let through; a Done project sits in the archive by itself. */
 const sebelumArsip = computed(() => saringLingkup(state.value.projects, f.value.scope, lingkup.value, aku.value?.id)
   .filter(p => !fGrup.value.length || fGrup.value.includes(kunciGrup(p)))
-  .filter(p => !fTag.value.length || projBertag.value.has(p.id))
+  .filter(p => projBerisi.value.has(p.id) || (!fTag.value.length && projBernama.value.has(p.id)))
   .filter(f.value.view === 'task' ? () => true : cocokPic)
   .filter(p => f.value.div === PILIHAN_SEMUA || p.div === f.value.div))
 const nArsip = computed(() => sebelumArsip.value.filter(p => p.stage === 'Done').length)
@@ -75,12 +79,10 @@ const kartu = computed(() => urutProjectPerhatian(base.value))
  * + keyword, then by the archive switch (`projTaskData`). */
 const tugasTampil = computed(() => {
   const ids = new Set(base.value.map(p => p.id))
-  const q = pTaskQ.value.trim().toLowerCase()
   const semua = state.value.tasks
     .filter(t => t.project && ids.has(t.project))
     .filter(cocokAssign)
-    .filter(punyaTag)
-    .filter(t => !q || String(t.name || '').toLowerCase().includes(q) || subs(t).some(x => String(x.t || '').toLowerCase().includes(q)))
+    .filter(lolos)
   return saringArsip(semua, pTaskArsip.value).slice().sort(urutDeadline)
 })
 /** Grouped per project, in first-appearance order. */
@@ -122,11 +124,12 @@ const opsiGrup = computed(() => {
     .sort((a, b) => Number(a.value === TANPA_GRUP) - Number(b.value === TANPA_GRUP) || a.label.localeCompare(b.label, 'id'))
 })
 const pilihanTag = computed(() => opsiTag(state.value.tasks.filter(t => t.project)))
-const resetAktif = computed(() => fTag.value.length || fGrup.value.length || fPics.value.length || f.value.div !== PILIHAN_SEMUA || f.value.scope !== 'semua' || f.value.st !== 'aktif')
+const resetAktif = computed(() => mencari.value || fTag.value.length || fGrup.value.length || fPics.value.length || f.value.div !== PILIHAN_SEMUA || f.value.scope !== 'semua' || f.value.st !== 'aktif')
 function reset() {
   fPics.value = []
   fGrup.value = []
   fTag.value = []
+  q.value = ''
   f.value = { ...f.value, div: PILIHAN_SEMUA, scope: 'semua', st: 'aktif' }
 }
 
@@ -214,6 +217,12 @@ function subToggle(t: BdTask, ix: number, on: boolean) {
   centangSub(t, ix, on)
 }
 const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
+/** Timeline rows start folded; a search opens them, or its result would stay hidden. */
+watch([q, () => f.value.view], async () => {
+  if (!mencari.value || f.value.view !== 'timeline') return
+  await nextTick()
+  gantt.value?.bukaSemua()
+})
 </script>
 
 <template>
@@ -238,6 +247,17 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
 
     <AppPanel>
       <AppFilterGrid>
+        <UFormField label="Cari">
+          <UInput
+            v-model="q"
+            type="search"
+            icon="i-lucide-search"
+            placeholder="Task, sub-task, project…"
+            aria-label="Cari task atau project"
+            autocomplete="off"
+            class="w-full"
+          />
+        </UFormField>
         <UFormField label="Grup bisnis">
           <USelectMenu
             v-model="fGrup"
@@ -310,14 +330,6 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
       class="mt-4"
     >
       <div class="mb-3 flex flex-wrap items-center gap-2">
-        <UInput
-          v-model="pTaskQ"
-          type="search"
-          icon="i-lucide-search"
-          placeholder="Cari task di project ini…"
-          autocomplete="off"
-          class="min-w-52 flex-1 sm:max-w-xs"
-        />
         <AppSeg
           v-model="pTaskArsip"
           :options="[{ value: 'aktif', label: 'Aktif' }, { value: 'arsip', label: 'Arsip' }, { value: 'semua', label: 'Semua' }]"
@@ -369,7 +381,7 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
       >
         <p class="py-4 text-center text-sm text-muted">
           <b class="block text-highlighted">Tidak ada task pada penyaring ini</b>
-          {{ fPics.length ? 'Assign yang dipilih tidak memegang task di project ini. ' : '' }}{{ fTag.length ? 'Coba tag lain atau tekan Reset. ' : '' }}{{ pTaskQ ? 'Coba kata kunci lain. ' : '' }}{{ pTaskArsip === 'aktif' ? 'Task yang sudah Done ada di "Arsip".' : '' }}
+          {{ fPics.length ? 'Assign yang dipilih tidak memegang task di project ini. ' : '' }}{{ fTag.length ? 'Coba tag lain atau tekan Reset. ' : '' }}{{ mencari ? 'Coba kata kunci lain. ' : '' }}{{ pTaskArsip === 'aktif' ? 'Task yang sudah Done ada di "Arsip". ' : '' }}{{ mencari && f.st === 'aktif' && nArsip ? 'Ada project yang cocok di arsip: ganti Status ke "Semua".' : '' }}
         </p>
       </AppPanel>
     </div>
@@ -430,7 +442,7 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
         :tasks="state.tasks"
         :people="people"
         :zoom="f.zoom"
-        :tampil="punyaTag"
+        :tampil="lolos"
         @buka-project="navigateTo(`/bd/projects/${$event}`)"
         @buka-task="bukaTaskSheet"
         @sub-toggle="subToggle"
@@ -482,7 +494,7 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
     >
       <p class="py-4 text-center text-sm text-muted">
         <b class="block text-highlighted">Tidak ada project pada penyaring ini</b>
-        Ada {{ state.projects.length }} project di papan — {{ fTag.length ? 'coba tag lain atau tekan Reset.' : 'coba ubah lingkupnya jadi "Semua".' }}
+        Ada {{ state.projects.length }} project di papan — {{ mencari ? (f.st === 'aktif' && nArsip ? 'yang cocok ada di arsip, ganti Status ke "Semua".' : 'coba kata lain atau tekan Reset.') : fTag.length ? 'coba tag lain atau tekan Reset.' : 'coba ubah lingkupnya jadi "Semua".' }}
       </p>
     </AppPanel>
 

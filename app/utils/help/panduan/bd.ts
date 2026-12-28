@@ -51,6 +51,13 @@ export default {
           isi: 'Tag ada di task, bukan di project. Di halaman *Projects*, saringan *Tag task* menampilkan project yang punya task dengan tag itu; '
             + 'di tampilan Task dan Timeline hanya task bertag itu yang muncul. Di dalam satu project, pilih tag di sebelah tab *Kanban* untuk menyaring task-nya. '
             + 'Kalau memilih beberapa tag, task yang punya salah satunya ikut tampil. Persentase project tetap dihitung dari semua task.' },
+        { t: 'catatan', nada: 'info', judul: 'Mencari task',
+          isi: 'Kotak *Cari* ada di *My Task*, *Projects*, di dalam satu project, *Daily Task*, dan *Recurring Task*. '
+            + 'Daftar, Kanban, dan Timeline langsung menampilkan yang cocok saja saat kamu mengetik. '
+            + 'Yang dicari: nama task, deskripsi, sub-task, tag, dan nama orang yang mengerjakan. '
+            + 'Di *Projects* nama project ikut dicari, dan project muncul kalau salah satu task-nya cocok; buka tampilan *Task* untuk langsung melihat task-nya. '
+            + 'Di *My Task*, hasil yang tidak ada di daftarmu (task orang lain, project, PO) dibuka lewat tulisan *hasil lain* di bawah kotak cari. '
+            + 'Yang sudah Done ada di *Arsip*: ganti ke *Semua* untuk ikut mencarinya.' },
         { t: 'catatan', nada: 'info', judul: 'Daily Task, Recurring Task, dan agenda berulang',
           isi: '*Daily Task* untuk pekerjaan harian tim yang bisa berulang otomatis (harian, hari kerja, mingguan, 2 mingguan, bulanan). *Recurring Task* menampilkan semua task berulang; tiap task maju sendiri ke jadwal berikutnya, ditandai Done atau tidak. Agenda di Calendar juga bisa berulang dengan pilihan yang sama, dan ada agenda *Reminder*.' },
         { t: 'catatan', nada: 'info', judul: 'Urutan task dan kirim ke WhatsApp',
