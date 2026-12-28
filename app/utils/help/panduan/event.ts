@@ -210,12 +210,11 @@ export default {
           '*Bukti bayar* (foto atau PDF transfer/QRIS) bisa dilampirkan saat menerima uang, atau belakangan lewat *Upload bukti bayar* di rincian pesanan. Ketuk gambarnya untuk memperbesar. Menghapus bukti yang salah hanya oleh Manajemen atau Finance.',
           'Untuk tiket tanpa kursi, tekan tombol *Regular standing* (atau *Tiket standing* kalau kelasnya lebih dari satu). Email opsional: kalau diisi, pembeli bisa membuka tiketnya di situs tiket.',
         ] },
-        { t: 'langkah', judul: 'Versi A dan versi B denah', isi: [
-          'Tombol *Versi A* dan *Versi B* di atas denah mengganti tampilannya. Versi A tampilan yang biasa, versi B usulan tampilan baru. Data, harga, dan cara memesannya sama; pilihan kursi tetap ada waktu berpindah. Pilihan terakhir diingat di perangkat itu.',
-          'Di versi B denahnya mulai lebih atas dan satu lantai langsung terlihat. Kursi yang dipilih berwarna biru. Tombol *Layar penuh* membuka denah memenuhi layar; tekan lagi atau Esc untuk keluar.',
+        { t: 'langkah', judul: 'Tampilan denah', isi: [
+          'Satu lantai langsung terlihat utuh. Kursi yang dipilih berwarna biru. Tombol *Layar penuh* membuka denah memenuhi layar; tekan lagi atau Esc untuk keluar.',
           'Bar status di atas denah menjelaskan arti tiap warna beserta jumlahnya. Tekan satu status untuk menyorot kursinya, tekan lagi untuk kembali.',
           '*Butuh … kursi*: isi jumlah orangnya. Meja yang masih muat menyala, dan empat yang terdekat ke stage disebut namanya. Tekan salah satu, atau mejanya di denah, untuk memilih kursinya sekaligus. Isi 0 untuk mematikannya.',
-          '*Tiket standing*, *Kursi ekstra*, *Promo*, *Ubah denah*, dan *Template* di versi B ada di tombol titik tiga.',
+          '*Tiket standing*, *Kursi ekstra*, *Promo*, *Ubah denah*, dan *Template* ada di tombol titik tiga di atas denah.',
         ] },
         { t: 'langkah', judul: 'Memakai denah 3D', isi: [
           'Tekan *3D* di samping pilihan lantai. Kursi, status, dan cara memesannya sama dengan *2D*, hanya digambar seperti ruangan aslinya. Pilihan terakhir diingat di perangkat itu. Tombolnya hanya ada kalau acaranya memakai denah bawaan.',
