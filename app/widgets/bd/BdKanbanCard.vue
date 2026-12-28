@@ -12,6 +12,7 @@ import { lampiranSah } from '~/composables/useBd'
 import { fDue, inisial, kunciTag, labelUlang, lewat, penghalang, pics, reviewers, selesai, sisaHari, subHitung, subs, tagsOf } from '~/utils/bd-rumus'
 import { fTglP } from '~/utils/format'
 import BdTagChip from '~/widgets/bd/BdTagChip.vue'
+import BdTanda from '~/widgets/bd/BdTanda.vue'
 
 const props = defineProps<{
   task: BdTask
@@ -43,7 +44,7 @@ const namaReview = computed(() => reviewers(props.task).map(id => props.people.f
     role="button"
     tabindex="0"
     title="Seret untuk pindah kolom"
-    class="group block w-full min-w-0 cursor-grab overflow-hidden rounded-lg border border-l-[3px] bg-default px-4 py-3.5 text-start shadow-panel transition-[transform,box-shadow,border-color] duration-150 ease-laks hover:-translate-y-0.5 hover:border-gold/60 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
+    class="group relative block w-full min-w-0 cursor-grab overflow-hidden rounded-lg border border-l-[3px] bg-default px-4 py-3.5 text-start shadow-panel transition-[transform,box-shadow,border-color] duration-150 ease-laks hover:-translate-y-0.5 hover:border-gold/60 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-primary active:cursor-grabbing"
     :class="[
       hal.length ? 'border-lilac-light' : 'border-default',
       // The left edge tells the deadline at a glance: red overdue, gold due, green done.
@@ -59,6 +60,7 @@ const namaReview = computed(() => reviewers(props.task).map(id => props.people.f
         :class="sel ? 'text-muted line-through' : 'text-highlighted group-hover:text-gold-deep'"
       >{{ task.name }}</span>
     </span>
+    <BdTanda :id="task.id" />
     <span
       v-if="hal.length"
       class="mt-2 flex items-start gap-1 text-[11px] font-semibold text-ink-900"

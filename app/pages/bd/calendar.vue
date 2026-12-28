@@ -13,6 +13,7 @@
 -->
 <script setup lang="ts">
 import type { BdAgenda, BdTask } from '~/composables/useBd'
+import { useBdSegar } from '~/composables/useBdTanda'
 import { bdLangsung, tambalLangsung, useBdState } from '~/composables/useBd'
 import { listReservations } from '~/composables/useReservasi'
 import {
@@ -273,58 +274,13 @@ function dropHari(iso: string) {
   bdLangsung(() => tambalLangsung('tasks', t, { deadline: iso }))
 }
 
-// ---- auto-refresh: fresh state about every 20 s, yielding to the crew ----
-// The old client polled `getAll` on the same cadence
-// (`deploy/bd/index.html:1364`), cancelling or deferring its tick while the
-// crew typed or saved, so keystrokes were never lost and saves never queued
-// behind a poll (`:1330-1362`, `:3119-3120`). Same rule here, like the
-// reservasi dashboard poll (`app/pages/reservasi/dashboard.vue:1448-1470`):
-// an open sheet, a focused field, an in-flight drag, or a fresh scroll skips
-// this tick and the next tick tries again — never a forced redraw.
-const POLL_JEDA = 20000
-let pollTimer: ReturnType<typeof setInterval> | undefined
-let sedangSeret = false
-let akhirGulir = 0
-function tandaiSeret(v: boolean) {
-  sedangSeret = v
-}
-function tandaiGulir() {
-  akhirGulir = Date.now()
-}
-/** True while the crew owns the screen — a refresh now would redraw under them. */
-function pollDitunda() {
-  // An open sheet owns the data (the save it fires refreshes by itself).
-  if (bukaAgenda.value || bukaTask.value) return true
-  // A month-grid deadline drag still in the crew's hands.
-  if (dragId || sedangSeret || Date.now() - akhirGulir < 2000) return true
-  // Focus inside a field: the crew is typing (sheet inputs, quick-add boxes).
-  const el = document.activeElement as HTMLElement | null
-  if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return true
-  return document.visibilityState !== 'visible'
-}
-function tickPoll() {
-  if (pollDitunda()) return
+// An open sheet or confirm owns the data (its save refreshes by itself).
+useBdSegar(() => {
   void muatBd()
   void muatKalEvent()
   void muatKalMkt()
   void muatKalRsv()
-}
-const seretMulai = () => tandaiSeret(true)
-const seretSelesai = () => tandaiSeret(false)
-onMounted(() => {
-  window.addEventListener('dragstart', seretMulai)
-  window.addEventListener('dragend', seretSelesai)
-  window.addEventListener('drop', seretSelesai)
-  window.addEventListener('scroll', tandaiGulir, { passive: true })
-  pollTimer = setInterval(tickPoll, POLL_JEDA)
-})
-onUnmounted(() => {
-  clearInterval(pollTimer)
-  window.removeEventListener('dragstart', seretMulai)
-  window.removeEventListener('dragend', seretSelesai)
-  window.removeEventListener('drop', seretSelesai)
-  window.removeEventListener('scroll', tandaiGulir)
-})
+}, () => bukaAgenda.value || bukaTask.value || !!dragId)
 </script>
 
 <template>

@@ -12,6 +12,7 @@ import {
   bdLangsung, centangSub, hapusTaskDenganUrutan, pesanHapusTask, tambalLangsung,
   toggleTask, useBdState,
 } from '~/composables/useBd'
+import { useBdSegar } from '~/composables/useBdTanda'
 import {
   cariAku, cariTask, cocokTag, fDue, fRp, inisial, opsiTag, pics, projProgress, projTasks, saringArsip, selesai, sisaHari,
   urutDeadline, waktuTerpakai,
@@ -33,7 +34,7 @@ definePageMeta({ access: ['bd'] })
 
 const route = useRoute()
 const me = useMe()
-const { data: state } = useBdState()
+const { data: state, refresh: muatBd } = useBdState()
 const id = String(route.params.id || '')
 
 const p = computed<BdProject | undefined>(() => state.value.projects.find(x => x.id === id))
@@ -111,6 +112,9 @@ function bukaPoSheet(o: BdPo) {
 
 // Plain buttons that write: no double click while the write runs.
 const { jalan, lagi } = useSibuk()
+
+// Changes by others arrive by themselves; an open sheet or confirm owns the data.
+useBdSegar(muatBd, () => bukaProject.value || bukaTask.value || bukaPindah.value || bukaPo.value || !!taskHapus.value)
 </script>
 
 <template>

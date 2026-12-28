@@ -14,6 +14,7 @@ import { IKON_TASK, WARNA_TASK } from '~/utils/status-bd'
 import { fTgl } from '~/utils/format'
 import BdLampiranChip from '~/widgets/bd/BdLampiranChip.vue'
 import BdTagChip from '~/widgets/bd/BdTagChip.vue'
+import BdTanda from '~/widgets/bd/BdTanda.vue'
 
 const props = defineProps<{
   tasks: BdTask[]
@@ -141,6 +142,7 @@ const dlSub = (d?: string) => !!d && /^\d{4}-\d{2}-\d{2}$/.test(d)
             class="block font-semibold leading-snug"
             :class="selesai(t) ? 'text-muted line-through' : 'text-highlighted'"
           >{{ t.name }}</span>
+          <BdTanda :id="t.id" />
           <span class="mt-1.5 flex flex-wrap items-center gap-1.5">
             <AppStatus
               size="sm"

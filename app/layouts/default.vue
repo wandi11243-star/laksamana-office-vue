@@ -9,6 +9,7 @@
 -->
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core'
+import BdStatusSimpan from '~/widgets/bd/BdStatusSimpan.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -138,6 +139,7 @@ onBeforeUnmount(() => {
       </main>
     </div>
 
+    <BdStatusSimpan v-if="key === 'bd'" />
     <AppNavBawah
       v-if="!desktop"
       :key="key"
