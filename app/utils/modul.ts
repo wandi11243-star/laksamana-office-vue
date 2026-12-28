@@ -57,14 +57,14 @@ export const MODUL: Modul[] = [
   { key: 'jadwal', label: 'Roster', desc: 'Jadwal shift & daily worker', icon: 'i-laks-shift', group: 'Tim & Kru', access: ['jadwal', 'dw'] },
   { key: 'akademi', label: 'Akademi', desc: 'Training kru', icon: 'i-laks-academy', group: 'Tim & Kru', access: ['akademi'] },
   { key: 'hr', label: 'Staff Performance', desc: 'Human resource', icon: 'i-laks-users', group: 'Tim & Kru', access: ['hr'] },
-  { key: 'stock', label: 'Stock', desc: 'Ordering, purchasing & HPP', icon: 'i-laks-box', group: 'Operasional', access: ['ordering', 'purchasing', 'usage', 'hpp', 'breakloss', 'tree'] },
+  { key: 'stock', label: 'Stock', desc: 'Order, belanja & HPP', icon: 'i-laks-box', group: 'Operasional', access: ['ordering', 'purchasing', 'usage', 'hpp', 'breakloss', 'tree'] },
   { key: 'reservasi', label: 'Reservasi', desc: 'Booking dan tamu', icon: 'i-laks-calendar', group: 'Operasional', access: ['reservasi'],
     kartu: defineAsyncComponent(() => import('~/widgets/reservasi/KartuReservasi.vue')),
     widgets: [
       defineAsyncComponent(() => import('~/widgets/reservasi/ReservasiHariIni.vue')),
       defineAsyncComponent(() => import('~/widgets/reservasi/DpPerluVerifikasi.vue')),
     ] },
-  { key: 'service_excellent', label: 'Service Excellent', desc: 'Review, feedback, reward', icon: 'i-laks-star', group: 'Operasional', access: ['service_excellent'] },
+  { key: 'service_excellent', label: 'Service Excellent', desc: 'Review & feedback', icon: 'i-laks-star', group: 'Operasional', access: ['service_excellent'] },
   // Read-only board over Marketing, Event, Reservasi and BD. Built in for every
   // account since 27 Sep 2026 (laksamana-api OfficeAccess::builtinModules).
   { key: 'radar', label: 'Radar', desc: 'Pusat koordinasi', icon: 'i-laks-radar', group: 'Operasional', access: ['radar'] },
@@ -84,18 +84,18 @@ export const MODUL: Modul[] = [
   // Static: no backend, no data table, no endpoint (help.md). It carries its own
   // access key so its chapters can be filtered by the key of the module they
   // document (deploy/index.html:1394-1415).
-  { key: 'help', label: 'Panduan Sistem', desc: 'Panduan pemakaian tiap modul', icon: 'i-laks-book', group: 'Lainnya', access: ['help'] },
+  { key: 'help', label: 'Panduan Sistem', desc: 'Panduan tiap modul', icon: 'i-laks-book', group: 'Lainnya', access: ['help'] },
   // Management Compass: read-only figures for investors, summed server-side from
   // the omset daily map (docs/migrasi/investor.md). The card must exist so the
   // key is registered in Kelola Akses (deploy/index.html:1186-1194).
-  { key: 'investor', label: 'Management Compass', desc: 'Ruang management: omset, capaian target, dan laporan', icon: 'i-laks-dollar', group: 'Bisnis & Target', access: ['investor'] },
+  { key: 'investor', label: 'Management Compass', desc: 'Ruang management', icon: 'i-laks-dollar', group: 'Bisnis & Target', access: ['investor'] },
   // Analytics reads the uploaded POS Sales Recapitulation in the browser and
   // answers top menus, hours, tables, talent, errors, promos and trends
   // (docs/migrasi/analytics.md). Its card must exist so the key registers in
   // Kelola Akses (laksamana-office/deploy/index.html:1204-1218).
   // Kantor Virtual (kantor.laksamanamuda.id) shown inside the Office: n8n workflows as a 3D team. Not an
   // access key: whoever administers any module may open it (`boleh`), the same rule Kantor checks itself.
-  { key: 'kantor', label: 'Kantor Virtual', desc: 'Kantor 3D: karyawan n8n, jadwal, token AI', icon: 'i-lucide-building-2', group: 'Bisnis & Target', access: ['kantor'], boleh: adminModulApa, greenfield: true },
+  { key: 'kantor', label: 'Kantor Virtual', desc: 'Karyawan n8n & token AI', icon: 'i-lucide-building-2', group: 'Bisnis & Target', access: ['kantor'], boleh: adminModulApa, greenfield: true },
   { key: 'analytics', label: 'Analytics', desc: 'Analisa Penjualan', icon: 'i-laks-chart', group: 'Bisnis & Target', access: ['analytics'] },
 ]
 
