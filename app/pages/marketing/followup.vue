@@ -10,6 +10,9 @@
       Grouped as Jadwal follow up is (owner, 23 Dec 2026): Terlambat, 7 hari, 30 hari, and the weeks after.
   Opened with the client data's right (layar crm, Database Klien); writing goes through the existing follow-up sheet,
   which stays on this page after saving so the queue can be worked from top to bottom.
+  One list card for all three tabs (28 Dec 2026, the user: "masih bisa dipadatkan"): tabs, search and the PIC pill on
+  top, the groups as chips with counts ("Semua" keeps the urgency order with a thin line per group), ten rows a page,
+  and every row with the client's level tags (Loyal, VIP, Aktif…).
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
@@ -18,7 +21,7 @@ import {
   acaraTahunanMkt, antrianFuMkt, jenisPeluangTahunanMkt, kelompokTahunanMkt, laluHariMkt, leadTanpaJadwalMkt, namaPeluangTahunanMkt, ringkasFuMkt, tanggalPeluangTahunanMkt,
   teksWaFuMkt, teksWaTahunanMkt, tulisUlangMkt, waktuFuMkt, waktuLeadMkt, waktuTahunanMkt,
 } from '~/utils/marketing-antrian'
-import { tglMkt } from '~/utils/marketing'
+import { PER_HAL_MKT, tglMkt } from '~/utils/marketing'
 import { eventFinance } from '~/utils/marketing-uang'
 import { hariIni, rupiah } from '~/utils/format'
 import { ULTAH_ACARA_MKT, bacaPaxMkt, bulanHariLahirMkt, orangMkt, perusahaanMkt, tulisHutMkt } from '~/utils/marketing-profil'
@@ -30,6 +33,8 @@ const router = useRouter()
 const { data: st, error } = useStateMkt()
 const { saya, can } = useAksesMkt()
 const hari = hariIni()
+// The level tags of every row, worked out once for the whole page.
+const tandaKlien = useTandaKlienMkt()
 const bolehCatat = computed(() => can('edit_client'))
 const pengirim = computed(() => String(saya.value?.user.name ?? ''))
 const namaUser = (id?: string) => (id ? st.value.users.find(u => u.id === id)?.name ?? '' : '')
@@ -94,29 +99,30 @@ const opsiTab = computed(() => [
   { value: 'tahunan' as const, label: 'Acara tahunan', icon: 'i-lucide-calendar-sync', jumlah: tahunanPic.value.length },
 ])
 
-// ---- Jadwal follow up: four groups; the long ones (overdue, up to 30 days) open ten at a time ----
-const LANGKAH = 10
-const tampil = ref({ telat: LANGKAH, bulan: LANGKAH })
-watch([pic, q], () => {
-  tampil.value = { telat: LANGKAH, bulan: LANGKAH }
-})
-const kelompok = computed(() => {
-  const isi = (k: BarisFuMkt['kelompok']) => fu.value.filter(b => b.kelompok === k)
-  const telat = isi('telat')
-  const bulan = isi('bulan')
-  return [
-    { key: 'telat', judul: 'Terlambat', isi: telat, tampil: telat.slice(0, tampil.value.telat), ket: 'Sudah lewat tanggal follow up-nya. Yang paling baru terlambat ada di atas.', kosong: 'Tidak ada follow up yang terlambat.' },
-    { key: 'hari', judul: 'Hari ini', isi: isi('hari'), tampil: isi('hari'), ket: undefined, kosong: 'Tidak ada jadwal follow up hari ini.' },
-    { key: 'pekan', judul: '7 hari ke depan', isi: isi('pekan'), tampil: isi('pekan'), ket: 'Mulai besok.', kosong: 'Belum ada jadwal follow up minggu ini.' },
-    { key: 'bulan', judul: '30 hari ke depan', isi: bulan, tampil: bulan.slice(0, tampil.value.bulan), ket: 'Hari ke-8 sampai ke-30. Yang lebih jauh muncul begitu waktunya mendekat.', kosong: 'Belum ada jadwal follow up dalam 30 hari ke depan.' },
-  ]
-})
-function tampilLagi(key: string) {
-  if (key === 'telat' || key === 'bulan') tampil.value[key] += LANGKAH
+// ---- groups: shown as chips over the one list, "Semua" first ----
+interface GrupAntrian<T> {
+  key: string
+  judul: string
+  isi: T[]
+  /** What the group holds: the chip's and the group line's hover text. */
+  ket?: string
+  /** Said in the list while this chip is picked and has no rows. */
+  kosong: string
 }
 
+// ---- Jadwal follow up: four groups ----
+const kelompok = computed<GrupAntrian<BarisFuMkt>[]>(() => {
+  const isi = (k: BarisFuMkt['kelompok']) => fu.value.filter(b => b.kelompok === k)
+  return [
+    { key: 'telat', judul: 'Terlambat', isi: isi('telat'), ket: 'Sudah lewat tanggal follow up-nya. Yang paling baru terlambat ada di atas.', kosong: 'Tidak ada follow up yang terlambat.' },
+    { key: 'hari', judul: 'Hari ini', isi: isi('hari'), ket: undefined, kosong: 'Tidak ada jadwal follow up hari ini.' },
+    { key: 'pekan', judul: '7 hari ke depan', isi: isi('pekan'), ket: 'Mulai besok.', kosong: 'Belum ada jadwal follow up minggu ini.' },
+    { key: 'bulan', judul: '30 hari ke depan', isi: isi('bulan'), ket: 'Hari ke-8 sampai ke-30. Yang lebih jauh muncul begitu waktunya mendekat.', kosong: 'Belum ada jadwal follow up dalam 30 hari ke depan.' },
+  ]
+})
+
 // ---- Acara tahunan: the same groups, then up to 30 days and the weeks after (the list reaches 60 days) ----
-const kelompokTahunan = computed(() => {
+const kelompokTahunan = computed<GrupAntrian<SaranTahunanMkt>[]>(() => {
   const isi = (k: KelompokTahunanMkt) => tahunan.value.filter(s => kelompokTahunanMkt(s) === k)
   // The most recently passed first, as in Jadwal follow up.
   const telat = isi('telat').sort((a, b) => (b.akhir ?? b.perkiraan).localeCompare(a.akhir ?? a.perkiraan))
@@ -127,6 +133,70 @@ const kelompokTahunan = computed(() => {
     { key: 'nanti', judul: 'Lebih dari 30 hari', isi: isi('nanti'), ket: 'Sampai 60 hari ke depan; bukber dan halal bihalal 90 hari.', kosong: 'Tidak ada acara tahunan setelah 30 hari ke depan.' },
   ]
 })
+
+// ---- chip & page: a new tab starts on "Semua"; any change of tab, chip, search or PIC goes back to page 1 ----
+const SEMUA_GRUP = 'semua'
+const grup = ref(SEMUA_GRUP)
+const hal = ref(1)
+watch(tab, () => {
+  grup.value = SEMUA_GRUP
+})
+watch([tab, grup, q, pic], () => {
+  hal.value = 1
+})
+const grupTab = computed<GrupAntrian<unknown>[]>(() => (tab.value === 'jadwal' ? kelompok.value : tab.value === 'tahunan' ? kelompokTahunan.value : []))
+// Only the groups that have rows (and the picked one, so it can be seen and undone); none while the tab is empty.
+const opsiGrup = computed(() => {
+  const total = grupTab.value.reduce((s, g) => s + g.isi.length, 0)
+  if (!total && grup.value === SEMUA_GRUP) return []
+  return [
+    { value: SEMUA_GRUP, label: 'Semua', jumlah: total },
+    ...grupTab.value.filter(g => g.isi.length || g.key === grup.value).map(g => ({ value: g.key, label: g.judul, jumlah: g.isi.length, title: g.ket })),
+  ]
+})
+
+/** The rows of the current page (ten), the page clamped when the list shrank under it (a row saved away). */
+function potong<T>(rows: T[]): T[] {
+  const kini = Math.min(Math.max(1, hal.value), Math.max(1, Math.ceil(rows.length / PER_HAL_MKT)))
+  return rows.slice((kini - 1) * PER_HAL_MKT, kini * PER_HAL_MKT)
+}
+/**
+ * The picked group's rows, or under "Semua" every group in order (the urgency order); a group line (`kepala`) goes
+ * before the first row of each group on the page, also when the group carries on from the page before.
+ */
+function halaman<T>(daftar: GrupAntrian<T>[]) {
+  const semua = grup.value === SEMUA_GRUP
+  const rows = (semua ? daftar : daftar.filter(g => g.key === grup.value)).flatMap(g => g.isi.map((x, i) => ({ x, i, g })))
+  return {
+    total: rows.length,
+    baris: potong(rows).map((r, j) => ({ x: r.x, kepala: semua && (j === 0 || r.i === 0) ? r.g : undefined })),
+  }
+}
+const halFu = computed(() => halaman(kelompok.value))
+const halTahunan = computed(() => halaman(kelompokTahunan.value))
+const halLead = computed(() => potong(lead.value))
+const total = computed(() => (tab.value === 'jadwal' ? halFu.value.total : tab.value === 'tahunan' ? halTahunan.value.total : lead.value.length))
+// A page past the end (the last rows saved away) falls back to the last page for good, so the list does not jump
+// back to the old page number when a row comes in again.
+watch(total, (t) => {
+  const maks = Math.max(1, Math.ceil(t / PER_HAL_MKT))
+  if (hal.value > maks) hal.value = maks
+})
+// One short line in the card when nothing shows: the picked group's own words, else the tab's.
+const kosong = computed(() => {
+  if (total.value) return ''
+  const g = grupTab.value.find(x => x.key === grup.value)
+  if (g) return g.kosong
+  if (tab.value === 'jadwal') return 'Tidak ada follow up yang terlambat, hari ini, atau dalam 30 hari ke depan.'
+  if (tab.value === 'lead') return 'Semua peluang terbuka sudah punya jadwal follow up.'
+  return 'Tidak ada klien yang acara tahunannya jatuh dalam 60 hari ke depan (bukber dan halal bihalal: 90 hari). Kapan seorang klien muncul di sini terlihat di kartu klien, baris Pengingat.'
+})
+// What the tab holds, in one short line (it was a panel description, or a paragraph on Acara tahunan).
+const ketTab = computed(() => ({
+  jadwal: 'Terlambat, hari ini, dan sampai 30 hari ke depan; jadwal yang lebih jauh muncul begitu waktunya mendekat.',
+  lead: 'Peluang terbuka tanpa jadwal follow up, acara terdekat di atas. Begitu hasilnya dicatat, peluang pindah ke Jadwal follow up.',
+  tahunan: 'Acara klien tahun lalu di sekitar tanggal ini, HUT perusahaan, dan acara rutin yang pengingatnya dinyalakan di profil klien. Bukber mengikuti kalender Hijriah.',
+})[tab.value])
 
 // ---- row contents ----
 // Every row says the event first (big) and who it is for second (small): company · person.
@@ -267,101 +337,88 @@ function followUpDariDetail(id: string) {
         />
       </AppStatGrid>
 
-      <AppPanel>
-        <AppSeg
-          v-model="tab"
-          :options="opsiTab"
-          class="mb-3"
-        />
-        <!-- The PIC filter is a pill beside the search, not a wide select (28 Dec 2026, compact filters). -->
-        <div class="flex flex-wrap items-center gap-3">
-          <UInput
-            v-model="q"
-            type="search"
-            icon="i-lucide-search"
-            placeholder="Cari klien, perusahaan, event..."
-            class="w-full min-w-0 sm:w-auto sm:flex-1"
+      <!-- One list card for all three tabs (28 Dec 2026, compact queue): tabs, then the search and the PIC pill, then
+        the groups as chips, the tab's one-line explanation, the rows, and the pager. -->
+      <AppPanel flush>
+        <div class="space-y-3 border-b border-default p-4 lg:px-5">
+          <AppSeg
+            v-model="tab"
+            :options="opsiTab"
           />
-          <AppSaringBaris>
-            <AppSaringPil
-              v-model="pic"
-              label="Marketing PIC"
-              :items="opsiPic"
+          <div class="flex flex-wrap items-center gap-3">
+            <UInput
+              v-model="q"
+              type="search"
+              icon="i-lucide-search"
+              placeholder="Cari klien, perusahaan, event..."
+              aria-label="Cari klien, perusahaan, event"
+              class="w-full min-w-0 sm:w-auto sm:flex-1"
             />
-          </AppSaringBaris>
-        </div>
-      </AppPanel>
-
-      <template v-if="tab === 'jadwal'">
-        <AppPanel
-          v-for="g in kelompok"
-          :key="g.key"
-          :title="g.judul"
-          :count="g.isi.length || undefined"
-          :description="g.isi.length ? g.ket : undefined"
-        >
-          <p
-            v-if="!g.isi.length"
-            class="text-sm text-muted"
-          >
-            {{ g.kosong }}
+            <AppSaringBaris>
+              <AppSaringPil
+                v-model="pic"
+                label="Marketing PIC"
+                :items="opsiPic"
+              />
+            </AppSaringBaris>
+          </div>
+          <AppSeg
+            v-if="opsiGrup.length"
+            v-model="grup"
+            :options="opsiGrup"
+            size="sm"
+            aria-label="Kelompok"
+          />
+          <p class="text-xs text-muted">
+            {{ ketTab }}
           </p>
-          <ul
-            v-else
-            class="divide-y divide-default"
-          >
-            <MarketingAntrianBaris
-              v-for="b in g.tampil"
-              :key="b.kunci"
-              :judul="judulFu(b)"
-              :klien="judulKlien(b.klien)"
-              :sub="subFu(b)"
-              :catatan="ringkasFuMkt(b.terakhir, hari)"
-              :waktu="waktuFuMkt(b)"
-              :pic="namaUser(b.pic)"
-              :hp="b.klien?.hp"
-              :teks-wa="teksWaFuMkt(b, pengirim)"
-              :boleh-catat="bolehCatat"
-              @buka="buka(b.event?.id, b.clientId)"
-              @catat="catat(b.clientId, b.event ? { eventId: b.event.id } : { umum: true })"
-            />
-          </ul>
-          <UButton
-            v-if="g.tampil.length < g.isi.length"
-            :label="`Tampilkan ${Math.min(LANGKAH, g.isi.length - g.tampil.length)} lagi dari ${g.isi.length - g.tampil.length}`"
-            icon="i-lucide-chevron-down"
-            color="neutral"
-            variant="soft"
-            class="mt-4"
-            @click="tampilLagi(g.key)"
-          />
-        </AppPanel>
-      </template>
+        </div>
 
-      <AppPanel
-        v-else-if="tab === 'lead'"
-        title="Lead belum di-follow up"
-        :count="lead.length || undefined"
-        description="Peluang terbuka yang belum punya jadwal follow up. Acara terdekat di atas; begitu hasilnya dicatat, peluang pindah ke Jadwal follow up."
-      >
         <p
-          v-if="!lead.length"
-          class="text-sm text-muted"
+          v-if="kosong"
+          class="px-4 py-5 text-sm text-muted lg:px-5"
         >
-          Semua peluang terbuka sudah punya jadwal follow up.
+          {{ kosong }}
         </p>
-        <ul
-          v-else
-          class="divide-y divide-default"
-        >
+
+        <MarketingAntrianDaftar v-else-if="tab === 'jadwal'">
+          <template
+            v-for="r in halFu.baris"
+            :key="r.x.kunci"
+          >
+            <MarketingAntrianKepala
+              v-if="r.kepala"
+              :judul="r.kepala.judul"
+              :jumlah="r.kepala.isi.length"
+              :ket="r.kepala.ket"
+            />
+            <MarketingAntrianBaris
+              :judul="judulFu(r.x)"
+              :klien="judulKlien(r.x.klien)"
+              :sub="subFu(r.x)"
+              :catatan="ringkasFuMkt(r.x.terakhir, hari)"
+              :waktu="waktuFuMkt(r.x)"
+              :tanda-klien="tandaKlien(r.x.clientId)"
+              :pic="namaUser(r.x.pic)"
+              :hp="r.x.klien?.hp"
+              :teks-wa="teksWaFuMkt(r.x, pengirim)"
+              :boleh-catat="bolehCatat"
+              @buka="buka(r.x.event?.id, r.x.clientId)"
+              @catat="catat(r.x.clientId, r.x.event ? { eventId: r.x.event.id } : { umum: true })"
+            />
+          </template>
+        </MarketingAntrianDaftar>
+
+        <MarketingAntrianDaftar v-else-if="tab === 'lead'">
           <MarketingAntrianBaris
-            v-for="r in lead"
+            v-for="r in halLead"
             :key="r.event.id"
             :judul="r.event.nama"
             :klien="judulKlien(r.klien)"
             :sub="subLead(r)"
             :catatan="catatanLead(r)"
             :waktu="waktuLeadMkt(r)"
+            :tanda-klien="tandaKlien(r.event.clientId)"
             :pic="namaUser(r.event.mktPIC)"
             :hp="r.klien?.hp"
             :teks-wa="teksWaFuMkt(r, pengirim)"
@@ -369,61 +426,42 @@ function followUpDariDetail(id: string) {
             @buka="buka(r.event.id, r.event.clientId)"
             @catat="catat(r.event.clientId, { eventId: r.event.id })"
           />
-        </ul>
-      </AppPanel>
+        </MarketingAntrianDaftar>
 
-      <template v-else>
-        <p class="mb-4 text-sm text-muted">
-          Klien yang tahun lalu mengadakan acara di sekitar tanggal ini, ditambah HUT perusahaan dan acara rutin yang pengingatnya
-          dinyalakan di profil klien. Bukber mengikuti kalender Hijriah, jadi tanggalnya maju sekitar 11 hari tiap tahun.
-        </p>
-        <AppPanel
-          v-if="!tahunan.length"
-          title="Acara tahunan"
-        >
-          <p class="text-sm text-muted">
-            Tidak ada klien yang acara tahunannya jatuh dalam 60 hari ke depan (bukber dan halal bihalal: 90 hari).
-            Kapan seorang klien muncul di sini terlihat di kartu klien, baris Pengingat.
-          </p>
-        </AppPanel>
-        <template v-else>
-          <AppPanel
-            v-for="g in kelompokTahunan"
-            :key="g.key"
-            :title="g.judul"
-            :count="g.isi.length || undefined"
-            :description="g.isi.length ? g.ket : undefined"
+        <MarketingAntrianDaftar v-else>
+          <template
+            v-for="r in halTahunan.baris"
+            :key="r.x.kunci"
           >
-            <p
-              v-if="!g.isi.length"
-              class="text-sm text-muted"
-            >
-              {{ g.kosong }}
-            </p>
-            <ul
-              v-else
-              class="divide-y divide-default"
-            >
-              <MarketingAntrianBaris
-                v-for="s in g.isi"
-                :key="s.kunci"
-                :judul="judulTahunan(s)"
-                :klien="judulKlien(s.klien)"
-                :sub="subTahunan(s)"
-                :catatan="catatanTahunan(s)"
-                :waktu="waktuTahunanMkt(s)"
-                :tanda="tandaTahunan(s)"
-                :pic="namaUser(s.pic)"
-                :hp="s.klien?.hp"
-                :teks-wa="teksWaTahunanMkt(s, pengirim)"
-                :boleh-catat="bolehCatat"
-                @buka="lihatKlien(s.clientId)"
-                @catat="catatTahunan(s)"
-              />
-            </ul>
-          </AppPanel>
-        </template>
-      </template>
+            <MarketingAntrianKepala
+              v-if="r.kepala"
+              :judul="r.kepala.judul"
+              :jumlah="r.kepala.isi.length"
+              :ket="r.kepala.ket"
+            />
+            <MarketingAntrianBaris
+              :judul="judulTahunan(r.x)"
+              :klien="judulKlien(r.x.klien)"
+              :sub="subTahunan(r.x)"
+              :catatan="catatanTahunan(r.x)"
+              :waktu="waktuTahunanMkt(r.x)"
+              :tanda="tandaTahunan(r.x)"
+              :tanda-klien="tandaKlien(r.x.clientId)"
+              :pic="namaUser(r.x.pic)"
+              :hp="r.x.klien?.hp"
+              :teks-wa="teksWaTahunanMkt(r.x, pengirim)"
+              :boleh-catat="bolehCatat"
+              @buka="lihatKlien(r.x.clientId)"
+              @catat="catatTahunan(r.x)"
+            />
+          </template>
+        </MarketingAntrianDaftar>
+
+        <MarketingPager
+          v-model="hal"
+          :total="total"
+        />
+      </AppPanel>
     </MarketingGerbang>
 
     <MarketingClientDetail

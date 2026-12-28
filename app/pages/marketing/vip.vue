@@ -4,7 +4,11 @@
   `vip-<id>` rows (F.8). Assisted counts as turnover once its nominal is in;
   Regular never does. Cancelled keeps its trace; deleted removes it (unless
   the guest already arrived — then it is only marked cancelled).
-  Orphan locks (in Reservasi, not here) are restored with Pulihkan.
+  Orphan locks (in Reservasi, not here) are restored with Pulihkan. From lg
+  up their list is a grid every card joins as a subgrid: the text (as wide as
+  the widest card, at most 48rem), then Pulihkan right after it, then the
+  empty rest, so the buttons line up near the text instead of at the far
+  right (28 Dec 2026, the owner: buttons closer to the text).
   Every save of a locked booking also updates its Reservasi row (name, date,
   hour, pax, tables, DP — owner request, Nov 2026); a new date or hour is
   checked for table clashes first. Tables can be changed from the list too.
@@ -454,13 +458,13 @@ const hal = computed(() => tbl.potong(tbl.susun(daftar.value)))
               @click="pulihkanSemua"
             />
           </div>
-          <ul class="grid grid-cols-1 gap-2">
+          <ul class="grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,max-content)_auto_1fr] lg:gap-x-8">
             <li
               v-for="r in yatim"
               :key="String(r.id)"
-              class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-panel border border-default p-2.5 text-sm"
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-panel border border-default p-2.5 text-sm lg:col-span-full lg:grid lg:grid-cols-subgrid"
             >
-              <div class="min-w-0 flex-1">
+              <div class="min-w-0 flex-1 lg:max-w-3xl">
                 <b>{{ String(r.name ?? '(tanpa nama)') }}</b>
                 <span class="block text-xs text-muted">{{ String(r.date ?? '') }} · {{ String(r.time ?? '') }} · {{ String(r.table ?? '') }} · {{ String(r.status ?? '') }}</span>
               </div>

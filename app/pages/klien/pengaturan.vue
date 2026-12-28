@@ -6,6 +6,9 @@
   who changed clients and settings. All of it is in Marketing's settings document, so it opens to whoever may open
   Marketing › Pengaturan. Data restore / reset from the owner's CRM file is left out on purpose, and access stays
   in Marketing › Kelola Akses.
+  The Paket and Segmen lists (28 Dec 2026, the owner: buttons closer to the text, not at the far right): from lg up
+  each list is a grid that every row joins as a subgrid, so the controls sit in one column right after the widest
+  name (at most 48rem) instead of at the panel's right edge; on a phone they still wrap under the name.
 -->
 <script setup lang="ts">
 import type { SegmenKlienMkt } from '~/utils/marketing-segmen'
@@ -407,13 +410,13 @@ async function simpanUsulan() {
               @click="ubahPaket(null)"
             />
           </template>
-          <ul class="divide-y divide-default">
+          <ul class="divide-y divide-default lg:grid lg:grid-cols-[minmax(0,max-content)_auto_1fr] lg:gap-x-8">
             <li
               v-for="p in paket"
               :key="p.id"
-              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm lg:col-span-full lg:grid lg:grid-cols-subgrid"
             >
-              <span class="min-w-0 flex-1 basis-56">
+              <span class="min-w-0 flex-1 basis-56 lg:max-w-3xl">
                 <b class="block break-words text-highlighted">{{ p.nama }}</b>
                 <span class="block text-xs text-muted">{{ ketPaketMkt(p) }}</span>
               </span>
@@ -461,14 +464,14 @@ async function simpanUsulan() {
           </p>
           <ul
             v-else
-            class="divide-y divide-default"
+            class="divide-y divide-default lg:grid lg:grid-cols-[minmax(0,max-content)_auto_1fr] lg:gap-x-8"
           >
             <li
               v-for="s in segmen"
               :key="s.id"
-              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm lg:col-span-full lg:grid lg:grid-cols-subgrid"
             >
-              <span class="min-w-0">
+              <span class="min-w-0 lg:max-w-3xl">
                 <b class="block break-words text-highlighted">{{ s.nama }}</b>
                 <span class="block text-xs text-muted">{{ ketSaringKlienMkt(s.saring).join(' · ') }}</span>
                 <span class="block text-xs text-muted">{{ jumlahSegmen(s) }} klien sekarang{{ s.oleh ? ` · dibuat ${s.oleh}` : '' }}</span>

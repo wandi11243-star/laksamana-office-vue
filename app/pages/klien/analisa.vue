@@ -3,7 +3,8 @@
   client, total buat acara di LM, omset, PIC)" and "Bisa filter client event (by frekuensi, omset, berapa event,
   detail event)"; the user chose a tab next to Ringkasan and Analitik). One row per client: events held, omset and
   the average in the period; the last event and how often a year over all time; filters for each; sorted by any
-  column; exported to Excel or sent a broadcast as it is filtered. A row opens the client card.
+  column; exported to Excel or sent a broadcast as it is filtered. A row opens the client card. Under each name the
+  client's level and activity tags (KlienTanda), as in every client list.
   Omset counts Event Done only, like the client table's Total Spending. Rules: utils/klien-analisa.ts.
 -->
 <script setup lang="ts">
@@ -33,6 +34,8 @@ const hari = hariIni()
 const kartu = useTemplateRef<{ lihat: (id: string) => void }>('kartu')
 const nilai = (e: EventMkt) => eventFinance(e, st.value.settings).grand
 const namaUser = (id?: string) => (id ? st.value.users.find(u => u.id === id)?.name ?? '—' : '—')
+// Level and activity tags under each name, worked out once for the whole list.
+const tandaKlien = useTandaKlienMkt()
 
 // ---- period ----
 // '12', 'semua' or a year 'YYYY', the same choice as Analitik (utils/klien-periode.ts).
@@ -351,6 +354,10 @@ function buatSiaran() {
                 <p class="num text-xs break-words text-muted [overflow-wrap:anywhere]">
                   {{ barisDua(row.original) }}
                 </p>
+                <KlienTanda
+                  :tanda="tandaKlien(row.original.c.id)"
+                  class="mt-1"
+                />
                 <p
                   v-if="alasanPotensi(row.original)"
                   class="mt-0.5 text-xs break-words text-gold-deep"
@@ -413,6 +420,10 @@ function buatSiaran() {
                   <span class="min-w-0">
                     <span class="block text-base font-bold break-words text-highlighted">{{ perusahaanMkt(r.c) || r.c.nama }}</span>
                     <span class="num block text-xs text-muted">{{ barisDua(r) }}</span>
+                    <KlienTanda
+                      :tanda="tandaKlien(r.c.id)"
+                      class="my-0.5"
+                    />
                     <span
                       v-if="alasanPotensi(r)"
                       class="block text-xs text-gold-deep"

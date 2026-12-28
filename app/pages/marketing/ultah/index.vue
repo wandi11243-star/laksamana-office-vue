@@ -13,6 +13,12 @@
   birthdays, marked as such, with their own greeting text (Pesan ucapan › HUT perusahaan).
 
   Not here, because the server for it does not exist yet: the greeting that sends itself every morning.
+
+  The list column is a size container (28 Dec 2026, the owner: the buttons closer to the text, not at the far right):
+  from lg up, once it is at least 48rem wide, each group's list becomes a three-column grid (text, gift and greeting,
+  empty rest) that UlangTahunBaris rows join as subgrids, so the gift select and "Ucapkan" line up right after the
+  text. Keyed to the column, not the screen, because the calendar shares the row: at 1024-1550px (sidebar open) the
+  column is 390-760px and three columns would squeeze the names, so the rows keep wrapping there.
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
@@ -26,6 +32,8 @@ const {
   hari, clients, baris, belumLengkap, bolehUbah, selesai, tingkat, pernahDeal, pesan, pesanHut, pesanUntuk, sibuk,
   catatUcapan, batalUcapan, ubahHadiah, simpanPesan,
 } = useUlangTahun()
+// The level and activity tags beside each name, worked out once for the whole page (KlienTanda).
+const tandaKlien = useTandaKlienMkt()
 
 const kelompok = computed(() => kelompokUltah(baris.value))
 /** "2 orang · 1 perusahaan": a group holds birthdays and company anniversaries. */
@@ -68,7 +76,8 @@ function followUp(id: string) {
 const usulan = computed(() => bacaUsulanHadiahMkt(st.value.settings.usulanHadiah))
 const isiBaris = (b: BarisUltah) => ({
   b,
-  tingkat: tingkat(b.c),
+  // A company anniversary is the same client: the same tags.
+  tandaKlien: tandaKlien(b.c.id),
   pernahDeal: pernahDeal(b.c),
   nEvent: selesai(b.c).length,
   eventAkhir: eventAkhir(b.c),
@@ -150,7 +159,7 @@ const isiBaris = (b: BarisUltah) => ({
       </AppStatGrid>
 
       <div class="grid items-start lg:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)] lg:gap-6">
-        <div class="min-w-0">
+        <div class="@container min-w-0">
           <AppPanel
             v-for="g in kelompok"
             :key="g.key"
@@ -165,7 +174,7 @@ const isiBaris = (b: BarisUltah) => ({
             </p>
             <ul
               v-else
-              class="divide-y divide-default"
+              class="divide-y divide-default lg:@3xl:grid lg:@3xl:grid-cols-[minmax(0,max-content)_auto_1fr] lg:@3xl:gap-x-8"
             >
               <UlangTahunBaris
                 v-for="b in g.isi"

@@ -48,7 +48,7 @@ import { opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt, oran
 import type { SaringUltah } from '~/utils/ulang-tahun'
 import { OPSI_SARING_ULTAH, sisaUltah, ultahBerikut } from '~/utils/ulang-tahun'
 import {
-  KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt, ketKeaktifanMkt, opsiSaringKeaktifanMkt, opsiSaringTingkatMkt,
+  KEAKTIFAN_MKT, TINGKAT_MKT, opsiSaringKeaktifanMkt, opsiSaringTingkatMkt, tandaKlienMkt,
   syaratTingkatMkt,
 } from '~/utils/marketing-tingkat'
 import { bacaBedaKlienMkt, cariDobelMkt } from '~/utils/marketing-gabung'
@@ -177,13 +177,7 @@ function ultah(c: ClientMkt): { tgl: string, kapan: string, dekat: boolean } | n
  * The tags under a client's name: the level (not "Baru", which most clients are) and the activity, "Aktif"
  * included (owner, 25 Dec 2026), but not "Belum pernah event": there is no activity to tell. Hovering tells why.
  */
-function tandaKlien(c: ClientMkt) {
-  const r = tingkatKlien(c.id)
-  return [
-    ...(r.tingkat === 'baru' ? [] : [{ ...TINGKAT_MKT[r.tingkat], kenapa: alasanTingkatMkt(r) }]),
-    ...(r.keaktifan !== 'belum' ? [{ ...KEAKTIFAN_MKT[r.keaktifan], kenapa: ketKeaktifanMkt(r, tglMkt) }] : []),
-  ]
-}
+const tandaKlien = (c: ClientMkt) => tandaKlienMkt(tingkatKlien(c.id), tglMkt)
 /** Last contact as "12 Des", with the year when it is not this year's. */
 const kontakAkhir = (d: string) => fTglP(d) + (d.slice(0, 4) === hari.slice(0, 4) ? '' : ` ${d.slice(0, 4)}`)
 

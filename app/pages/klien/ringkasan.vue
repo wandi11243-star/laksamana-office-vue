@@ -2,6 +2,9 @@
   Database Klien › Ringkasan (owner, 25 Dec 2026, from the owner's CRM file): the state of the client base on one
   screen, and what is waiting to be done. Every figure is counted from Marketing's clients and events; a figure
   opens the list behind it (the client table with that filter, or the list on this page).
+  From lg up "Perlu dikerjakan" and "Data yang perlu dilengkapi" are grids whose rows are subgrids: the count and the
+  chevron (or "Periksa") sit in one column right after the widest label (at most 48rem), not at the far right
+  (28 Dec 2026, the owner: the rows "masih memanjang").
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
@@ -128,24 +131,26 @@ const dobel = computed(() => (can('del_client')
         </AppStatGrid>
 
         <AppPanel title="Perlu dikerjakan">
-          <ul class="divide-y divide-default">
+          <!-- Columns from lg: icon | label | count | chevron | empty rest. -->
+          <ul class="divide-y divide-default lg:grid lg:grid-cols-[auto_minmax(0,max-content)_auto_auto_1fr] lg:gap-x-3">
             <li
               v-for="k in kerjaan"
               :key="k.label"
+              class="lg:col-span-full lg:grid lg:grid-cols-subgrid"
             >
               <NuxtLink
                 :to="k.to"
-                class="flex items-center gap-3 py-3"
+                class="flex items-center gap-3 py-3 lg:col-span-full lg:grid lg:grid-cols-subgrid"
               >
                 <UIcon
                   :name="k.icon"
                   class="size-5 shrink-0 text-gold-deep"
                 />
-                <span class="min-w-0 flex-1">
+                <span class="min-w-0 flex-1 lg:max-w-3xl">
                   <b class="block text-highlighted">{{ k.label }}</b>
                   <span class="block text-xs text-muted">{{ k.ket }}</span>
                 </span>
-                <b class="num text-xl text-highlighted">{{ k.n }}</b>
+                <b class="num text-right text-xl text-highlighted">{{ k.n }}</b>
                 <UIcon
                   name="i-lucide-chevron-right"
                   class="size-4 shrink-0 text-muted"
@@ -155,20 +160,21 @@ const dobel = computed(() => (can('del_client')
             <li
               v-for="x in tawaran"
               :key="x.p.id"
+              class="lg:col-span-full lg:grid lg:grid-cols-subgrid"
             >
               <NuxtLink
                 :to="{ path: '/klien/tawaran', query: { paket: x.p.id } }"
-                class="flex items-center gap-3 py-3"
+                class="flex items-center gap-3 py-3 lg:col-span-full lg:grid lg:grid-cols-subgrid"
               >
                 <UIcon
                   name="i-lucide-gift"
                   class="size-5 shrink-0 text-gold-deep"
                 />
-                <span class="min-w-0 flex-1">
+                <span class="min-w-0 flex-1 lg:max-w-3xl">
                   <b class="block break-words text-highlighted">Cocok ditawari: {{ x.p.nama }}</b>
                   <span class="block text-xs text-muted">{{ musimPaketMkt(x.p, hari, tglMkt).ket }}</span>
                 </span>
-                <b class="num text-xl text-highlighted">{{ x.calon.length }}</b>
+                <b class="num text-right text-xl text-highlighted">{{ x.calon.length }}</b>
                 <UIcon
                   name="i-lucide-chevron-right"
                   class="size-4 shrink-0 text-muted"
@@ -221,20 +227,22 @@ const dobel = computed(() => (can('del_client')
           title="Data yang perlu dilengkapi"
           description="Makin lengkap, makin tepat saran dan pengingatnya."
         >
-          <ul class="divide-y divide-default">
+          <!-- Columns from lg: label | count | chevron or "Periksa" | empty rest. -->
+          <ul class="divide-y divide-default lg:grid lg:grid-cols-[minmax(0,max-content)_auto_auto_1fr] lg:gap-x-8">
             <li
               v-for="k in daftarKurang"
               :key="k.k"
+              class="lg:col-span-full lg:grid lg:grid-cols-subgrid"
             >
               <button
                 type="button"
-                class="flex w-full items-center gap-3 py-3 text-left"
+                class="flex w-full items-center gap-3 py-3 text-left lg:col-span-full lg:grid lg:grid-cols-subgrid"
                 :aria-expanded="bukaKurang === k.k"
                 :disabled="!k.isi.length"
                 @click="bukaKurang = bukaKurang === k.k ? '' : k.k"
               >
-                <span class="min-w-0 flex-1 text-highlighted">{{ k.label }}</span>
-                <b class="num text-highlighted">{{ k.isi.length }}</b>
+                <span class="min-w-0 flex-1 text-highlighted lg:max-w-3xl">{{ k.label }}</span>
+                <b class="num text-right text-highlighted">{{ k.isi.length }}</b>
                 <UIcon
                   :name="bukaKurang === k.k ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
                   class="size-4 shrink-0 text-muted"
@@ -243,7 +251,7 @@ const dobel = computed(() => (can('del_client')
               </button>
               <div
                 v-if="bukaKurang === k.k && k.isi.length"
-                class="pb-3 pl-3"
+                class="pb-3 pl-3 lg:col-span-full"
               >
                 <KlienDaftar
                   :baris="k.isi"
@@ -253,10 +261,10 @@ const dobel = computed(() => (can('del_client')
             </li>
             <li
               v-if="dobel"
-              class="flex items-center gap-3 py-3"
+              class="flex items-center gap-3 py-3 lg:col-span-full lg:grid lg:grid-cols-subgrid"
             >
-              <span class="min-w-0 flex-1 text-highlighted">Kemungkinan data dobel</span>
-              <b class="num text-highlighted">{{ dobel }}</b>
+              <span class="min-w-0 flex-1 text-highlighted lg:max-w-3xl">Kemungkinan data dobel</span>
+              <b class="num text-right text-highlighted">{{ dobel }}</b>
               <UButton
                 v-if="canView('crm')"
                 label="Periksa"

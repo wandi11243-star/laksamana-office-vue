@@ -180,6 +180,7 @@ export default {
           '*Lead*, *Follow Up*, *Quotation*, dan *Lost* tidak dihitung.',
           'Di kartu klien, tulisan *Alasan tingkat* menyebut berapa event dan berapa rupiah; kapan terakhir datang tertulis di kotak *Event terakhir*.',
           'Pakai saringan *Tingkat* dan *Keaktifan* untuk mencari, misalnya *Klien tidur* yang tingkatnya masih *VIP* atau *Loyal*. *Export Excel* menyertakan kedua kolomnya.',
+          'Tanda tingkat dan keaktifan yang sama juga tampil di bawah nama klien di *Analisa klien*, *Tawaran*, *Kategori & event*, dan di Marketing (*Antrian Follow Up*, daftar kirim *Broadcast WhatsApp*, *Ulang tahun klien*).',
         ] },
         { t: 'langkah', judul: 'Mengubah angkanya', isi: [
           'Buka menu *Pengaturan* di Database Klien, lalu tekan *Ubah aturan*.',

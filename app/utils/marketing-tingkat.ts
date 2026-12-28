@@ -175,6 +175,21 @@ export function ketKeaktifanMkt(r: RingkasKlienMkt, tgl: (d: string) => string):
   return teks.charAt(0).toUpperCase() + teks.slice(1)
 }
 
+/** One tag under a client's name: the level or the activity, coloured, with the reason on hover. */
+export interface TandaKlienMkt { label: string, icon: string, warna: Warna, kenapa: string }
+
+/**
+ * The tags under a client's name wherever a client is listed (Database Klien, Antrian Follow Up, Broadcast,
+ * Ulang tahun…): the level (not "Baru", which most clients are) and the activity, "Aktif" included (owner,
+ * 25 Dec 2026), but not "Belum pernah event": there is no activity to tell. `tgl` writes a date.
+ */
+export function tandaKlienMkt(r: RingkasKlienMkt, tgl: (d: string) => string): TandaKlienMkt[] {
+  return [
+    ...(r.tingkat === 'baru' ? [] : [{ ...TINGKAT_MKT[r.tingkat], kenapa: alasanTingkatMkt(r) }]),
+    ...(r.keaktifan !== 'belum' ? [{ ...KEAKTIFAN_MKT[r.keaktifan], kenapa: ketKeaktifanMkt(r, tgl) }] : []),
+  ]
+}
+
 /** The limits in words, for the note under the table and the form. A measure that is off is not named. */
 export function syaratTingkatMkt(a: AturanTingkatMkt, t: 'vip' | 'loyal' | 'regular'): string {
   const n = a[t].n

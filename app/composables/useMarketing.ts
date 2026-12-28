@@ -27,10 +27,11 @@ import type {
   AktivitasMkt, ClientMkt, EventMkt, FollowupMkt, KolomMkt, RequestDesainMkt, RoleAccMkt, SettingsMkt, UrutMkt, UserMkt, VipMkt,
 } from '~/utils/marketing'
 import {
-  PER_HAL_MKT, SETTING_MKT_BAWAAN, TENGGANG_TUTUP_MKT, bolehAksiMkt, bolehBukaMkt, hariAntaraMkt, normRoleAccMkt, normUserMkt, tutupJadwalKlienMkt, urutAwalMkt, urutMkt,
+  PER_HAL_MKT, SETTING_MKT_BAWAAN, TENGGANG_TUTUP_MKT, bolehAksiMkt, bolehBukaMkt, hariAntaraMkt, normRoleAccMkt, normUserMkt, tglMkt, tutupJadwalKlienMkt, urutAwalMkt, urutMkt,
 } from '~/utils/marketing'
 import { normEventMkt } from '~/utils/marketing-uang'
-import { bacaAturanTingkatMkt, ringkasPerKlienMkt } from '~/utils/marketing-tingkat'
+import { bacaAturanTingkatMkt, ringkasPerKlienMkt, tandaKlienMkt } from '~/utils/marketing-tingkat'
+import type { TandaKlienMkt } from '~/utils/marketing-tingkat'
 import { hariAcaraWIB, tglWIB } from '~/utils/event-hitung'
 import { hariIni } from '~/utils/format'
 import type { PoBdMkt } from '~/utils/marketing-operasional'
@@ -274,6 +275,16 @@ export function useTingkatKlienMkt() {
   const aturan = computed(() => bacaAturanTingkatMkt(data.value.settings.tingkatKlien))
   const semua = computed(() => ringkasPerKlienMkt(data.value.events, data.value.settings, aturan.value, hariIni()))
   return { aturan, ringkas: (id: string) => semua.value(id) }
+}
+
+/**
+ * The level and activity tags of a client (Loyal, VIP, Aktif, Klien tidur…) for any list of clients. Call it ONCE
+ * per page and pass the tags down (`<KlienTanda :tanda="tandaKlien(id)" />`): the levels are worked out over all
+ * events in one go, not per row.
+ */
+export function useTandaKlienMkt() {
+  const { ringkas } = useTingkatKlienMkt()
+  return (id?: string | null): TandaKlienMkt[] => (id ? tandaKlienMkt(ringkas(id), tglMkt) : [])
 }
 
 // ---------------------------------------------------------------- writes

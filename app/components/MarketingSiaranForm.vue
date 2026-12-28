@@ -6,6 +6,8 @@
   Saved in Marketing's settings (`kampanyeWa`), read-modify-write. Rules: utils/marketing-siaran.ts.
   `awal` starts a new one from a list picked elsewhere (Database Klien › Cocok ditawari, Perusahaan, Kategori):
   its name, text and clients; who of them may be sent to is still decided here.
+  In "Lihat detail" each client left out takes two lines: the name and number, then the client's level tags
+  (Loyal, VIP…, 28 Dec 2026) and why they are left out.
 -->
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
@@ -31,6 +33,8 @@ const toast = useToast()
 const { data: st } = useStateMkt()
 const { saya } = useAksesMkt()
 const { ringkas: tingkatKlien } = useTingkatKlienMkt()
+// The level tags of the clients left out, worked out once for the form (only read while "Lihat detail" is open).
+const tandaKlien = useTandaKlienMkt()
 const hari = hariIni()
 
 // Select items cannot hold '', so "everyone" is SEMUA on screen and '' in the filter.
@@ -255,19 +259,18 @@ async function simpan() {
             <li
               v-for="x in rencana.dilewati"
               :key="x.c.id"
-              class="py-2.5"
+              class="py-2"
             >
-              <p class="font-semibold break-words text-highlighted">
-                {{ siapa(x.c) }}
+              <p class="break-words [overflow-wrap:anywhere]">
+                <span class="font-semibold text-highlighted">{{ siapa(x.c) }}</span>
+                <span
+                  v-if="x.c.hp"
+                  class="num text-muted"
+                > · {{ x.c.hp }}</span>
               </p>
-              <p
-                v-if="x.c.hp"
-                class="num text-muted"
-              >
-                {{ x.c.hp }}
-              </p>
-              <p class="break-words text-muted">
-                {{ ketLewat(x) }}
+              <p class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
+                <KlienTanda :tanda="tandaKlien(x.c.id)" />
+                <span class="min-w-0 break-words">{{ ketLewat(x) }}</span>
               </p>
             </li>
           </ul>
