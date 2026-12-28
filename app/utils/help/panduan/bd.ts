@@ -53,8 +53,12 @@ export default {
             + 'Kalau memilih beberapa tag, task yang punya salah satunya ikut tampil. Persentase project tetap dihitung dari semua task.' },
         { t: 'catatan', nada: 'info', judul: 'Perubahan task langsung tampil',
           isi: 'Memindah, mencentang, menambah, dan mengedit task langsung terlihat; penyimpanannya berjalan di belakang. '
+            + 'Selama menyimpan ada tanda *Menyimpan…* di pojok bawah dan ikon berputar di kartunya, lalu berubah jadi *Tersimpan*. '
             + 'Kalau gagal (mis. internet putus atau task baru saja diubah orang lain), task kembali seperti semula dan muncul pesan. Form edit terbuka lagi dengan isianmu. '
             + 'Tulisan *Task diperbarui* baru muncul setelah benar-benar tersimpan. Menghapus task dan menyetujui review tetap menunggu server.' },
+        { t: 'catatan', nada: 'info', judul: 'Perubahan dari orang lain',
+          isi: 'Papan memperbarui diri kira-kira tiap 20 detik, dan langsung saat kamu kembali ke tab ini. Task yang baru diubah atau ditambah orang lain diberi label *Baru diubah* beserta namanya selama 1 menit. '
+            + 'Kalau task itu kamu pegang atau kamu review, muncul juga pesan di pojok bawah. Papan tidak diperbarui saat kamu sedang mengetik, menyeret kartu, atau membuka form.' },
         { t: 'catatan', nada: 'info', judul: 'Mencari task',
           isi: 'Kotak *Cari* ada di *My Task*, *Projects*, di dalam satu project, *Daily Task*, dan *Recurring Task*. '
             + 'Daftar, Kanban, dan Timeline langsung menampilkan yang cocok saja saat kamu mengetik. '

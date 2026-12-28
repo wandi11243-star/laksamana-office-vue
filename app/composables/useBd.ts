@@ -19,10 +19,12 @@
 import type { Versi } from '~/utils/versi'
 import { ifMatch, tanganiKonflik, tulisBerVersi, versiDari } from '~/utils/versi'
 import { TUNDA, buatLapisan, gantiBaris, type BarisLapis } from '~/utils/bd-lapis'
-import { cekBolehDone, deps, labelUlang, normalisasiStatus, normResp, penunggu, pesanTunggu, rantaiUlang, segarkanProgress, selesai, urutanSisip } from '~/utils/bd-rumus'
+import { cariAku, cekBolehDone, deps, labelUlang, normalisasiStatus, normResp, pelaksana, penunggu, pesanTunggu, rantaiUlang, reviewers, segarkanProgress, selesai, urutanSisip } from '~/utils/bd-rumus'
 import { isAdminOf, type Me } from '~/composables/useMe'
 import { BATAS_TULIS_PARALEL, hitungBerhasilParalel, petaParalel } from '~/utils/paralel'
 import type { RencanaPindah } from '~/utils/bd-pindah'
+import { catatSimpan, kabarkanPerubahan, pasangTanda } from '~/composables/useBdTanda'
+import { perubahanOrangLain } from '~/utils/bd-tanda'
 
 /** API resource names (`docs/api/bd.md:40`). */
 export type BdResource = 'people' | 'projects' | 'tasks' | 'routines' | 'coord-requests' | 'purchase-orders' | 'purchase-requests' | 'agenda'
@@ -425,7 +427,22 @@ let akhirTulis = 0
 async function muatState(): Promise<BdState> {
   const mulai = mulaiBaca = lapisan.tanda()
   const s = normState((await getBdState()).data)
-  return { ...s, tasks: lapisan.tindih('tasks', s.tasks, mulai), projects: lapisan.tindih('projects', s.projects, mulai) }
+  const baru = { ...s, tasks: lapisan.tindih('tasks', s.tasks, mulai), projects: lapisan.tindih('projects', s.projects, mulai) }
+  tandaiPerubahan(baru)
+  return baru
+}
+
+/** Compare a fresh read with the board on screen and point out what others changed. */
+function tandaiPerubahan(baru: BdState) {
+  const app = tryUseNuxtApp()
+  const lama = app?.payload.data['bd-state'] as BdState | undefined
+  const me = app?.vueApp.runWithContext(() => useMe().value)
+  if (!lama || !me) return
+  const ubah = perubahanOrangLain(lama.tasks, baru.tasks, me.name)
+  if (!ubah.length) return
+  const aku = cariAku(baru.people, me)?.id
+  const milikku = new Set(baru.tasks.filter(t => aku && (pelaksana(t).includes(aku) || reviewers(t).includes(aku))).map(t => t.id))
+  kabarkanPerubahan(ubah, ubah.filter(p => milikku.has(p.id)))
 }
 
 /**
@@ -520,7 +537,7 @@ function toastBd() {
  * overwrites another person's work.
  */
 export async function bdSimpan<T>(aksi: () => Promise<T>, sukses: string): Promise<boolean> {
-  return tulisBerVersi(aksi, { sukses, muatUlang: () => refreshNuxtData(['bd-state', 'bd-settings']) })
+  return catatSimpan(() => tulisBerVersi(aksi, { sukses, muatUlang: () => refreshNuxtData(['bd-state', 'bd-settings']) }), ok => ok)
 }
 
 /**
@@ -529,7 +546,7 @@ export async function bdSimpan<T>(aksi: () => Promise<T>, sukses: string): Promi
  * the daily focus). A failure still speaks.
  */
 export async function bdTulisDiam<T>(aksi: () => Promise<T>): Promise<boolean> {
-  return tulisBerVersi(aksi, { muatUlang: () => refreshNuxtData(['bd-state', 'bd-settings']) })
+  return catatSimpan(() => tulisBerVersi(aksi, { muatUlang: () => refreshNuxtData(['bd-state', 'bd-settings']) }), ok => ok)
 }
 
 // ---------------------------------------------------------------- instant writes
@@ -599,14 +616,19 @@ async function tulisLangsung(
   const baris = { ...baru, updatedAt: dasar?.updatedAt, [TUNDA]: janji }
   const token = lapisan.pasang(res, dasar, baris)
   tampilkanBaris(res, id, baris)
+  pasangTanda(id, { jenis: 'menyimpan' })
   try {
-    const server = await jalan
+    const server = await catatSimpan(() => jalan)
     if (res === 'tasks') server.status = normalisasiStatus(server.status)
-    tampilkanBaris(res, id, lapisan.berhasil(res, token, server))
+    const tampil = lapisan.berhasil(res, token, server)
+    tampilkanBaris(res, id, tampil)
+    // A newer change to this row is still travelling: its own answer sets the tick.
+    if (tampil === server) pasangTanda(id, { jenis: 'tersimpan' })
   }
   catch (e) {
     // The first refusal already put the row back.
     if (!(e instanceof PendahuluGagal)) tampilkanBaris(res, id, lapisan.gagal(res, id))
+    pasangTanda(id, { jenis: 'gagal' })
     throw e
   }
   finally {

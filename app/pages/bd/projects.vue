@@ -13,6 +13,7 @@ import type { BdProject, BdTask } from '~/composables/useBd'
 import {
   bdLangsung, centangSub, hapusTaskDenganUrutan, pesanHapusTask, tambalLangsung, toggleTask, useBdState,
 } from '~/composables/useBd'
+import { useBdSegar } from '~/composables/useBdTanda'
 import {
   PILIHAN_SEMUA, PROJ_STAGES, cariAku, cariTask, cocokKata, cocokTag, divisiTerpakai, lingkupIds, opsiTag, pelaksana, pics, saringArsip, saringLingkup,
   tasksPerluDitutup, todayISO, urutDeadline, urutProjectPerhatian, type ModeArsip,
@@ -30,7 +31,7 @@ import BdTaskTree from '~/widgets/bd/BdTaskTree.vue'
 definePageMeta({ access: ['bd'] })
 
 const me = useMe()
-const { data: state } = useBdState()
+const { data: state, refresh: muatBd } = useBdState()
 const fPics = useState<string[]>('bd-fPics', () => [])
 /** Business groups (lower-cased names; `TANPA_GRUP` = project without one); empty = all. */
 const TANPA_GRUP = '__tanpa__'
@@ -227,6 +228,9 @@ watch([q, () => f.value.view], async () => {
   await nextTick()
   gantt.value?.bukaSemua()
 })
+
+// Changes by others arrive by themselves; an open sheet or confirm owns the data.
+useBdSegar(muatBd, () => bukaProject.value || bukaTask.value || stageSheet.value || !!taskHapus.value)
 </script>
 
 <template>
