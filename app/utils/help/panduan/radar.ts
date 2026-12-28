@@ -70,6 +70,9 @@ export default {
             + 'tampil di panel detail dan di detail lengkap. Kalau belum diisi, tabelnya tidak muncul.' },
         { t: 'catatan', nada: 'info', judul: 'DP Reservasi VIP',
           isi: 'Detail Reservasi VIP menyebut DP-nya: *Sudah DP* atau *Belum DP*. Nominal dan rekeningnya hanya tampil untuk Head dan admin Radar.' },
+        { t: 'catatan', nada: 'info', judul: 'Dokumen pendukung Reservasi VIP',
+          isi: 'Berkas yang diunggah Marketing di *Dokumen pendukung* tampil di panel detail dan di detail lengkap; gambarnya ikut tercetak. '
+            + 'Radar bisa dibuka semua akun Office, jadi jangan menaruh bukti transfer atau dokumen rahasia di sana. Bukti yang diunggah di bagian DP tidak ikut tampil.' },
         { t: 'catatan', nada: 'awas', judul: 'Pax Reservasi VIP TIDAK dijumlahkan ke Total pax',
           isi: 'Reservasi VIP juga mengunci meja di modul Reservasi, jadi tamunya bisa terhitung '
             + 'dua kali. Angkanya tetap ditampilkan terpisah — angka yang mungkin berganda lebih '

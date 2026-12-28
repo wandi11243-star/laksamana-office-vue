@@ -40,18 +40,16 @@ const dicetak = new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeSt
 
 // key → object URL (or '' = failed). Revoked when the page leaves.
 const berkasUrl = ref<Record<string, string>>({})
-watch(() => d.value?.mkt, async (mkt) => {
-  if (!mkt) return
-  for (const r of detailFields(mkt.detail)) {
-    for (const l of r.lampiran ?? []) {
-      if (l.key in berkasUrl.value) continue
-      berkasUrl.value[l.key] = 'memuat'
-      try {
-        berkasUrl.value[l.key] = await getRadarFileUrl(l.key, props.asal)
-      }
-      catch {
-        berkasUrl.value[l.key] = ''
-      }
+watch(d, async (v) => {
+  const semua = [...detailFields(v?.mkt?.detail ?? {}).flatMap(r => r.lampiran ?? []), ...(v?.vip?.lampiran ?? [])]
+  for (const l of semua) {
+    if (l.key in berkasUrl.value) continue
+    berkasUrl.value[l.key] = 'memuat'
+    try {
+      berkasUrl.value[l.key] = await getRadarFileUrl(l.key, props.asal)
+    }
+    catch {
+      berkasUrl.value[l.key] = ''
     }
   }
 }, { immediate: true })
@@ -166,6 +164,11 @@ const metaEvt = computed<[string, string][]>(() => {
 const desk = computed(() => (d.value?.event?.description ? tanpaTag(d.value.event.description) : ''))
 const noTalentEvt = computed(() => (desk.value ? 2 : 1))
 const noCatatanVip = computed(() => (klienVip.value.length ? 2 : 1))
+const noLampiranVip = computed(() => noCatatanVip.value + (d.value?.vip?.catatan.trim() ? 1 : 0))
+const lampiranVip = computed<BarisDetail[]>(() => {
+  const l = d.value?.vip?.lampiran ?? []
+  return l.length ? [{ k: 'lampiran', label: `${l.length} berkas`, teks: '', lampiran: l }] : []
+})
 
 const cetak = () => cetakPdf(namaBerkas('Detail', d.value?.judul))
 </script>
@@ -387,6 +390,23 @@ const cetak = () => cetakPdf(namaBerkas('Detail', d.value?.judul))
           <p class="whitespace-pre-wrap rounded-xl border border-default p-3 text-sm">
             {{ uangTeks('', d.vip.catatan.trim()) }}
           </p>
+        </section>
+
+        <section
+          v-if="lampiranVip.length"
+          class="mb-5 break-inside-avoid last:mb-0"
+        >
+          <h3 class="mb-2 flex items-center gap-2 border-b border-default pb-2 text-sm font-semibold text-highlighted">
+            <span class="flex h-6 min-w-10 items-center justify-center rounded-md bg-yellow-light px-2 text-xs font-bold text-yellow-dark num">
+              {{ noLampiranVip }}
+            </span>
+            Dokumen pendukung
+          </h3>
+          <RadarDokumenIsi
+            :baris="lampiranVip"
+            :url-of="urlOf"
+            :sedang-memuat="sedangMemuat"
+          />
         </section>
       </template>
 

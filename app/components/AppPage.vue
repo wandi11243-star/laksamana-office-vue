@@ -13,9 +13,8 @@ defineProps<{
   /** A small capital line above the title (the old pages' date or section label, e.g. "Senin, 16 November 2026"). */
   kicker?: string
   back?: { label: string, to: string }
-  // A narrower column for launcher-style pages (Beranda) that read better
-  // with breathing room left and right on wide screens.
-  narrow?: boolean
+  /** The launcher (Beranda) has no sidebar, so it may use nearly the whole screen. */
+  lebar?: boolean
   /** Printing shows only the page's document: the back link and the title head stay off the paper. */
   cetakIsiSaja?: boolean
 }>()
@@ -24,7 +23,7 @@ defineProps<{
 <template>
   <div
     class="mx-auto w-full"
-    :class="narrow ? 'max-w-6xl' : 'max-w-[1400px]'"
+    :class="lebar ? 'max-w-[1760px]' : 'max-w-[1400px]'"
   >
     <ULink
       v-if="back"

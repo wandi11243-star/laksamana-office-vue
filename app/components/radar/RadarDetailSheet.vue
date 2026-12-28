@@ -207,6 +207,13 @@ const desk = computed(() => (detail.value?.event?.description ? tanpaTag(detail.
             {{ uangTeks('', detail.vip.catatan.trim()) }}
           </p>
         </template>
+        <template v-if="detail.vip.lampiran?.length">
+          <AppSectionTitle title="Dokumen pendukung" />
+          <RadarBerkas
+            :berkas="detail.vip.lampiran"
+            class="mb-4"
+          />
+        </template>
       </template>
 
       <template v-else-if="detail?.event">
