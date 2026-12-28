@@ -14,7 +14,7 @@
 import type { BdLampiran, BdPerson, BdProject, BdSubtask, BdTask } from '~/composables/useBd'
 import { LAMPIRAN_TERIMA, bdLangsung, buatLangsung, capPenugasan, gantiLangsung, hapusTaskDenganUrutan, lampiranSah, pesanHapusTask, putSetelan, tambalLangsung, tolakLampiran, unggahLampiranBd, useBdSettings, versiSetelan } from '~/composables/useBd'
 import {
-  PILIHAN_TANPA, PRIORITAS, STATUS_FLOW, TAG_PALET, TASK_TIPE, ULANG, cekBolehDone, deps, divisiBawaan, gayaTag, jamValid, kruTersedia,
+  PILIHAN_TANPA, PRIORITAS, STATUS_FLOW, TAG_PALET, ULANG, cekBolehDone, deps, divisiBawaan, gayaTag, jamValid, kruTersedia,
   kunciTag, labelUlang, menungguTransitif, opsiDivisi, opsiProject as opsiProjectBd, parseUlang, pesanTunggu, pics, reviewers, segarkanProgress, selesai, semuaTag, setPics, subs, susunUlang, tagsOf, todayISO, uidBd,
   warnaAcakTag, warnaTag,
   type UlangRumus,
@@ -30,7 +30,6 @@ import BdPicPicker from '~/widgets/bd/BdPicPicker.vue'
 const props = defineProps<{
   task?: BdTask | null
   presetProject?: string | null
-  presetDaily?: boolean
   /** All tasks: order candidates + the waiters named on delete. */
   tasks: BdTask[]
   projects: BdProject[]
@@ -251,8 +250,8 @@ watch(open, (o) => {
     f.start = ''
     f.deadline = todayISO()
     f.jam = ''
-    f.project = props.presetDaily ? null : (props.presetProject || null)
-    f.daily = !!props.presetDaily
+    f.project = props.presetProject || null
+    f.daily = false
     f.ulang = ''
     f.important = true
     f.urgent = false
@@ -404,8 +403,8 @@ function simpan() {
   if (Object.keys(gabungWarna).some(k => warnaSimpan.value[k] !== gabungWarna[k])) {
     void tulisBerVersi(() => putSetelan('tagWarna', gabungWarna, versiWarna.value), { muatUlang: () => refreshNuxtData('bd-settings') })
   }
-  const daily = f.daily
-  if (daily) f.project = null
+  // Old Daily Task flag: kept as it is, dropped once the task enters a project.
+  const daily = f.daily && !f.project
   // Changing the project moves the task: an order only holds inside one
   // project, so the ones that would reach across are dropped (same rules as
   // "Pindahkan Task", app/utils/bd-pindah.ts). Untouched when the project stays.
@@ -444,6 +443,7 @@ function simpan() {
     div: f.div,
     status: f.status,
     priority: f.priority,
+    // A plain label nobody picks any more (owner, Dec 2026); old rows keep theirs.
     type: f.type,
     start: f.start || '',
     deadline,
@@ -541,17 +541,16 @@ async function hapus() {
       </UFormField>
       <UFormField
         label="Project (opsional)"
-        :help="f.daily ? 'Daily Task tidak masuk project mana pun.' : 'Ganti untuk memindahkan task ini ke project lain. Urutan ke task di project lama dilepas saat disimpan.'"
+        help="Ganti untuk memindahkan task ini ke project lain. Urutan ke task di project lama dilepas saat disimpan."
       >
         <USelect
-          :model-value="f.daily ? PILIHAN_TANPA : (f.project ?? PILIHAN_TANPA)"
+          :model-value="f.project ?? PILIHAN_TANPA"
           :items="opsiProject"
-          :disabled="f.daily"
           class="w-full"
           @update:model-value="(v: string | undefined) => { f.project = !v || v === PILIHAN_TANPA ? null : v }"
         />
       </UFormField>
-      <div class="grid gap-4 *:min-w-0 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid gap-4 *:min-w-0 sm:grid-cols-3">
         <UFormField label="Divisi">
           <USelect
             v-model="f.div"
@@ -570,13 +569,6 @@ async function hapus() {
           <USelect
             v-model="f.priority"
             :items="PRIORITAS"
-            class="w-full"
-          />
-        </UFormField>
-        <UFormField label="Tipe">
-          <USelect
-            v-model="f.type"
-            :items="TASK_TIPE"
             class="w-full"
           />
         </UFormField>
@@ -708,7 +700,7 @@ async function hapus() {
           />
         </UFormField>
       </div>
-      <div class="grid gap-4 *:min-w-0 sm:grid-cols-2">
+      <div class="grid gap-4 *:min-w-0">
         <UFormField
           label="Berulang"
           :help="`Kosongkan deadline untuk memakai jadwal yang sudah ada, tanggal mulai, atau hari ini. Task masuk Doing pada tanggal jadwalnya dan task berikutnya dibuat setelah Done.${labelUlang(f.ulang === '__kustom' ? ulangKustom : f.ulang, f.deadline) ? ` ${labelUlang(f.ulang === '__kustom' ? ulangKustom : f.ulang, f.deadline)}.` : ''}`"
@@ -719,15 +711,6 @@ async function hapus() {
             class="w-full"
             @update:model-value="(v: string | undefined) => { f.ulang = !v || v === PILIHAN_TANPA ? '' : v; if (f.ulang === '__kustom' || f.ulang.startsWith('k/')) kustomDari(f.ulang === '__kustom' ? ulangKustom : f.ulang, f.deadline) }"
           />
-        </UFormField>
-        <UFormField
-          label="Daily Task"
-          help="Daily Task tidak masuk project mana pun."
-        >
-          <label class="flex min-h-9 cursor-pointer items-center gap-2 rounded-field border border-default bg-default px-3 py-2 text-sm">
-            <UCheckbox v-model="f.daily" />
-            Masuk Daily Task
-          </label>
         </UFormField>
       </div>
       <div

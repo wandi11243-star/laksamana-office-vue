@@ -223,7 +223,7 @@ async function hentikan() {
                   {{ polaLabel(s) }}
                 </span>
                 <span>·</span>
-                <span>{{ s.head.daily ? 'Daily Task' : namaProject(s.head.project) }}</span>
+                <span>{{ namaProject(s.head.project) }}</span>
               </span>
             </button>
             <AppStatus
@@ -378,10 +378,10 @@ async function hentikan() {
           </template>
           <template #tempat-cell="{ row }">
             <AppStatus
-              v-if="row.original.head.daily || row.original.head.project"
+              v-if="row.original.head.project"
               size="sm"
             >
-              {{ row.original.head.daily ? 'Daily Task' : namaProject(row.original.head.project) }}
+              {{ namaProject(row.original.head.project) }}
             </AppStatus>
             <span
               v-else

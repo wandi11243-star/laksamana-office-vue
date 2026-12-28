@@ -34,8 +34,6 @@ const props = withDefaults(defineProps<{
   tagPreset?: string[]
   /** Priority for cards added here, so a card added under a priority filter stays in view. */
   prioPreset?: string
-  /** Daily board: cards added here are Daily Tasks, never in a project. */
-  dailyDefault?: boolean
   /** Card order; deadline keeps the old "dragged cards at the bottom" rule. */
   urut?: ModeUrut
 }>(), {
@@ -109,8 +107,7 @@ async function tambahKartu(st: string) {
     priority: props.prioPreset || 'Medium',
     deadline: '',
     type: props.projectPreset ? 'Project' : 'Ad-hoc',
-    project: props.dailyDefault ? null : (props.projectPreset || null),
-    daily: !!props.dailyDefault,
+    project: props.projectPreset || null,
     important: true,
     urgent: false,
     progress: 0,
@@ -145,7 +142,6 @@ async function tambahKartu(st: string) {
         :semua="bank"
         :people="people"
         :project-name="showProject ? namaProject(item.project) : undefined"
-        :show-daily="showProject"
         :dragging="dragging"
         draggable="true"
         @dragstart="dragStart"

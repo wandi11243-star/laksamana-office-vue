@@ -123,8 +123,6 @@ export const PILIHAN_TANPA = '__tanpa__'
 export const PR_FLOW = ['Draft', 'Diajukan', 'Disetujui', 'Selesai']
 /** `PO_SELESAI` — the final stage, written once. */
 export const PO_SELESAI = 'Diterima'
-/** `TASK_TIPE`. */
-export const TASK_TIPE = ['Ad-hoc', 'Rutin', 'Project']
 /** `FREQ`. */
 export const FREQ = ['Daily', 'Weekly', 'Monthly', 'Custom']
 /** `AGENDA_TIPE`. */
@@ -1277,12 +1275,6 @@ export function gulirPatch(t: BdTask, hariIni: string): Partial<BdTask> | null {
   }
   if (tglSah(t.start)) patch.start = tambahHari(t.start as string, geser)
   return patch
-}
-
-/** `tempatLabel` — where a task lives: Daily Task, its project id, or "—". */
-export function tempatLabel(t: { daily?: boolean, project?: string | null }): string {
-  if (t.daily) return 'Daily Task'
-  return t.project || '—'
 }
 
 // ─────────────────────────── task order (owner request, 28 Nov 2026) ──

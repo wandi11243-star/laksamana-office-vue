@@ -11,6 +11,8 @@ import { berulang, cariAku, catIniAku, lewat, selesai, todayISO, tugasSaya, unda
 // by the API), only the menu entries are gone. Old addresses redirect:
 // /bd/tasks → My Task (the tasks page itself redirects).
 //
+// Daily Task left the menu Dec 2026 (owner): /bd/daily → My Task.
+//
 // `projectDetail` and `prDetail` are NOT entries here: the old panel opened them
 // from a card (`bukaProject` / `bukaPr`), never from the menu.
 //
@@ -22,7 +24,6 @@ const bolehBd = (key: string) => (me: Me) => !layarTersembunyiBd(me).includes(ke
 export const LAYAR_BD: Layar[] = [
   { key: 'dashboard', label: 'Dashboard', desc: 'Kondisi hari ini — task, project & purchasing', icon: 'i-lucide-layout-dashboard', to: '/bd/dashboard', grup: 'Workspace' },
   { key: 'mytask', label: 'My Task', desc: 'Task yang kamu pegang — yang telat, minggu ini, dan yang masih menunggu task lain', icon: 'i-lucide-list-checks', to: '/bd/mytask', grup: 'Workspace', boleh: bolehBd('mytask') },
-  { key: 'daily', label: 'Daily Task', desc: 'Pekerjaan harian tim — bisa berulang otomatis (harian, hari kerja, mingguan, bulanan)', icon: 'i-lucide-repeat', to: '/bd/daily', grup: 'Workspace', boleh: bolehBd('daily') },
   { key: 'recurring', label: 'Recurring Task', desc: 'Semua task berulang — maju sendiri ke jadwal berikutnya, ditandai Done atau tidak', icon: 'i-lucide-history', to: '/bd/recurring', grup: 'Workspace', boleh: bolehBd('recurring') },
   { key: 'projects', label: 'Projects', desc: 'Pekerjaan besar berjangka + milestone', icon: 'i-lucide-folder-kanban', to: '/bd/projects', grup: 'Workspace', boleh: bolehBd('projects') },
   { key: 'calendar', label: 'Calendar', desc: 'Deadline, milestone & agenda', icon: 'i-lucide-calendar-days', to: '/bd/calendar', grup: 'Workspace', boleh: bolehBd('calendar') },
