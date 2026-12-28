@@ -442,8 +442,9 @@ const opsiVendor = (o: OrderStock) => {
 }
 /** Effective vendor: the shopper's pick, defaulting to the vendor open on the arrival date. */
 const vendorEfektif = (o: OrderStock) => vendorPilih.value[o.nomorOrder] || pilihanHari(o).pakai || utamaVend(o)
-/** The item's main vendor and backups, for the Order pop-up's closed-day advice. */
-const pemasokOf = (o: OrderStock) => ({ utama: utamaVend(o), cadangan: cadanganOf(o.item) })
+/** The item's main vendor and backups, for the Order pop-up's choices and closed-day advice.
+ *  A line that already carries another vendor keeps the item's own main vendor as a backup. */
+const pemasokOf = (o: OrderStock) => ({ utama: utamaVend(o), cadangan: [utamaOf(o.item), ...cadanganOf(o.item)].filter(v => v && v !== utamaVend(o)) })
 /** The pickup date is judged on the MAIN vendor, never the dropdown pick (old `:3236-3249`). */
 const perluJadwal = (o: OrderStock) => !dariCk(o) && !tanpaVendor(o) && !!vendorMap.value[utamaVend(o)]?.perluJadwalJemput
 

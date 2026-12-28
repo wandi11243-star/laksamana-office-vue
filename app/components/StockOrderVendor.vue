@@ -1,6 +1,7 @@
 <!--
   Stock › Purchasing › Monitor Order › Order (owner, Dec 2026): a recap of the
-  whole queue where quantity and vendor can be changed and a line left out, then
+  whole queue, one card per vendor and arrival date. A card moves or leaves out
+  all its goods at once; opened, each line has its own quantity and vendor. Then
   one WhatsApp message per vendor and arrival date, sent from the Purchasing
   number by the server. Sent lines are archived by the server.
 
@@ -13,7 +14,8 @@ import { useEventListener } from '@vueuse/core'
 import type { OrderStock, VendorStock } from '~/composables/useStock'
 import { kirimVendorWa, laporVendorWa, listOrders, statusVendorWa } from '~/composables/useStock'
 import { apiErrorMessage } from '~/composables/useApi'
-import { barisOrderVendor, kurangBaris, pesanPerVendor, type BarisOrderVendor, type PesanVendor } from '~/utils/order-vendor'
+import { barisOrderVendor, kelompokVendor, kurangBaris, pesanPerVendor, tujuanKelompok, vendorTerdaftar, type BarisOrderVendor, type PesanVendor } from '~/utils/order-vendor'
+import { tulisAngka } from '~/utils/angka'
 import { tglPendek, ymdLokal } from '~/utils/format'
 import { namaHariTgl, vendorBuka, vendorTutupTgl } from '~/utils/vendor-tutup'
 
@@ -23,7 +25,7 @@ const props = defineProps<{
   layak: (o: OrderStock) => boolean
   /** The vendor a line starts with. */
   vendorAwal: (o: OrderStock) => string
-  /** The line's main vendor and its backups, for the advice when one is closed. */
+  /** The line's main vendor and its backups: its choices, and the advice when one is closed. */
   pemasok: (o: OrderStock) => { utama: string, cadangan: string[] }
   /** Event menus still to order, which live in the Event tab. */
   eventBelum: number
@@ -55,8 +57,11 @@ async function muat() {
     asli.value = Object.fromEntries(rows.map(o => [o.nomorOrder, o]))
     versi.value = Object.fromEntries(Object.entries(r.versions).map(([k, v]) => [k, String(v)]))
     wa.value = s
+    bebas.value = new Set()
     baris.value = rows.map(o => barisOrderVendor(o, props.vendorAwal(o), hariIni))
       .sort((a, b) => a.tgl.localeCompare(b.tgl) || a.vendor.localeCompare(b.vendor) || a.item.localeCompare(b.item))
+    // Closed at first, so the vendors read as a list; only what still needs a vendor stands open.
+    terbuka.value = new Set(grup.value.filter(g => !g.vendor).map(g => g.kunci))
   }
   catch (e) {
     galat.value = apiErrorMessage(e)
@@ -74,14 +79,78 @@ watch(open, (v) => {
 
 const petaVendor = computed(() => Object.fromEntries(props.vendors.map(v => [v.nama, v])))
 const tutup = (nama: string, tgl: string) => vendorTutupTgl(petaVendor.value[nama], tgl)
-/** Every vendor per arrival date; one closed that day says so but stays selectable. */
-const opsiVendor = computed(() => {
-  const nama = props.vendors.map(v => v.nama).sort((a, b) => a.localeCompare(b))
-  return Object.fromEntries([...new Set(baris.value.map(b => b.tgl))].map(tgl => [
-    tgl,
-    nama.map(n => ({ value: n, label: tutup(n, tgl) ? `${n} (tutup ${namaHariTgl(tgl)})` : n })),
-  ]))
+const semuaVendor = computed(() => props.vendors.map(v => v.nama).sort((a, b) => a.localeCompare(b)))
+/** Lines whose "Vendor lain…" was pressed: every vendor is offered. */
+const bebas = ref(new Set<string>())
+function bukaSemuaVendor(nomor: string[]) {
+  bebas.value = new Set([...bebas.value, ...nomor])
+}
+/** The vendors of one line: the item's own (main + backups); empty = any. */
+function terdaftar(b: BarisOrderVendor): string[] {
+  const o = asli.value[b.nomor]
+  if (!o || bebas.value.has(b.nomor)) return []
+  const { utama, cadangan } = props.pemasok(o)
+  return vendorTerdaftar(utama, cadangan, petaVendor.value)
+}
+/** Under a vendor's name in a menu, so the name itself is never cut on a phone. */
+const ketVendor = (n: string, tgl: string, ket = '') => [ket, tutup(n, tgl) ? `tutup ${namaHariTgl(tgl)}` : ''].filter(Boolean).join(' · ') || undefined
+/** The way out of the short list; keeps the menu open, now showing every vendor. */
+const opsiLain = (nomor: string[]) => ({
+  value: '__lain', // never selected; an empty value is refused by the menu
+  label: 'Vendor lain…',
+  icon: 'i-lucide-ellipsis',
+  onSelect: (e: Event) => {
+    e.preventDefault()
+    bukaSemuaVendor(nomor)
+  },
 })
+/** A vendor closed that day says so but stays selectable. */
+function opsiBaris(b: BarisOrderVendor) {
+  const punya = terdaftar(b)
+  if (!punya.length) return semuaVendor.value.map(n => ({ value: n, label: n, description: ketVendor(n, b.tgl) }))
+  const utama = props.pemasok(asli.value[b.nomor]!).utama
+  return [
+    // one picked through "Vendor lain…" earlier stays visible
+    ...[...new Set([...punya, b.vendor])].filter(Boolean).map(n => ({
+      value: n,
+      label: n,
+      description: ketVendor(n, b.tgl, n === utama ? 'Vendor utama' : punya.includes(n) ? 'Vendor alternatif' : ''),
+    })),
+    opsiLain([b.nomor]),
+  ]
+}
+function opsiGrup(g: PesanVendor) {
+  const daftar = tujuanKelompok(g, terdaftar, semuaVendor.value).map(({ vendor, jumlah }) => ({
+    value: vendor,
+    label: vendor,
+    description: ketVendor(vendor, g.tgl, jumlah < g.baris.length ? `hanya ${jumlah} dari ${g.baris.length} barang` : ''),
+  }))
+  const terbatas = g.baris.filter(b => terdaftar(b).length).map(b => b.nomor)
+  return terbatas.length ? [...daftar, opsiLain(terbatas)] : daftar
+}
+
+function gantiVendor(b: BarisOrderVendor, nama: string) {
+  if (!nama || nama === b.vendor) return
+  b.vendor = nama
+  toast.add({ id: 'order-pindah', title: `${b.item} dipindah ke ${nama}`, description: undefined, color: 'success' })
+}
+/** The whole card to another vendor; goods that vendor does not supply stay where they are. */
+function gantiVendorGrup(g: PesanVendor, nama: string) {
+  if (!nama) return
+  const pindah = g.baris.filter((b) => {
+    const l = terdaftar(b)
+    return !l.length || l.includes(nama)
+  })
+  if (!pindah.length) return
+  const tetap = g.baris.length - pindah.length
+  for (const b of pindah) b.vendor = nama
+  toast.add({
+    id: 'order-pindah',
+    title: `${pindah.length} barang dipindah ke ${nama}`,
+    description: tetap ? `${tetap} barang tetap, karena ${nama} bukan vendor alternatifnya.` : undefined,
+    color: tetap ? 'warning' : 'success',
+  })
+}
 /**
  * Closed on the arrival day (owner, Dec 2026): say it and advise an open vendor,
  * never block. `pindah` = the main vendor is closed and an open one is already
@@ -97,16 +166,35 @@ function infoTutup(b: BarisOrderVendor): { jenis: 'pindah' | 'saran', utama: str
 const jmlTutup = computed(() => ikut.value.filter(b => infoTutup(b)).length)
 const perluJemput = (nama: string) => !!props.vendors.find(v => v.nama === nama)?.perluJadwalJemput
 
-/** Lines per arrival date; changing a vendor never moves a line. */
+/** One card per vendor and arrival date, as the messages will be; a line follows its vendor to another card. */
+const grup = computed(() => pesanPerVendor(baris.value))
 const perTanggal = computed(() => {
-  const m = new Map<string, BarisOrderVendor[]>()
-  for (const b of baris.value.filter(x => x.ikut)) m.set(b.tgl, [...(m.get(b.tgl) ?? []), b])
-  return [...m.entries()].map(([tgl, isi]) => ({ tgl, isi }))
+  const m = new Map<string, PesanVendor[]>()
+  for (const g of grup.value) m.set(g.tgl, [...(m.get(g.tgl) ?? []), g])
+  return [...m.entries()].map(([tgl, isi]) => ({ tgl, isi, jumlah: isi.reduce((n, g) => n + g.baris.length, 0) }))
 })
-const dikeluarkan = computed(() => baris.value.filter(b => !b.ikut))
+const terbuka = ref(new Set<string>())
+function tukarBuka(kunci: string) {
+  const s = new Set(terbuka.value)
+  if (!s.delete(kunci)) s.add(kunci)
+  terbuka.value = s
+}
+const semuaTerbuka = computed(() => grup.value.every(g => terbuka.value.has(g.kunci)))
+function bukaTutupSemua() {
+  terbuka.value = new Set(semuaTerbuka.value ? [] : grup.value.map(g => g.kunci))
+}
+const ringkasBarang = (rows: BarisOrderVendor[]) => rows.map(b => `${b.item} ${tulisAngka(b.qty, 3) || '?'} ${b.unit}`.trim()).join(', ')
+const jmlKurang = (g: PesanVendor) => g.baris.filter(b => kurangBaris(b)).length
+
+const dikeluarkan = computed(() => kelompokVendor(baris.value.filter(b => !b.ikut)))
+/** Lines a "bring them all back" may take: never one that may already have reached the vendor. */
+const bisaDiikutkan = (g: PesanVendor) => g.baris.filter(b => !b.ragu)
+function setIkut(rows: BarisOrderVendor[], v: boolean) {
+  for (const b of rows) b.ikut = v
+}
 const ikut = computed(() => baris.value.filter(b => b.ikut))
 const kurang = computed(() => ikut.value.filter(b => kurangBaris(b)).length)
-const jmlPesan = computed(() => pesanPerVendor(baris.value).length)
+const jmlPesan = computed(() => grup.value.length)
 
 // --- step 2: the messages ------------------------------------------------------
 interface Kiriman extends PesanVendor {
@@ -123,7 +211,7 @@ const tanpaJemput = computed(() => belum.value.filter(p => perluJemput(p.vendor)
 const terkirim = computed(() => pesan.value.filter(p => p.status === 'terkirim').length)
 
 function lanjut() {
-  pesan.value = pesanPerVendor(baris.value).map(p => ({
+  pesan.value = grup.value.map(p => ({
     ...p,
     status: 'siap',
     ket: '',
@@ -292,7 +380,7 @@ const TANDA = {
     v-model:open="buka"
     lebar="besar"
     :title="langkah === 'barang' ? 'Order ke vendor' : 'Periksa lalu kirim'"
-    :description="langkah === 'barang' ? 'Atur jumlah dan vendornya. Belum ada yang dikirim.' : 'Satu pesan WhatsApp per vendor per tanggal datang.'"
+    :description="langkah === 'barang' ? 'Atur per vendor, atau buka vendornya untuk mengatur per barang. Belum ada yang dikirim.' : 'Satu pesan WhatsApp per vendor per tanggal datang.'"
   >
     <div class="flex flex-col gap-4">
       <p
@@ -350,160 +438,275 @@ const TANDA = {
         >
           <b>{{ jmlTutup }} barang vendornya tutup di hari kedatangan.</b> Disarankan pakai vendor lain yang buka. Kalau tetap mau ke vendor itu, order tetap bisa dikirim.
         </p>
+        <div
+          v-if="grup.length > 1"
+          class="flex flex-wrap items-center justify-between gap-2"
+        >
+          <p class="text-sm font-semibold text-muted">
+            {{ jmlPesan }} vendor · {{ ikut.length }} barang
+          </p>
+          <UButton
+            :label="semuaTerbuka ? 'Tutup semua barang' : 'Lihat semua barang'"
+            :icon="semuaTerbuka ? 'i-lucide-chevrons-down-up' : 'i-lucide-chevrons-up-down'"
+            size="sm"
+            color="neutral"
+            variant="ghost"
+            @click="bukaTutupSemua"
+          />
+        </div>
         <section
-          v-for="g in perTanggal"
-          :key="g.tgl"
+          v-for="h in perTanggal"
+          :key="h.tgl"
         >
           <h3 class="mb-2 text-sm font-bold text-highlighted">
-            Datang {{ g.tgl ? tglPendek(g.tgl) : 'tanpa tanggal' }}
-            <span class="font-semibold text-muted">· {{ g.isi.length }} barang</span>
+            Datang {{ h.tgl ? tglPendek(h.tgl) : 'tanpa tanggal' }}
+            <span class="font-semibold text-muted">· {{ h.isi.length }} vendor, {{ h.jumlah }} barang</span>
           </h3>
-          <ul class="divide-y divide-default rounded-xl border border-default bg-default">
-            <li
-              v-for="b in g.isi"
-              :key="b.nomor"
-              class="grid grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-2 p-3 lg:grid-cols-[minmax(0,1fr)_10rem_18rem_2.5rem]"
+          <div class="flex flex-col gap-3">
+            <div
+              v-for="g in h.isi"
+              :key="g.kunci"
+              class="rounded-xl border border-default bg-default"
             >
-              <div class="min-w-0">
-                <p class="break-words font-semibold text-highlighted">
-                  {{ b.item }}
-                </p>
-                <p class="text-xs text-muted">
-                  {{ [b.tim, b.pic].filter(Boolean).join(' · ') }}
-                </p>
-                <p
-                  v-if="b.catatan"
-                  class="break-words text-xs italic text-muted"
+              <!-- The vendor: everything set here goes for all its goods. -->
+              <div class="grid grid-cols-[minmax(0,1fr)_2.5rem] items-start gap-x-3 gap-y-2 p-3 lg:grid-cols-[minmax(0,1fr)_18rem_2.5rem]">
+                <button
+                  type="button"
+                  class="flex min-h-10 min-w-0 items-start gap-2 rounded-lg text-left outline-primary focus-visible:outline-2"
+                  :aria-expanded="terbuka.has(g.kunci)"
+                  @click="tukarBuka(g.kunci)"
                 >
-                  Catatan: {{ b.catatan }}
-                </p>
-                <p
-                  v-if="b.ket"
-                  class="text-xs font-semibold text-warning"
-                >
-                  {{ b.ket }}
-                </p>
-              </div>
-              <UButton
-                icon="i-lucide-x"
-                color="neutral"
-                variant="ghost"
-                square
-                class="size-10 justify-center lg:order-last"
-                title="Tidak ikut dikirim"
-                :aria-label="`${b.item} tidak ikut dikirim`"
-                @click="b.ikut = false"
-              />
-              <div class="col-span-2 grid grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-3 lg:contents">
-                <div class="flex items-center gap-2">
-                  <AppAngka
-                    v-model="b.qty"
-                    :desimal="3"
-                    :aria-label="`Jumlah ${b.item}`"
-                    :color="Number(b.qty) > 0 ? undefined : 'error'"
-                    :highlight="!(Number(b.qty) > 0)"
-                    class="min-w-0 flex-1"
+                  <UIcon
+                    name="i-lucide-chevron-right"
+                    class="mt-0.5 size-5 shrink-0 text-muted transition-transform"
+                    :class="terbuka.has(g.kunci) ? 'rotate-90' : ''"
                   />
-                  <span class="w-12 shrink-0 truncate text-xs font-semibold text-muted">{{ b.unit }}</span>
-                </div>
-                <div class="min-w-0">
-                  <USelectMenu
-                    v-model="b.vendor"
-                    :items="opsiVendor[b.tgl]"
-                    value-key="value"
-                    icon="i-lucide-store"
-                    placeholder="Pilih vendor"
-                    :search-input="{ placeholder: 'Cari vendor…' }"
-                    :color="b.vendor ? undefined : 'error'"
-                    :highlight="!b.vendor"
-                    :aria-label="`Vendor ${b.item}`"
-                    class="w-full"
-                  />
-                  <template
-                    v-for="(t, i) in [infoTutup(b)]"
-                    :key="i"
-                  >
-                    <div
-                      v-if="t"
-                      class="mt-1.5"
-                    >
-                      <p class="break-words text-xs font-semibold text-warning">
-                        <template v-if="t.jenis === 'pindah'">
-                          Vendor utama {{ t.utama }} tutup hari {{ namaHariTgl(b.tgl) }}, jadi dipindah ke {{ b.vendor }}.
-                        </template>
-                        <template v-else>
-                          {{ b.vendor }} tutup hari {{ namaHariTgl(b.tgl) }}.
-                          {{ t.pilihan.length ? 'Disarankan pindah ke:' : 'Belum ada vendor pengganti yang terdaftar. Pilih vendor lain, atau tetap kirim.' }}
-                        </template>
-                      </p>
-                      <div
-                        v-if="t.pilihan.length"
-                        class="mt-1.5 flex flex-wrap gap-1.5"
+                  <span class="min-w-0 flex-1">
+                    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <b
+                        class="min-w-0 break-words"
+                        :class="g.vendor ? 'text-highlighted' : 'text-error'"
+                      >{{ g.vendor || 'Belum ada vendor' }}</b>
+                      <span class="text-xs font-semibold text-muted">{{ g.baris.length }} barang</span>
+                      <AppStatus
+                        v-if="g.vendor && tutup(g.vendor, g.tgl)"
+                        color="warning"
+                        icon="i-lucide-store"
+                        size="sm"
                       >
-                        <UButton
-                          v-for="n in t.pilihan"
-                          :key="n"
-                          :label="t.jenis === 'pindah' ? `Tetap ${n}` : n"
-                          size="sm"
-                          :color="t.jenis === 'pindah' ? 'neutral' : 'primary'"
-                          :variant="t.jenis === 'pindah' ? 'outline' : 'soft'"
-                          class="max-w-full"
-                          @click="b.vendor = n"
-                        />
-                      </div>
-                    </div>
-                  </template>
-                </div>
+                        Tutup {{ namaHariTgl(g.tgl) }}
+                      </AppStatus>
+                      <AppStatus
+                        v-if="jmlKurang(g)"
+                        color="error"
+                        icon="i-lucide-circle-alert"
+                        size="sm"
+                      >
+                        {{ jmlKurang(g) }} belum lengkap
+                      </AppStatus>
+                    </span>
+                    <span
+                      v-if="!terbuka.has(g.kunci)"
+                      class="mt-0.5 line-clamp-2 break-words text-xs text-muted"
+                    >{{ ringkasBarang(g.baris) }}</span>
+                  </span>
+                </button>
+                <UButton
+                  icon="i-lucide-x"
+                  color="neutral"
+                  variant="ghost"
+                  square
+                  class="size-10 justify-center lg:order-last"
+                  title="Semua barang vendor ini tidak ikut dikirim"
+                  :aria-label="`Semua barang ${g.vendor || 'tanpa vendor'} tidak ikut dikirim`"
+                  @click="setIkut(g.baris, false)"
+                />
+                <!-- An action, not a value: a partial move draws it anew, back to its placeholder. -->
+                <USelectMenu
+                  :key="g.baris.length"
+                  :model-value="undefined"
+                  :items="opsiGrup(g)"
+                  value-key="value"
+                  icon="i-lucide-arrow-right-left"
+                  :placeholder="g.vendor ? 'Pindahkan semua ke…' : 'Pilih vendor untuk semua…'"
+                  :search-input="{ placeholder: 'Cari vendor…' }"
+                  :aria-label="`Vendor untuk semua barang ${g.vendor || 'tanpa vendor'}`"
+                  class="col-span-2 w-full lg:col-span-1"
+                  @update:model-value="gantiVendorGrup(g, String($event ?? ''))"
+                />
               </div>
-            </li>
-          </ul>
+              <ul
+                v-if="terbuka.has(g.kunci)"
+                class="divide-y divide-default border-t border-default"
+              >
+                <li
+                  v-for="b in g.baris"
+                  :key="b.nomor"
+                  class="grid grid-cols-[minmax(0,1fr)_2.5rem] items-center gap-x-3 gap-y-2 p-3 lg:grid-cols-[minmax(0,1fr)_10rem_18rem_2.5rem]"
+                >
+                  <div class="min-w-0">
+                    <p class="break-words font-semibold text-highlighted">
+                      {{ b.item }}
+                    </p>
+                    <p class="text-xs text-muted">
+                      {{ [b.tim, b.pic].filter(Boolean).join(' · ') }}
+                    </p>
+                    <p
+                      v-if="b.catatan"
+                      class="break-words text-xs italic text-muted"
+                    >
+                      Catatan: {{ b.catatan }}
+                    </p>
+                    <p
+                      v-if="b.ket"
+                      class="text-xs font-semibold text-warning"
+                    >
+                      {{ b.ket }}
+                    </p>
+                  </div>
+                  <UButton
+                    icon="i-lucide-x"
+                    color="neutral"
+                    variant="ghost"
+                    square
+                    class="size-10 justify-center lg:order-last"
+                    title="Tidak ikut dikirim"
+                    :aria-label="`${b.item} tidak ikut dikirim`"
+                    @click="b.ikut = false"
+                  />
+                  <div class="col-span-2 grid grid-cols-[8.5rem_minmax(0,1fr)] items-start gap-3 lg:contents">
+                    <div class="flex items-center gap-2">
+                      <AppAngka
+                        v-model="b.qty"
+                        :desimal="3"
+                        :aria-label="`Jumlah ${b.item}`"
+                        :color="Number(b.qty) > 0 ? undefined : 'error'"
+                        :highlight="!(Number(b.qty) > 0)"
+                        class="min-w-0 flex-1"
+                      />
+                      <span class="w-12 shrink-0 truncate text-xs font-semibold text-muted">{{ b.unit }}</span>
+                    </div>
+                    <div class="min-w-0">
+                      <USelectMenu
+                        :model-value="b.vendor || undefined"
+                        :items="opsiBaris(b)"
+                        value-key="value"
+                        icon="i-lucide-store"
+                        placeholder="Pilih vendor"
+                        :search-input="{ placeholder: 'Cari vendor…' }"
+                        :color="b.vendor ? undefined : 'error'"
+                        :highlight="!b.vendor"
+                        :aria-label="`Vendor ${b.item}`"
+                        class="w-full"
+                        @update:model-value="gantiVendor(b, String($event ?? ''))"
+                      />
+                      <template
+                        v-for="(t, i) in [infoTutup(b)]"
+                        :key="i"
+                      >
+                        <div
+                          v-if="t"
+                          class="mt-1.5"
+                        >
+                          <p class="break-words text-xs font-semibold text-warning">
+                            <template v-if="t.jenis === 'pindah'">
+                              Vendor utama {{ t.utama }} tutup hari {{ namaHariTgl(b.tgl) }}, jadi dipindah ke {{ b.vendor }}.
+                            </template>
+                            <template v-else>
+                              {{ b.vendor }} tutup hari {{ namaHariTgl(b.tgl) }}.
+                              {{ t.pilihan.length ? 'Disarankan pindah ke:' : 'Belum ada vendor pengganti yang terdaftar. Pilih vendor lain, atau tetap kirim.' }}
+                            </template>
+                          </p>
+                          <div
+                            v-if="t.pilihan.length"
+                            class="mt-1.5 flex flex-wrap gap-1.5"
+                          >
+                            <UButton
+                              v-for="n in t.pilihan"
+                              :key="n"
+                              :label="t.jenis === 'pindah' ? `Tetap ${n}` : n"
+                              size="sm"
+                              :color="t.jenis === 'pindah' ? 'neutral' : 'primary'"
+                              :variant="t.jenis === 'pindah' ? 'outline' : 'soft'"
+                              class="max-w-full"
+                              @click="gantiVendor(b, n)"
+                            />
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
         </section>
 
         <section v-if="dikeluarkan.length">
           <h3 class="mb-2 text-sm font-bold text-highlighted">
             Tidak ikut dikirim <span class="font-semibold text-muted">· tetap ada di Monitor Order</span>
           </h3>
-          <ul class="divide-y divide-default rounded-xl border border-default bg-muted">
-            <li
-              v-for="b in dikeluarkan"
-              :key="b.nomor"
-              class="flex flex-wrap items-center gap-2 p-3"
+          <div class="flex flex-col gap-3">
+            <div
+              v-for="g in dikeluarkan"
+              :key="g.kunci"
+              class="rounded-xl border border-default bg-muted"
             >
-              <div class="min-w-48 flex-1">
-                <p class="break-words text-sm font-semibold text-muted">
-                  {{ b.item }} · {{ String(b.qty).replace('.', ',') }} {{ b.unit }}
+              <div class="flex flex-wrap items-center gap-2 p-3">
+                <p class="min-w-40 flex-1 break-words text-sm font-bold text-muted">
+                  {{ g.vendor || 'Belum ada vendor' }}
+                  <span class="text-xs font-semibold">· {{ g.tgl ? `datang ${tglPendek(g.tgl)}` : 'tanpa tanggal' }} · {{ g.baris.length }} barang</span>
                 </p>
-                <p class="text-xs text-muted">
-                  {{ [b.tgl ? `datang ${tglPendek(b.tgl)}` : '', b.vendor].filter(Boolean).join(' · ') }}
-                </p>
-                <p
-                  v-if="b.ket"
-                  class="text-xs font-semibold text-warning"
-                >
-                  {{ b.ket }}
-                </p>
+                <UButton
+                  v-if="bisaDiikutkan(g).length > 1"
+                  :label="`Ikutkan ${bisaDiikutkan(g).length} barang`"
+                  icon="i-lucide-plus"
+                  size="sm"
+                  variant="soft"
+                  :disabled="!!menutup"
+                  @click="setIkut(bisaDiikutkan(g), true)"
+                />
               </div>
-              <UButton
-                v-if="b.ragu"
-                label="Sudah masuk"
-                icon="i-lucide-check"
-                size="sm"
-                color="neutral"
-                variant="outline"
-                :loading="menutup === b.ragu"
-                :disabled="!!menutup"
-                @click="tandaiMasuk(b.ragu)"
-              />
-              <UButton
-                :label="b.ragu ? 'Kirim ulang' : 'Ikutkan'"
-                icon="i-lucide-plus"
-                size="sm"
-                variant="soft"
-                :disabled="!!menutup"
-                @click="b.ikut = true"
-              />
-            </li>
-          </ul>
+              <ul class="divide-y divide-default border-t border-default">
+                <li
+                  v-for="b in g.baris"
+                  :key="b.nomor"
+                  class="flex flex-wrap items-center gap-2 p-3"
+                >
+                  <div class="min-w-48 flex-1">
+                    <p class="break-words text-sm font-semibold text-muted">
+                      {{ b.item }} · {{ tulisAngka(b.qty, 3) }} {{ b.unit }}
+                    </p>
+                    <p
+                      v-if="b.ket"
+                      class="text-xs font-semibold text-warning"
+                    >
+                      {{ b.ket }}
+                    </p>
+                  </div>
+                  <UButton
+                    v-if="b.ragu"
+                    label="Sudah masuk"
+                    icon="i-lucide-check"
+                    size="sm"
+                    color="neutral"
+                    variant="outline"
+                    :loading="menutup === b.ragu"
+                    :disabled="!!menutup"
+                    @click="tandaiMasuk(b.ragu)"
+                  />
+                  <UButton
+                    :label="b.ragu ? 'Kirim ulang' : 'Ikutkan'"
+                    icon="i-lucide-plus"
+                    size="sm"
+                    variant="soft"
+                    :disabled="!!menutup"
+                    @click="b.ikut = true"
+                  />
+                </li>
+              </ul>
+            </div>
+          </div>
         </section>
       </template>
 
@@ -534,7 +737,7 @@ const TANDA = {
             </AppStatus>
           </div>
           <p class="mt-2 break-words text-sm text-default">
-            {{ p.baris.map(b => `${b.item} ${String(b.qty).replace('.', ',')} ${b.unit}`.trim()).join(', ') }}
+            {{ ringkasBarang(p.baris) }}
           </p>
           <p
             v-if="tutup(p.vendor, p.tgl) && p.status !== 'terkirim'"

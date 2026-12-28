@@ -51,7 +51,7 @@ export default {
         { t: 'langkah', isi: [
           'Buka *Form Order Belanja*.',
           'Pilih tanggal kebutuhannya.',
-          'Isi barang satu per satu: nama, jumlah, satuan, dan catatan kalau perlu.',
+          'Isi barang satu per satu: nama, jumlah, satuan, dan catatan kalau perlu. Jumlah boleh desimal, misalnya *0,1* atau *2,5*.',
           'Tekan kirim.',
           'Periksa *rekapnya* — daftar itu yang benar-benar akan dikirim.',
           'Konfirmasi.',
@@ -77,8 +77,25 @@ export default {
         { t: 'catatan', nada: 'info', judul: 'Catatan per baris ikut terbaca di Purchasing',
           isi: 'Justru catatan yang paling sering menentukan (merek tertentu, ukuran tertentu), '
             + 'jadi tulislah di barisnya — bukan di catatan umum yang bisa terlewat.' },
-        { t: 'catatan', nada: 'info', judul: 'Simpan draft, dan satuan terbesar otomatis',
-          isi: 'Form belanja, Minta, dan Kirim punya tombol Simpan draft: isinya tersimpan di perangkat ini dan terbuka lagi saat kamu kembali. Begitu barang dipilih, satuannya otomatis yang terbesar (misalnya Botol untuk sirup, bukan ml); ganti kalau perlu.' },
+        { t: 'catatan', nada: 'info', judul: 'Draf form belanja tersimpan otomatis',
+          isi: 'Setiap perubahan di *Form Order Belanja* langsung tersimpan sebagai draf; tandanya *Draf tersimpan otomatis* dan jamnya di bawah daftar. *Simpan draft* juga bisa ditekan sendiri. Draf terbuka lagi saat kamu kembali dengan akun dan perangkat yang sama, dan hilang setelah order terkirim. Mau mulai dari awal? Tekan *Kosongkan*.' },
+        { t: 'catatan', nada: 'info', judul: 'Simpan draft gudang, dan satuan terbesar otomatis',
+          isi: 'Di form Minta dan Kirim gudang, tekan *Simpan draft* supaya isinya tersimpan di perangkat ini dan terbuka lagi saat kamu kembali. Begitu barang dipilih, satuannya otomatis yang terbesar (misalnya Botol untuk sirup, bukan ml); ganti kalau perlu.' },
+      ],
+    },
+
+    {
+      id: 'acc', layar: ['ordering_acc'], judul: 'Approval Order (head divisi)',
+      isi: [
+        { t: 'langkah', isi: [
+          'Buka *Approval Order*, tab *Menunggu approval*.',
+          'Periksa tiap barang. *Jumlah* dan *satuan* bisa diubah, misalnya 5 Kg menjadi 3 Pack. Isi 0 kalau barangnya tidak jadi dipesan.',
+          'Barang yang kamu ubah menampilkan permintaan awalnya, misalnya *Diminta 5 Kg*.',
+          'Tekan *Setujui* untuk meneruskan ke Purchasing, atau *Tolak* dengan alasannya.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Mengganti satuan tidak menghitung ulang jumlahnya',
+          isi: 'Kalau satuannya diganti, periksa juga angkanya: 5 Kg yang diganti ke Gram menjadi 5 Gram. '
+            + 'Perubahannya tercatat di catatan barang dan terlihat di *Riwayat approval* dan *Pengajuan saya*.' },
       ],
     },
 

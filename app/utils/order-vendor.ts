@@ -1,5 +1,5 @@
 // Monitor Order › Order pop-up (owner, Dec 2026): the active lines as an
-// editable recap (quantity, vendor, left out or not), then one WhatsApp message
+// editable recap per vendor (quantity, vendor, left out or not), then one WhatsApp message
 // per vendor and arrival date. The server (`POST /stock/vendor-wa`) writes the
 // text, sends and archives. Pure, so tools/uji-stock-catat.mjs runs it.
 import type { OrderStock } from '~/composables/useStock'
@@ -78,15 +78,40 @@ export function barisOrderVendor(o: OrderStock, vendor: string, hariIni: string)
 export const kurangBaris = (b: BarisOrderVendor): string =>
   !b.vendor ? 'Pilih vendornya' : !(Number(b.qty) > 0) ? 'Isi jumlahnya' : ''
 
-/** One message per vendor and arrival date, nearest date first. */
-export function pesanPerVendor(baris: BarisOrderVendor[]): PesanVendor[] {
+/** Lines per vendor and arrival date, nearest date first; lines without a vendor lead their date. */
+export function kelompokVendor(baris: BarisOrderVendor[]): PesanVendor[] {
   const m = new Map<string, PesanVendor>()
   for (const b of baris) {
-    if (!b.ikut) continue
     const kunci = `${b.vendor}|${b.tgl}`
     const p = m.get(kunci) ?? { kunci, vendor: b.vendor, tgl: b.tgl, baris: [] }
     p.baris.push(b)
     m.set(kunci, p)
   }
   return [...m.values()].sort((a, b) => a.tgl.localeCompare(b.tgl) || a.vendor.localeCompare(b.vendor))
+}
+
+/** One message per vendor and arrival date: only the lines that go along. */
+export const pesanPerVendor = (baris: BarisOrderVendor[]): PesanVendor[] => kelompokVendor(baris.filter(b => b.ikut))
+
+/**
+ * The vendors a line may choose from (owner, Dec 2026: not every vendor there
+ * is): the item's main vendor, then its backups, as far as they still exist in
+ * the master. Empty = none registered, so any vendor may be picked.
+ */
+export const vendorTerdaftar = (utama: string, cadangan: string[], dikenal: Record<string, unknown>): string[] =>
+  [...new Set([utama, ...cadangan])].filter(n => n && dikenal[n])
+
+/**
+ * Vendors a whole group can move to, with how many of its lines each serves
+ * (most first). `boleh` = the line's own list, empty = any of `semua`.
+ */
+export function tujuanKelompok(g: PesanVendor, boleh: (b: BarisOrderVendor) => string[], semua: string[]): { vendor: string, jumlah: number }[] {
+  const hitung = new Map<string, number>()
+  for (const b of g.baris) {
+    const l = boleh(b)
+    for (const n of l.length ? l : semua) hitung.set(n, (hitung.get(n) ?? 0) + 1)
+  }
+  hitung.delete(g.vendor)
+  return [...hitung.entries()].map(([vendor, jumlah]) => ({ vendor, jumlah }))
+    .sort((a, b) => b.jumlah - a.jumlah || a.vendor.localeCompare(b.vendor))
 }

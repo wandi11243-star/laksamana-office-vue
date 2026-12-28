@@ -237,6 +237,12 @@ console.log('\nangka: isian jumlah gaya Indonesia')
   samakan('batas desimal & bilangan bulat', [ketik('1,2345', 3), ketik('12,5', 0)], [{ teks: '1,234', nilai: '1.234' }, { teks: '125', nilai: '125' }])
 }
 
+console.log('\ntombol − / + form order')
+{
+  samakan('di atas 1 per satuan, di bawah 1 per 0,1', [[5, 1], [5, -1], [1, 1], [1, -1], [0.5, -1], [0.5, 1], [0.9, 1], [2.5, -1]].map(([q, a]) => N.geserJumlah(q, a)), [6, 4, 2, 0.9, 0.4, 0.6, 1, 1.5])
+  samakan('paling kecil 0,1, kosong mulai dari 0,1', [N.geserJumlah(0.1, -1), N.geserJumlah('', 1), N.geserJumlah('', -1), N.geserJumlah('1.05', -1)], [0.1, 0.1, 0.1, 0.1])
+}
+
 console.log('\npack-stock: cara barang gudang disimpan')
 {
   samakan('barang tersimpan: dipack hanya bila isinya > 0', [K.muatPack({ packIsi: 500, packSatuan: 'Gram' }), K.muatPack({ packIsi: 0, packSatuan: 'ML' })], [{ packSatuan: 'Gram', dipack: true, packIsi: 500 }, { packSatuan: 'ML', dipack: false, packIsi: 0 }])
@@ -266,6 +272,15 @@ console.log('\npack-stock: cara barang gudang disimpan')
   samakan('kurang vendor / jumlah', [{ vendor: '', qty: 1 }, { vendor: 'A', qty: '' }, { vendor: 'A', qty: '0' }, { vendor: 'A', qty: '1.5' }].map(V.kurangBaris), ['Pilih vendornya', 'Isi jumlahnya', 'Isi jumlahnya', ''])
   const p = V.pesanPerVendor([b({}), { ...b({}), vendor: 'Toko B' }, { ...b({}), tgl: '2026-12-29' }, b({}), { ...b({}), ikut: false }])
   samakan('satu pesan per vendor per tanggal, terdekat dulu', p.map(x => [x.vendor, x.tgl, x.baris.length]), [['Toko A', '2026-12-29', 1], ['Toko A', '2026-12-30', 2], ['Toko B', '2026-12-30', 1]])
+  const ayam = { ...b({}), nomor: '1', vendor: 'Toko A' }
+  const cabe = { ...b({}), nomor: '2', vendor: 'Toko A' }
+  const es = { ...b({}), nomor: '3', vendor: 'Toko A' }
+  const kenal = { 'Toko A': 1, 'Toko B': 1, 'Toko C': 1, 'Toko D': 1 }
+  samakan('pilihan vendor: utama lalu alternatif yang masih ada', [V.vendorTerdaftar('Toko A', ['Toko C', 'Hilang', 'Toko A'], kenal), V.vendorTerdaftar('', [], kenal)], [['Toko A', 'Toko C'], []])
+  const punya = { 1: ['Toko A', 'Toko B'], 2: ['Toko A', 'Toko B', 'Toko C'], 3: ['Toko A'] }
+  const g = V.kelompokVendor([ayam, cabe, es])[0]
+  samakan('pindah satu kelompok: hanya vendor milik barangnya, terbanyak dulu', V.tujuanKelompok(g, x => punya[x.nomor], Object.keys(kenal)), [{ vendor: 'Toko B', jumlah: 2 }, { vendor: 'Toko C', jumlah: 1 }])
+  samakan('barang tanpa vendor terdaftar boleh ke mana saja', V.tujuanKelompok(g, x => x.nomor === '3' ? [] : punya[x.nomor], Object.keys(kenal)), [{ vendor: 'Toko B', jumlah: 3 }, { vendor: 'Toko C', jumlah: 2 }, { vendor: 'Toko D', jumlah: 1 }])
 }
 
 // Closed days of a vendor against the arrival date (28 Dec 2026 is a Monday).
