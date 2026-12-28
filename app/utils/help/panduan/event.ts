@@ -253,7 +253,7 @@ export default {
           'Geser dengan menyeret di laptop, atau dengan tombol panah di HP. Garis merah berarti ada yang bertumpuk. *Urungkan* membatalkan langkah terakhir.',
           'Kursi yang sudah dipesan, terjual, atau dikunci boleh digeser, tetapi nomor dan kelasnya tetap dan tidak bisa dihapus.',
           'Meja yang tidak dipakai di event ini: klik mejanya di *Ubah denah*, lalu *Hapus meja & kursinya*, lalu *Simpan denah*. Event lain dan denah bawaan tidak berubah. Meja yang masih punya kursi ekstra: ganti dulu mejanya di pesanan itu.',
-          'Tampilan meja di 3D: klik mejanya di *Ubah denah*, pilih *Jenis meja (3D)* dan *Jenis kursi (3D)*, lalu *Simpan denah*. Nama meja tidak berubah. Kalau dibiarkan *Otomatis* / *Ikut meja*, tampilannya ditentukan dari nama meja.',
+          'Tampilan meja di 3D: klik mejanya di *Ubah denah*, pilih *Jenis meja (3D)* dan *Jenis kursi (3D)*, lalu *Simpan denah*. Nama meja tidak berubah. Kalau dibiarkan *Otomatis* / *Ikut meja*, tampilannya ditentukan dari nama meja. Salah pilih: klik mejanya lalu *Kembalikan ke default*, kemudian *Simpan denah*.',
           'Lewat *Template*, denah event ini bisa disimpan untuk dipakai event lain. Mengganti denah dengan template hanya bisa selama belum ada kursi yang dipesan atau dikunci. Harga tidak ikut: isi di tab *Kelas Tiket*.',
           'Kalau denah bawaan berubah, buka *Template* lalu *Perbarui dari denah bawaan*: tampil dulu apa yang digeser, ditambah, dan dihapus. Nomor kursi dan pesanan tidak berubah.',
         ] },

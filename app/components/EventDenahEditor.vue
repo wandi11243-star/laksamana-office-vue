@@ -144,6 +144,14 @@ function ubahPerabot(kunci: 'jenis_meja' | 'jenis_kursi', nilai: string) {
   o[kunci] = nilai === OTOMATIS ? '' : nilai
 }
 
+/** Back to what the name says, table and chairs in one step. */
+function perabotBawaan() {
+  const o = terpilih.value
+  if (!o) return
+  catat()
+  Object.assign(o, { jenis_meja: '', jenis_kursi: '' })
+}
+
 /** The class most chairs of this floor have, else the first seated one. */
 function kelasBiasa() {
   const hitung = new Map<string, number>()
@@ -435,6 +443,17 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                   @update:model-value="ubahPerabot('jenis_kursi', String($event))"
                 />
               </UFormField>
+              <UButton
+                v-if="bisaPerabot"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-rotate-ccw"
+                class="min-h-11 justify-center"
+                :disabled="!terpilih.jenis_meja && !terpilih.jenis_kursi"
+                @click="perabotBawaan"
+              >
+                Kembalikan ke default
+              </UButton>
               <p
                 v-if="terpilih.jenis_meja === 'sofa-u'"
                 class="text-xs text-muted"
