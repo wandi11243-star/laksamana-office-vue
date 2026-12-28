@@ -145,6 +145,10 @@ async function pindahStage(p: BdProject, st: string) {
   await bdSimpan(aksi, `Project dipindah ke ${st}${st === 'Done' ? ' dan masuk Arsip' : ''}` + (ikut.length ? ` — ${ikut.length} task ikut jadi Done` : ''))
 }
 
+/** "Arsipkan" on a card whose tasks are all Done: the same move to Done as "Pindah stage". */
+const { jalan, lagi } = useSibuk()
+const arsipkan = (p: BdProject) => jalan(`arsip-${p.id}`, () => pindahStage(p, 'Done'))
+
 let dragId: string | null = null
 function dragMulai(e: DragEvent, p: BdProject) {
   dragId = p.id
@@ -380,8 +384,10 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
         :project="p"
         :tasks="state.tasks"
         :people="people"
+        :mengarsip="lagi(`arsip-${p.id}`)"
         @buka="buka(p)"
         @pindah="bukaStage(p)"
+        @arsipkan="arsipkan(p)"
       />
     </div>
 
@@ -460,8 +466,10 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
               :project="p"
               :tasks="state.tasks"
               :people="people"
+              :mengarsip="lagi(`arsip-${p.id}`)"
               @buka="buka(p)"
               @pindah="bukaStage(p)"
+              @arsipkan="arsipkan(p)"
             />
           </div>
         </div>

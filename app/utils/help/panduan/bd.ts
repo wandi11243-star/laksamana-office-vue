@@ -44,7 +44,8 @@ export default {
             + 'Kosong berarti semua grup; pilih *Tanpa grup bisnis* untuk project yang grupnya belum diisi. Tombol *Reset* mengosongkannya.' },
         { t: 'catatan', nada: 'info', judul: 'Arsip project',
           isi: 'Project yang stage-nya diubah ke *Done* otomatis masuk arsip: hilang dari daftar *Aktif* di halaman *Projects*, tidak dihapus. '
-            + 'Untuk melihatnya, ganti saringan *Status* ke *Arsip*. Untuk mengembalikannya, tekan *Pindah stage* lalu pilih stage selain Done; '
+            + 'Kalau semua task sebuah project sudah Done tapi project-nya belum, kartunya menampilkan tombol *Arsipkan*. '
+            + 'Untuk melihat isi arsip, ganti saringan *Status* ke *Arsip*. Untuk mengembalikannya, tekan *Pindah stage* lalu pilih stage selain Done; '
             + 'task yang sudah ditutup tetap Done sampai dibuka lagi.' },
         { t: 'catatan', nada: 'info', judul: 'Menyaring berdasarkan tag',
           isi: 'Tag ada di task, bukan di project. Di halaman *Projects*, saringan *Tag task* menampilkan project yang punya task dengan tag itu; '

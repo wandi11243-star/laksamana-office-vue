@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import BdProjectGroup from '~/widgets/bd/BdProjectGroup.vue'
 import type { BdPerson, BdProject, BdTask } from '~/composables/useBd'
-import { inisial, pics, projProgress, sisaHari } from '~/utils/bd-rumus'
+import { inisial, pics, projProgress, projTasks, selesai, sisaHari } from '~/utils/bd-rumus'
 import { IKON_HEALTH, LABEL_HEALTH, WARNA_HEALTH, divTone } from '~/utils/status-bd'
 import { fTglP } from '~/utils/format'
 import { warnaKategori } from '~/utils/kategori-warna'
@@ -15,11 +15,18 @@ const props = withDefaults(defineProps<{
   tasks: BdTask[]
   people: BdPerson[]
   tampilkanPindah?: boolean
+  /** The archive write of this card is running. */
+  mengarsip?: boolean
 }>(), { tampilkanPindah: true })
-const emit = defineEmits<{ buka: [], pindah: [] }>()
+const emit = defineEmits<{ buka: [], pindah: [], arsipkan: [] }>()
 
 const pg = computed(() => projProgress(props.project, props.tasks))
 const nt = computed(() => props.tasks.filter(t => t.project === props.project.id).length)
+/** Every task is Done but the project still sits in the active list: offer the archive, never do it by itself (more tasks may follow). */
+const siapArsip = computed(() => {
+  const ts = projTasks(props.tasks, props.project.id)
+  return props.tampilkanPindah && props.project.stage !== 'Done' && ts.length > 0 && ts.every(selesai)
+})
 const dl = computed(() => sisaHari(props.project.end))
 const dpakai = computed(() => pics(props.project).map(id => props.people.find(p => p.id === id)).filter(Boolean) as BdPerson[])
 </script>
@@ -79,6 +86,22 @@ const dpakai = computed(() => pics(props.project).map(id => props.people.find(p 
         <span class="text-xs font-semibold text-muted num">{{ pg }}%</span>
       </span>
     </button>
+    <div
+      v-if="siapArsip"
+      class="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-panel bg-success/10 px-2.5 py-1.5"
+    >
+      <span class="text-xs font-semibold text-success">Semua task selesai</span>
+      <UButton
+        label="Arsipkan"
+        icon="i-lucide-archive"
+        color="success"
+        variant="outline"
+        size="xs"
+        :loading="mengarsip"
+        :disabled="mengarsip"
+        @click="emit('arsipkan')"
+      />
+    </div>
     <UButton
       v-if="tampilkanPindah"
       label="Pindah stage"
