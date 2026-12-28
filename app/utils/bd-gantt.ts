@@ -124,6 +124,8 @@ export interface GanttMasukan {
   projects: BdProject[]
   tasks: BdTask[]
   scoped?: boolean
+  /** Which task rows are drawn; percentages and locks still read every task. */
+  tampil?: (t: BdTask) => boolean
   bukaProj: Record<string, boolean>
   tutupSub: Record<string, boolean>
   zoom: GZoom
@@ -140,7 +142,7 @@ export function ganttModel(m: GanttMasukan): GanttModel {
   const px = G_PX[zoom]
   const T = m.hariIni || todayISO()
   const scoped = !!m.scoped
-  const tugasProj = (pid: string) => m.tasks.filter(t => t.project === pid)
+  const tugasProj = (pid: string) => m.tasks.filter(t => t.project === pid && (!m.tampil || m.tampil(t)))
 
   const baris: GBaris[] = []
   for (const p of m.projects) {
@@ -160,8 +162,8 @@ export function ganttModel(m: GanttMasukan): GanttModel {
       px, W: 0, H: 0, atas: [], bawah: [], akhirPekan: [], baris: [], panah: [],
       kunci: `${scoped ? 'p' : 'all'}:${zoom}`, hariIniX: 0,
       kosong: {
-        judul: scoped ? 'Belum ada task untuk timeline' : 'Tidak ada project pada penyaring ini',
-        sub: scoped ? 'Tambahkan task, isi tanggal mulai & deadline-nya.' : '',
+        judul: scoped && !m.tasks.some(t => t.project === m.projects[0]?.id) ? 'Belum ada task untuk timeline' : scoped ? 'Tidak ada task dengan tag itu' : 'Tidak ada project pada penyaring ini',
+        sub: scoped && !m.tasks.some(t => t.project === m.projects[0]?.id) ? 'Tambahkan task, isi tanggal mulai & deadline-nya.' : '',
       },
     }
   }

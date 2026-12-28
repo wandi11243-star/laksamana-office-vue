@@ -21,6 +21,8 @@ const props = withDefaults(defineProps<{
   tasks: BdTask[]
   people: BdPerson[]
   scoped?: boolean
+  /** Draw only these task rows (tag filter); project percentages stay whole. */
+  tampil?: (t: BdTask) => boolean
   zoom?: GZoom
 }>(), { scoped: false, zoom: 'week' })
 const emit = defineEmits<{
@@ -37,6 +39,7 @@ const model = computed(() => ganttModel({
   projects: props.projects,
   tasks: props.tasks,
   scoped: props.scoped,
+  tampil: props.tampil,
   bukaProj: bukaProj.value,
   tutupSub: tutupSub.value,
   zoom: props.zoom,

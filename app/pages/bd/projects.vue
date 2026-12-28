@@ -14,7 +14,7 @@ import {
   bdSimpan, centangSub, hapusTaskDenganUrutan, pesanHapusTask, tambalBd, toggleTask, useBdState, versiBaris,
 } from '~/composables/useBd'
 import {
-  PILIHAN_SEMUA, PROJ_STAGES, cariAku, divisiTerpakai, lingkupIds, pelaksana, pics, saringArsip, saringLingkup,
+  PILIHAN_SEMUA, PROJ_STAGES, cariAku, cocokTag, divisiTerpakai, lingkupIds, opsiTag, pelaksana, pics, saringArsip, saringLingkup,
   subs, tasksPerluDitutup, todayISO, urutDeadline, urutProjectPerhatian, type ModeArsip,
 } from '~/utils/bd-rumus'
 import type { GZoom } from '~/utils/bd-gantt'
@@ -34,6 +34,8 @@ const fPics = useState<string[]>('bd-fPics', () => [])
 /** Business groups (lower-cased names; `TANPA_GRUP` = project without one); empty = all. */
 const TANPA_GRUP = '__tanpa__'
 const fGrup = useState<string[]>('bd-proj-grup', () => [])
+/** Task tags (lower-cased, `kunciTag`); empty = all. Projects have no tag of their own. */
+const fTag = useState<string[]>('bd-proj-tag', () => [])
 const kunciGrup = (p: BdProject) => p.businessGroup?.trim().toLocaleLowerCase('id') || TANPA_GRUP
 const f = useState('bd-proj-filter', () => ({ scope: 'semua', div: PILIHAN_SEMUA, st: 'aktif', view: 'kartu' as 'kartu' | 'kanban' | 'task' | 'timeline', zoom: 'week' as GZoom }))
 /** Projects › Task view state: archive switch + keyword (the box redraws only its own list). */
@@ -48,8 +50,12 @@ const cocokPic = (o: { pics?: string[], pic?: string }) => !fPics.value.length |
  * assigned to Wandi inside someone else's project must still surface. */
 const cocokAssign = (t: BdTask) => !fPics.value.length || pelaksana(t).some(id => fPics.value.includes(id))
 
+const punyaTag = (t: BdTask) => cocokTag(t, fTag.value)
+/** Projects holding at least one task with a picked tag. */
+const projBertag = computed(() => new Set(state.value.tasks.filter(t => t.project && punyaTag(t)).map(t => t.project!)))
 const base = computed(() => saringLingkup(state.value.projects, f.value.scope, lingkup.value, aku.value?.id)
   .filter(p => !fGrup.value.length || fGrup.value.includes(kunciGrup(p)))
+  .filter(p => !fTag.value.length || projBertag.value.has(p.id))
   .filter(f.value.view === 'task' ? () => true : cocokPic)
   .filter(p => f.value.div === PILIHAN_SEMUA || p.div === f.value.div)
   .filter(p => f.value.st === 'semua' || (f.value.st === 'selesai' ? p.stage === 'Done' : p.stage !== 'Done')))
@@ -65,6 +71,7 @@ const tugasTampil = computed(() => {
   const semua = state.value.tasks
     .filter(t => t.project && ids.has(t.project))
     .filter(cocokAssign)
+    .filter(punyaTag)
     .filter(t => !q || String(t.name || '').toLowerCase().includes(q) || subs(t).some(x => String(x.t || '').toLowerCase().includes(q)))
   return saringArsip(semua, pTaskArsip.value).slice().sort(urutDeadline)
 })
@@ -106,10 +113,12 @@ const opsiGrup = computed(() => {
   return [...nama].map(([value, label]) => ({ value, label }))
     .sort((a, b) => Number(a.value === TANPA_GRUP) - Number(b.value === TANPA_GRUP) || a.label.localeCompare(b.label, 'id'))
 })
-const resetAktif = computed(() => fGrup.value.length || fPics.value.length || f.value.div !== PILIHAN_SEMUA || f.value.scope !== 'semua' || f.value.st !== 'aktif')
+const pilihanTag = computed(() => opsiTag(state.value.tasks.filter(t => t.project)))
+const resetAktif = computed(() => fTag.value.length || fGrup.value.length || fPics.value.length || f.value.div !== PILIHAN_SEMUA || f.value.scope !== 'semua' || f.value.st !== 'aktif')
 function reset() {
   fPics.value = []
   fGrup.value = []
+  fTag.value = []
   f.value = { ...f.value, div: PILIHAN_SEMUA, scope: 'semua', st: 'aktif' }
 }
 
@@ -228,6 +237,17 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
             class="w-full"
           />
         </UFormField>
+        <UFormField label="Tag task">
+          <USelectMenu
+            v-model="fTag"
+            :items="pilihanTag"
+            value-key="value"
+            multiple
+            placeholder="Semua tag"
+            :search-input="{ placeholder: 'Cari tag…' }"
+            class="w-full"
+          />
+        </UFormField>
         <UFormField label="Status">
           <USelect
             v-model="f.st"
@@ -337,7 +357,7 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
       >
         <p class="py-4 text-center text-sm text-muted">
           <b class="block text-highlighted">Tidak ada task pada penyaring ini</b>
-          {{ fPics.length ? 'Assign yang dipilih tidak memegang task di project ini. ' : '' }}{{ pTaskQ ? 'Coba kata kunci lain. ' : '' }}{{ pTaskArsip === 'aktif' ? 'Task yang sudah Done ada di "Arsip".' : '' }}
+          {{ fPics.length ? 'Assign yang dipilih tidak memegang task di project ini. ' : '' }}{{ fTag.length ? 'Coba tag lain atau tekan Reset. ' : '' }}{{ pTaskQ ? 'Coba kata kunci lain. ' : '' }}{{ pTaskArsip === 'aktif' ? 'Task yang sudah Done ada di "Arsip".' : '' }}
         </p>
       </AppPanel>
     </div>
@@ -396,6 +416,7 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
         :tasks="state.tasks"
         :people="people"
         :zoom="f.zoom"
+        :tampil="punyaTag"
         @buka-project="navigateTo(`/bd/projects/${$event}`)"
         @buka-task="bukaTaskSheet"
         @sub-toggle="subToggle"
@@ -445,7 +466,7 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
     >
       <p class="py-4 text-center text-sm text-muted">
         <b class="block text-highlighted">Tidak ada project pada penyaring ini</b>
-        Ada {{ state.projects.length }} project di papan — coba ubah lingkupnya jadi "Semua".
+        Ada {{ state.projects.length }} project di papan — {{ fTag.length ? 'coba tag lain atau tekan Reset.' : 'coba ubah lingkupnya jadi "Semua".' }}
       </p>
     </AppPanel>
 
