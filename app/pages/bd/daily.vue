@@ -9,7 +9,7 @@
 import type { BdTask } from '~/composables/useBd'
 import { centangSub, hapusTaskDenganUrutan, pesanHapusTask, toggleTask, useBdState } from '~/composables/useBd'
 import {
-  cariAku, lewat, lingkupIds, pelaksana, saringArsip, saringLingkup, selesai, todayISO, urutDeadline,
+  cariAku, cariTask, lewat, lingkupIds, pelaksana, saringArsip, saringLingkup, selesai, todayISO, urutDeadline,
   type ModeArsip,
 } from '~/utils/bd-rumus'
 import type { GZoom } from '~/utils/bd-gantt'
@@ -44,20 +44,25 @@ const hariIni = computed(() => todayISO())
 const iniHari = computed(() => buka.value.filter(t => t.deadline === hariIni.value))
 const telat = computed(() => buka.value.filter(lewat))
 const berulang = computed(() => buka.value.filter(t => t.ulang))
+/** Search narrows the list below, never the four numbers on top. */
+const q = ref('')
+const mencari = computed(() => !!q.value.trim())
+const dicari = computed(() => harian.value.filter(t => cariTask(t, q.value, people.value)))
+const bukaCari = computed(() => buka.value.filter(t => cariTask(t, q.value, people.value)))
 const selesaiHariIni = computed(() => harian.value.filter(t => selesai(t) && t.doneAt === hariIni.value))
 
 const grup = computed(() => [
-  { judul: 'Lewat deadline', items: buka.value.filter(lewat) },
-  { judul: 'Hari ini', items: iniHari.value },
-  { judul: 'Mendatang', items: buka.value.filter(t => !lewat(t) && t.deadline && t.deadline > hariIni.value) },
-  { judul: 'Tanpa deadline', items: buka.value.filter(t => !lewat(t) && !t.deadline) },
+  { judul: 'Lewat deadline', items: bukaCari.value.filter(lewat) },
+  { judul: 'Hari ini', items: bukaCari.value.filter(t => t.deadline === hariIni.value) },
+  { judul: 'Mendatang', items: bukaCari.value.filter(t => !lewat(t) && t.deadline && t.deadline > hariIni.value) },
+  { judul: 'Tanpa deadline', items: bukaCari.value.filter(t => !lewat(t) && !t.deadline) },
 ])
-const daftar = computed(() => (f.value.arsip === 'aktif' ? buka.value : saringArsip(harian.value, f.value.arsip).slice().sort(urutDeadline)))
+const daftar = computed(() => (f.value.arsip === 'aktif' ? bukaCari.value : saringArsip(dicari.value, f.value.arsip).slice().sort(urutDeadline)))
 const grupProyek = computed(() => [{ id: '__daily__', name: 'Daily Task' }])
 const tugasGantt = computed(() => daftar.value.map(t => ({ ...t, project: '__daily__' })))
 
-const nAktif = computed(() => harian.value.filter(t => !selesai(t)).length)
-const nArsip = computed(() => harian.value.length - nAktif.value)
+const nAktif = computed(() => dicari.value.filter(t => !selesai(t)).length)
+const nArsip = computed(() => dicari.value.length - nAktif.value)
 
 // ---- sheets & row actions ----
 const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
@@ -194,6 +199,15 @@ onUnmounted(() => {
 
     <AppPanel>
       <div class="flex flex-wrap items-center gap-2">
+        <UInput
+          v-model="q"
+          type="search"
+          icon="i-lucide-search"
+          placeholder="Cari task…"
+          aria-label="Cari task"
+          autocomplete="off"
+          class="w-full sm:w-64"
+        />
         <BdPicFilter
           v-model="fPics"
           :people="people"
@@ -202,7 +216,7 @@ onUnmounted(() => {
         <div class="flex-1" />
         <AppSeg
           v-model="f.arsip"
-          :options="[{ value: 'aktif', label: `Aktif (${nAktif})` }, { value: 'arsip', label: `Arsip (${nArsip})` }, { value: 'semua', label: `Semua (${harian.length})` }]"
+          :options="[{ value: 'aktif', label: `Aktif (${nAktif})` }, { value: 'arsip', label: `Arsip (${nArsip})` }, { value: 'semua', label: `Semua (${dicari.length})` }]"
           size="sm"
         />
       </div>
@@ -214,6 +228,7 @@ onUnmounted(() => {
         :semua="state.tasks"
         :people="people"
         :arsip="f.arsip"
+        :allow-add="!mencari"
         daily-default
         :pic-default="aku?.id"
         :div-default="aku?.div"
@@ -224,8 +239,14 @@ onUnmounted(() => {
         v-if="!daftar.length"
         class="py-6 text-center text-sm text-muted"
       >
-        <b class="block text-highlighted">Belum ada Daily Task</b>
-        Tambahkan lewat tombol Task. Pilih "Berulang" supaya task berikutnya lahir sendiri setiap kali yang ini Done.
+        <template v-if="mencari">
+          <b class="block text-highlighted">Tidak ada task yang cocok</b>
+          Coba kata lain, atau ganti ke "Semua" untuk ikut mencari yang sudah Done.
+        </template>
+        <template v-else>
+          <b class="block text-highlighted">Belum ada Daily Task</b>
+          Tambahkan lewat tombol Task. Pilih "Berulang" supaya task berikutnya lahir sendiri setiap kali yang ini Done.
+        </template>
       </p>
     </template>
 
@@ -296,12 +317,12 @@ onUnmounted(() => {
           </AppPanel>
         </template>
         <AppPanel
-          v-if="!buka.length"
-          title="Semua Daily Task selesai"
+          v-if="!bukaCari.length"
+          :title="mencari ? 'Tidak ada task yang cocok' : 'Semua Daily Task selesai'"
           class="mb-5"
         >
           <p class="py-6 text-center text-sm text-muted">
-            Task berulang berikutnya sudah lahir di tanggalnya.
+            {{ mencari ? 'Coba kata lain, atau ganti ke "Semua" untuk ikut mencari yang sudah Done.' : 'Task berulang berikutnya sudah lahir di tanggalnya.' }}
           </p>
         </AppPanel>
       </template>
@@ -328,7 +349,7 @@ onUnmounted(() => {
           class="py-6 text-center text-sm text-muted"
         >
           <b class="block text-highlighted">Tidak ada task di tampilan ini</b>
-          Ganti ke "Aktif" untuk melihat yang berjalan.
+          {{ mencari ? 'Coba kata lain.' : 'Ganti ke "Aktif" untuk melihat yang berjalan.' }}
         </p>
       </AppPanel>
     </template>

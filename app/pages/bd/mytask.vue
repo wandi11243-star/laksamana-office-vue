@@ -15,7 +15,7 @@
 import type { BdTask } from '~/composables/useBd'
 import { centangSub, sisipTask, hapusTaskDenganUrutan, linkWa, teksRekapWa, useNomorWaBd, pesanHapusTask, toggleTask, useBdState } from '~/composables/useBd'
 import {
-  bawahan, cariAku, lewat, lingkupIds, menungguReviewSaya, orangPantau, pelaksana, penghalang, pics, saringLingkup, selesai, sisaHari, tugasSaya, urutTask, OPSI_URUT,
+  bawahan, cariAku, cariTask, cocokKata, lewat, lingkupIds, menungguReviewSaya, orangPantau, pelaksana, penghalang, pics, saringArsip, saringLingkup, selesai, sisaHari, tugasSaya, urutTask, OPSI_URUT,
   type ModeArsip, type ModeUrut,
 } from '~/utils/bd-rumus'
 import BdCari, { type HasilPilih } from '~/widgets/bd/BdCari.vue'
@@ -123,10 +123,17 @@ const menunggu = computed(() => buka.value.filter(t => penghalang(t, state.value
 const nSelesai = computed(() => semua.value.length - buka.value.length)
 const terkunci = (t: BdTask) => penghalang(t, state.value.tasks).length > 0
 
+// ---- search: narrows the list and the board as you type; the four numbers and the WhatsApp recap stay whole ----
+const q = ref('')
+const mencari = computed(() => !!q.value.trim())
+const kena = (t: BdTask) => cariTask(t, q.value, people.value)
+const semuaCari = computed(() => semua.value.filter(kena))
+const bukaCari = computed(() => buka.value.filter(kena))
+
 const grup = computed(() => {
-  const review = menungguReviewSaya(buka.value, orang.value?.id)
+  const review = menungguReviewSaya(bukaCari.value, orang.value?.id)
   const reviewSajaIds = new Set(review.filter(t => !(orang.value && pelaksana(t).includes(orang.value.id))).map(t => t.id))
-  const sisa = buka.value.filter(t => !reviewSajaIds.has(t.id))
+  const sisa = bukaCari.value.filter(t => !reviewSajaIds.has(t.id))
   return [
     { judul: `Menunggu review ${sebut.value}`, items: review },
     { judul: 'Lewat deadline', items: sisa.filter(lewat) },
@@ -135,12 +142,16 @@ const grup = computed(() => {
     { judul: 'Menunggu task lain', items: sisa.filter(t => !lewat(t) && terkunci(t)) },
   ]
 })
-const proyekKu = computed(() => projects.value.filter(p => orang.value && pics(p).includes(orang.value.id) && p.stage !== 'Done'))
-const baruSelesai = computed(() => semua.value.filter(selesai)
+const proyekKu = computed(() => projects.value.filter(p => orang.value && pics(p).includes(orang.value.id) && p.stage !== 'Done' && cocokKata(p.name, q.value)))
+const baruSelesai = computed(() => semuaCari.value.filter(selesai)
   .slice().sort((a, b) => (a.doneAt || '') < (b.doneAt || '') ? 1 : -1).slice(0, 6))
 
-const nAktif = computed(() => semua.value.filter(t => !selesai(t)).length)
-const nArsip = computed(() => semua.value.length - nAktif.value)
+const nAktif = computed(() => semuaCari.value.filter(t => !selesai(t)).length)
+const nArsip = computed(() => semuaCari.value.length - nAktif.value)
+/** What the page shows for this search; the search box lists only the rest. */
+const idTampil = computed(() => (f.value.mode === 'kanban'
+  ? saringArsip(semuaCari.value, f.value.arsip)
+  : [...bukaCari.value, ...baruSelesai.value]).map(t => t.id))
 
 // ---- sheets & row actions ----
 const bukaTask = ref(false)
@@ -304,6 +315,8 @@ onUnmounted(() => {
         aria-label="Lihat task milik"
       />
       <BdCari
+        v-model="q"
+        :sudah="idTampil"
         :tasks="tampak"
         :projects="tampakProject"
         :po="state.po"
@@ -349,17 +362,18 @@ onUnmounted(() => {
       <div class="mb-3">
         <AppSeg
           v-model="f.arsip"
-          :options="[{ value: 'aktif', label: `Aktif (${nAktif})` }, { value: 'arsip', label: `Arsip (Done) (${nArsip})` }, { value: 'semua', label: `Semua (${semua.length})` }]"
+          :options="[{ value: 'aktif', label: `Aktif (${nAktif})` }, { value: 'arsip', label: `Arsip (Done) (${nArsip})` }, { value: 'semua', label: `Semua (${semuaCari.length})` }]"
           size="sm"
         />
       </div>
       <BdKanban
-        :tasks="semua"
+        :tasks="semuaCari"
         :semua="state.tasks"
         :people="people"
         :projects="projects"
         show-project
         :arsip="f.arsip"
+        :allow-add="!mencari"
         :urut="f.urut"
         :pic-default="(orang || aku)?.id"
         :div-default="(orang || aku)?.div"
@@ -367,11 +381,11 @@ onUnmounted(() => {
         @sub-toggle="subToggle"
       />
       <p
-        v-if="!semua.length"
+        v-if="!semuaCari.length"
         class="py-6 text-center text-sm text-muted"
       >
-        <b class="block text-highlighted">Belum ada task di sini</b>
-        Ketik nama task di kotak "+ Tambah kartu" pada kolom mana pun.
+        <b class="block text-highlighted">{{ mencari ? 'Tidak ada task yang cocok' : 'Belum ada task di sini' }}</b>
+        {{ mencari ? 'Coba kata lain.' : 'Ketik nama task di kotak "+ Tambah kartu" pada kolom mana pun.' }}
       </p>
     </template>
 
@@ -408,7 +422,7 @@ onUnmounted(() => {
             :people="people"
             :projects="projects"
             show-project
-            :geser="f.urut === 'manual'"
+            :geser="f.urut === 'manual' && !mencari"
             @sisip="(t, sebelum) => sisipTask(g.items, t, sebelum)"
             @buka="bukaSheet"
             @toggle="toggle"
@@ -419,12 +433,12 @@ onUnmounted(() => {
       </template>
 
       <AppPanel
-        v-if="!buka.length"
-        title="Tidak ada task terbuka"
+        v-if="!bukaCari.length"
+        :title="mencari ? 'Tidak ada task terbuka yang cocok' : 'Tidak ada task terbuka'"
         class="mb-5"
       >
         <p class="py-6 text-center text-sm text-muted">
-          {{ lihatSah === SAYA ? 'Mantap. Task baru bisa ditambah lewat tombol di atas.' : `Belum ada task terbuka untuk ${sebut}.` }}
+          {{ mencari ? 'Coba kata lain.' : lihatSah === SAYA ? 'Mantap. Task baru bisa ditambah lewat tombol di atas.' : `Belum ada task terbuka untuk ${sebut}.` }}
         </p>
       </AppPanel>
 

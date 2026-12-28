@@ -1,8 +1,9 @@
 <!--
   BD global search (old `APP.cari` + `#cariHasil`, deploy/bd/index.html).
-  Typing used to OPEN the first match past 3 letters — typing "design" opened
-  one random task while its namesakes stayed unreachable. Now it draws a
-  RESULT LIST under the box, and click / Enter opens.
+  Typing filters the page itself (`v-model`; the caller narrows its list and
+  board). What matches but is NOT on the page — someone else's task, a project,
+  a PO — is counted under the box; that line (or Enter / arrow down) opens the
+  RESULT LIST, and click / Enter there opens the row.
 
   Searched: task name & description, sub-task text, tags, PIC / sub-task
   assignee names, project names, PO items. Only rows the reader may see
@@ -12,7 +13,7 @@
 -->
 <script setup lang="ts">
 import type { BdPo, BdProject, BdTask } from '~/composables/useBd'
-import { pelaksana, selesai, subs, tagsOf } from '~/utils/bd-rumus'
+import { cariTask, cocokKata, pelaksana, selesai, subs, tagsOf } from '~/utils/bd-rumus'
 import { fTglP } from '~/utils/format'
 
 export interface HasilPilih {
@@ -32,10 +33,12 @@ const props = defineProps<{
   projects: BdProject[]
   po: BdPo[]
   people: { id: string, name: string }[]
+  /** Task ids the page already shows for this search: left out of the list. */
+  sudah: string[]
 }>()
 const emit = defineEmits<{ pilih: [r: HasilPilih] }>()
 
-const q = ref('')
+const q = defineModel<string>({ default: '' })
 const idx = ref(-1)
 const wrap = ref<HTMLElement | null>(null)
 const inputEl = ref<HTMLInputElement | null>(null)
@@ -46,7 +49,8 @@ const namaProject = (id?: string | null) => props.projects.find(p => p.id === id
 
 function hitung(query: string): HasilCari[] {
   const hasil: HasilCari[] = []
-  const cocok = (v: unknown) => String(v || '').toLowerCase().includes(query)
+  const cocok = (v: unknown) => cocokKata(v, query)
+  const sudah = new Set(props.sudah)
   for (const p of props.projects) {
     if (cocok(p.name)) {
       hasil.push({
@@ -56,6 +60,7 @@ function hitung(query: string): HasilCari[] {
     }
   }
   for (const t of props.tasks) {
+    if (sudah.has(t.id) || !cariTask(t, query, props.people)) continue
     let sebab = ''
     if (cocok(t.name)) sebab = ''
     else if (cocok(t.desc)) sebab = 'deskripsi'
@@ -65,7 +70,6 @@ function hitung(query: string): HasilCari[] {
       const id = pelaksana(t).find(pid => cocok(namaOrang(pid)))
       sebab = `assign: ${namaOrang(id || '')}`
     }
-    else continue
     const pr = t.project ? namaProject(t.project) : ''
     const daily = (t as { daily?: boolean }).daily ? ' · Daily' : ''
     hasil.push({
@@ -87,7 +91,7 @@ const daftar = computed(() => (bersih.value.length >= 2 ? hitung(bersih.value) :
 const tampil = computed(() => daftar.value.slice(0, MAKS))
 const sisa = computed(() => Math.max(0, daftar.value.length - MAKS))
 const buka = ref(false)
-const lihat = computed(() => buka.value && bersih.value.length >= 2)
+const lihat = computed(() => buka.value && daftar.value.length > 0)
 
 watch(daftar, (d) => {
   idx.value = d.length ? 0 : -1
@@ -106,13 +110,18 @@ function pilih(i: number) {
   const r = daftar.value[i]
   if (!r) return
   buka.value = false
-  q.value = ''
   inputEl.value?.blur()
   emit('pilih', { jenis: r.jenis, id: r.id })
 }
 
 function tombol(e: KeyboardEvent) {
-  if (!lihat.value) return
+  if (!lihat.value) {
+    if ((e.key === 'Enter' || e.key === 'ArrowDown') && daftar.value.length) {
+      e.preventDefault()
+      buka.value = true
+    }
+    return
+  }
   const n = Math.min(daftar.value.length, MAKS)
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     if (!n) return
@@ -150,61 +159,66 @@ onUnmounted(() => document.removeEventListener('click', klikLuar))
       type="search"
       icon="i-lucide-search"
       placeholder="Cari task, sub-task, project, PO…"
+      aria-label="Cari task"
       autocomplete="off"
       class="w-full"
-      @focus="buka = true"
-      @input="buka = true"
+      @input="buka = false"
       @keydown="tombol"
     />
+    <button
+      v-if="daftar.length"
+      type="button"
+      class="mt-1.5 flex items-center gap-1 text-start text-xs font-semibold text-muted hover:text-highlighted hover:underline"
+      :aria-expanded="lihat"
+      @click="buka = !buka"
+    >
+      {{ daftar.length }} hasil lain di luar daftar ini
+      <UIcon
+        :name="lihat ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+        class="size-3.5"
+      />
+    </button>
     <div
       v-if="lihat"
       id="cariHasil"
       class="absolute start-0 top-[calc(100%+6px)] z-[60] max-h-[420px] w-[min(480px,92vw)] overflow-auto rounded-panel border border-default bg-default p-1.5 shadow-panel"
     >
-      <template v-if="tampil.length">
-        <template
-          v-for="(r, i) in tampil"
-          :key="`${r.jenis}-${r.id}`"
-        >
-          <p
-            v-if="i === 0 || tampil[i - 1]!.grup !== r.grup"
-            class="px-2 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-widest text-muted"
-          >
-            {{ r.grup }}
-          </p>
-          <button
-            type="button"
-            class="ch-i block w-full rounded-field px-2 py-1.5 text-start text-[13px] hover:bg-elevated"
-            :class="i === idx ? 'bg-elevated' : ''"
-            @mousedown.prevent
-            @click="pilih(i)"
-            @mousemove="idx = i"
-          >
-            <!-- eslint-disable vue/no-v-html — sorot() escapes both sides before wrapping the match in <mark> -->
-            <span
-              :class="r.selesai ? 'text-muted line-through' : 'text-highlighted'"
-              v-html="sorot(r.nama, bersih)"
-            />
-            <span
-              v-if="r.ket"
-              class="mt-0.5 block text-[11.5px] text-muted"
-              v-html="sorot(r.ket, bersih)"
-            />
-            <!-- eslint-enable vue/no-v-html -->
-          </button>
-        </template>
+      <template
+        v-for="(r, i) in tampil"
+        :key="`${r.jenis}-${r.id}`"
+      >
         <p
-          v-if="sisa"
-          class="px-2 py-3 text-xs text-muted"
+          v-if="i === 0 || tampil[i - 1]!.grup !== r.grup"
+          class="px-2 pb-1 pt-2 text-[10.5px] font-bold uppercase tracking-widest text-muted"
         >
-          {{ sisa }} hasil lain tidak ditampilkan — ketik lebih spesifik.
+          {{ r.grup }}
         </p>
+        <button
+          type="button"
+          class="ch-i block w-full rounded-field px-2 py-1.5 text-start text-[13px] hover:bg-elevated"
+          :class="i === idx ? 'bg-elevated' : ''"
+          @mousedown.prevent
+          @click="pilih(i)"
+          @mousemove="idx = i"
+        >
+          <!-- eslint-disable vue/no-v-html — sorot() escapes both sides before wrapping the match in <mark> -->
+          <span
+            :class="r.selesai ? 'text-muted line-through' : 'text-highlighted'"
+            v-html="sorot(r.nama, bersih)"
+          />
+          <span
+            v-if="r.ket"
+            class="mt-0.5 block text-[11.5px] text-muted"
+            v-html="sorot(r.ket, bersih)"
+          />
+          <!-- eslint-enable vue/no-v-html -->
+        </button>
       </template>
       <p
-        v-else
+        v-if="sisa"
         class="px-2 py-3 text-xs text-muted"
       >
-        Tidak ada task, project, atau PO yang cocok dengan "{{ q.trim() }}".
+        {{ sisa }} hasil lain tidak ditampilkan — ketik lebih spesifik.
       </p>
     </div>
   </div>

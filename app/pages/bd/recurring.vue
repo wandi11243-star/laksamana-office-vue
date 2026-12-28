@@ -9,7 +9,7 @@ import type { TableColumn } from '@nuxt/ui'
 import type { BdTask } from '~/composables/useBd'
 import { hentikanUlang, lanjutkanUlang, toggleTask, useBdState } from '~/composables/useBd'
 import {
-  cariAku, fDue, inisial, kunciTag, labelUlang, lewat, lingkupIds, orangById, pelaksana, pics, saringLingkup, selesai,
+  cariAku, cariTask, fDue, inisial, kunciTag, labelUlang, lewat, lingkupIds, orangById, pelaksana, pics, saringLingkup, selesai,
   seriUlang, tagsOf, todayISO, urutDeadline,
   type Seri,
 } from '~/utils/bd-rumus'
@@ -48,7 +48,13 @@ const selesaiBln = computed(() => {
   const bln = todayISO().slice(0, 7)
   return aktif.value.reduce((n, s) => n + s.rantai.filter(y => selesai(y) && String(y.doneAt || '').slice(0, 7) === bln).length, 0)
 })
-const daftar = computed(() => (f.value.tab === 'henti' ? henti.value : aktif.value).slice().sort((a, b) => urutDeadline(a.head, b.head)))
+/** Search narrows the list and its two counts, never the numbers on top. */
+const q = ref('')
+const mencari = computed(() => !!q.value.trim())
+const cocokCari = (s: Seri) => cariTask(s.head, q.value, people.value)
+const aktifCari = computed(() => aktif.value.filter(cocokCari))
+const hentiCari = computed(() => henti.value.filter(cocokCari))
+const daftar = computed(() => (f.value.tab === 'henti' ? hentiCari.value : aktifCari.value).slice().sort((a, b) => urutDeadline(a.head, b.head)))
 
 function namaProject(id: string | null): string {
   if (!id) return '—'
@@ -147,9 +153,18 @@ async function hentikan() {
 
     <AppPanel>
       <div class="flex flex-wrap items-center gap-2">
+        <UInput
+          v-model="q"
+          type="search"
+          icon="i-lucide-search"
+          placeholder="Cari task…"
+          aria-label="Cari task"
+          autocomplete="off"
+          class="w-full sm:w-64"
+        />
         <AppSeg
           v-model="f.tab"
-          :options="[{ value: 'aktif', label: `Aktif (${aktif.length})` }, { value: 'henti', label: `Dihentikan (${henti.length})` }]"
+          :options="[{ value: 'aktif', label: `Aktif (${aktifCari.length})` }, { value: 'henti', label: `Dihentikan (${hentiCari.length})` }]"
           size="sm"
         />
         <div class="flex-1" />
@@ -171,10 +186,10 @@ async function hentikan() {
     </AppPanel>
     <AppPanel
       v-else-if="!daftar.length"
-      :title="f.tab === 'henti' ? 'Tidak ada seri yang dihentikan' : 'Tidak ada seri aktif'"
+      :title="mencari ? 'Tidak ada task yang cocok' : f.tab === 'henti' ? 'Tidak ada seri yang dihentikan' : 'Tidak ada seri aktif'"
     >
       <p class="py-6 text-center text-sm text-muted">
-        Ganti segmen untuk melihat yang lain.
+        {{ mencari ? 'Coba kata lain atau ganti segmen.' : 'Ganti segmen untuk melihat yang lain.' }}
       </p>
     </AppPanel>
 

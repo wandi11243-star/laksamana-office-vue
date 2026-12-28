@@ -13,7 +13,7 @@ import {
   toggleTask, useBdState, versiBaris,
 } from '~/composables/useBd'
 import {
-  cariAku, cocokTag, fDue, fRp, inisial, opsiTag, pics, projProgress, projTasks, saringArsip, selesai, sisaHari,
+  cariAku, cariTask, cocokTag, fDue, fRp, inisial, opsiTag, pics, projProgress, projTasks, saringArsip, selesai, sisaHari,
   urutDeadline, waktuTerpakai,
   type ModeArsip,
 } from '~/utils/bd-rumus'
@@ -47,8 +47,11 @@ const pdZoom = ref<GZoom>('week')
 /** Tag filter of the three task tabs; the numbers above stay those of the whole project. */
 const fTag = ref<string[]>([])
 const pilihanTag = computed(() => opsiTag(tugas.value))
-const punyaTag = (t: BdTask) => cocokTag(t, fTag.value)
-const tugasTag = computed(() => tugas.value.filter(punyaTag))
+/** Search box of the same three tabs. */
+const q = ref('')
+const mencari = computed(() => !!q.value.trim())
+const lolos = (t: BdTask) => cocokTag(t, fTag.value) && cariTask(t, q.value, people.value)
+const tugasTag = computed(() => tugas.value.filter(lolos))
 /** One picked tag goes onto cards added from the board; with more it is unclear which, so adding is off. */
 const tagBaru = computed(() => (fTag.value.length === 1 ? pilihanTag.value.filter(o => o.value === fTag.value[0]).map(o => o.label.slice(1)) : []))
 const tugasArsip = computed(() => saringArsip(tugasTag.value, pdArsip.value).slice().sort(urutDeadline))
@@ -247,6 +250,15 @@ const { jalan, lagi } = useSibuk()
             :options="[{ value: 'list', label: 'Task & sub-task' }, { value: 'kanban', label: 'Kanban' }, { value: 'timeline', label: 'Timeline' }]"
             size="sm"
           />
+          <UInput
+            v-model="q"
+            type="search"
+            icon="i-lucide-search"
+            placeholder="Cari task…"
+            aria-label="Cari task"
+            autocomplete="off"
+            class="w-full sm:w-56"
+          />
           <USelectMenu
             v-if="pilihanTag.length"
             v-model="fTag"
@@ -290,7 +302,7 @@ const { jalan, lagi } = useSibuk()
           :people="people"
           scoped
           :zoom="pdZoom"
-          :tampil="punyaTag"
+          :tampil="lolos"
           @buka-task="bukaTaskSheet"
           @sub-toggle="subToggle"
         />
@@ -305,7 +317,7 @@ const { jalan, lagi } = useSibuk()
           :pic-default="aku?.id"
           :div-default="p.div"
           :tag-preset="tagBaru"
-          :allow-add="fTag.length < 2"
+          :allow-add="fTag.length < 2 && !mencari"
           @buka="bukaTaskSheet"
           @sub-toggle="subToggle"
         />
@@ -331,7 +343,7 @@ const { jalan, lagi } = useSibuk()
             class="py-6 text-center text-sm text-muted"
           >
             <b class="block text-highlighted">{{ tugas.length ? 'Tidak ada task di tampilan ini' : 'Belum ada task' }}</b>
-            {{ fTag.length && !tugasTag.length ? 'Tidak ada task dengan tag itu di project ini.' : tugas.length ? 'Ganti ke "Semua" untuk melihat task yang sudah Done.' : 'Tambahkan task pertama lewat tombol + Task.' }}
+            {{ mencari && !tugasTag.length ? 'Tidak ada task yang cocok dengan pencarian ini. Coba kata lain.' : fTag.length && !tugasTag.length ? 'Tidak ada task dengan tag itu di project ini.' : tugas.length ? 'Ganti ke "Semua" untuk melihat task yang sudah Done.' : 'Tambahkan task pertama lewat tombol + Task.' }}
           </p>
         </AppPanel>
 
