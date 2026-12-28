@@ -42,6 +42,11 @@ export default {
           isi: 'Di halaman *Projects*, pakai saringan *Grup bisnis* untuk menampilkan project dari satu atau beberapa grup saja (mis. El Oasis). '
             + 'Pilihan ini berlaku di tampilan Kartu, Kanban stage, Task, dan Timeline, dan digabung dengan saringan lain. '
             + 'Kosong berarti semua grup; pilih *Tanpa grup bisnis* untuk project yang grupnya belum diisi. Tombol *Reset* mengosongkannya.' },
+        { t: 'catatan', nada: 'info', judul: 'Arsip project',
+          isi: 'Project yang stage-nya diubah ke *Done* otomatis masuk arsip: hilang dari daftar *Aktif* di halaman *Projects*, tidak dihapus. '
+            + 'Kalau semua task sebuah project sudah Done tapi project-nya belum, kartunya menampilkan tombol *Arsipkan*. '
+            + 'Untuk melihat isi arsip, ganti saringan *Status* ke *Arsip*. Untuk mengembalikannya, tekan *Pindah stage* lalu pilih stage selain Done; '
+            + 'task yang sudah ditutup tetap Done sampai dibuka lagi.' },
         { t: 'catatan', nada: 'info', judul: 'Menyaring berdasarkan tag',
           isi: 'Tag ada di task, bukan di project. Di halaman *Projects*, saringan *Tag task* menampilkan project yang punya task dengan tag itu; '
             + 'di tampilan Task dan Timeline hanya task bertag itu yang muncul. Di dalam satu project, pilih tag di sebelah tab *Kanban* untuk menyaring task-nya. '
