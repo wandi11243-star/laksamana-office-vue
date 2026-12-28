@@ -12,7 +12,7 @@
 -->
 <script setup lang="ts">
 import type { BdLampiran, BdPerson, BdProject, BdSubtask, BdTask } from '~/composables/useBd'
-import { LAMPIRAN_TERIMA, buatBd, bdSimpan, bdTulisDiam, capPenugasan, hapusTaskDenganUrutan, lampiranSah, pesanHapusTask, putSetelan, tambalBd, tolakLampiran, ubahBd, unggahLampiranBd, useBdSettings, versiBaris, versiSetelan } from '~/composables/useBd'
+import { LAMPIRAN_TERIMA, bdLangsung, buatLangsung, capPenugasan, gantiLangsung, hapusTaskDenganUrutan, lampiranSah, pesanHapusTask, putSetelan, tambalLangsung, tolakLampiran, unggahLampiranBd, useBdSettings, versiSetelan } from '~/composables/useBd'
 import {
   PILIHAN_TANPA, PRIORITAS, STATUS_FLOW, TAG_PALET, TASK_TIPE, ULANG, cekBolehDone, deps, divisiBawaan, gayaTag, jamValid, kruTersedia,
   kunciTag, labelUlang, menungguTransitif, opsiDivisi, opsiProject as opsiProjectBd, parseUlang, pesanTunggu, pics, reviewers, segarkanProgress, selesai, semuaTag, setPics, subs, susunUlang, tagsOf, todayISO, uidBd,
@@ -21,6 +21,7 @@ import {
 } from '~/utils/bd-rumus'
 import { WARNA_TASK } from '~/utils/status-bd'
 import { rencanaPindah } from '~/utils/bd-pindah'
+import { tulisBerVersi } from '~/utils/versi'
 import { BATAS_TULIS_PARALEL, petaParalel } from '~/utils/paralel'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
 import BdLampiranChip from '~/widgets/bd/BdLampiranChip.vue'
@@ -180,8 +181,36 @@ function tagSetWarna(c: string) {
 const depDraf = ref<string[]>([])
 const hapusMau = ref(false)
 
+/**
+ * Save closes the form at once and writes behind it. Refused = the form comes
+ * back exactly as it was left, unless another task was opened meanwhile.
+ */
+let sesi = 0
+let lanjutkan = false
+let hidup = true
+onBeforeUnmount(() => {
+  hidup = false
+})
+async function simpanDiLatar(nama: string, aksi: () => Promise<unknown>, sukses: string) {
+  const milik = sesi
+  open.value = false
+  if (await bdLangsung(aksi, sukses)) return
+  if (hidup && milik === sesi) {
+    lanjutkan = true
+    open.value = true
+  }
+  else {
+    toast.add({ title: `Perubahan "${nama}" tidak tersimpan`, description: 'Buka lagi task itu lalu ulangi perubahannya.', color: 'error' })
+  }
+}
+
 watch(open, (o) => {
   if (!o) return
+  if (lanjutkan) {
+    lanjutkan = false
+    return
+  }
+  sesi++
   const t = props.task
   if (t) {
     f.name = t.name
@@ -329,7 +358,7 @@ const opsiSubPic = (p: string) => [
   ...kruTersedia(props.people, p || undefined).map(k => ({ value: k.id, label: String(k.name).split(' ')[0] })),
 ]
 
-async function simpan() {
+function simpan() {
   if (!f.name.trim()) {
     toast.add({ title: 'Nama task wajib diisi.', color: 'error' })
     return
@@ -373,7 +402,7 @@ async function simpan() {
   // never blocks the task itself.
   const gabungWarna = { ...warnaSimpan.value, ...warnaDraf.value }
   if (Object.keys(gabungWarna).some(k => warnaSimpan.value[k] !== gabungWarna[k])) {
-    await bdTulisDiam(() => putSetelan('tagWarna', gabungWarna, versiWarna.value))
+    void tulisBerVersi(() => putSetelan('tagWarna', gabungWarna, versiWarna.value), { muatUlang: () => refreshNuxtData('bd-settings') })
   }
   const daily = f.daily
   if (daily) f.project = null
@@ -449,33 +478,29 @@ async function simpan() {
     // person finds a notification in Undangan & Notifikasi.
     capPenugasan(kirim, pics(lama), reviewers(lama), f.pics, f.reviewers, props.aku?.id)
     segarkanProgress(kirim)
-    const ok = await bdSimpan(() => ubahBd<BdTask>('tasks', lama.id, kirim, versiBaris(lama)), 'Task diperbarui')
-    if (ok) {
-      open.value = false
-      if (pindah) await lepaskanPenunggu(lama, projBaru)
-    }
+    // Read before the row moves: afterwards the board no longer shows who was left behind.
+    const lepas = pindah ? rencanaPindah(props.tasks, [lama.id], projBaru).ubah.filter(u => u.id !== lama.id) : []
+    void simpanDiLatar(f.name.trim(), async () => {
+      await gantiLangsung('tasks', lama, kirim)
+      await lepaskanPenunggu(lepas)
+    }, 'Task diperbarui')
   }
   else {
-    const kirim: Partial<BdTask> = { id: uidBd('t'), progress: 0, ...body }
+    const kirim: Partial<BdTask> & { id: string } = { id: uidBd('t'), progress: 0, ...body }
     capPenugasan(kirim, [], [], f.pics, f.reviewers, props.aku?.id)
     segarkanProgress(kirim)
-    const ok = await bdSimpan(() => buatBd<BdTask>('tasks', kirim), 'Task ditambahkan')
-    if (ok) {
-      open.value = false
-    }
+    void simpanDiLatar(f.name.trim(), () => buatLangsung<BdTask>('tasks', kirim), 'Task ditambahkan')
   }
 }
 
 /** After a move: tasks left behind that still wait on this one lose that order. */
-async function lepaskanPenunggu(lama: BdTask, projBaru: string | null) {
-  const lepas = rencanaPindah(props.tasks, [lama.id], projBaru).ubah.filter(u => u.id !== lama.id)
+async function lepaskanPenunggu(lepas: ReturnType<typeof rencanaPindah>['ubah']) {
   if (!lepas.length) return
   const hasil = await petaParalel(lepas, BATAS_TULIS_PARALEL, (u) => {
     const t = props.tasks.find(x => x.id === u.id)
-    return t ? tambalBd<BdTask>('tasks', u.id, u.fields, versiBaris(t)) : Promise.resolve(null)
+    return t ? tambalLangsung('tasks', t, u.fields) : Promise.resolve()
   })
   const gagal = hasil.filter(h => h.status === 'rejected').length
-  await refreshNuxtData(['bd-state'])
   if (gagal) toast.add({ title: 'Task sudah pindah, tapi ada task lain yang masih menunggunya', description: `${gagal} urutan belum terlepas. Buka task itu dan lepas urutannya.`, color: 'warning' })
 }
 
@@ -1018,7 +1043,6 @@ async function hapus() {
         label="Simpan"
         icon="i-lucide-check"
         :class="task ? 'col-span-2' : ''"
-        loading-auto
         @click="simpan"
       />
     </template>

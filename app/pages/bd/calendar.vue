@@ -13,7 +13,7 @@
 -->
 <script setup lang="ts">
 import type { BdAgenda, BdTask } from '~/composables/useBd'
-import { bdTulisDiam, tambalBd, useBdState, versiBaris } from '~/composables/useBd'
+import { bdLangsung, tambalLangsung, useBdState } from '~/composables/useBd'
 import { listReservations } from '~/composables/useReservasi'
 import {
   PILIHAN_SEMUA, awalMinggu, cariAku, divisiTerpakai, isoOf, labelJam, lingkupIds, pics, saringLingkup, selesai, todayISO,
@@ -270,7 +270,7 @@ function dropHari(iso: string) {
   const t = state.value.tasks.find(x => x.id === dragId) as BdTask | undefined
   dragId = null
   if (!t || t.deadline === iso) return
-  bdTulisDiam(() => tambalBd<BdTask>('tasks', t.id, { deadline: iso }, versiBaris(t)))
+  bdLangsung(() => tambalLangsung('tasks', t, { deadline: iso }))
 }
 
 // ---- auto-refresh: fresh state about every 20 s, yielding to the crew ----

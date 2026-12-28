@@ -17,7 +17,8 @@
 // `ping`/`stats` (U3 — no screen uses them) and the legacy whole-state `saveAll`
 // (T-25 → per-record CRUD).
 import type { Versi } from '~/utils/versi'
-import { ifMatch, tulisBerVersi } from '~/utils/versi'
+import { ifMatch, tanganiKonflik, tulisBerVersi, versiDari } from '~/utils/versi'
+import { TUNDA, buatLapisan, gantiBaris, type BarisLapis } from '~/utils/bd-lapis'
 import { cekBolehDone, deps, labelUlang, normalisasiStatus, normResp, penunggu, pesanTunggu, rantaiUlang, segarkanProgress, selesai, urutanSisip } from '~/utils/bd-rumus'
 import { isAdminOf, type Me } from '~/composables/useMe'
 import { BATAS_TULIS_PARALEL, hitungBerhasilParalel, petaParalel } from '~/utils/paralel'
@@ -415,12 +416,24 @@ export const listBd = <T>(resource: BdResource, updatedSince?: number) =>
 export const getBd = <T>(resource: BdResource, id: string) =>
   useApi()<Envelope<T>>(`/bd/${resource}/${id}`)
 
+/** Rows written from this tab that a read may not know yet (see `bd-lapis`). */
+const lapisan = buatLapisan()
+/** When the newest read started / the newest write was answered, on the layer's clock. */
+let mulaiBaca = 0
+let akhirTulis = 0
+
+async function muatState(): Promise<BdState> {
+  const mulai = mulaiBaca = lapisan.tanda()
+  const s = normState((await getBdState()).data)
+  return { ...s, tasks: lapisan.tindih('tasks', s.tasks, mulai), projects: lapisan.tindih('projects', s.projects, mulai) }
+}
+
 /**
  * The reactive board every BD screen filters from. `key` keeps two screens on
  * one page from sharing one `useAsyncData` slot.
  */
 export function useBdState(key = 'bd-state') {
-  return useAsyncData(key, () => getBdState().then(r => normState(r.data)), { dedupe: 'defer', default: stateKosong, getCachedData: cacheSegar() })
+  return useAsyncData(key, muatState, { dedupe: 'defer', default: stateKosong, getCachedData: cacheSegar() })
 }
 
 /** The setting documents with their envelope (a write needs `meta.versions`). */
@@ -519,6 +532,130 @@ export async function bdTulisDiam<T>(aksi: () => Promise<T>): Promise<boolean> {
   return tulisBerVersi(aksi, { muatUlang: () => refreshNuxtData(['bd-state', 'bd-settings']) })
 }
 
+// ---------------------------------------------------------------- instant writes
+//
+// Moving, ticking and editing a task or project shows on screen at once and is
+// saved behind it. Refused = the row goes back and a toast says why. Money,
+// approvals and deletes stay on `bdSimpan`: those wait for the server.
+
+type BdLangsung = 'tasks' | 'projects'
+type BarisLangsung = BarisLapis & { createdAt?: number, status?: string }
+
+/** The write this one was built on was refused, so this one was never sent. */
+class PendahuluGagal extends Error {}
+
+/** Put one row on the open board (and in the cache the next screen starts from). */
+function tampilkanBaris(res: BdLangsung, id: string, baris: BarisLapis | undefined) {
+  const app = tryUseNuxtApp()
+  const s = (app?._asyncData['bd-state']?.data.value ?? app?.payload.data['bd-state']) as BdState | undefined
+  if (!app || !s) return
+  const baru = { ...s, [res]: gantiBaris<{ id: string }>(s[res], id, baris) }
+  app.payload.data['bd-state'] = baru
+  if (app._asyncData['bd-state']) app._asyncData['bd-state'].data.value = baru
+}
+
+/** A row's version, waiting for its own write when that is still travelling. */
+export async function versiTerkini(row?: object): Promise<Versi | undefined> {
+  const r = row as BarisLapis | undefined
+  return r?.[TUNDA] ? await r[TUNDA] : versiBaris(r)
+}
+
+/** Closing the tab while a write travels would lose it: let the browser ask first. */
+let dijaga = false
+function jagaTutup() {
+  if (dijaga) return
+  dijaga = true
+  window.addEventListener('beforeunload', (e) => {
+    if (lapisan.jumlah()) e.preventDefault()
+  })
+}
+
+async function tulisLangsung(
+  res: BdLangsung,
+  dasar: BarisLangsung | undefined,
+  baru: BarisLangsung,
+  kirim: (versi?: Versi) => Promise<Envelope<unknown>>,
+): Promise<void> {
+  jagaTutup()
+  const id = baru.id
+  // Two quick changes to one row go out in order, the second on the version the first got.
+  const tunggu = dasar?.[TUNDA]
+  const jalan = (async () => {
+    let versi = dasar?.updatedAt
+    if (tunggu) {
+      try {
+        versi = await tunggu
+      }
+      catch {
+        throw new PendahuluGagal('Perubahan sebelumnya di baris ini gagal, jadi yang ini ikut dibatalkan. Buka lagi lalu ulangi.')
+      }
+    }
+    const r = await kirim(versi)
+    const v = versiDari(r)
+    return { ...(r.data as BarisLangsung), id, updatedAt: typeof v === 'number' ? v : (r.data as BarisLangsung).updatedAt }
+  })()
+  const janji = jalan.then(r => r.updatedAt)
+  janji.catch(() => {})
+  const baris = { ...baru, updatedAt: dasar?.updatedAt, [TUNDA]: janji }
+  const token = lapisan.pasang(res, dasar, baris)
+  tampilkanBaris(res, id, baris)
+  try {
+    const server = await jalan
+    if (res === 'tasks') server.status = normalisasiStatus(server.status)
+    tampilkanBaris(res, id, lapisan.berhasil(res, token, server))
+  }
+  catch (e) {
+    // The first refusal already put the row back.
+    if (!(e instanceof PendahuluGagal)) tampilkanBaris(res, id, lapisan.gagal(res, id))
+    throw e
+  }
+  finally {
+    akhirTulis = lapisan.tanda()
+  }
+}
+
+/** Instant PUT: the whole row (dropped fields really go). Throws when refused. */
+export function gantiLangsung<T extends BdTask | BdProject>(res: BdLangsung, t: T, body: Partial<T>): Promise<void> {
+  const { updatedAt: _versi, ...kirim } = body
+  return tulisLangsung(res, t, { ...kirim, id: t.id }, versi => ubahBd<T>(res, t.id, kirim as Partial<T>, versi))
+}
+
+/** Instant PATCH of some fields. Throws when refused. */
+export const tambalLangsung = <T extends BdTask | BdProject>(res: BdLangsung, t: T, fields: Partial<T>): Promise<void> =>
+  tulisLangsung(res, t, { ...t, ...fields }, versi => tambalBd<T>(res, t.id, fields, versi))
+
+/** Instant create; the body brings its own id. Throws when refused. */
+export const buatLangsung = <T extends BdTask | BdProject>(res: BdLangsung, body: Partial<T> & { id: string }): Promise<void> =>
+  tulisLangsung(res, undefined, body, () => buatBd<T>(res, body))
+
+/** Run instant writes: toast the outcome, then read the board again behind the screen. */
+export async function bdLangsung(aksi: () => Promise<unknown>, sukses?: string): Promise<boolean> {
+  try {
+    await aksi()
+    if (sukses) toastBd()?.add({ title: sukses, color: 'success' })
+    return true
+  }
+  catch (e) {
+    // Our own errors already say what did and did not happen; only an API refusal needs the heading.
+    const milikKita = e instanceof Error && e.name !== 'FetchError'
+    if (!(await tanganiKonflik(e, () => refreshNuxtData('bd-state')))) {
+      toastBd()?.add(milikKita ? { title: e.message, color: 'error' } : { title: 'Perubahan tidak tersimpan', description: apiErrorMessage(e), color: 'error' })
+    }
+    return false
+  }
+  finally {
+    void segarkanLatar()
+  }
+}
+
+/** One read after the last write: brings what the server added itself (next recurring task, log). */
+async function segarkanLatar() {
+  if (lapisan.jumlah()) return
+  await refreshNuxtData('bd-state')
+  // A read already under way is reused; when it started before our write, ask once more.
+  if (mulaiBaca < akhirTulis && !lapisan.jumlah()) await refreshNuxtData('bd-state')
+}
+
 /**
  * Flip a task Done ↔ To Do through the one guard (`toggleTask`, old
  * `toggleTask`). Done runs `cekBolehDone` (a held Done only toasts, never
@@ -541,7 +678,7 @@ export async function toggleTask(t: BdTask, semua: BdTask[]): Promise<boolean> {
   // The drag marker names its column: a checkbox flip is not a drag.
   delete body.pindahKe
   segarkanProgress(body)
-  return bdTulisDiam(() => ubahBd<BdTask>('tasks', t.id, body, versiBaris(t)))
+  return bdLangsung(() => gantiLangsung('tasks', t, body))
 }
 
 /**
@@ -563,7 +700,7 @@ export async function setujuiReview(t: BdTask, semua: BdTask[], olehId: string):
   delete body.updatedAt
   delete body.pindahKe
   segarkanProgress(body)
-  return bdTulisDiam(() => ubahBd<BdTask>('tasks', t.id, body, versiBaris(t)))
+  return bdTulisDiam(async () => ubahBd<BdTask>('tasks', t.id, body, await versiTerkini(t)))
 }
 
 /**
@@ -580,7 +717,7 @@ export async function kembalikanReview(t: BdTask, semua: BdTask[], olehId: strin
   delete body.updatedAt
   delete body.pindahKe
   segarkanProgress(body)
-  return bdTulisDiam(() => ubahBd<BdTask>('tasks', t.id, body, versiBaris(t)))
+  return bdTulisDiam(async () => ubahBd<BdTask>('tasks', t.id, body, await versiTerkini(t)))
 }
 
 /**
@@ -639,7 +776,7 @@ export async function hentikanUlang(t: BdTask): Promise<boolean> {
   }
   delete body.updatedAt
   delete body.pindahKe
-  return bdSimpan(() => ubahBd<BdTask>('tasks', t.id, body, versiBaris(t)), 'Pengulangan dihentikan')
+  return bdLangsung(() => gantiLangsung('tasks', t, body), 'Pengulangan dihentikan')
 }
 
 /**
@@ -658,8 +795,8 @@ export async function lanjutkanUlang(t: BdTask, semua: BdTask[]): Promise<boolea
   delete body.updatedAt
   delete body.pindahKe
   delete body.ulangBerhenti
-  return bdSimpan(
-    () => ubahBd<BdTask>('tasks', t.id, body, versiBaris(t)),
+  return bdLangsung(
+    () => gantiLangsung('tasks', t, body),
     `Pengulangan dilanjutkan: ${labelUlang(pola, t.deadline)}`,
   )
 }
@@ -683,7 +820,7 @@ export async function centangSub(t: BdTask, ix: number, on: boolean): Promise<bo
   delete body.updatedAt
   delete body.pindahKe
   segarkanProgress(body)
-  return bdTulisDiam(() => ubahBd<BdTask>('tasks', t.id, body, versiBaris(t)))
+  return bdLangsung(() => gantiLangsung('tasks', t, body))
 }
 
 /**
@@ -697,13 +834,13 @@ export async function centangSub(t: BdTask, ix: number, on: boolean): Promise<bo
  */
 export async function hapusTaskDenganUrutan(t: BdTask, semua: BdTask[]): Promise<boolean> {
   return bdSimpan(async () => {
-    await hapusBd('tasks', t.id, versiBaris(t))
+    await hapusBd('tasks', t.id, await versiTerkini(t))
     // The releases are independent of each other, but every one of them must
     // be reported: a silent failure leaves a stray id that lies about the
     // order one day.
     const tunggu = penunggu(semua, t.id)
-    const hasil = await petaParalel(tunggu, BATAS_TULIS_PARALEL, d =>
-      tambalBd<BdTask>('tasks', d.id, { dependsOn: deps(d).filter(x => x !== t.id) }, versiBaris(d)))
+    const hasil = await petaParalel(tunggu, BATAS_TULIS_PARALEL, async d =>
+      tambalBd<BdTask>('tasks', d.id, { dependsOn: deps(d).filter(x => x !== t.id) }, await versiTerkini(d)))
     const gagal = hasil.length - hitungBerhasilParalel(hasil)
     if (gagal) throw new Error(`${gagal} penunggu gagal dilepas`)
   }, 'Task dihapus')
@@ -720,11 +857,10 @@ export async function hapusTaskDenganUrutan(t: BdTask, semua: BdTask[]): Promise
 export async function pindahkanTask(rencana: RencanaPindah, semua: BdTask[], namaTujuan: string): Promise<boolean> {
   const n = rencana.dipindah.length
   const pindah = new Set(rencana.dipindah.map(t => t.id))
-  const tulis = (u: RencanaPindah['ubah'][number]) => {
+  const tulis = async (u: RencanaPindah['ubah'][number]) => {
     const t = semua.find(x => x.id === u.id)
-    return t
-      ? tambalBd<BdTask>('tasks', u.id, u.fields, versiBaris(t))
-      : Promise.reject(new Error('Task tidak ditemukan'))
+    if (!t) throw new Error('Task tidak ditemukan')
+    await tambalLangsung('tasks', t, u.fields)
   }
   return bdSimpan(async () => {
     try {
@@ -916,7 +1052,7 @@ export function nomorWa(raw?: string): string {
 export async function sisipTask(daftar: BdTask[], t: BdTask, sebelum: string | null): Promise<boolean> {
   const urutan = urutanSisip(daftar, t.id, sebelum)
   if (urutan === null) return false
-  return bdTulisDiam(() => tambalBd<BdTask>('tasks', t.id, { urutan }, versiBaris(t)))
+  return bdLangsung(() => tambalLangsung('tasks', t, { urutan }))
 }
 
 /** Recap text of ALL open tasks of one crew member (shown first, then copied or sent by hand). */

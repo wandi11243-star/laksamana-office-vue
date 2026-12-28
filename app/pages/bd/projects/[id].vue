@@ -9,8 +9,8 @@
 import BdProjectGroup from '~/widgets/bd/BdProjectGroup.vue'
 import type { BdPo, BdProject, BdTask } from '~/composables/useBd'
 import {
-  bdTulisDiam, centangSub, hapusTaskDenganUrutan, pesanHapusTask, tambalBd,
-  toggleTask, useBdState, versiBaris,
+  bdLangsung, centangSub, hapusTaskDenganUrutan, pesanHapusTask, tambalLangsung,
+  toggleTask, useBdState,
 } from '~/composables/useBd'
 import {
   cariAku, cariTask, cocokTag, fDue, fRp, inisial, opsiTag, pics, projProgress, projTasks, saringArsip, selesai, sisaHari,
@@ -65,7 +65,7 @@ async function toggleMilestone(i: number) {
   const pr = p.value
   if (!pr) return
   const ms = (pr.milestones || []).map((m, k) => (k === i ? { ...m, done: !m.done } : m))
-  await bdTulisDiam(() => tambalBd<BdProject>('projects', pr.id, { milestones: ms }, versiBaris(pr)))
+  await bdLangsung(() => tambalLangsung('projects', pr, { milestones: ms }))
 }
 
 // ---- sheets ----

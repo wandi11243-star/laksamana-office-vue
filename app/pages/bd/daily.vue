@@ -81,8 +81,10 @@ function baru() {
   taskPilih.value = null
   bukaTask.value = true
 }
+/** The timeline hands out copies filed under a pseudo project: act on the real row. */
+const asli = (t: BdTask) => state.value.tasks.find(x => x.id === t.id) ?? t
 function bukaSheet(t: BdTask) {
-  taskPilih.value = t
+  taskPilih.value = asli(t)
   bukaTask.value = true
 }
 function toggle(t: BdTask) {
@@ -95,7 +97,7 @@ async function hapus() {
   await hapusTaskDenganUrutan(t, state.value.tasks)
 }
 function subToggle(t: BdTask, ix: number, on: boolean) {
-  centangSub(t, ix, on)
+  centangSub(asli(t), ix, on)
 }
 
 // ---- auto-refresh: fresh state about every 20 s, yielding to the crew ----
