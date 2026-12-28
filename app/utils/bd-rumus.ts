@@ -273,6 +273,10 @@ export function semuaTag(semua: { tags?: unknown }[]): string[] {
   }))
   return Object.keys(peta).map(k => peta[k]!).sort((a, b) => a.localeCompare(b, 'id'))
 }
+/** Tag filter choices: value = the lowercase key, label = the stored spelling. */
+export const opsiTag = (semua: { tags?: unknown }[]) => semuaTag(semua).map(x => ({ value: kunciTag(x), label: `#${x}` }))
+/** Tag filter: a task passes when it wears ANY of the picked tags (keys); nothing picked = every task. */
+export const cocokTag = (t: { tags?: unknown }, pilih: string[]) => !pilih.length || tagsOf(t).some(x => pilih.includes(kunciTag(x)))
 /** `gayaTag` — the chip style for one colour: filled when on, outline when off. */
 export function gayaTag(c: string, on = true): Record<string, string> {
   return on

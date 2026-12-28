@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<{
   /** Default PIC for cards added here (the signed-in crew). */
   picDefault?: string
   divDefault?: string
+  /** Tags for cards added here, so a card added under a tag filter stays in view. */
+  tagPreset?: string[]
   /** Daily board: cards added here are Daily Tasks, never in a project. */
   dailyDefault?: boolean
   /** Card order; deadline keeps the old "dragged cards at the bottom" rule. */
@@ -112,6 +114,7 @@ async function tambahKartu(st: string) {
     subtasks: [],
     dependsOn: [],
   }
+  if (props.tagPreset?.length) body.tags = props.tagPreset.slice()
   setPics(body, props.picDefault ? [props.picDefault] : [])
   tambah.value[st] = ''
   const ok = await bdTulisDiam(() => buatBd<BdTask>('tasks', body))

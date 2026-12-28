@@ -42,6 +42,10 @@ export default {
           isi: 'Di halaman *Projects*, pakai saringan *Grup bisnis* untuk menampilkan project dari satu atau beberapa grup saja (mis. El Oasis). '
             + 'Pilihan ini berlaku di tampilan Kartu, Kanban stage, Task, dan Timeline, dan digabung dengan saringan lain. '
             + 'Kosong berarti semua grup; pilih *Tanpa grup bisnis* untuk project yang grupnya belum diisi. Tombol *Reset* mengosongkannya.' },
+        { t: 'catatan', nada: 'info', judul: 'Menyaring berdasarkan tag',
+          isi: 'Tag ada di task, bukan di project. Di halaman *Projects*, saringan *Tag task* menampilkan project yang punya task dengan tag itu; '
+            + 'di tampilan Task dan Timeline hanya task bertag itu yang muncul. Di dalam satu project, pilih tag di sebelah tab *Kanban* untuk menyaring task-nya. '
+            + 'Kalau memilih beberapa tag, task yang punya salah satunya ikut tampil. Persentase project tetap dihitung dari semua task.' },
         { t: 'catatan', nada: 'info', judul: 'Daily Task, Recurring Task, dan agenda berulang',
           isi: '*Daily Task* untuk pekerjaan harian tim yang bisa berulang otomatis (harian, hari kerja, mingguan, 2 mingguan, bulanan). *Recurring Task* menampilkan semua task berulang; tiap task maju sendiri ke jadwal berikutnya, ditandai Done atau tidak. Agenda di Calendar juga bisa berulang dengan pilihan yang sama, dan ada agenda *Reminder*.' },
         { t: 'catatan', nada: 'info', judul: 'Urutan task dan kirim ke WhatsApp',

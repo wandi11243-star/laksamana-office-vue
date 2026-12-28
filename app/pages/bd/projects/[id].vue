@@ -13,7 +13,7 @@ import {
   toggleTask, useBdState, versiBaris,
 } from '~/composables/useBd'
 import {
-  cariAku, fDue, fRp, inisial, pics, projProgress, projTasks, saringArsip, selesai, sisaHari,
+  cariAku, cocokTag, fDue, fRp, inisial, opsiTag, pics, projProgress, projTasks, saringArsip, selesai, sisaHari,
   urutDeadline, waktuTerpakai,
   type ModeArsip,
 } from '~/utils/bd-rumus'
@@ -44,7 +44,14 @@ const tugas = computed(() => (p.value ? projTasks(state.value.tasks, p.value.id)
 const pdTab = ref<'kanban' | 'list' | 'timeline'>('kanban')
 const pdArsip = ref<ModeArsip>('aktif')
 const pdZoom = ref<GZoom>('week')
-const tugasArsip = computed(() => saringArsip(tugas.value, pdArsip.value).slice().sort(urutDeadline))
+/** Tag filter of the three task tabs; the numbers above stay those of the whole project. */
+const fTag = ref<string[]>([])
+const pilihanTag = computed(() => opsiTag(tugas.value))
+const punyaTag = (t: BdTask) => cocokTag(t, fTag.value)
+const tugasTag = computed(() => tugas.value.filter(punyaTag))
+/** One picked tag goes onto cards added from the board; with more it is unclear which, so adding is off. */
+const tagBaru = computed(() => (fTag.value.length === 1 ? pilihanTag.value.filter(o => o.value === fTag.value[0]).map(o => o.label.slice(1)) : []))
+const tugasArsip = computed(() => saringArsip(tugasTag.value, pdArsip.value).slice().sort(urutDeadline))
 const pg = computed(() => (p.value ? projProgress(p.value, state.value.tasks) : 0))
 const sel = computed(() => tugas.value.filter(selesai).length)
 const sisaBudget = computed(() => (Number(p.value?.budget) || 0) - (Number(p.value?.spent) || 0))
@@ -240,6 +247,27 @@ const { jalan, lagi } = useSibuk()
             :options="[{ value: 'list', label: 'Task & sub-task' }, { value: 'kanban', label: 'Kanban' }, { value: 'timeline', label: 'Timeline' }]"
             size="sm"
           />
+          <USelectMenu
+            v-if="pilihanTag.length"
+            v-model="fTag"
+            :items="pilihanTag"
+            value-key="value"
+            multiple
+            icon="i-lucide-tag"
+            placeholder="Semua tag"
+            aria-label="Saring task berdasarkan tag"
+            :search-input="{ placeholder: 'Cari tag…' }"
+            class="w-48"
+          />
+          <UButton
+            v-if="fTag.length"
+            label="Semua tag"
+            icon="i-lucide-x"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            @click="fTag = []"
+          />
           <div class="flex-1" />
           <AppSeg
             v-if="pdTab === 'timeline'"
@@ -250,7 +278,7 @@ const { jalan, lagi } = useSibuk()
           <AppSeg
             v-else
             v-model="pdArsip"
-            :options="[{ value: 'aktif', label: `Aktif (${tugas.filter(t => !selesai(t)).length})` }, { value: 'arsip', label: `Arsip (${tugas.filter(selesai).length})` }, { value: 'semua', label: `Semua (${tugas.length})` }]"
+            :options="[{ value: 'aktif', label: `Aktif (${tugasTag.filter(t => !selesai(t)).length})` }, { value: 'arsip', label: `Arsip (${tugasTag.filter(selesai).length})` }, { value: 'semua', label: `Semua (${tugasTag.length})` }]"
             size="sm"
           />
         </div>
@@ -262,6 +290,7 @@ const { jalan, lagi } = useSibuk()
           :people="people"
           scoped
           :zoom="pdZoom"
+          :tampil="punyaTag"
           @buka-task="bukaTaskSheet"
           @sub-toggle="subToggle"
         />
@@ -275,6 +304,8 @@ const { jalan, lagi } = useSibuk()
           :project-preset="p.id"
           :pic-default="aku?.id"
           :div-default="p.div"
+          :tag-preset="tagBaru"
+          :allow-add="fTag.length < 2"
           @buka="bukaTaskSheet"
           @sub-toggle="subToggle"
         />
@@ -300,7 +331,7 @@ const { jalan, lagi } = useSibuk()
             class="py-6 text-center text-sm text-muted"
           >
             <b class="block text-highlighted">{{ tugas.length ? 'Tidak ada task di tampilan ini' : 'Belum ada task' }}</b>
-            {{ tugas.length ? 'Ganti ke "Semua" untuk melihat task yang sudah Done.' : 'Tambahkan task pertama lewat tombol + Task.' }}
+            {{ fTag.length && !tugasTag.length ? 'Tidak ada task dengan tag itu di project ini.' : tugas.length ? 'Ganti ke "Semua" untuk melihat task yang sudah Done.' : 'Tambahkan task pertama lewat tombol + Task.' }}
           </p>
         </AppPanel>
 

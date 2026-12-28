@@ -15,6 +15,7 @@
     "uji:radar": "node tools/uji-radar.mjs",
     "uji:roster-akses": "node tools/uji-roster-akses.mjs",
     "uji:bd-pindah": "node tools/uji-bd-pindah.mjs",
+    "uji:bd-tag": "node tools/uji-bd-tag.mjs",
     "uji:cek-google": "node tools/uji-cek-google.mjs",
     "uji:bonus": "node tools/uji-performa-bonus.mjs",
     "uji:xlsx": "node tools/uji-xlsx-baca.mjs",
