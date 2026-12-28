@@ -153,7 +153,7 @@ async function simpan() {
       for (const t of ikut) await tambalBd<BdTask>('tasks', t.id, { status: 'Done', progress: 100 }, versiBaris(t))
     }
   }
-  const pesan = (lama ? 'Project diperbarui' : 'Project ditambahkan') + (ikut.length ? ` â€” ${ikut.length} task ikut jadi Done` : '')
+  const pesan = (lama ? 'Project diperbarui' : 'Project ditambahkan') + (body.stage === 'Done' && dulu !== 'Done' ? ' dan masuk Arsip' : '') + (ikut.length ? ` — ${ikut.length} task ikut jadi Done` : '')
   const ok = await bdSimpan(aksi, pesan)
   if (ok) open.value = false
 }

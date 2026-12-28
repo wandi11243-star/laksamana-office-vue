@@ -53,11 +53,19 @@ const cocokAssign = (t: BdTask) => !fPics.value.length || pelaksana(t).some(id =
 const punyaTag = (t: BdTask) => cocokTag(t, fTag.value)
 /** Projects holding at least one task with a picked tag. */
 const projBertag = computed(() => new Set(state.value.tasks.filter(t => t.project && punyaTag(t)).map(t => t.project!)))
-const base = computed(() => saringLingkup(state.value.projects, f.value.scope, lingkup.value, aku.value?.id)
+/** Everything the other filters let through; a Done project sits in the archive by itself. */
+const sebelumArsip = computed(() => saringLingkup(state.value.projects, f.value.scope, lingkup.value, aku.value?.id)
   .filter(p => !fGrup.value.length || fGrup.value.includes(kunciGrup(p)))
   .filter(p => !fTag.value.length || projBertag.value.has(p.id))
   .filter(f.value.view === 'task' ? () => true : cocokPic)
-  .filter(p => f.value.div === PILIHAN_SEMUA || p.div === f.value.div)
+  .filter(p => f.value.div === PILIHAN_SEMUA || p.div === f.value.div))
+const nArsip = computed(() => sebelumArsip.value.filter(p => p.stage === 'Done').length)
+const opsiStatus = computed(() => [
+  { value: 'aktif', label: `Aktif (${sebelumArsip.value.length - nArsip.value})` },
+  { value: 'selesai', label: `Arsip (${nArsip.value})` },
+  { value: 'semua', label: `Semua (${sebelumArsip.value.length})` },
+])
+const base = computed(() => sebelumArsip.value
   .filter(p => f.value.st === 'semua' || (f.value.st === 'selesai' ? p.stage === 'Done' : p.stage !== 'Done')))
 const diStage = (st: string) => base.value.filter(p => p.stage === st)
 /** Cards, most-attention first (`vProjects` kartu view). */
@@ -134,7 +142,7 @@ async function pindahStage(p: BdProject, st: string) {
     // closed again by itself.
     for (const t of ikut) await tambalBd('tasks', t.id, { status: 'Done', progress: 100, doneAt: todayISO() }, versiBaris(t))
   }
-  await bdSimpan(aksi, `Project dipindah ke ${st}` + (ikut.length ? ` — ${ikut.length} task ikut jadi Done` : ''))
+  await bdSimpan(aksi, `Project dipindah ke ${st}${st === 'Done' ? ' dan masuk Arsip' : ''}` + (ikut.length ? ` — ${ikut.length} task ikut jadi Done` : ''))
 }
 
 let dragId: string | null = null
@@ -251,7 +259,7 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
         <UFormField label="Status">
           <USelect
             v-model="f.st"
-            :items="[{ value: 'aktif', label: 'Aktif' }, { value: 'selesai', label: 'Selesai' }, { value: 'semua', label: 'Semua' }]"
+            :items="opsiStatus"
             class="w-full"
           />
         </UFormField>
@@ -508,7 +516,8 @@ const gantt = ref<InstanceType<typeof BdGantt> | null>(null)
         />
       </UFormField>
       <p class="mt-3 text-xs text-muted">
-        Memindahkan ke <b>Done</b> menutup semua task project ini (status Done, progress 100).
+        Memindahkan ke <b>Done</b> menutup semua task project ini (status Done, progress 100)
+        dan memasukkan project ke <b>Arsip</b>.
       </p>
       <template #footer>
         <UButton
