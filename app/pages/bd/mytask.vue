@@ -16,12 +16,13 @@ import type { BdTask } from '~/composables/useBd'
 import { useBdSegar } from '~/composables/useBdTanda'
 import { centangSub, sisipTask, hapusTaskDenganUrutan, linkWa, teksRekapWa, useNomorWaBd, pesanHapusTask, toggleTask, useBdState } from '~/composables/useBd'
 import {
-  bawahan, cariAku, cariTask, cocokKata, lewat, lingkupIds, menungguReviewSaya, orangPantau, pelaksana, penghalang, pics, saringArsip, saringLingkup, selesai, sisaHari, tugasSaya, urutTask, OPSI_URUT,
+  bawahan, berulang, cariAku, cariTask, cocokKata, cocokPrio, lewat, lingkupIds, menungguReviewSaya, orangPantau, pelaksana, penghalang, pics, saringArsip, saringLingkup, selesai, sisaHari, tugasSaya, urutTask, OPSI_URUT,
   type ModeArsip, type ModeUrut,
 } from '~/utils/bd-rumus'
 import BdCari, { type HasilPilih } from '~/widgets/bd/BdCari.vue'
 import BdKanban from '~/widgets/bd/BdKanban.vue'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
+import BdPrioFilter from '~/widgets/bd/BdPrioFilter.vue'
 import BdProjCard from '~/widgets/bd/BdProjCard.vue'
 import BdTaskSheet from '~/widgets/bd/BdTaskSheet.vue'
 import BdTaskTree from '~/widgets/bd/BdTaskTree.vue'
@@ -55,14 +56,16 @@ const tampakProject = computed(() => saringLingkup(projects.value, 'semua', ling
 const admin = computed(() => isAdminOf(me.value, 'bd'))
 const pantau = computed(() => orangPantau(people.value, aku.value?.id, admin.value))
 const idTim = computed(() => (aku.value ? bawahan(people.value, aku.value.id) : []))
-const tugasTim = computed(() => tampak.value.filter(t => pelaksana(t).some(id => idTim.value.includes(id))))
+/** Recurring series live in Recurring Task, not here (owner request, Dec 2026). */
+const tampakKerja = computed(() => tampak.value.filter(t => !berulang(t)))
+const tugasTim = computed(() => tampakKerja.value.filter(t => pelaksana(t).some(id => idTim.value.includes(id))))
 const nBuka = (daftar: BdTask[]) => daftar.filter(t => !selesai(t)).length
 /** The picker: me, my reports together, everyone (admin), then one person at a time — with their open count. */
 const opsiLihat = computed(() => [
   { value: SAYA, label: aku.value ? 'Task saya' : 'Semua task' },
   ...(idTim.value.length ? [{ value: TIM, label: `Tim saya (${nBuka(tugasTim.value)})` }] : []),
-  ...(admin.value && aku.value ? [{ value: SEMUA, label: `Semua task (${nBuka(tampak.value)})` }] : []),
-  ...pantau.value.map(p => ({ value: p.id, label: `${p.name || p.id} (${nBuka(tugasSaya(tampak.value, p.id))})` })),
+  ...(admin.value && aku.value ? [{ value: SEMUA, label: `Semua task (${nBuka(tampakKerja.value)})` }] : []),
+  ...pantau.value.map(p => ({ value: p.id, label: `${p.name || p.id} (${nBuka(tugasSaya(tampakKerja.value, p.id))})` })),
 ])
 /** A choice that is no longer offered (access or boss changed) falls back to my own tasks. */
 const lihatSah = computed({
@@ -83,7 +86,7 @@ const semua = computed(() => {
   if (lihatSah.value === TIM) return tugasTim.value
   // not in the crew list yet: "me" is nobody, never everyone (owner, Dec 2026)
   if (lihatSah.value === SAYA && !aku.value) return []
-  return tugasSaya(tampak.value, orang.value?.id)
+  return tugasSaya(tampakKerja.value, orang.value?.id)
 })
 const buka = computed(() => semua.value.filter(t => !selesai(t)).slice().sort(urutTask(f.value.urut ?? 'manual')))
 // WhatsApp recap (owner request 28 Nov 2026): one message per person with ALL their open
@@ -127,7 +130,10 @@ const terkunci = (t: BdTask) => penghalang(t, state.value.tasks).length > 0
 // ---- search: narrows the list and the board as you type; the four numbers and the WhatsApp recap stay whole ----
 const q = ref('')
 const mencari = computed(() => !!q.value.trim())
-const kena = (t: BdTask) => cariTask(t, q.value, people.value)
+/** Priority filter: narrows the same way as the search. */
+const fPrio = useState<string[]>('bd-mytask-prio', () => [])
+const menyaring = computed(() => mencari.value || fPrio.value.length > 0)
+const kena = (t: BdTask) => cocokPrio(t, fPrio.value) && cariTask(t, q.value, people.value)
 const semuaCari = computed(() => semua.value.filter(kena))
 const bukaCari = computed(() => buka.value.filter(kena))
 
@@ -143,7 +149,7 @@ const grup = computed(() => {
     { judul: 'Menunggu task lain', items: sisa.filter(t => !lewat(t) && terkunci(t)) },
   ]
 })
-const proyekKu = computed(() => projects.value.filter(p => orang.value && pics(p).includes(orang.value.id) && p.stage !== 'Done' && cocokKata(p.name, q.value)))
+const proyekKu = computed(() => projects.value.filter(p => !fPrio.value.length && orang.value && pics(p).includes(orang.value.id) && p.stage !== 'Done' && cocokKata(p.name, q.value)))
 const baruSelesai = computed(() => semuaCari.value.filter(selesai)
   .slice().sort((a, b) => (a.doneAt || '') < (b.doneAt || '') ? 1 : -1).slice(0, 6))
 
@@ -280,6 +286,10 @@ useBdSegar(muatBd, () => bukaTask.value || !!taskHapus.value)
         class="min-w-0 flex-1"
         @pilih="pilihCari"
       />
+      <BdPrioFilter
+        v-model="fPrio"
+        class="w-full sm:w-48 sm:shrink-0"
+      />
     </div>
 
     <AppStatGrid
@@ -329,7 +339,8 @@ useBdSegar(muatBd, () => bukaTask.value || !!taskHapus.value)
         :projects="projects"
         show-project
         :arsip="f.arsip"
-        :allow-add="!mencari"
+        :allow-add="!mencari && fPrio.length < 2"
+        :prio-preset="fPrio[0]"
         :urut="f.urut"
         :pic-default="(orang || aku)?.id"
         :div-default="(orang || aku)?.div"
@@ -340,8 +351,8 @@ useBdSegar(muatBd, () => bukaTask.value || !!taskHapus.value)
         v-if="!semuaCari.length"
         class="py-6 text-center text-sm text-muted"
       >
-        <b class="block text-highlighted">{{ mencari ? 'Tidak ada task yang cocok' : 'Belum ada task di sini' }}</b>
-        {{ mencari ? 'Coba kata lain.' : 'Ketik nama task di kotak "+ Tambah kartu" pada kolom mana pun.' }}
+        <b class="block text-highlighted">{{ menyaring ? 'Tidak ada task yang cocok' : 'Belum ada task di sini' }}</b>
+        {{ menyaring ? 'Coba kata atau prioritas lain.' : 'Ketik nama task di kotak "+ Tambah kartu" pada kolom mana pun.' }}
       </p>
     </template>
 
@@ -378,7 +389,7 @@ useBdSegar(muatBd, () => bukaTask.value || !!taskHapus.value)
             :people="people"
             :projects="projects"
             show-project
-            :geser="f.urut === 'manual' && !mencari"
+            :geser="f.urut === 'manual' && !menyaring"
             @sisip="(t, sebelum) => sisipTask(g.items, t, sebelum)"
             @buka="bukaSheet"
             @toggle="toggle"
@@ -390,11 +401,11 @@ useBdSegar(muatBd, () => bukaTask.value || !!taskHapus.value)
 
       <AppPanel
         v-if="!bukaCari.length"
-        :title="mencari ? 'Tidak ada task terbuka yang cocok' : 'Tidak ada task terbuka'"
+        :title="menyaring ? 'Tidak ada task terbuka yang cocok' : 'Tidak ada task terbuka'"
         class="mb-5"
       >
         <p class="py-6 text-center text-sm text-muted">
-          {{ mencari ? 'Coba kata lain.' : lihatSah === SAYA ? 'Mantap. Task baru bisa ditambah lewat tombol di atas.' : `Belum ada task terbuka untuk ${sebut}.` }}
+          {{ menyaring ? 'Coba kata atau prioritas lain.' : lihatSah === SAYA ? 'Mantap. Task baru bisa ditambah lewat tombol di atas.' : `Belum ada task terbuka untuk ${sebut}.` }}
         </p>
       </AppPanel>
 

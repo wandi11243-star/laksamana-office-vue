@@ -779,6 +779,10 @@ export function milestoneHari(daftar: BdProject[], date: string, akuId?: string 
   }
   return out
 }
+/** A task that belongs to a recurrence series (running head, past occurrence, or a stopped series). Recurring Task owns these; My Task leaves them out. */
+export const berulang = (t: { ulang?: string, ulangDari?: string, ulangBerhenti?: unknown }) =>
+  !!(t.ulang && labelUlang(t.ulang)) || !!t.ulangDari || !!t.ulangBerhenti
+
 /** `tugasSaya` — tasks I hold: my PICs, my sub-task assignments, and tasks
  *  waiting on my review. The unmatched see everything, said out loud. */
 export function tugasSaya(daftar: BdTask[], akuId?: string | null): BdTask[] {
@@ -1294,11 +1298,14 @@ export const OPSI_URUT: { value: ModeUrut, label: string }[] = [
   { value: 'terbaru', label: 'Terbaru' },
 ]
 export const kunciUrut = (t: BdTask): number => (typeof t.urutan === 'number' && Number.isFinite(t.urutan) ? t.urutan : Number(t.createdAt) || 0)
-const RANK_PRIO: Record<string, number> = { High: 0, Medium: 1, Low: 2 }
+const RANK_PRIO: Record<string, number> = { Urgent: 0, High: 1, Medium: 2, Low: 3 }
+/** Priority filter: nothing picked = all; a row without a known priority counts as Medium, as its chip shows. */
+export const cocokPrio = (t: { priority?: string }, pilih: string[]) =>
+  !pilih.length || pilih.includes(PRIORITAS.includes(t.priority || '') ? t.priority! : 'Medium')
 
 export function urutTask(mode: ModeUrut): (a: BdTask, b: BdTask) => number {
   if (mode === 'deadline') return urutDeadline
-  if (mode === 'prioritas') return (a, b) => ((RANK_PRIO[a.priority] ?? 1) - (RANK_PRIO[b.priority] ?? 1)) || urutDeadline(a, b)
+  if (mode === 'prioritas') return (a, b) => ((RANK_PRIO[a.priority] ?? 2) - (RANK_PRIO[b.priority] ?? 2)) || urutDeadline(a, b)
   if (mode === 'terbaru') return (a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0)
   return (a, b) => (kunciUrut(a) - kunciUrut(b)) || (a.id < b.id ? -1 : 1)
 }

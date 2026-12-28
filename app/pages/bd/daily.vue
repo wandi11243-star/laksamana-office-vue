@@ -10,7 +10,7 @@ import type { BdTask } from '~/composables/useBd'
 import { useBdSegar } from '~/composables/useBdTanda'
 import { centangSub, hapusTaskDenganUrutan, pesanHapusTask, toggleTask, useBdState } from '~/composables/useBd'
 import {
-  cariAku, cariTask, lewat, lingkupIds, pelaksana, saringArsip, saringLingkup, selesai, todayISO, urutDeadline,
+  cariAku, cariTask, cocokPrio, lewat, lingkupIds, pelaksana, saringArsip, saringLingkup, selesai, todayISO, urutDeadline,
   type ModeArsip,
 } from '~/utils/bd-rumus'
 import type { GZoom } from '~/utils/bd-gantt'
@@ -18,6 +18,7 @@ import BdGantt from '~/widgets/bd/BdGantt.vue'
 import BdKanban from '~/widgets/bd/BdKanban.vue'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
 import BdPicFilter from '~/widgets/bd/BdPicFilter.vue'
+import BdPrioFilter from '~/widgets/bd/BdPrioFilter.vue'
 import BdTaskSheet from '~/widgets/bd/BdTaskSheet.vue'
 import BdTaskTree from '~/widgets/bd/BdTaskTree.vue'
 
@@ -47,9 +48,11 @@ const telat = computed(() => buka.value.filter(lewat))
 const berulang = computed(() => buka.value.filter(t => t.ulang))
 /** Search narrows the list below, never the four numbers on top. */
 const q = ref('')
-const mencari = computed(() => !!q.value.trim())
-const dicari = computed(() => harian.value.filter(t => cariTask(t, q.value, people.value)))
-const bukaCari = computed(() => buka.value.filter(t => cariTask(t, q.value, people.value)))
+const fPrio = ref<string[]>([])
+const mencari = computed(() => !!q.value.trim() || fPrio.value.length > 0)
+const lolos = (t: BdTask) => cocokPrio(t, fPrio.value) && cariTask(t, q.value, people.value)
+const dicari = computed(() => harian.value.filter(lolos))
+const bukaCari = computed(() => buka.value.filter(lolos))
 const selesaiHariIni = computed(() => harian.value.filter(t => selesai(t) && t.doneAt === hariIni.value))
 
 const grup = computed(() => [
@@ -165,6 +168,10 @@ useBdSegar(muatBd, () => bukaTask.value || !!taskHapus.value)
           aria-label="Cari task"
           autocomplete="off"
           class="w-full sm:w-64"
+        />
+        <BdPrioFilter
+          v-model="fPrio"
+          class="w-full sm:w-48"
         />
         <BdPicFilter
           v-model="fPics"

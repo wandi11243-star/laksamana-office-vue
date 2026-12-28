@@ -14,7 +14,7 @@ import {
 } from '~/composables/useBd'
 import { useBdSegar } from '~/composables/useBdTanda'
 import {
-  cariAku, cariTask, cocokTag, fDue, fRp, inisial, opsiTag, pics, projProgress, projTasks, saringArsip, selesai, sisaHari,
+  cariAku, cariTask, cocokPrio, cocokTag, fDue, fRp, inisial, opsiTag, pics, projProgress, projTasks, saringArsip, selesai, sisaHari,
   urutDeadline, waktuTerpakai,
   type ModeArsip,
 } from '~/utils/bd-rumus'
@@ -25,6 +25,7 @@ import BdKanban from '~/widgets/bd/BdKanban.vue'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
 import BdPindahTask from '~/widgets/bd/BdPindahTask.vue'
 import BdPoSheet from '~/widgets/bd/BdPoSheet.vue'
+import BdPrioFilter from '~/widgets/bd/BdPrioFilter.vue'
 import BdProjectSheet from '~/widgets/bd/BdProjectSheet.vue'
 import BdTaskSheet from '~/widgets/bd/BdTaskSheet.vue'
 import BdTaskTree from '~/widgets/bd/BdTaskTree.vue'
@@ -51,7 +52,8 @@ const pilihanTag = computed(() => opsiTag(tugas.value))
 /** Search box of the same three tabs. */
 const q = ref('')
 const mencari = computed(() => !!q.value.trim())
-const lolos = (t: BdTask) => cocokTag(t, fTag.value) && cariTask(t, q.value, people.value)
+const fPrio = ref<string[]>([])
+const lolos = (t: BdTask) => cocokTag(t, fTag.value) && cocokPrio(t, fPrio.value) && cariTask(t, q.value, people.value)
 const tugasTag = computed(() => tugas.value.filter(lolos))
 /** One picked tag goes onto cards added from the board; with more it is unclear which, so adding is off. */
 const tagBaru = computed(() => (fTag.value.length === 1 ? pilihanTag.value.filter(o => o.value === fTag.value[0]).map(o => o.label.slice(1)) : []))
@@ -263,6 +265,10 @@ useBdSegar(muatBd, () => bukaProject.value || bukaTask.value || bukaPindah.value
             autocomplete="off"
             class="w-full sm:w-56"
           />
+          <BdPrioFilter
+            v-model="fPrio"
+            class="w-48"
+          />
           <USelectMenu
             v-if="pilihanTag.length"
             v-model="fTag"
@@ -321,7 +327,8 @@ useBdSegar(muatBd, () => bukaProject.value || bukaTask.value || bukaPindah.value
           :pic-default="aku?.id"
           :div-default="p.div"
           :tag-preset="tagBaru"
-          :allow-add="fTag.length < 2 && !mencari"
+          :prio-preset="fPrio[0]"
+          :allow-add="fTag.length < 2 && fPrio.length < 2 && !mencari"
           @buka="bukaTaskSheet"
           @sub-toggle="subToggle"
         />

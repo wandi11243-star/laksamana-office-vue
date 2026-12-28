@@ -9,13 +9,15 @@ import type { TableColumn } from '@nuxt/ui'
 import type { BdTask } from '~/composables/useBd'
 import { hentikanUlang, lanjutkanUlang, toggleTask, useBdState } from '~/composables/useBd'
 import {
-  cariAku, cariTask, fDue, inisial, kunciTag, labelUlang, lewat, lingkupIds, orangById, pelaksana, pics, saringLingkup, selesai,
+  cariAku, cariTask, cocokPrio, fDue, inisial, kunciTag, labelUlang, lewat, lingkupIds, orangById, pelaksana, pics, saringLingkup, selesai,
   seriUlang, tagsOf, todayISO, urutDeadline,
   type Seri,
 } from '~/utils/bd-rumus'
 import { tglLabel } from '~/utils/format'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
 import BdPicFilter from '~/widgets/bd/BdPicFilter.vue'
+import BdPrioFilter from '~/widgets/bd/BdPrioFilter.vue'
+import BdPrioritas from '~/widgets/bd/BdPrioritas.vue'
 import BdTagChip from '~/widgets/bd/BdTagChip.vue'
 import BdTaskSheet from '~/widgets/bd/BdTaskSheet.vue'
 
@@ -50,8 +52,9 @@ const selesaiBln = computed(() => {
 })
 /** Search narrows the list and its two counts, never the numbers on top. */
 const q = ref('')
-const mencari = computed(() => !!q.value.trim())
-const cocokCari = (s: Seri) => cariTask(s.head, q.value, people.value)
+const fPrio = ref<string[]>([])
+const mencari = computed(() => !!q.value.trim() || fPrio.value.length > 0)
+const cocokCari = (s: Seri) => cocokPrio(s.head, fPrio.value) && cariTask(s.head, q.value, people.value)
 const aktifCari = computed(() => aktif.value.filter(cocokCari))
 const hentiCari = computed(() => henti.value.filter(cocokCari))
 const daftar = computed(() => (f.value.tab === 'henti' ? hentiCari.value : aktifCari.value).slice().sort((a, b) => urutDeadline(a.head, b.head)))
@@ -162,6 +165,10 @@ async function hentikan() {
           autocomplete="off"
           class="w-full sm:w-64"
         />
+        <BdPrioFilter
+          v-model="fPrio"
+          class="w-full sm:w-48"
+        />
         <AppSeg
           v-model="f.tab"
           :options="[{ value: 'aktif', label: `Aktif (${aktifCari.length})` }, { value: 'henti', label: `Dihentikan (${hentiCari.length})` }]"
@@ -189,7 +196,7 @@ async function hentikan() {
       :title="mencari ? 'Tidak ada task yang cocok' : f.tab === 'henti' ? 'Tidak ada seri yang dihentikan' : 'Tidak ada seri aktif'"
     >
       <p class="py-6 text-center text-sm text-muted">
-        {{ mencari ? 'Coba kata lain atau ganti segmen.' : 'Ganti segmen untuk melihat yang lain.' }}
+        {{ mencari ? 'Coba kata atau prioritas lain, atau ganti segmen.' : 'Ganti segmen untuk melihat yang lain.' }}
       </p>
     </AppPanel>
 
@@ -243,6 +250,7 @@ async function hentikan() {
             />
           </div>
           <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <BdPrioritas :task="s.head" />
             <span
               v-for="a in avatars(s.head)"
               :key="a.id"
@@ -307,10 +315,8 @@ async function hentikan() {
         >
           <template #task-cell="{ row }">
             <b class="text-highlighted">{{ row.original.head.name }}</b>
-            <span
-              v-if="tagsOf(row.original.head).length"
-              class="mt-1 flex flex-wrap gap-1"
-            >
+            <span class="mt-1 flex flex-wrap items-center gap-1">
+              <BdPrioritas :task="row.original.head" />
               <BdTagChip
                 v-for="g in tagsOf(row.original.head)"
                 :key="kunciTag(g)"

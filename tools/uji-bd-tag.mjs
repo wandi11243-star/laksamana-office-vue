@@ -15,7 +15,7 @@ register('data:text/javascript,' + encodeURIComponent(`
   }
 `))
 
-const { cocokTag, opsiTag } = await import('../app/utils/bd-rumus.ts')
+const { berulang, cocokPrio, cocokTag, opsiTag, urutTask } = await import('../app/utils/bd-rumus.ts')
 const { ganttModel } = await import('../app/utils/bd-gantt.ts')
 
 let ok = 0
@@ -32,6 +32,13 @@ const andi = { id: 'a', project: 'P', name: 'A', status: 'Done', progress: 100, 
 const budi = { id: 'b', project: 'P', name: 'B', status: 'To Do', progress: 0, deadline: '2026-12-28', tags: ['budi ', 'andi'] }
 const polos = { id: 'c', project: 'P', name: 'C', status: 'To Do', progress: 0, deadline: '2026-12-29' }
 const semua = [andi, budi, polos]
+
+const prio = ['Low', 'Urgent', undefined, 'High', 'Medium'].map((priority, i) => ({ id: String(i), priority, status: 'To Do', deadline: '' }))
+cek('priority: nothing picked shows everything', prio.filter(t => cocokPrio(t, [])).length, 5)
+cek('priority: a row without one counts as Medium', prio.filter(t => cocokPrio(t, ['Medium'])).map(t => t.id), ['2', '4'])
+cek('priority: more than one', prio.filter(t => cocokPrio(t, ['Urgent', 'High'])).map(t => t.id), ['1', '3'])
+cek('priority order: Urgent first, Low last', prio.slice().sort(urutTask('prioritas')).map(t => t.priority ?? 'Medium'), ['Urgent', 'High', 'Medium', 'Medium', 'Low'])
+cek('recurring: head, past occurrence, stopped, plain', [{ ulang: 'harian' }, { ulangDari: 'x' }, { ulangBerhenti: { u: 'harian' } }, { ulang: '' }].map(berulang), [true, true, true, false])
 
 cek('one choice per tag, whatever the capitals', opsiTag(semua), [{ value: 'andi', label: '#Andi' }, { value: 'budi', label: '#budi' }])
 cek('nothing picked shows everything', semua.map(t => cocokTag(t, [])), [true, true, true])

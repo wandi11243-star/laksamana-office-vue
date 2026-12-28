@@ -12,6 +12,7 @@ import { lampiranSah } from '~/composables/useBd'
 import { fDue, inisial, kunciTag, labelUlang, lewat, penghalang, pics, reviewers, selesai, sisaHari, subHitung, subs, tagsOf } from '~/utils/bd-rumus'
 import { fTglP } from '~/utils/format'
 import BdTagChip from '~/widgets/bd/BdTagChip.vue'
+import BdPrioritas from '~/widgets/bd/BdPrioritas.vue'
 import BdTanda from '~/widgets/bd/BdTanda.vue'
 
 const props = defineProps<{
@@ -84,6 +85,7 @@ const namaReview = computed(() => reviewers(props.task).map(id => props.people.f
     </span>
 
     <span class="mt-3 flex min-w-0 flex-wrap items-center gap-2">
+      <BdPrioritas :task="task" />
       <AppStatus
         v-if="projectName"
         size="sm"

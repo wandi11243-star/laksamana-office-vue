@@ -32,6 +32,8 @@ const props = withDefaults(defineProps<{
   divDefault?: string
   /** Tags for cards added here, so a card added under a tag filter stays in view. */
   tagPreset?: string[]
+  /** Priority for cards added here, so a card added under a priority filter stays in view. */
+  prioPreset?: string
   /** Daily board: cards added here are Daily Tasks, never in a project. */
   dailyDefault?: boolean
   /** Card order; deadline keeps the old "dragged cards at the bottom" rule. */
@@ -104,7 +106,7 @@ async function tambahKartu(st: string) {
     // empty falls back to the first division option, never a hardcoded one.
     div: divisiBawaan(props.divDefault, opsiDivisi(props.people)),
     status: st,
-    priority: 'Medium',
+    priority: props.prioPreset || 'Medium',
     deadline: '',
     type: props.projectPreset ? 'Project' : 'Ad-hoc',
     project: props.dailyDefault ? null : (props.projectPreset || null),
