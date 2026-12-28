@@ -11,13 +11,14 @@
 import BdProjectGroup from '~/widgets/bd/BdProjectGroup.vue'
 import type { BdProject, BdTask } from '~/composables/useBd'
 import {
-  bdSimpan, centangSub, hapusTaskDenganUrutan, pesanHapusTask, tambalBd, toggleTask, useBdState, versiBaris,
+  bdLangsung, centangSub, hapusTaskDenganUrutan, pesanHapusTask, tambalLangsung, toggleTask, useBdState,
 } from '~/composables/useBd'
 import {
   PILIHAN_SEMUA, PROJ_STAGES, cariAku, cariTask, cocokKata, cocokTag, divisiTerpakai, lingkupIds, opsiTag, pelaksana, pics, saringArsip, saringLingkup,
   tasksPerluDitutup, todayISO, urutDeadline, urutProjectPerhatian, type ModeArsip,
 } from '~/utils/bd-rumus'
 import type { GZoom } from '~/utils/bd-gantt'
+import { BATAS_TULIS_PARALEL, hitungBerhasilParalel, petaParalel } from '~/utils/paralel'
 import BdGantt from '~/widgets/bd/BdGantt.vue'
 import BdKonfirmasi from '~/widgets/bd/BdKonfirmasi.vue'
 import BdPicFilter from '~/widgets/bd/BdPicFilter.vue'
@@ -139,13 +140,16 @@ async function pindahStage(p: BdProject, st: string) {
   if (st === dulu) return
   const ikut = (st === 'Done' && dulu !== 'Done') ? tasksPerluDitutup(state.value.tasks, p.id) : []
   const aksi = async () => {
-    await tambalBd<BdProject>('projects', p.id, { stage: st }, versiBaris(p))
+    await tambalLangsung('projects', p, { stage: st })
     // Closing stamps Done + doneAt (old `tuntaskanTaskProject`): the deadline
     // stops counting. ONLY on this change — a task reopened later is never
     // closed again by itself.
-    for (const t of ikut) await tambalBd('tasks', t.id, { status: 'Done', progress: 100, doneAt: todayISO() }, versiBaris(t))
+    const hasil = await petaParalel(ikut, BATAS_TULIS_PARALEL, t =>
+      tambalLangsung('tasks', t, { status: 'Done', progress: 100, doneAt: todayISO() }))
+    const gagal = hasil.length - hitungBerhasilParalel(hasil)
+    if (gagal) throw new Error(`Project sudah dipindah, tapi ${gagal} dari ${ikut.length} task gagal ditutup. Buka project itu lalu tutup sisanya.`)
   }
-  await bdSimpan(aksi, `Project dipindah ke ${st}${st === 'Done' ? ' dan masuk Arsip' : ''}` + (ikut.length ? ` — ${ikut.length} task ikut jadi Done` : ''))
+  await bdLangsung(aksi, `Project dipindah ke ${st}${st === 'Done' ? ' dan masuk Arsip' : ''}` + (ikut.length ? ` — ${ikut.length} task ikut jadi Done` : ''))
 }
 
 /** "Arsipkan" on a card whose tasks are all Done: the same move to Done as "Pindah stage". */
@@ -174,8 +178,8 @@ function bukaStage(p: BdProject) {
 async function simpanStage() {
   const p = stagePilih.value
   if (!p) return
-  await pindahStage(p, stageBaru.value)
   stageSheet.value = false
+  await pindahStage(p, stageBaru.value)
 }
 
 // ---- sheet ----

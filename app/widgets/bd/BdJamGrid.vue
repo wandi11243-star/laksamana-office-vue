@@ -23,7 +23,7 @@
 -->
 <script setup lang="ts">
 import type { BdAgenda, BdTask } from '~/composables/useBd'
-import { bdTulisDiam, tambalBd, versiBaris } from '~/composables/useBd'
+import { bdLangsung, bdTulisDiam, tambalBd, tambalLangsung, versiBaris } from '~/composables/useBd'
 import { isAdminOf } from '~/composables/useMe'
 import {
   agBisaUbah, jamAgendaBerubah, labelJam, menitJam, menitKeJam, todayISO,
@@ -417,7 +417,7 @@ async function lepas() {
     const jam = s.keStrip ? '' : menitKeJam(s.minKini)
     const date = props.hari[s.hariKini]!
     if (t.deadline === date && (t.jam || '') === jam) return
-    await bdTulisDiam(() => tambalBd<BdTask>('tasks', t.id, { deadline: date, jam }, versiBaris(t)))
+    await bdLangsung(() => tambalLangsung('tasks', t, { deadline: date, jam }))
   }
   else if (s.kind === 'tepi' && s.jenis === 'agenda') {
     const e = s.ref as BdAgenda

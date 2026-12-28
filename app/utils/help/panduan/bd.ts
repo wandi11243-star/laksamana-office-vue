@@ -51,6 +51,10 @@ export default {
           isi: 'Tag ada di task, bukan di project. Di halaman *Projects*, saringan *Tag task* menampilkan project yang punya task dengan tag itu; '
             + 'di tampilan Task dan Timeline hanya task bertag itu yang muncul. Di dalam satu project, pilih tag di sebelah tab *Kanban* untuk menyaring task-nya. '
             + 'Kalau memilih beberapa tag, task yang punya salah satunya ikut tampil. Persentase project tetap dihitung dari semua task.' },
+        { t: 'catatan', nada: 'info', judul: 'Perubahan task langsung tampil',
+          isi: 'Memindah, mencentang, menambah, dan mengedit task langsung terlihat; penyimpanannya berjalan di belakang. '
+            + 'Kalau gagal (mis. internet putus atau task baru saja diubah orang lain), task kembali seperti semula dan muncul pesan. Form edit terbuka lagi dengan isianmu. '
+            + 'Tulisan *Task diperbarui* baru muncul setelah benar-benar tersimpan. Menghapus task dan menyetujui review tetap menunggu server.' },
         { t: 'catatan', nada: 'info', judul: 'Mencari task',
           isi: 'Kotak *Cari* ada di *My Task*, *Projects*, di dalam satu project, *Daily Task*, dan *Recurring Task*. '
             + 'Daftar, Kanban, dan Timeline langsung menampilkan yang cocok saja saat kamu mengetik. '

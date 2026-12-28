@@ -5,7 +5,7 @@
 -->
 <script setup lang="ts">
 import type { BdCoord, BdPerson, BdPo, BdProject, BdTask } from '~/composables/useBd'
-import { bdSimpan, buatBd, hapusBd, tambalBd, ubahBd, versiBaris } from '~/composables/useBd'
+import { bdSimpan, buatBd, hapusBd, tambalBd, ubahBd, versiBaris, versiTerkini } from '~/composables/useBd'
 import { PROJ_HEALTH, PROJ_STAGES, bacaMilestone, divisiBawaan, inDays, opsiDivisi, setPics, tasksPerluDitutup, todayISO, tulisMilestone } from '~/utils/bd-rumus'
 import { PILIHAN_WARNA_KATEGORI, warnaKategori } from '~/utils/kategori-warna'
 import BdBusinessGroupPicker from '~/widgets/bd/BdBusinessGroupPicker.vue'
@@ -146,11 +146,11 @@ async function simpan() {
   const dulu = lama ? lama.stage : ''
   const ikut = (f.stage === 'Done' && dulu !== 'Done') ? tasksPerluDitutup(props.tasks, lama?.id || '') : []
   const aksi = async () => {
-    if (lama) await ubahBd<BdProject>('projects', lama.id, { ...body, id: lama.id }, versiBaris(lama))
+    if (lama) await ubahBd<BdProject>('projects', lama.id, { ...body, id: lama.id }, await versiTerkini(lama))
     else await buatBd<BdProject>('projects', body)
     const pid = lama?.id
     if (pid) {
-      for (const t of ikut) await tambalBd<BdTask>('tasks', t.id, { status: 'Done', progress: 100 }, versiBaris(t))
+      for (const t of ikut) await tambalBd<BdTask>('tasks', t.id, { status: 'Done', progress: 100 }, await versiTerkini(t))
     }
   }
   const pesan = (lama ? 'Project diperbarui' : 'Project ditambahkan') + (body.stage === 'Done' && dulu !== 'Done' ? ' dan masuk Arsip' : '') + (ikut.length ? ` — ${ikut.length} task ikut jadi Done` : '')
@@ -163,10 +163,10 @@ async function hapus() {
   if (!p) return
   hapusMau.value = false
   const aksi = async () => {
-    for (const t of props.tasks.filter(x => x.project === p.id)) await tambalBd<BdTask>('tasks', t.id, { project: null }, versiBaris(t))
+    for (const t of props.tasks.filter(x => x.project === p.id)) await tambalBd<BdTask>('tasks', t.id, { project: null }, await versiTerkini(t))
     for (const o of props.po.filter(x => x.project === p.id)) await tambalBd<BdPo>('purchase-orders', o.id, { project: null }, versiBaris(o))
     for (const c of props.coord.filter(x => x.project === p.id)) await tambalBd<BdCoord>('coord-requests', c.id, { project: null }, versiBaris(c))
-    await hapusBd('projects', p.id, versiBaris(p))
+    await hapusBd('projects', p.id, await versiTerkini(p))
   }
   const ok = await bdSimpan(aksi, 'Project dihapus')
   if (ok) open.value = false

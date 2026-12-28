@@ -10,9 +10,9 @@
 -->
 <script setup lang="ts">
 import type { BdPerson, BdTask } from '~/composables/useBd'
-import { bdTulisDiam, buatBd, sisipTask, ubahBd, versiBaris } from '~/composables/useBd'
+import { bdLangsung, buatLangsung, gantiLangsung, sisipTask } from '~/composables/useBd'
 import {
-  STATUS_FLOW, cekBolehDone, divisiBawaan, kanbanUrut, opsiDivisi, urutTask, urutanSisip, pesanTunggu, segarkanProgress, setPics,
+  STATUS_FLOW, cekBolehDone, divisiBawaan, kanbanUrut, opsiDivisi, urutTask, urutanSisip, pesanTunggu, segarkanProgress, setPics, uidBd,
   type ModeArsip, type ModeUrut,
 } from '~/utils/bd-rumus'
 import BdKanbanCard from '~/widgets/bd/BdKanbanCard.vue'
@@ -87,7 +87,7 @@ async function pindahKartu(p: { id: string, to: string, sebelum?: string | null 
   const { updatedAt: _buang, ...sisa } = t
   const body = { ...sisa, status: p.to, pindahKe: { st: p.to, at: Date.now() }, urutan: urutanSisip([...isiKolom(p.to), t], t.id, p.sebelum ?? null) ?? Date.now() }
   segarkanProgress(body)
-  await bdTulisDiam(() => ubahBd<BdTask>('tasks', t.id, body, versiBaris(t)))
+  await bdLangsung(() => gantiLangsung('tasks', t, body))
 }
 
 // ---- "+ Tambah kartu" (boardTambah) ----
@@ -96,7 +96,8 @@ const tambahInput = ref<Record<string, unknown>>({})
 async function tambahKartu(st: string) {
   const nama = (tambah.value[st] || '').trim()
   if (!nama) return
-  const body: Partial<BdTask> = {
+  const body: Partial<BdTask> & { id: string } = {
+    id: uidBd('t'),
     name: nama,
     desc: '',
     // Upstream resolves the default (account div, or the open project's div);
@@ -117,11 +118,9 @@ async function tambahKartu(st: string) {
   if (props.tagPreset?.length) body.tags = props.tagPreset.slice()
   setPics(body, props.picDefault ? [props.picDefault] : [])
   tambah.value[st] = ''
-  const ok = await bdTulisDiam(() => buatBd<BdTask>('tasks', body))
-  if (ok) {
-    const el = tambahInput.value[st] as { focus?: () => void } | undefined
-    el?.focus?.()
-  }
+  const ok = await bdLangsung(() => buatLangsung<BdTask>('tasks', body))
+  // Refused: hand the typed name back, unless the next one is already being typed.
+  if (!ok && !tambah.value[st]) tambah.value[st] = nama
 }
 </script>
 
