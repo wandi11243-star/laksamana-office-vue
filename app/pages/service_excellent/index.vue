@@ -119,7 +119,7 @@ const cakupan = computed(() => target.value.layak.length
 /** First-load skeleton for the seven recap cards below: skeleton cells stand
  *  in until the first lists land. Refetch (period change) keeps old numbers,
  *  so the cards never blank. */
-const statMemuat = computed(() => !(reviews.value.length || feedbacks.value.length || (reservasi.value ?? []).length)
+const statMemuat = computed(() => !((reviews.value ?? []).length || (feedbacks.value ?? []).length || (reservasi.value ?? []).length)
   && [statusReviews.value, statusFeedbacks.value, statusReservasi.value, statusRoster.value, cfgSec.status.value]
     .some(s => s === 'pending' || s === 'idle'))
 
