@@ -13,6 +13,14 @@ export function warnaToken(nama: string): Color {
   return new Color(v || '#888888')
 }
 
+/** The house's ship for the signs; null when it cannot be loaded, the hall does without. */
+export const muatLogo = () => new Promise<HTMLImageElement | null>((beres) => {
+  const i = new Image()
+  i.onload = () => beres(i)
+  i.onerror = () => beres(null)
+  i.src = '/mark.png'
+})
+
 function kanvas(w: number, h: number, lukis: (c: CanvasRenderingContext2D) => void, ulang?: [number, number]): CanvasTexture {
   const el = document.createElement('canvas')
   el.width = w

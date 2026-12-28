@@ -388,5 +388,24 @@ const tunggu = ms => new Promise(r => setTimeout(r, ms))
   cek('gerak dikurangi: langsung pindah', k.mode === 'jelajah' && !k.terbangSekarang)
 }
 
+{
+  // the plan inside a long form: a plain scroll belongs to the page
+  const { k, el, diam } = siapkan()
+  const gulir = (deltaY, ctrlKey = false) => {
+    const e = new Event('wheel', { cancelable: true })
+    for (const [n, v] of Object.entries({ deltaY, deltaMode: 0, ctrlKey, metaKey: false, clientX: 400, clientY: 300 })) Object.defineProperty(e, n, { value: v })
+    el.dispatchEvent(e)
+    diam()
+    return e.defaultPrevented
+  }
+  cek('scroll zoom seperti biasa kalau tidak diatur lain', gulir(-300) && k.orbit.jarak < 29, String(k.orbit.jarak))
+  let ditahan = 0
+  k.rodaBebas = false
+  k.saatRodaDitahan = () => ditahan++
+  const jarak = k.orbit.jarak
+  cek('di dalam form: scroll biasa tetap menggulir halaman, dan orangnya diberi tahu', !gulir(-300) && k.orbit.jarak === jarak && ditahan === 1)
+  cek('di dalam form: Ctrl + scroll zoom', gulir(-300, true) && k.orbit.jarak < jarak && ditahan === 1)
+}
+
 console.log(`denah 3D: ${ok} OK, ${gagal} gagal`)
 if (gagal) process.exit(1)

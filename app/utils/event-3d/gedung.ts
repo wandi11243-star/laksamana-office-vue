@@ -122,7 +122,7 @@ function dindingKaca(t: Tumpukan, a: [number, number], b: [number, number], ruas
   t.bidang('kerai', k(0, 2.2), k(1, 2.2), k(1, BAWAH_PELAT - 0.08), k(0, BAWAH_PELAT - 0.08))
 }
 
-/** The yellow upholstered armchair of the glass room; not for sale yet, so it is part of the room. */
+/** The yellow upholstered armchair of the glass room; not for sale on the ticket plan, so it is part of the room. */
 function kursiKuning(t: Tumpukan, x: number, z: number, arah: number) {
   t.di(x, 0, z, arah, () => {
     for (const s of [-1, 1]) {
@@ -138,7 +138,7 @@ function kursiKuning(t: Tumpukan, x: number, z: number, arah: number) {
   })
 }
 
-function ruangKaca(t: Tumpukan) {
+function ruangKaca(t: Tumpukan, kosong: boolean) {
   const { kiri, kanan, depan, belakang } = RUANG_KACA
   const [x0, x1, z0, z1] = [X(kiri), X(kanan), Z(depan), Z(belakang)]
   dindingKaca(t, [x0, z0], [x0, z1], 13, [0.07, 0])
@@ -149,7 +149,7 @@ function ruangKaca(t: Tumpukan) {
   gambar(t, 'non-smoking', 1.9, 0.42, [x0 - 0.06, 2.62, Z(760)], -Math.PI / 2)
 
   // two teak tables: ten chairs near the stage wall, four by the door
-  for (const [y0, y1, sisi, ujung] of [[250, 520, 4, true], [760, 895, 2, false]] as const) {
+  for (const [y0, y1, sisi, ujung] of kosong ? [] : [[250, 520, 4, true], [760, 895, 2, false]] as const) {
     const [cx, cz, d] = [X(3400), Z((y0 + y1) / 2), (y1 - y0) / M]
     t.di(cx, 0, cz, 0, () => {
       const buah = d > 2 ? 2 : 1
@@ -414,7 +414,8 @@ function diAtasKepala(t: Tumpukan) {
   }
 }
 
-export function buatGedung(s: Kotak): Gedung {
+/** `ruangKacaKosong`: the plan brings its own tables for the glass room (Reservasi: VIP 1–4). */
+export function buatGedung(s: Kotak, { ruangKacaKosong = false } = {}): Gedung {
   const { kiri, kanan, depan, dinding } = GEDUNG
   const a = new Tumpukan()
   a.denah('lantai', [[X(kiri), Z(depan)], [X(kanan), Z(depan)], [X(kanan), Z(dinding)], [X(kiri), Z(dinding)]], [], 0, true)
@@ -422,7 +423,7 @@ export function buatGedung(s: Kotak): Gedung {
   sisiKiri(a)
   sisiKanan(a)
   dindingLa(a)
-  ruangKaca(a)
+  ruangKaca(a, ruangKacaKosong)
   tanggaKiri(a)
   tanggaKanan(a)
   panggung(a, s)

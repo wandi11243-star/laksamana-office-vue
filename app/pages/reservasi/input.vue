@@ -30,7 +30,7 @@ import { fmtRupiah, hariIni, normTime, rupiahVal, tambahHari, tglPendek } from '
 import { bolehAksi, roleReservasi } from '~/utils/layar/reservasi'
 import { rentangVipMkt } from '~/utils/marketing-vip'
 import { hariWajibDp, lewatBatasJam, malamReservasi, namaMalam, type AturanReservasi } from '~/utils/aturan-reservasi'
-import { useMediaQuery } from '@vueuse/core'
+import { useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { parseDate, type DateValue } from '@internationalized/date'
 import { usePollReservasi } from '~/composables/usePollReservasi'
 import { buktiKeDataUri, namaBukti, tolakBukti } from '~/utils/berkas-ringan'
@@ -279,6 +279,29 @@ function setLayer(l: 1 | 2) {
 function pilihDenah(v?: string) {
   if (v) setLayer(v === 'lt2' ? 2 : 1)
 }
+
+// --- the same plan in 3D ------------------------------------------------------
+/** With a mouse the 3D plan takes the place of the 2D one and is remembered; on a touch screen it would swallow
+ *  the scrolling of the form, so there it opens over the whole screen and 2D stays underneath. */
+const muat3d = useMediaQuery('(min-width: 1024px) and (pointer: fine)')
+const pilihan3d = useLocalStorage<'2d' | '3d'>('lm-denah-reservasi', '2d')
+const layar3d = ref(false)
+const tampilanDenah = computed<'2d' | '3d'>({
+  get: () => ((muat3d.value ? pilihan3d.value === '3d' : layar3d.value) ? '3d' : '2d'),
+  set: (v) => {
+    if (muat3d.value) pilihan3d.value = v
+    else layar3d.value = v === '3d'
+  },
+})
+/** Back on a phone closes the 3D plan that covers the form, instead of leaving the form and what was typed in it. */
+onBeforeRouteLeave(() => {
+  if (!layar3d.value) return
+  layar3d.value = false
+  return false
+})
+const lantai3d = computed<'1' | '2'>({ get: () => (layer.value === 2 ? '2' : '1'), set: v => setLayer(v === '2' ? 2 : 1) })
+/** Both floors of the date: from above, Lantai 2 also shows the hall below it. */
+const denahLantai = computed(() => ([1, 2] as const).map(lt => getLayout(master.value, dayTypeLayoutLt(master.value, form.date, lt)) ?? getLayout(master.value, lt === 2 ? 'lantai2' : 'weekday')))
 
 // --- the rows around the date, and the row being edited ---------------------
 
@@ -1138,6 +1161,14 @@ async function hapus() {
               ]"
               @update:model-value="pilihDenah"
             />
+            <AppSeg
+              v-model="tampilanDenah"
+              size="sm"
+              :options="[
+                { value: '2d' as const, label: '2D', icon: 'i-lucide-map' },
+                { value: '3d' as const, label: '3D', icon: 'i-lucide-box' },
+              ]"
+            />
             <span class="text-sm text-muted">
               {{ form.table ? `Terpilih: ${form.table}` : 'Belum ada meja dipilih' }}
             </span>
@@ -1159,8 +1190,31 @@ async function hapus() {
           >
             Meja untuk tanggal ini digeser khusus (denah tanggal sendiri). Ubah lewat dashboard.
           </p>
+          <!-- its room is kept while the 3D part is still on its way, so the form does not jump -->
+          <div
+            v-if="tampilanDenah === '3d'"
+            :class="muat3d ? 'h-[min(72dvh,46rem)] min-h-96 rounded-panel bg-shell' : ''"
+          >
+            <LazyReservasiDenah3D
+              v-model:lantai="lantai3d"
+              :lt1="denahLantai[0] ?? null"
+              :lt2="denahLantai[1] ?? null"
+              :reservasi="sekitar ?? []"
+              :tanggal="form.date"
+              :jam="normTime(form.time)"
+              :terpilih="terpilih"
+              :dipaksa="dipaksa"
+              :kecuali-id="id || null"
+              :master="masterKunci"
+              :layar="!muat3d"
+              @pilih="pilihMeja"
+              @tumpang="onTumpang"
+              @ke2d="tampilanDenah = '2d'"
+              @tutup="tampilanDenah = '2d'"
+            />
+          </div>
           <DenahPeta
-            v-if="denah"
+            v-if="denah && !(muat3d && tampilanDenah === '3d')"
             :layout="denah"
             :fit="desktopDenah"
             :reservasi="sekitar ?? []"

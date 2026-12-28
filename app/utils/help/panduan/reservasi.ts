@@ -61,6 +61,15 @@ export default {
           'Tulis *catatan* bila ada permintaan khusus: dekorasi, alergi, susunan meja.',
           'Tekan *Simpan*.',
         ] },
+        { t: 'langkah', judul: 'Memilih meja di denah 3D', isi: [
+          'Di *Posisi duduk / meja*, tekan *3D* di samping pilihan lantai. Meja, status, dan aturannya sama dengan *2D*, hanya digambar seperti ruangan aslinya. Di laptop pilihan terakhir diingat di perangkat itu. Di HP dan tablet denahnya terbuka memenuhi layar; tekan *Selesai* atau tombol kembali di HP untuk kembali ke form, isiannya tidak hilang.',
+          'Klik satu meja untuk memilihnya beserta semua kursinya (jadi biru). Klik lagi, atau tekan nomornya di bawah denah, untuk melepas. Boleh lebih dari satu meja, juga di lantai lain.',
+          'Papan meja berisi nomor, status, dan jam. Nama tamu sengaja tidak ditulis, jadi layarnya bisa ditunjukkan ke tamu yang sedang memilih. Nama pemesan baru muncul kalau kamu menekan meja yang sudah dipesan, jadi jangan menekannya di depan tamu lain.',
+          'Bar di atas denah menjelaskan arti tiap warna beserta jumlah mejanya di lantai itu. *Terkunci* berarti jamnya terlalu dekat dengan pesanan lain; *Dipesan nanti* masih bisa dipakai sesudah kamu mengonfirmasinya. Tekan salah satu untuk menyorot mejanya, tekan lagi untuk kembali.',
+          '*View* memperlihatkan stage dari meja yang terakhir dipilih, lengkap dengan jaraknya. Kalau mejanya lebih dari satu, tombol panah pindah ke meja pilihan lain. *Kembali* membuka denahnya lagi.',
+          'Menggerakkan kamera: 1 jari atau klik kiri memutar; 2 jari, klik kanan, atau tombol W A S D menggeser; cubit untuk mendekat dan menjauh. Di laptop, scroll biasa tetap menggulir form: tahan Ctrl sambil scroll untuk zoom, atau pakai tombol *+* dan *−*.',
+          'Letak mejanya mengikuti denah tanggal itu di *Atur Denah & Meja*. Meja yang digeser di sana ikut bergeser di 3D.',
+        ] },
         { t: 'catatan', nada: 'awas', judul: 'DP wajib disertai foto buktinya',
           isi: 'Sejak aturan ini berlaku, reservasi yang mencantumkan DP tidak bisa disimpan tanpa '
             + 'lampiran bukti transfer. Bukan untuk mempersulit: DP tanpa lampiran adalah uang yang '
