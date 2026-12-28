@@ -43,19 +43,22 @@ const grups = computed(() => MODUL_GROUPS
   }))
   .filter(g => g.items.length))
 
+/** Desktop: five tiles across; a small group takes only its own columns, so the next one can sit beside it. */
+const KOLOM = 5
+
 const hour = new Date().getHours()
 const greeting = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 18 ? 'Sore' : 'Malam'
 </script>
 
 <template>
   <div>
-    <div class="mx-auto w-full max-w-6xl">
+    <div class="mx-auto w-full max-w-[1760px]">
       <BerandaKop />
     </div>
     <AppPage
       :title="`Selamat ${greeting.toLowerCase()}, ${me?.name.split(' ')[0]}`"
       description="Pilih modul di bawah untuk mulai bekerja."
-      narrow
+      lebar
     >
       <AppPasang class="print:hidden" />
       <PushAjak class="print:hidden" />
@@ -88,28 +91,31 @@ const greeting = hour < 11 ? 'Pagi' : hour < 15 ? 'Siang' : hour < 18 ? 'Sore' :
         />
       </div>
 
-      <section
-        v-for="g in grups"
-        :key="g.group"
-        class="mb-7 last:mb-0"
-      >
-        <!-- Old launcher group head: spaced caps, a gold count pill, then a hairline. -->
-        <h2 class="mb-3 flex items-center gap-3 lg:mb-4">
-          <span class="shrink-0 text-xs font-semibold uppercase tracking-[0.2em] text-muted">{{ g.group }}</span>
-          <span class="num shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold-deep">{{ g.items.length }}</span>
-          <span
-            class="h-px flex-1 bg-gold/25"
-            aria-hidden="true"
-          />
-        </h2>
-        <div class="grid grid-cols-3 gap-2 lg:grid-cols-5 lg:gap-3">
-          <BerandaModul
-            v-for="m in g.items"
-            :key="m.key"
-            :m="m"
-          />
-        </div>
-      </section>
+      <div class="grid grid-cols-1 gap-y-7 lg:grid-cols-5 lg:gap-x-3 lg:gap-y-6">
+        <section
+          v-for="g in grups"
+          :key="g.group"
+          class="min-w-0 lg:col-[span_var(--n)]"
+          :style="{ '--n': Math.min(g.items.length, KOLOM) }"
+        >
+          <!-- Old launcher group head: spaced caps, a gold count pill, then a hairline. -->
+          <h2 class="mb-3 flex items-center gap-3">
+            <span class="shrink-0 text-xs font-semibold uppercase tracking-[0.2em] text-muted">{{ g.group }}</span>
+            <span class="num shrink-0 rounded-full bg-gold-soft px-2 py-0.5 text-xs font-semibold text-gold-deep">{{ g.items.length }}</span>
+            <span
+              class="h-px flex-1 bg-gold/25"
+              aria-hidden="true"
+            />
+          </h2>
+          <div class="grid grid-cols-3 gap-2 lg:grid-cols-[repeat(var(--n),minmax(0,1fr))] lg:gap-3">
+            <BerandaModul
+              v-for="m in g.items"
+              :key="m.key"
+              :m="m"
+            />
+          </div>
+        </section>
+      </div>
     </AppPage>
   </div>
 </template>

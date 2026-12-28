@@ -347,7 +347,10 @@ async function pilihBerkas(b: BuktiVipMkt, files: FileList | null) {
         autoresize
       />
     </UFormField>
-    <UFormField label="Dokumen pendukung">
+    <UFormField
+      label="Dokumen pendukung"
+      help="Ikut tampil di Radar untuk semua kru. Bukti transfer taruh di bagian DP."
+    >
       <MarketingLampiran
         v-model="f.lampiran"
         v-model:sibuk="lampiranSibuk"

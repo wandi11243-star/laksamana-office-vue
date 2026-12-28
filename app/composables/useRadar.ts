@@ -101,7 +101,7 @@ export interface RadarDetail extends RadarAgenda {
   bolehUang: boolean
   klien?: RadarKlien | null
   mkt?: { mktPIC: string, pembayaran: number | null, detail: Record<string, unknown> }
-  vip?: { mktPIC: string, hp: string, perusahaan: string, catatan: string, dp?: RadarVipDp }
+  vip?: { mktPIC: string, hp: string, perusahaan: string, catatan: string, dp?: RadarVipDp, /** Supporting documents, never DP proofs; missing on an older API. */ lampiran?: { key: string, name: string }[] }
   event?: { venue: string, category: string, capacity: number | string | null, pic: string, co_pic: string, theme: string, is_ticketed: boolean, description: string }
   talents?: { nama: string, jam: string, tipe: string }[]
   /** Only a ticketed Event-module event, and only from Radar. */

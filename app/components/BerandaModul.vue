@@ -2,7 +2,7 @@
   One module card on Beranda: the old launcher's card in Miro skin, kept
   minimal — icon tile, then name over a short description, arrow on the right,
   as in the old Office launcher; the module's screens live in its own sidebar,
-  not on the card. Desktop shows five near-square tiles per row. A module
+  not on the card. Desktop shows five low tiles per row. A module
   without its page yet shows "Segera" and has no link.
 
   Beranda carries the Laksamana gold (owner request, Nov 2026) in a deep-gold
@@ -23,7 +23,7 @@ const buka = () => {
 
 <template>
   <div
-    class="group flex min-h-11 flex-col items-center gap-2 rounded-panel border border-transparent bg-default p-2 text-center shadow-panel transition duration-200 ease-laks lg:min-h-36 lg:flex-row lg:items-start lg:gap-2.5 lg:p-3.5 lg:text-left"
+    class="group flex min-h-11 flex-col items-center gap-2 rounded-panel border border-transparent bg-default p-2 text-center shadow-panel transition duration-200 ease-laks lg:h-full lg:min-h-[4.5rem] lg:flex-row lg:gap-3 lg:px-3.5 lg:py-3 lg:text-left"
     :class="m.ready
       ? 'cursor-pointer hover:-translate-y-0.5 hover:border-gold hover:bg-gold-soft/20 hover:shadow-panel-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/40'
       : 'opacity-60'"
@@ -43,17 +43,17 @@ const buka = () => {
     </span>
     <div class="w-full lg:min-w-0 lg:flex-1">
       <!-- Never clipped: a long name ("Task Management") wraps whole instead of "…". -->
-      <h3 class="text-balance break-words text-sm font-semibold leading-tight text-highlighted lg:text-base">
+      <h3 class="text-balance break-words text-sm font-semibold leading-tight text-highlighted xl:text-base">
         {{ m.label }}
       </h3>
-      <p class="mt-1 hidden text-[11px] font-semibold uppercase leading-snug tracking-wide text-gold-deep lg:line-clamp-3">
+      <p class="mt-0.5 hidden text-[11px] font-semibold uppercase leading-snug tracking-wide text-gold-deep lg:line-clamp-2">
         {{ m.desc }}
       </p>
     </div>
     <UIcon
       v-if="m.ready"
       name="i-lucide-arrow-right"
-      class="mt-3 hidden size-4 shrink-0 text-dimmed transition group-hover:translate-x-0.5 group-hover:text-gold lg:block"
+      class="hidden size-4 shrink-0 text-dimmed transition group-hover:translate-x-0.5 group-hover:text-gold xl:block"
     />
     <span
       v-else
