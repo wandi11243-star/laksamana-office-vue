@@ -13,7 +13,7 @@ import { cocokGedung } from '~/utils/event-3d/ruang'
 import { JENIS_PESANAN, catatanEkstra, daftarMeja, ekstraKosong, ekstraPerMeja, kunciMeja, isiEkstra, STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar } from '~/utils/event-denah'
 import { tempatRombongan } from '~/utils/event-rombongan'
 import type { TempatRombongan } from '~/utils/event-rombongan'
-import type { JenisPesanan, BuktiBayar, ObjekDenah, PesananTiket, SaringDenah, SaringStatus } from '~/utils/event-denah'
+import type { JenisPesanan, BuktiBayar, ObjekDenah, PesananTiket, SaringDenah } from '~/utils/event-denah'
 import { JUMLAH_KURSI_REGULER, JUMLAH_MEJA_REGULER, KELAS_REGULER_MEJA, bisaMejaReguler, pasangMejaReguler, sisaTanpaKursi } from '~/utils/event-reguler'
 import { angka, rupiah } from '~/utils/format'
 import { versiDari } from '~/utils/versi'
@@ -52,24 +52,18 @@ const KOLOM: { value: SaringDenah['kolom'], label: string }[] = [
   { value: 'hp', label: 'Nomor HP' },
 ]
 const pilihanArea = computed(() => [{ value: 'semua', label: 'Semua area' }, ...[...new Set(semuaKursi.value.map(k => k.area).filter(Boolean))].map(a => ({ value: a, label: a }))])
-const pilihanStatus = [{ value: 'semua', label: 'Semua status' }, { value: 'penuh', label: 'Kursi penuh' }, ...Object.entries(STATUS_KURSI).map(([value, s]) => ({ value, label: s.label }))]
 const areaPilih = computed({ get: () => saring.area || 'semua', set: v => (saring.area = v === 'semua' ? '' : v) })
-const statusPilih = computed({ get: () => saring.status || 'semua', set: v => (saring.status = v === 'semua' ? '' : v as SaringStatus) })
 const hasil = computed(() => (denahDisaring(saring) ? semuaKursi.value.filter(k => cocokKursi(k, saring, bookingById.value.get(k.order_id ?? ''))) : null))
 const cocok = computed(() => {
   const h = hasil.value && new Set(hasil.value.map(k => k.id))
-  if (!butuhB.value) return h
+  if (!butuh.value) return h
   // the free seats of every place the group fits in, on each floor
   return new Set([...tempatLantai.value.values()].flat().flatMap(t => t.kosong).map(k => k.id).filter(id => !h || h.has(id)))
 })
-// ── version A (as it was) or B (the redesign), side by side for the owner to compare; remembered on this device. A stays the default until they choose. ──
-const versi = useLocalStorage<'a' | 'b'>('lm-denah-versi', 'a')
-const versiB = computed(() => versi.value === 'b')
 /** "Butuh berapa kursi?"; 0 = not asked. */
 const butuh = ref(0)
-const butuhB = computed(() => (versiB.value ? butuh.value : 0))
 const objekArea = computed(() => (saring.area ? objek.value.filter(o => o.kind === 'area' || o.area === saring.area) : objek.value))
-const tempatLantai = computed(() => new Map(lantaiAda.value.map(l => [l, tempatRombongan(objekArea.value.filter(o => o.floor === l), butuhB.value)])))
+const tempatLantai = computed(() => new Map(lantaiAda.value.map(l => [l, tempatRombongan(objekArea.value.filter(o => o.floor === l), butuh.value)])))
 const tempat = computed(() => tempatLantai.value.get(lantai.value) ?? [])
 // one question at a time: a status and a group size would hide each other's answer
 watch(butuh, (n) => {
@@ -88,7 +82,7 @@ function pilihTempat(t: TempatRombongan) {
 }
 const penuh = ref(false)
 const kunciGulir = useScrollLock(import.meta.client ? document.body : null)
-const penuhB = computed(() => penuh.value && versiB.value && !mode3d.value)
+const penuhB = computed(() => penuh.value && !mode3d.value)
 watch(penuhB, (p) => {
   kunciGulir.value = p
   if (!p) penuh.value = false
@@ -98,7 +92,7 @@ useEventListener(window, 'keydown', (e) => {
   if (e.key === 'Escape' && penuhB.value && !viewBuka.value && !document.querySelector('[role="dialog"], [role="menu"], [role="listbox"]')) penuh.value = false
 })
 // the line with the answers takes its room from the plan, not from the screen
-watch(() => [Boolean(butuhB.value), Boolean(saring.q.trim())], () => {
+watch(() => [Boolean(butuh.value), Boolean(saring.q.trim())], () => {
   if (penuhB.value) peta.value?.paskan()
 }, { flush: 'post' })
 
@@ -147,7 +141,7 @@ function tekanKursi(k: ObjekDenah) {
 }
 /** An empty table picks all its seats; a used one first shows who sits there. */
 function tekanMeja(kursi: ObjekDenah[]) {
-  const cocokMeja = butuhB.value ? tempat.value.find(t => t.id === kunciMeja(kursi[0]!)) : undefined
+  const cocokMeja = butuh.value ? tempat.value.find(t => t.id === kunciMeja(kursi[0]!)) : undefined
   if (cocokMeja) return pilihTempat(cocokMeja)
   if (kursi.some(k => k.status !== 'free') || ekstraMeja.value.has(kunciMeja(kursi[0]!))) lihatMeja.value = { floor: kursi[0]!.floor, meja: kursi[0]!.meja }
   else pilihKursi(kursi)
@@ -382,7 +376,7 @@ async function simpan() {
   }
 }
 
-/** Version B keeps what the counter rarely needs in one menu. */
+/** What the counter rarely needs sits in one menu. */
 const menuB = computed(() => [
   [
     ...(props.bolehUbah && kelasStanding.value ? [{ label: tombolStanding.value, icon: 'i-lucide-plus', onSelect: () => bukaForm('berdiri') }] : []),
@@ -607,7 +601,6 @@ async function sesudahDenah() {
       />
       <div class="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <dl
-          v-if="versiB"
           class="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm text-muted max-sm:order-last"
         >
           <div
@@ -628,41 +621,11 @@ async function sesudahDenah() {
             </dd>
           </div>
         </dl>
-        <AppSeg
-          v-model="versi"
-          class="ms-auto"
-          :options="[{ value: 'a', label: 'Versi A', title: 'Tampilan denah yang sekarang' }, { value: 'b', label: 'Versi B', title: 'Usulan tampilan baru' }]"
-        />
       </div>
-      <div
-        v-if="!versiB"
-        class="mb-4 grid grid-cols-2 gap-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none"
-      >
-        <AppStat
-          v-for="k in data!.categories"
-          :key="k.key"
-          :label="`${k.name} tersedia`"
-          :value="angka(k.free)"
-          :sub="`dari ${angka(k.total)} · ${k.price_min === k.price_max ? '' : 'mulai '}${rupiah(k.price_min)}`"
-          :tone="k.free ? 'success' : 'error'"
-        />
-        <AppStat
-          label="Belum lunas"
-          :value="angka(data!.unpaid.count)"
-          satuan="pesanan"
-          :sub="rupiah(data!.unpaid.amount)"
-          tone="warning"
-        />
-      </div>
-
-      <!-- one box for the plan and the booking bar: version B can put both on the whole screen -->
+      <!-- one box for the plan and the booking bar: both can take the whole screen -->
       <div :class="penuhB ? 'fixed inset-0 z-30 overflow-auto bg-default [&>section]:mb-0 [&>section]:rounded-none [&>section]:shadow-none' : 'contents'">
-        <AppPanel
-          :title="versiB ? undefined : 'Denah & booking'"
-          :icon="versiB ? undefined : 'i-lucide-armchair'"
-        >
+        <AppPanel>
           <EventDenahKop
-            v-if="versiB"
             v-model:lantai="lantai"
             v-model:tampilan="tampilanDenah"
             v-model:area="areaPilih"
@@ -682,120 +645,6 @@ async function sesudahDenah() {
             @pilih="pilihTempat"
             @penuh="penuh = !penuh"
           />
-          <div
-            v-if="!versiB"
-            class="mb-3 flex flex-wrap items-center gap-2"
-          >
-            <AppSeg
-              v-model="lantai"
-              :options="lantaiAda.map(l => ({ value: l, label: `Lantai ${l}` }))"
-            />
-            <AppSeg
-              v-if="bisa3d"
-              v-model="tampilanDenah"
-              :options="[{ value: '2d', label: '2D', icon: 'i-lucide-map' }, { value: '3d', label: '3D', icon: 'i-lucide-box' }]"
-            />
-            <UButton
-              v-if="bolehUbah && kelasStanding"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-plus"
-              class="min-h-11"
-              @click="bukaForm('berdiri')"
-            >
-              {{ tombolStanding }}
-            </UButton>
-            <UButton
-              v-if="bolehUbah && !kursiDipilih.length"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-armchair"
-              class="min-h-11"
-              @click="bukaForm('kursi')"
-            >
-              Kursi ekstra
-            </UButton>
-            <UButton
-              v-if="bolehAturDenah"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-tag"
-              class="min-h-11"
-              @click="promoBuka = true"
-            >
-              Promo{{ promoAktif.length ? ` (${promoAktif.length})` : '' }}
-            </UButton>
-            <template v-if="bolehAturDenah">
-              <UButton
-                v-if="bisaReguler"
-                color="neutral"
-                variant="outline"
-                icon="i-lucide-armchair"
-                class="min-h-11"
-                @click="regulerBuka = true"
-              >
-                Pasang meja Reguler
-              </UButton>
-              <UButton
-                color="neutral"
-                variant="outline"
-                icon="i-lucide-pencil-ruler"
-                class="min-h-11 lg:ms-auto"
-                @click="bukaEditor"
-              >
-                Ubah denah
-              </UButton>
-              <UButton
-                color="neutral"
-                variant="outline"
-                icon="i-lucide-copy"
-                class="min-h-11"
-                @click="templatBuka = true"
-              >
-                Template
-              </UButton>
-            </template>
-          </div>
-          <div
-            v-if="!versiB"
-            class="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[10rem_minmax(0,1fr)_12rem_12rem]"
-          >
-            <USelect
-              v-model="saring.kolom"
-              :items="KOLOM"
-              aria-label="Cari di kolom"
-              class="w-full"
-            />
-            <UInput
-              v-model="saring.q"
-              icon="i-lucide-search"
-              placeholder="Cari meja, kursi, nama, atau nomor HP"
-              class="w-full"
-              @keyup.enter="keHasil"
-            />
-            <USelect
-              v-model="areaPilih"
-              :items="pilihanArea"
-              aria-label="Area"
-              class="w-full"
-            />
-            <USelect
-              v-if="!mode3d"
-              v-model="statusPilih"
-              :items="pilihanStatus"
-              aria-label="Status"
-              class="w-full"
-            />
-          </div>
-          <p
-            v-if="!versiB && hasil && !(mode3d && !saring.q.trim() && !saring.area)"
-            class="mb-2 text-xs text-muted num"
-            role="status"
-          >
-            {{ hasil.length ? `${angka(hasil.length)} kursi cocok` : 'Tidak ada kursi yang cocok.' }}<template v-if="hasil.length">
-              · {{ lantaiAda.map(l => `Lantai ${l}: ${hasil!.filter(k => k.floor === l).length}`).join(', ') }}
-            </template>
-          </p>
           <EventDenahPeta
             v-if="!mode3d"
             ref="peta"
@@ -803,7 +652,7 @@ async function sesudahDenah() {
             :dipilih="dipilih"
             :cocok="cocok"
             :ekstra="jumlahEkstra"
-            :baru="versiB"
+            baru
             :penuh="penuhB"
             @kursi="tekanKursi"
             @meja="tekanMeja"

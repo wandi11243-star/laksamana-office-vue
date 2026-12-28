@@ -16,22 +16,22 @@ const props = defineProps<{
   cocok: Set<string> | null
   /** extra chairs per table (kunciMeja), marked "+2" on it */
   ekstra?: Map<string, number>
-  /** version B: the whole floor fits the screen, picked seats solid blue, zoom on the plan, statuses explained above it */
+  /** the ticket plan: the whole floor fits the screen, picked seats solid blue, zoom on the plan, statuses explained above it */
   baru?: boolean
-  /** version B on the whole screen */
+  /** the ticket plan on the whole screen */
   penuh?: boolean
 }>()
 const emit = defineEmits<{ kursi: [ObjekDenah], meja: [ObjekDenah[]] }>()
 
 const skala = ref(1)
-/** Room for the plan in version B, px; undefined = as tall as it is. */
+/** Room for the plan on the ticket plan, px; undefined = as tall as it is. */
 const tinggi = ref<number>()
 const kotak = ref<HTMLElement>()
 const tampil = computed(() => rapatkanDenah(props.objek))
 const ukuran = computed(() => {
   const u = ukuranDenah(tampil.value)
   if (!props.baru || !tampil.value.length) return { x: 0, y: 0, ...u }
-  // version B trims the empty margin, so everything comes out a little bigger
+  // the ticket plan trims the empty margin, so everything comes out a little bigger
   const [x, y] = [Math.min(...tampil.value.map(o => o.x)) - 16, Math.min(...tampil.value.map(o => o.y)) - 16]
   return { x, y, w: u.w - 24 - x, h: u.h - 24 - y }
 })
@@ -94,7 +94,7 @@ function skalaAwal() {
   // a phone keeps seats finger sized and pans; anything wider opens on the whole floor
   skala.value = lebar < 640 ? Math.min(2, 40 / lebarKursi.value) : skalaPas(lebar)
 }
-/** The scale that shows the whole floor: as wide as the box, in version B as tall as well and clear of the zoom buttons. */
+/** The scale that shows the whole floor: as wide as the box, on the ticket plan as tall as well and clear of the zoom buttons. */
 const skalaPas = (lebar: number) => Math.min(1.6, (lebar - (tinggi.value ? 58 : 2)) / ukuran.value.w, tinggi.value ? (tinggi.value - 2) / ukuran.value.h : Infinity)
 /** What is left under the buttons above the plan: on the whole screen down to the booking bar, otherwise one screen below the app's own bar. */
 function ruangTinggi() {

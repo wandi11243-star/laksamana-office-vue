@@ -1,7 +1,7 @@
 <!--
   The colours of the ticket plan, their meaning and how many seats of this floor
   have each: one press lights a status up, a second press clears it. Used by the
-  3D map and by version B of the 2D plan.
+  3D map and by the 2D ticket plan.
 -->
 <script setup lang="ts">
 import { SARING_STATUS, STATUS_KURSI } from '~/utils/event-denah'
