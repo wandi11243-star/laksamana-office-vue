@@ -98,20 +98,22 @@ function buatSiaran() {
         :title="`${daftar.length} perusahaan`"
         :description="`Total event selesai ${rupiah(daftar.reduce((n, p) => n + p.nilai, 0))}`"
       >
-        <div class="mb-3 grid gap-3 sm:grid-cols-[1fr_240px]">
+        <!-- The industry filter is a pill as wide as its words beside the search (28 Dec 2026, compact filters). -->
+        <div class="mb-3 flex flex-wrap items-center gap-3">
           <UInput
             v-model="q"
             icon="i-lucide-search"
             placeholder="Cari perusahaan atau nama kontak"
             aria-label="Cari perusahaan"
-            class="w-full"
+            class="w-full min-w-0 sm:w-auto sm:flex-1"
           />
-          <USelect
-            v-model="industri"
-            :items="opsiIndustri"
-            aria-label="Industri"
-            class="w-full"
-          />
+          <AppSaringBaris>
+            <AppSaringPil
+              v-model="industri"
+              label="Industri"
+              :items="opsiIndustri"
+            />
+          </AppSaringBaris>
         </div>
         <p
           v-if="!daftar.length"

@@ -77,7 +77,7 @@ export default {
       id: 'antrian-fu', judul: 'Antrian Follow Up',
       isi: [
         { t: 'teks', isi: 'Menu *Antrian Follow Up* di Ruang Komando mengumpulkan semua klien yang perlu dihubungi dalam satu daftar. '
-          + 'Marketing langsung melihat antreannya sendiri; pilih *Semua marketing* untuk melihat milik seluruh tim. '
+          + 'Marketing langsung melihat antreannya sendiri (tombol *Marketing PIC* di samping kotak cari berwarna emas dengan namamu); tekan tombol itu lalu pilih *Semua marketing* untuk melihat milik seluruh tim. '
           + 'Yang boleh membuka *Database Klien* bisa membuka menu ini.' },
         { t: 'tabel',
           kepala: ['Tab', 'Isinya'],
@@ -376,6 +376,8 @@ export default {
           'Lampirkan referensi kalau ada.',
           'Kirim. Tim Konten membacanya dari modul mereka.',
         ] },
+        { t: 'teks', isi: 'Tab status dan kotak cari ada di atas daftar. Untuk melihat satu jenis saja, tekan tombol *Jenis* di bawahnya '
+          + 'lalu pilih *Desain*, *Video*, atau *Editing*; tombolnya berwarna emas selama saringan dipakai.' },
         { t: 'catatan', nada: 'info', judul: 'Halaman ini terbuka di tab "Belum Selesai"',
           isi: 'Itu yang paling sering dicari. Yang sudah dikerjakan pindah sendiri ke tab '
             + '*Sudah Selesai*; angka di tiap tab memberitahu berapa isinya sebelum kamu menekannya.' },

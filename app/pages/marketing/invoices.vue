@@ -360,6 +360,7 @@ const cetak = () => {
       <AppStatGrid
         :loading="statMemuat"
         :count="4"
+        ringkas
       >
         <AppStat
           label="Total piutang"

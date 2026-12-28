@@ -277,6 +277,7 @@ async function setNominal(r: BarisPfoMkt, teks: string) {
         <AppStatGrid
           :loading="statMemuat"
           :count="3"
+          ringkas
         >
           <AppStat
             label="Realisasi"

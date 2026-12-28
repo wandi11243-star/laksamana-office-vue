@@ -19,6 +19,7 @@
 import type { ClientMkt, EventMkt } from '~/utils/marketing'
 import { JENIS_EVENT_MKT, MENU_FIX_KOSONG_MKT, MENU_FIX_MKT, hpKunci, klienSeHpMkt } from '~/utils/marketing'
 import { hariIni } from '~/utils/format'
+import { kodeBerikutMkt } from '~/utils/klien-kode'
 
 const props = defineProps<{
   /** The date the form opens on (a day clicked in the calendar); today otherwise. */
@@ -79,7 +80,7 @@ async function simpan() {
     if (f.client === BARU) {
       const cn = f.cnama.trim()
       cl = (await buatMkt<ClientMkt>('clients', {
-        status: 'Lead', pipeCol: 'Lead', createdAt: hari, lastContact: hari, nama: cn, perusahaan: '', pic: '', hp: f.chp.trim(),
+        status: 'Lead', pipeCol: 'Lead', kode: kodeBerikutMkt(st.value.clients), createdAt: hari, lastContact: hari, nama: cn, perusahaan: '', pic: '', hp: f.chp.trim(),
         email: '', ig: '', alamat: '', source: '', mktPIC: me.id, birthday: '', nextFU: '', catatan: '',
       })).data
       const clBaru = cl

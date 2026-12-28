@@ -375,6 +375,7 @@ const hal = computed(() => tbl.potong(tbl.susun(daftar.value)))
       <AppStatGrid
         :loading="statMemuat"
         :count="4"
+        ringkas
       >
         <AppStat
           label="Total reservasi"

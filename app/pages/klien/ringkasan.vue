@@ -94,7 +94,10 @@ const dobel = computed(() => (can('del_client')
         class="mb-5"
       />
       <template v-else>
-        <AppStatGrid :count="4">
+        <AppStatGrid
+          :count="4"
+          ringkas
+        >
           <AppStat
             label="Total klien"
             :value="klien.length"

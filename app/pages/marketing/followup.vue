@@ -232,7 +232,10 @@ function followUpDariDetail(id: string) {
         class="mb-5"
       />
 
-      <AppStatGrid :count="4">
+      <AppStatGrid
+        :count="4"
+        ringkas
+      >
         <AppStat
           label="Terlambat"
           :value="n.telat"
@@ -270,20 +273,22 @@ function followUpDariDetail(id: string) {
           :options="opsiTab"
           class="mb-3"
         />
+        <!-- The PIC filter is a pill beside the search, not a wide select (28 Dec 2026, compact filters). -->
         <div class="flex flex-wrap items-center gap-3">
           <UInput
             v-model="q"
             type="search"
             icon="i-lucide-search"
             placeholder="Cari klien, perusahaan, event..."
-            class="w-full sm:w-72"
+            class="w-full min-w-0 sm:w-auto sm:flex-1"
           />
-          <USelect
-            v-model="pic"
-            :items="opsiPic"
-            class="w-full sm:w-60"
-            aria-label="Marketing PIC"
-          />
+          <AppSaringBaris>
+            <AppSaringPil
+              v-model="pic"
+              label="Marketing PIC"
+              :items="opsiPic"
+            />
+          </AppSaringBaris>
         </div>
       </AppPanel>
 

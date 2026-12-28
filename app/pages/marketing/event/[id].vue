@@ -540,6 +540,7 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
         v-if="uang"
         :loading="statMemuat"
         :count="3"
+        ringkas
       >
         <AppStat
           label="Grand Total"

@@ -2,16 +2,16 @@
   PANDUAN: Database Klien
   ---------------------------------------------------------------------------
   Kuncinya 'klien'. Kartu Database Klien: semua klien Marketing, perorangan dan
-  perusahaan, dalam satu tabel, ditambah ringkasan, analitik, kelompok,
-  tawaran, dan pengaturan (app/pages/klien). Dibuka dengan akses Marketing dan hak Database Klien di Marketing › Kelola
+  perusahaan, dalam satu tabel, ditambah ringkasan, analitik, analisa klien,
+  kelompok, tawaran, dan pengaturan (app/pages/klien). Tiap klien punya kode LM-00001. Dibuka dengan akses Marketing dan hak Database Klien di Marketing › Kelola
   Akses. Fitur yang memakai kliennya ada di bab Marketing.
 */
 import type { Panduan } from '../tipe'
 
 export default {
   key: 'klien',
-  ringkas: 'Semua klien, perorangan dan perusahaan: mencari, menambah, mengubah, tingkat klien dan klien tidur, '
-    + 'riwayat reservasi, segmen, ringkasan, analitik, perusahaan, kategori acara, tawaran paket, pengaturan, data dobel, serta Export dan Import Excel.',
+  ringkas: 'Semua klien, perorangan dan perusahaan: mencari, menambah, mengubah, kode klien, tingkat klien dan klien tidur, '
+    + 'riwayat reservasi, segmen, ringkasan, analitik, analisa klien, perusahaan, kategori acara, tawaran paket, pengaturan, data dobel, serta Export dan Import Excel.',
   untuk: 'tim marketing dan manajemen',
 
   bagian: [
@@ -31,6 +31,7 @@ export default {
             ['Mencari, menambah, atau mengubah klien', 'Menu *Klien*'],
             ['Melihat keadaan klien dan yang perlu dikerjakan', 'Menu *Ringkasan*'],
             ['Omset per bulan, asal klien, dan potensi', 'Menu *Ringkasan* › tab *Analitik*'],
+            ['Berapa kali tiap klien buat acara, omsetnya, dan kapan terakhir', 'Menu *Analisa klien*'],
             ['Riwayat satu perusahaan, atau siapa yang pernah event apa', 'Menu *Kelompok* › tab *Perusahaan* atau *Kategori & event*'],
             ['Mencari klien yang cocok untuk sebuah paket', 'Menu *Tawaran*'],
             ['Mengubah aturan, paket, dan batas', 'Menu *Pengaturan*'],
@@ -65,11 +66,33 @@ export default {
     },
 
     {
+      id: 'kode', judul: 'Kode Klien',
+      isi: [
+        { t: 'teks', isi: 'Setiap klien punya kode sendiri, misalnya *LM-00012*. Kodenya tertulis di bawah nama klien di tabel, di kartu klien, '
+          + 'dan ikut di Export Excel. Pakai kode ini kalau perlu menyebut klien tanpa salah orang, misalnya dua klien yang namanya sama.' },
+        { t: 'daftar', isi: [
+          'Klien baru otomatis dapat kode saat disimpan, baik dari *Client Baru*, dari form event, maupun dari Import Excel. Nomornya melanjutkan kode terakhir.',
+          'Kode tidak bisa diubah. Saat dua klien digabung, klien yang dipertahankan memakai kodenya sendiri; '
+          + 'kalau belum punya, ia memakai kode klien yang digabung.',
+          'Kolom *Kode Klien* di Export Excel hanya untuk dibaca. Mengisinya di Excel lalu Import tidak mengubah kode.',
+        ] },
+        { t: 'langkah', judul: 'Memberi kode ke klien lama', isi: [
+          'Klien yang diinput sebelum 28 Desember 2026 belum punya kode. Buka *Pengaturan* › tab *Klien* › bagian *Kode klien*.',
+          'Tekan *Beri kode ke … klien*. Office menunjukkan dulu kode yang akan diberikan, mulai dari klien yang paling lama. Tekan *Ya, beri kode*.',
+          'Cukup sekali. Tombolnya hilang setelah semua klien punya kode. Yang bisa menekannya: yang punya hak ubah Database Klien.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Kalau satu kode dipakai dua klien',
+          isi: 'Ini hanya bisa terjadi kalau dua orang menambah klien pada detik yang sama. Bagian *Kode klien* di Pengaturan akan menyebutnya, '
+            + 'dan tombol yang sama memberi kode baru ke klien yang lebih baru. Klien yang lebih lama tetap memakai kodenya.' },
+      ],
+    },
+
+    {
       id: 'mencari', judul: 'Mencari dan Menyaring',
       isi: [
         { t: 'langkah', judul: 'Mencari klien', isi: [
-          'Ketik di kotak *Cari*: nama, perusahaan, PIC, nomor HP, email, atau Instagram. Nomor HP ketemu apa pun cara menulisnya: 0812…, 62812…, atau +62 812….',
-          'Persempit dengan saringan di bawahnya: hubungan (misalnya *Pernah deal*), *Source*, *Industri*, *Jumlah orang*, *Acara rutin*, *Tanggal lahir*, *Tingkat*, dan *Keaktifan*. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
+          'Ketik di kotak *Cari*: nama, kode klien (misalnya *LM-00012*), perusahaan, PIC, nomor HP, email, atau Instagram. Nomor HP ketemu apa pun cara menulisnya: 0812…, 62812…, atau +62 812….',
+          'Persempit dengan tombol saringan kecil di bawahnya: *Relasi* (misalnya *Pernah deal*), *Source*, *Industri*, *Jumlah orang*, *Acara rutin*, *Tanggal lahir*, *Tingkat*, dan *Keaktifan*. Tekan tombolnya lalu pilih; saringan yang sedang dipakai berwarna emas dan menampilkan pilihannya. Di HP, geser deretan tombolnya ke samping. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
           'Ingin tahu siapa saja yang biasa mengadakan acara tertentu (misalnya *Boxing* atau *Bukber*)? Pilih di saringan *Acara rutin*. Klien dengan beberapa acara muncul di setiap acaranya.',
           'Tekan judul kolom untuk mengurutkan.',
           'Tekan nama klien untuk membuka kartunya. Di atas ada nama, tandanya, dan tombol *WhatsApp*, *Follow Up*, *Edit*, serta hapus. '
@@ -111,7 +134,7 @@ export default {
       id: 'segmen', judul: 'Segmen Tersimpan',
       isi: [
         { t: 'teks', isi: '*Segmen* adalah gabungan saringan yang disimpan dengan nama, misalnya *VIP yang mulai jarang*, supaya tidak '
-          + 'perlu dipilih ulang. Tombol segmen ada di atas saringan Database Klien, dan *dipakai bersama semua kru*.' },
+          + 'perlu dipilih ulang. Tombol segmen ada di atas saringan Database Klien, dan *dipakai bersama semua kru*. Kalau belum ada segmen, barisnya baru muncul setelah sebuah saringan dipilih.' },
         { t: 'langkah', judul: 'Menyimpan segmen', isi: [
           'Pilih saringannya (termasuk pencarian dan tombol Perorangan / Perusahaan, kalau perlu).',
           'Tekan *Simpan segmen*, beri nama, periksa daftar saringannya, lalu *Simpan*.',
@@ -189,12 +212,16 @@ export default {
     {
       id: 'analitik', judul: 'Analitik',
       isi: [
-        { t: 'teks', isi: 'Menu *Ringkasan* › tab *Analitik*. Pilih periodenya: *12 bulan*, *Tahun ini*, atau *Semua*. Omset dan jenis event hanya dari event berstatus *Event Done*.' },
+        { t: 'teks', isi: 'Menu *Ringkasan* › tab *Analitik*. Pilih periodenya: *Bulan terakhir* lalu pilih jumlahnya (*12 bulan* sampai *1 bulan*, dihitung mundur dari hari ini), *Per tahun* lalu pilih tahunnya (misalnya *Tahun 2025*), atau *Semua waktu*. Omset dan jenis event hanya dari event berstatus *Event Done*.' },
         { t: 'daftar', isi: [
-          '*Per bulan* selalu 12 bulan terakhir: omset, jumlah event, dan klien baru.',
-          '*Asal klien* diambil dari *Source* klien yang diinput pada periode itu, beserta berapa yang sampai mengadakan event.',
+          'Persen di kartu angka (hijau naik, merah turun) membandingkan dengan periode sebelumnya yang sama panjang: misalnya 3 bulan terakhir dengan 3 bulan sebelumnya, atau sebuah tahun dengan tahun sebelumnya. Untuk tahun yang masih berjalan, pembandingnya tahun lalu sampai tanggal yang sama, supaya adil. *Semua waktu* tidak punya pembanding.',
+        ] },
+        { t: 'daftar', isi: [
+          '*Per bulan* adalah grafik omset 12 bulan terakhir, atau Januari sampai Desember kalau sebuah tahun dipilih. Kalau memilih kurang dari 12 bulan, bulan yang masuk periode berwarna emas dan sisanya abu-abu. Arahkan kursor atau ketuk batangnya untuk melihat omset, jumlah event, dan klien baru bulan itu. *Lihat angka* menampilkannya sebagai tabel.',
+          '*Potensi klien* membagi klien ke empat kelompok (lihat tabel di bawah). Tekan kelompoknya untuk membuka *Analisa klien* yang sudah disaring ke kelompok itu, lengkap dengan alasan tiap klien dan tombol broadcast.',
+          '*Jenis event* dan *Asal klien* menampilkan 5 teratas; tekan *Tampilkan semua* untuk sisanya. Asal klien diambil dari *Source* klien yang diinput pada periode itu, beserta berapa yang sampai mengadakan event.',
           '*Klien kembali* adalah klien yang sudah lebih dari sekali event, dari semua klien yang pernah event, sepanjang waktu.',
-          '*Belanja terbesar* berisi 10 klien teratas pada periode itu. *Yang tidak jadi* berisi peluang *Lost* beserta catatan follow up-nya.',
+          '*Belanja terbesar* berisi 5 klien teratas pada periode itu; *Lihat semua* membuka *Analisa klien* yang diurutkan menurut omset. *Yang tidak jadi* berisi 5 peluang *Lost* terbaru beserta catatan follow up-nya.',
         ] },
         { t: 'tabel',
           kepala: ['Kelompok', 'Artinya'],
@@ -212,12 +239,43 @@ export default {
     },
 
     {
+      id: 'analisa', judul: 'Analisa Klien',
+      isi: [
+        { t: 'teks', isi: 'Menu *Analisa klien* (di bawah *Klien*) berisi satu baris per klien: berapa kali ia membuat acara di Laksamana Muda, '
+          + 'omset dan rata-ratanya, Marketing PIC-nya, acara terakhirnya, dan seberapa sering ia membuat acara.' },
+        { t: 'tabel',
+          kepala: ['Kolom', 'Artinya'],
+          baris: [
+            ['Acara selesai', 'Jumlah event berstatus *Event Done* pada periode yang dipilih, beserta jenis acaranya (yang paling sering dulu). *Akan datang* = event Confirmed atau Deal mulai hari ini.'],
+            ['Omset dan Rata-rata', 'Jumlah tagihan event selesai pada periode itu, dan omset dibagi jumlah acaranya. Angkanya sama dengan *Total Spending* di menu *Klien*.'],
+            ['Terakhir', 'Tanggal dan jenis acara selesai terakhir, dihitung dari semua waktu.'],
+            ['Frekuensi', 'Berapa kali setahun klien membuat acara sejak acara pertamanya. Muncul setelah klien punya dua acara selesai; yang baru sekali ditulis *Baru sekali*.'],
+          ] },
+        { t: 'langkah', judul: 'Menyaring', isi: [
+          'Pilih periodenya di atas: *Bulan terakhir* (12 sampai 1 bulan), *Per tahun* (lalu pilih tahunnya), atau *Semua waktu*, sama seperti di Analitik. Kartu angka di atas mengikuti saringannya.',
+          'Saring menurut *Perorangan / Perusahaan*, lalu tombol saringan kecil di atas daftar: *Jumlah acara*, *Omset*, *Jenis acara*, *Acara terakhir*, *Frekuensi*, *Marketing PIC*, atau *Potensi*. Saringan yang dipakai berwarna emas. '
+          + 'Bawaannya hanya klien yang pernah punya acara selesai (tombol *Minimal 1 acara*); pilih *Semua klien* di tombol itu untuk melihat semuanya.',
+          'Saat saringan *Kelompok potensi* dipakai, di bawah nama klien tertulis skor dan alasannya, misalnya *Rombongan sampai 90 orang*.',
+          'Tekan judul kolom untuk mengurutkan, misalnya omset terbesar atau acara terakhir yang paling lama.',
+          'Tekan barisnya untuk membuka kartu klien.',
+        ] },
+        { t: 'daftar', isi: [
+          '*Export Excel* mengunduh daftar yang sedang tampil, urut seperti di layar.',
+          '*Broadcast ke daftar ini* membuka form broadcast dengan klien yang sedang tampil (butuh hak ubah). Izin, jeda, dan batas harian broadcast tetap berlaku.',
+          'Contoh: klien yang pernah gathering tetapi acara terakhirnya lebih dari 12 bulan lalu, untuk diajak lagi.',
+        ] },
+        { t: 'catatan', nada: 'info', judul: 'Beda dengan omset di Dashboard Marketing',
+          isi: 'Analisa klien hanya menghitung event yang sudah terlaksana. Dashboard Marketing juga menghitung event yang baru Confirmed atau Deal, jadi angkanya bisa lebih besar.' },
+      ],
+    },
+
+    {
       id: 'kelompok', judul: 'Perusahaan dan Kategori & Event',
       isi: [
         { t: 'teks', isi: 'Menu *Kelompok* › tab *Perusahaan* mengumpulkan semua kontak satu perusahaan, dengan event dan belanjanya dijumlahkan. '
           + '"PT Maju" dan "Maju" dianggap satu; ejaan lainnya disebut supaya bisa disamakan lewat *Edit*.' },
         { t: 'daftar', isi: [
-          'Cari menurut nama perusahaan atau nama kontak, atau saring menurut industri.',
+          'Cari menurut nama perusahaan atau nama kontak, atau tekan tombol *Industri* di samping kotak cari untuk menyaring.',
           'Tekan perusahaannya untuk melihat kontak dan riwayat event. Tekan kontaknya untuk membuka kartu klien.',
           '*Broadcast ke kontak* mengirim ke semua kontak perusahaan itu (butuh hak ubah).',
         ] },
@@ -264,7 +322,7 @@ export default {
         { t: 'tabel',
           kepala: ['Tab', 'Yang bisa diubah'],
           baris: [
-            ['Klien', 'Syarat VIP, Loyal, Regular, batas hari keaktifan, serta poin *Skor potensi*.'],
+            ['Klien', 'Memberi kode ke klien lama (sekali saja), syarat VIP, Loyal, Regular, batas hari keaktifan, serta poin *Skor potensi*.'],
             ['Paket', 'Menyalakan atau mematikan paket, mengubah nama dan pesannya, dan menambah paket sendiri (paling banyak 20).'],
             ['Segmen', 'Ganti nama atau hapus segmen (butuh hak ubah Database Klien). Membuat segmen tetap dari menu *Klien*.'],
             ['Broadcast', 'Jeda per klien (bawaan 7 hari, 1 sampai 90) dan batas pesan per orang per hari (bawaan 80, 1 sampai 200).'],
@@ -351,7 +409,7 @@ export default {
       isi: [
         { t: 'langkah', judul: 'Export', isi: [
           'Atur pencarian, tombol Perorangan / Perusahaan, dan saringannya lebih dulu: yang diekspor hanya klien yang sedang tampil.',
-          'Tekan *Export Excel*. Berkasnya bisa dibuka di Excel atau Google Sheets.',
+          'Tekan *Export Excel*. Berkasnya bisa dibuka di Excel atau Google Sheets. Kolom *Kode Klien* ikut diekspor.',
         ] },
         { t: 'langkah', judul: 'Import', isi: [
           'Tekan *Import Excel* lalu pilih berkasnya. Paling aman, mulai dari berkas hasil Export supaya kolomnya sama.',

@@ -196,7 +196,10 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
         class="mb-5"
       />
 
-      <AppStatGrid :count="4">
+      <AppStatGrid
+        :count="4"
+        ringkas
+      >
         <AppStat
           label="Bisa dikirimi"
           :value="bisa"
@@ -284,18 +287,20 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
         </AppPanel>
 
         <AppPanel>
-          <AppSeg
-            v-model="tab"
-            :options="opsiTab"
-            class="mb-3"
-          />
-          <UInput
-            v-model="q"
-            type="search"
-            icon="i-lucide-search"
-            placeholder="Cari klien, perusahaan, nomor..."
-            class="mb-4 w-full sm:w-72"
-          />
+          <!-- Tabs and search share one row (28 Dec 2026, compact filters). -->
+          <div class="mb-4 flex flex-wrap items-center gap-3">
+            <AppSeg
+              v-model="tab"
+              :options="opsiTab"
+            />
+            <UInput
+              v-model="q"
+              type="search"
+              icon="i-lucide-search"
+              placeholder="Cari klien, perusahaan, nomor..."
+              class="w-full min-w-0 sm:w-auto sm:min-w-56 sm:flex-1"
+            />
+          </div>
           <template v-if="tab === 'antri' && n.antri && bolehUbah">
             <UAlert
               v-if="!sisa"

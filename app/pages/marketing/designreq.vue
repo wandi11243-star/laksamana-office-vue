@@ -242,6 +242,7 @@ const warnaStatus = (r: RequestDesainMkt) => {
       <AppStatGrid
         :loading="statMemuat"
         :count="3"
+        ringkas
       >
         <AppStat
           label="Menunggu dikerjakan"
@@ -287,29 +288,29 @@ const warnaStatus = (r: RequestDesainMkt) => {
       </UAlert>
 
       <AppPanel flush>
-        <template #head>
-          <div class="grid w-full gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <USelect
-                v-model="fJenis"
-                :items="[{ value: '__semua', label: 'Semua jenis' }, { value: 'design', label: 'Desain' }, { value: 'edit', label: 'Video / Editing' }]"
-                value-key="value"
-                label-key="label"
-                class="w-44"
-              />
-              <AppSeg
-                v-model="fKat"
-                :options="DR_KAT_MKT.map(x => ({ value: x[0] as KatDesainMkt, label: `${x[1]} (${hitung[x[0] as keyof typeof hitung]})` }))"
-              />
-            </div>
+        <!-- Status and search on one row, the type as a pill (28 Dec 2026, compact filters). -->
+        <div class="space-y-3 border-b border-default p-4 lg:px-5">
+          <div class="flex flex-wrap items-center gap-3">
+            <AppSeg
+              v-model="fKat"
+              :options="DR_KAT_MKT.map(x => ({ value: x[0] as KatDesainMkt, label: `${x[1]} (${hitung[x[0] as keyof typeof hitung]})` }))"
+            />
             <UInput
               v-model="fQ"
               type="search"
               placeholder="Cari permintaan / acara…"
               icon="i-lucide-search"
+              class="w-full min-w-0 sm:w-auto sm:min-w-56 sm:flex-1"
             />
           </div>
-        </template>
+          <AppSaringBaris>
+            <AppSaringPil
+              v-model="fJenis"
+              label="Jenis"
+              :items="[{ value: '__semua', label: 'Semua jenis' }, { value: 'design', label: 'Desain' }, { value: 'edit', label: 'Video / Editing' }]"
+            />
+          </AppSaringBaris>
+        </div>
         <div
           v-if="!daftar.length"
           class="p-8 text-center text-sm text-muted"

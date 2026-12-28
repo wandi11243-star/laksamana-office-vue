@@ -217,6 +217,7 @@ const warnaLevel = (v: number) => (v === 2 ? 'success' : v === 1 ? 'info' : 'neu
       <AppStatGrid
         :loading="statMemuat"
         :count="4"
+        ringkas
       >
         <AppStat
           label="Total pegawai"

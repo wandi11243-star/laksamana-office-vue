@@ -115,7 +115,10 @@ const isiBaris = (b: BarisUltah) => ({
         class="mb-5"
       />
 
-      <AppStatGrid :count="4">
+      <AppStatGrid
+        :count="4"
+        ringkas
+      >
         <AppStat
           label="Hari ini"
           :value="hariIniN"

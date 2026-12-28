@@ -89,6 +89,8 @@ export interface UltahMkt {
 
 export interface ClientMkt {
   id: string
+  /** The client's own code, "LM-00042" (utils/klien-kode.ts): given when the client is added, never changed. */
+  kode?: string
   nama: string
   perusahaan?: string
   pic?: string
@@ -750,7 +752,7 @@ export function saringClientMkt(clients: ClientMkt[], events: EventMkt[], f: { q
     if (r === 'nodeal' && menangClientMkt(events, c.id).length) return false
     if (f.source && c.source !== f.source) return false
     // The PIC too: a company client whose Nama repeats the company is listed under its PIC's name (orangMkt).
-    if (q && !`${c.nama} ${c.perusahaan || ''} ${c.pic || ''} ${c.hp || ''} ${c.email || ''} ${c.ig || ''}`.toLowerCase().includes(q)
+    if (q && !`${c.kode || ''} ${c.nama} ${c.perusahaan || ''} ${c.pic || ''} ${c.hp || ''} ${c.email || ''} ${c.ig || ''}`.toLowerCase().includes(q)
       && !(qHp.length >= 4 && hpLokalMkt(c.hp).includes(qHp))) return false
     return true
   })
@@ -769,7 +771,10 @@ export interface KolomCsvClient {
   tulis?: (c: ClientMkt) => string | number
 }
 export const KOLOM_CSV_CLIENT: KolomCsvClient[] = [
-  { k: 'ID', b: 'id' }, { k: 'Nama', b: 'nama' },
+  { k: 'ID', b: 'id' },
+  // Written, never read back: a code is given by the system (utils/klien-kode.ts), not typed in a file.
+  { k: 'Kode Klien', tulis: c => c.kode ?? '' },
+  { k: 'Nama', b: 'nama' },
   // "Perorangan" or "-" in the cell means no company: stored empty, like the client form does.
   { k: 'Perusahaan', b: 'perusahaan', baca: v => perusahaanMkt({ perusahaan: v }), tulis: c => perusahaanMkt(c) },
   { k: 'PIC Client', b: 'pic' },

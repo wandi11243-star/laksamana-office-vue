@@ -61,7 +61,7 @@ const HI = 'bg-primary-100'
 
 <template>
   <div class="space-y-4">
-    <AppStatGrid>
+    <AppStatGrid ringkas>
       <AppStat
         :label="`Bonus tunai${semua ? ' — seluruh tim' : ''}`"
         :value="rupiah(tunai)"
