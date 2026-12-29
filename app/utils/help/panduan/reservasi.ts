@@ -89,6 +89,19 @@ export default {
     },
 
     {
+      id: 'member', judul: 'Member Reservasi',
+      isi: [
+        { t: 'langkah', judul: 'Mendaftarkan tamu jadi member', isi: [
+          'Di *Input Reservasi*, isi *nama* dan *nomor HP* tamu.',
+          'Tekan *Jadikan member* di bawah kolom nomor HP. Sistem memberi nomor berurutan, misalnya *MB-00001*.',
+          'Di reservasi berikutnya dengan nomor HP yang sama, tanda *Member* dan nomornya muncul sendiri.',
+        ] },
+        { t: 'teks', isi: 'Menu *Member* berisi semua member: nomor, nama, HP, sejak kapan, berapa kali datang, dan terakhir datang. Bisa dicari dan di-*Export Excel*. Hanya admin Reservasi yang bisa *Cabut* member, dan nomornya tidak dipakai ulang.' },
+        { t: 'catatan', nada: 'info', judul: 'Beda dengan kode klien', isi: '*MB* untuk tamu reservasi yang jadi member. *LM* untuk klien acara di Database Klien. Orang yang sama dikenali lewat nomor HP.' },
+      ],
+    },
+
+    {
       id: 'ubah', judul: 'Mengubah & Membatalkan',
       isi: [
         { t: 'langkah', judul: 'Mengubah reservasi', isi: [

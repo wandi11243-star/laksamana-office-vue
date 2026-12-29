@@ -19,8 +19,7 @@ import type { Reservasi, ReservasiArrival } from '~/composables/useReservasi'
 import {
   getTutupEvent,
   SECTION_LAYOUT, createReservation, deleteReservation, getReservation, listReservations,
-  patchReservation, useDaftarReservasi, useDenah, useRingkasanTamu, useSection,
-} from '~/composables/useReservasi'
+  patchReservation, useDaftarReservasi, useDenah, useRingkasanTamu, useSection, daftarAnggota, listAnggota } from '~/composables/useReservasi'
 import type { LayoutDenah } from '~/utils/venue-layouts'
 import { dayTypeLayoutLt, getLayout, parseKeyTanggal } from '~/utils/venue-layouts'
 import { buatIzinTumpang, conflictCheck, tablesOf } from '~/utils/kunci-meja'
@@ -495,6 +494,30 @@ const profilNomor = computed(() =>
     ? profilTamuGabung(ringkasan.value ?? new Map(), kelompokSekitar.value, form.phone, dari.value)
     : null,
 )
+
+// ---- member: the registered number of the typed phone, filled in by itself ----
+const { data: anggota, refresh: muatAnggota } = useAsyncData('reservasi-member', listAnggota, { default: () => [] })
+const anggotaNomor = computed(() => anggota.value.find(a => a.phone === normPhone(form.phone)))
+watch([anggotaNomor, () => form.memberNo], ([a, no]) => {
+  if (a) Object.assign(form, { member: 'ya', memberNo: a.kode })
+  // Another number typed: the code filled in for the last one goes with it.
+  else if (no.startsWith('MB-')) Object.assign(form, { member: 'tidak', memberNo: '' })
+})
+const bisaDaftar = computed(() => normPhone(form.phone).length >= 10 && !!form.name.trim() && bolehAksi('input', roleReservasi(me.value)))
+const sibukAnggota = ref(false)
+async function jadikanAnggota() {
+  if (sibukAnggota.value) return
+  sibukAnggota.value = true
+  try {
+    const a = await daftarAnggota(form.phone, form.name.trim())
+    await muatAnggota()
+    toast.add({ title: `${form.name.trim()} jadi member`, description: `Nomor member ${a.kode}.`, color: 'success' })
+  }
+  catch (e) {
+    toast.add({ title: 'Belum jadi member', description: apiErrorMessage(e), color: 'error' })
+  }
+  sibukAnggota.value = false
+}
 
 /** Autofill note under the name field, set by the two handlers below. */
 const petunjukNama = ref('')
@@ -1021,6 +1044,28 @@ async function hapus() {
             @ketik="isiOtomatisDariNomor"
             @pilih="pilihTamuNomor"
           />
+          <div
+            v-if="anggotaNomor || bisaDaftar"
+            class="mt-2"
+          >
+            <AppStatus
+              v-if="anggotaNomor"
+              color="gold"
+              icon="i-lucide-id-card"
+            >
+              Member {{ anggotaNomor.kode }}
+            </AppStatus>
+            <UButton
+              v-else
+              label="Jadikan member"
+              icon="i-lucide-id-card"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              :loading="sibukAnggota"
+              @click="jadikanAnggota"
+            />
+          </div>
         </UFormField>
         <UFormField
           label="Tanggal reservasi"

@@ -12,7 +12,9 @@
   follow-ups go with it, as before.
 -->
 <script setup lang="ts">
-import { tulisKemitraanMkt } from '~/utils/klien-kemitraan'
+import { useKodeMember } from '~/composables/useReservasi'
+import { normPhone } from '~/utils/dp-reservasi'
+import { IKON_KEMITRAAN_MKT, bacaKemitraanMkt, tulisKemitraanMkt } from '~/utils/klien-kemitraan'
 import type { ClientMkt } from '~/utils/marketing'
 import type { AngkaReservasiKartu } from '~/utils/marketing-reservasi'
 import { eventsClientMkt, menangClientMkt, namaCocok, peluangClientMkt, rentangTglMkt, selesaiClientMkt, tglMkt } from '~/utils/marketing'
@@ -59,6 +61,9 @@ const wa = computed(() => (c.value ? waTautan(c.value.hp, `Halo ${c.value.nama},
 // Words that start with a letter or digit, so "Rina & Bagas" reads RB, not R&.
 const inisial = computed(() => judul.value.split(/\s+/).filter(k => /^[\p{L}\p{N}]/u.test(k)).slice(0, 2).map(k => k[0]).join('').toUpperCase())
 const angkaRsv = ref<AngkaReservasiKartu | null>(null)
+const { data: kodeMember, refresh: muatKodeMember } = useKodeMember()
+// Registered at the desk since this page loaded: ask again when a card opens.
+watch(() => c.value?.id, id => id && muatKodeMember())
 const angka = computed(() => {
   const x = tk.value
   const isi: { label: string, nilai: string, ket?: string }[] = [
@@ -167,6 +172,20 @@ async function hapus() {
             v-if="c"
             class="mt-2 flex flex-wrap gap-1.5 normal-case"
           >
+            <!-- Who they are to us comes first: reservation member, sponsor, branding. -->
+            <AppStatus
+              v-if="kodeMember.get(normPhone(c.hp))"
+              color="gold"
+              icon="i-lucide-id-card"
+              size="sm"
+            >Member {{ kodeMember.get(normPhone(c.hp)) }}</AppStatus>
+            <AppStatus
+              v-for="k in bacaKemitraanMkt(c.kemitraan)"
+              :key="k"
+              color="info"
+              :icon="IKON_KEMITRAAN_MKT[k]"
+              size="sm"
+            >{{ k }}</AppStatus>
             <template v-if="tk">
               <AppStatus
                 :color="TINGKAT_MKT[tk.tingkat].warna"
@@ -478,6 +497,14 @@ async function hapus() {
               HUT perusahaan
             </dt>
             <dd>{{ tulisHutMkt(c.hut) || '—' }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">
+              Member reservasi
+            </dt>
+            <dd class="num">
+              {{ kodeMember.get(normPhone(c.hp)) || '—' }}
+            </dd>
           </div>
           <div class="min-w-0">
             <dt class="text-xs text-muted">

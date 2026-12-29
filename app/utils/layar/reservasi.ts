@@ -40,14 +40,14 @@ export const ROLE_LABEL_RESERVASI: Record<RoleReservasi, string> = {
  * since — an unknown person became `host` there too.
  */
 const ROLE_NAV: Record<RoleReservasi, string[]> = {
-  host: ['dashboard', 'input', 'riwayat', 'analitik'],
-  marketing: ['dashboard', 'input', 'riwayat', 'analitik'],
-  cashier: ['dashboard', 'finance', 'riwayat'],
-  manager: ['dashboard', 'input', 'finance', 'riwayat', 'analitik', 'denah', 'master', 'audit'],
+  host: ['dashboard', 'input', 'riwayat', 'member', 'analitik'],
+  marketing: ['dashboard', 'input', 'riwayat', 'member', 'analitik'],
+  cashier: ['dashboard', 'finance', 'riwayat', 'member'],
+  manager: ['dashboard', 'input', 'finance', 'riwayat', 'member', 'analitik', 'denah', 'master', 'audit'],
   // View only: just the read-only screens. Input, Dana Masuk, Master and Audit
   // are not on the list, so a superadmin turns them on in the matrix by hand.
-  viewer: ['dashboard', 'riwayat', 'analitik'],
-  admin: ['dashboard', 'input', 'finance', 'riwayat', 'analitik', 'denah', 'master', 'audit'],
+  viewer: ['dashboard', 'riwayat', 'member', 'analitik'],
+  admin: ['dashboard', 'input', 'finance', 'riwayat', 'member', 'analitik', 'denah', 'master', 'audit'],
 }
 
 /** Who may EDIT, per action (`:985-998`). Seed of `master.perms`. */
@@ -198,6 +198,7 @@ export const LAYAR_RESERVASI: Layar[] = [
   { key: 'tiket', label: 'Tiket event', desc: 'Booking kursi dan terima bayar untuk acara bertiket.', icon: 'i-lucide-ticket', to: '/reservasi/tiket', grup: 'Operasi', boleh: bolehLayar('dashboard') },
   { key: 'finance', label: 'Dana masuk (DP)', desc: 'Cek uang DP yang benar-benar masuk.', icon: 'i-lucide-receipt', to: '/reservasi/finance', grup: 'Keuangan', boleh: bolehLayar('finance') },
   { key: 'riwayat', label: 'Riwayat', desc: 'Arsip reservasi yang sudah lewat, dasar CRM dan evaluasi.', icon: 'i-lucide-history', to: '/reservasi/riwayat', grup: 'Data & analisa', boleh: bolehLayar('riwayat') },
+  { key: 'member', label: 'Member', desc: 'Tamu reservasi yang sudah terdaftar, dengan nomor membernya.', icon: 'i-lucide-id-card', to: '/reservasi/member', grup: 'Data & analisa', boleh: bolehLayar('member') },
   { key: 'analitik', label: 'Analitik', desc: 'Insight bisnis dari seluruh data reservasi.', icon: 'i-lucide-chart-column', to: '/reservasi/analitik', grup: 'Data & analisa', boleh: bolehLayar('analitik') },
   // Plan editing moved out of the dashboard into its own screen (owner request,
   // Nov 2026) and has its own row in the access matrix, so any role can be

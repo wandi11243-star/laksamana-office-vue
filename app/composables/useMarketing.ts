@@ -33,6 +33,8 @@ import { normEventMkt } from '~/utils/marketing-uang'
 import { bacaAturanTingkatMkt, ringkasPerKlienMkt, tandaKlienMkt } from '~/utils/marketing-tingkat'
 import type { TandaKlienMkt } from '~/utils/marketing-tingkat'
 import { IKON_KEMITRAAN_MKT, bacaKemitraanMkt } from '~/utils/klien-kemitraan'
+import { useKodeMember } from '~/composables/useReservasi'
+import { normPhone } from '~/utils/dp-reservasi'
 import { hariAcaraWIB, tglWIB } from '~/utils/event-hitung'
 import { hariIni } from '~/utils/format'
 import type { PoBdMkt } from '~/utils/marketing-operasional'
@@ -287,10 +289,21 @@ export function useTandaKlienMkt() {
   const { ringkas } = useTingkatKlienMkt()
   const { data } = useStateMkt()
   const mitra = computed(() => new Map(data.value.clients.map(c => [c.id, bacaKemitraanMkt(c.kemitraan)])))
+  // Also a reservation member (same phone number): the MB- code beside the client's LM- one.
+  const { data: kodeMember } = useKodeMember()
+  const member = computed(() => new Map(data.value.clients.flatMap((c) => {
+    const kode = kodeMember.value.get(normPhone(c.hp))
+    return kode ? [[c.id, kode] as const] : []
+  })))
+  const tandaMember = (id: string) => {
+    const kode = member.value.get(id)
+    return kode ? [{ label: `Member ${kode}`, icon: 'i-lucide-id-card', warna: 'gold' as const, kenapa: 'Nomor HP-nya terdaftar sebagai member reservasi' }] : []
+  }
   // Sponsor / Branding first: it is who the client is to us, the level and activity are how they book.
   return (id?: string | null): TandaKlienMkt[] => (id
     ? [
-        ...(mitra.value.get(id) ?? []).map(k => ({ label: k, icon: IKON_KEMITRAAN_MKT[k], warna: 'neutral' as const, kenapa: `Klien ${k.toLowerCase()} (diisi di form klien)` })),
+        ...tandaMember(id),
+        ...(mitra.value.get(id) ?? []).map(k => ({ label: k, icon: IKON_KEMITRAAN_MKT[k], warna: 'info' as const, kenapa: `Klien ${k.toLowerCase()} (diisi di form klien)` })),
         ...tandaKlienMkt(ringkas(id), tglMkt),
       ]
     : [])

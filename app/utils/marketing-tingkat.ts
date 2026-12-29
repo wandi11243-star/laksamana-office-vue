@@ -78,7 +78,7 @@ export function salahAturanTingkatMkt(a: AturanTingkatMkt): string {
 
 export type TingkatMkt = 'vip' | 'loyal' | 'regular' | 'baru'
 export type KeaktifanMkt = 'aktif' | 'jarang' | 'tidur' | 'belum'
-type Warna = 'vip' | 'gold' | 'success' | 'warning' | 'error' | 'neutral'
+type Warna = 'vip' | 'gold' | 'success' | 'warning' | 'error' | 'neutral' | 'info'
 
 export const TINGKAT_MKT: Record<TingkatMkt, { label: string, icon: string, warna: Warna }> = {
   vip: { label: 'VIP', icon: 'i-lucide-star', warna: 'vip' },

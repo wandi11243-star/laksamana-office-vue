@@ -431,6 +431,35 @@ export interface TutupEvent { event_id: string, title: string, date: string, fro
 export const getTutupEvent = (date: string) =>
   useApi()<Envelope<TutupEvent[]>>('/reservasi/event-closures', { query: { date } }).then(r => r.data)
 
+// ---------------------------------------------------------------- members
+
+/** A reservation guest the crew registered; the server gives the MB- code (GET /reservasi/members). */
+export interface AnggotaReservasi {
+  kode: string
+  /** Stored form, 62… */
+  phone: string
+  nama: string
+  sejak: string
+  oleh: string
+  reservasi: number
+  datang: number
+  noshow: number
+  terakhir: string
+}
+export const listAnggota = () => useApi()<Envelope<AnggotaReservasi[]>>('/reservasi/members').then(r => r.data)
+/** A number that is already a member keeps its code. */
+export const daftarAnggota = (phone: string, nama: string) =>
+  useApi()<Envelope<{ kode: string }>>('/reservasi/members', { method: 'POST', body: { phone, nama } }).then(r => r.data)
+/** phone (62…) → member code, for Database Klien. Empty when it cannot be read: the mark is extra. */
+export const useKodeMember = () => useAsyncData(
+  'reservasi-member-codes',
+  () => useApi()<Envelope<Record<string, string>>>('/reservasi/member-codes')
+    .then(r => new Map(Object.entries(r.data).map(([k, v]) => [k.replace(/^k/, ''), v])))
+    .catch(() => new Map<string, string>()),
+  { default: () => new Map<string, string>() },
+)
+export const cabutAnggota = (phone: string) => useApi()(`/reservasi/members/${phone}`, { method: 'DELETE' })
+
 // ---------------------------------------------------------------- G-07: guest summary
 
 /**
