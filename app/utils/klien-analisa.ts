@@ -13,6 +13,7 @@ import { hariAntaraMkt } from '~/utils/marketing'
 import { jenisEventKlienMkt } from '~/utils/klien-kelompok'
 import { orangMkt, perusahaanMkt } from '~/utils/marketing-profil'
 import { kodeKlienMkt } from '~/utils/klien-kode'
+import { cocokKemitraanMkt, tulisKemitraanMkt } from '~/utils/klien-kemitraan'
 import { KUADRAN_MKT } from '~/utils/klien-analitik'
 import type { KuadranMkt } from '~/utils/klien-analitik'
 
@@ -117,13 +118,15 @@ export interface SaringAnalisaMkt {
   /** Potential group (Analitik's Kembangkan / Jaga / Hargai / Rawat, klien-analitik.ts); '' any. Analitik's group
    *  cards open this page with it set, so the people behind a count live in one list. */
   potensi: string
+  /** '' | 'semua' | a mark of utils/klien-kemitraan.ts */
+  kemitraan: string
 }
 
 export const KOSONG_PIC_ANALISA = '__kosong'
 
 /** Opens on the clients who held an event: that is what the page is about. */
 export const SARING_ANALISA_AWAL: Readonly<SaringAnalisaMkt> = {
-  q: '', jenisKlien: '', acara: '1', omset: '', jenisAcara: '', terakhir: '', frekuensi: '', pic: '', potensi: '',
+  q: '', jenisKlien: '', acara: '1', omset: '', jenisAcara: '', terakhir: '', frekuensi: '', pic: '', potensi: '', kemitraan: '',
 }
 
 export const OPSI_ACARA_ANALISA = [
@@ -191,6 +194,7 @@ export function saringAnalisaMkt(rows: readonly BarisAnalisaMkt[], f: SaringAnal
     if (f.frekuensi === 'sekali' ? r.total !== 1 : minFrek && (r.perTahun ?? 0) < minFrek) return false
     if (f.pic && (f.pic === KOSONG_PIC_ANALISA ? !!c.mktPIC : c.mktPIC !== f.pic)) return false
     if (f.potensi && kuadran && kuadran.get(c.id) !== f.potensi) return false
+    if (!cocokKemitraanMkt(c, f.kemitraan)) return false
     return true
   })
 }
@@ -239,12 +243,12 @@ export function teksFrekuensiMkt(r: Pick<BarisAnalisaMkt, 'perTahun' | 'total'>)
 export function barisCsvAnalisaMkt(rows: readonly BarisAnalisaMkt[], namaUser: (id?: string) => string): unknown[][] {
   return [
     ['Kode Klien', 'Nama', 'Perusahaan', 'PIC Client', 'Marketing PIC', 'Acara Selesai', 'Omset', 'Rata-rata per Acara',
-      'Jenis Acara', 'Acara Pertama', 'Acara Terakhir', 'Jenis Acara Terakhir', 'Total Acara Selama Ini', 'Frekuensi per Tahun', 'Akan Datang'],
+      'Jenis Acara', 'Acara Pertama', 'Acara Terakhir', 'Jenis Acara Terakhir', 'Total Acara Selama Ini', 'Frekuensi per Tahun', 'Akan Datang', 'Kerja Sama'],
     ...rows.map(r => [
       kodeKlienMkt(r.c), r.c.nama, perusahaanMkt(r.c), perusahaanMkt(r.c) ? orangMkt(r.c) : '', r.c.mktPIC ? namaUser(r.c.mktPIC) : '',
       r.acara, r.nilai, r.rata, r.jenis.join(', '), r.pertama, r.terakhir, r.jenisTerakhir, r.total,
       // Written "2,5": Excel in Indonesian reads a comma as the decimal point.
-      r.perTahun === null ? '' : (Math.round(r.perTahun * 10) / 10).toLocaleString('id-ID'), r.akan,
+      r.perTahun === null ? '' : (Math.round(r.perTahun * 10) / 10).toLocaleString('id-ID'), r.akan, tulisKemitraanMkt(r.c.kemitraan),
     ]),
   ]
 }

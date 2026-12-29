@@ -131,13 +131,7 @@ Meja yang sudah dikunci di Reservasi masih di tanggal lama. Kunci ulang dari det
   >
     <template #actions>
       <!-- The status filter is a pill as wide as its words (28 Dec 2026, compact filters). -->
-      <AppSaringBaris>
-        <AppSaringPil
-          v-model="fStatus"
-          label="Status"
-          :items="opsiStatus"
-        />
-      </AppSaringBaris>
+      <AppSaring :saring="[{ key: 'status', label: 'Status', items: opsiStatus, nilai: fStatus, ubah: v => fStatus = v }]" />
       <KalenderNav v-model="bulan" />
     </template>
 

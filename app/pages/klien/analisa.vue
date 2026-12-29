@@ -12,10 +12,12 @@ import type { TableColumn } from '@nuxt/ui'
 import type { BarisAnalisaMkt, SaringAnalisaMkt } from '~/utils/klien-analisa'
 import {
   KOSONG_PIC_ANALISA, OPSI_ACARA_ANALISA, OPSI_FREKUENSI_ANALISA, OPSI_OMSET_ANALISA, OPSI_POTENSI_ANALISA, OPSI_TERAKHIR_ANALISA,
-  SARING_ANALISA_AWAL, URUT_POTENSI_ANALISA, barisAnalisaMkt, barisCsvAnalisaMkt, jumlahSaringAnalisaMkt, opsiJenisAnalisaMkt,
+  SARING_ANALISA_AWAL, URUT_POTENSI_ANALISA, barisAnalisaMkt, barisCsvAnalisaMkt, opsiJenisAnalisaMkt,
   ringkasAnalisaMkt, saringAnalisaMkt, teksFrekuensiMkt,
 } from '~/utils/klien-analisa'
 import { kodeKlienMkt } from '~/utils/klien-kode'
+import type { SaringItem } from '~/components/AppSaring.vue'
+import { opsiSaringKemitraanMkt } from '~/utils/klien-kemitraan'
 import { bacaPotensiMkt, potensiSemuaMkt } from '~/utils/klien-analitik'
 import type { EventMkt, KolomMkt } from '~/utils/marketing'
 import { csvTeksMkt, hariAntaraMkt, tglMkt } from '~/utils/marketing'
@@ -68,6 +70,8 @@ const fTerakhir = pilih('terakhir')
 const fFrekuensi = pilih('frekuensi')
 const fPic = pilih('pic')
 const fPotensi = pilih('potensi')
+const fKemitraan = pilih('kemitraan')
+const opsiKemitraan = computed(() => opsiSaringKemitraanMkt(st.value.clients).map(keSemua))
 const opsiAcara = OPSI_ACARA_ANALISA.map(keSemua)
 const opsiOmset = OPSI_OMSET_ANALISA.map(keSemua)
 const opsiTerakhir = OPSI_TERAKHIR_ANALISA.map(keSemua)
@@ -99,10 +103,22 @@ const opsiJenisKlien = computed(() => {
     { value: 'perusahaan', label: 'Perusahaan', jumlah: n('perusahaan') },
   ]
 })
-const nSaring = computed(() => jumlahSaringAnalisaMkt(f.value))
-function hapusSaring() {
-  f.value = { ...SARING_ANALISA_AWAL }
-}
+const saringPanel = computed<SaringItem[]>(() => [
+  { key: 'kemitraan', label: 'Kerja sama', items: opsiKemitraan.value, nilai: fKemitraan.value, ubah: x => fKemitraan.value = x },
+  { key: 'acara', label: 'Jumlah acara', items: opsiAcara, nilai: fAcara.value, bawaan: SARING_ANALISA_AWAL.acara, ubah: x => fAcara.value = x },
+  { key: 'omset', label: 'Omset', items: opsiOmset, nilai: fOmset.value, ubah: x => fOmset.value = x },
+  { key: 'jenisAcara', label: 'Jenis acara', items: opsiJenisAcara.value, nilai: fJenisAcara.value, ubah: x => fJenisAcara.value = x },
+  { key: 'terakhir', label: 'Acara terakhir', items: opsiTerakhir, nilai: fTerakhir.value, ubah: x => fTerakhir.value = x },
+  { key: 'frekuensi', label: 'Frekuensi', items: opsiFrekuensi, nilai: fFrekuensi.value, ubah: x => fFrekuensi.value = x },
+  { key: 'pic', label: 'Marketing PIC', items: opsiPic.value, nilai: fPic.value, ubah: x => fPic.value = x },
+  { key: 'potensi', label: 'Potensi', items: opsiPotensi.value, nilai: fPotensi.value, ubah: x => fPotensi.value = x },
+])
+/** What the panel's choices would show, the search and Perorangan / Perusahaan included. */
+const hitungSaring = (p: Record<string, string>) => saringAnalisaMkt(semua.value,
+  { ...f.value, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === SEMUA ? '' : v])) }, hari, petaKuadran.value).length
+// A sponsor may never have held an event: picking Kerja sama lifts the page's opening "Minimal 1 acara".
+const sesuaikanSaring = (p: Record<string, string>, key: string) => (
+  key === 'kemitraan' && p.kemitraan !== SEMUA && p.acara === SARING_ANALISA_AWAL.acara ? { ...p, acara: SEMUA } : p)
 const ringkas = computed(() => ringkasAnalisaMkt(data.value))
 
 // ---- table ----
@@ -282,54 +298,13 @@ function buatSiaran() {
                 aria-label="Cari klien"
                 class="w-full min-w-0 sm:w-auto sm:flex-1"
               />
+              <AppSaring
+                :saring="saringPanel"
+                :hitung="hitungSaring"
+                :sesuaikan="sesuaikanSaring"
+                satuan="klien"
+              />
             </div>
-            <AppSaringBaris>
-              <AppSaringPil
-                v-model="fAcara"
-                label="Jumlah acara"
-                :items="opsiAcara"
-              />
-              <AppSaringPil
-                v-model="fOmset"
-                label="Omset"
-                :items="opsiOmset"
-              />
-              <AppSaringPil
-                v-model="fJenisAcara"
-                label="Jenis acara"
-                :items="opsiJenisAcara"
-              />
-              <AppSaringPil
-                v-model="fTerakhir"
-                label="Acara terakhir"
-                :items="opsiTerakhir"
-              />
-              <AppSaringPil
-                v-model="fFrekuensi"
-                label="Frekuensi"
-                :items="opsiFrekuensi"
-              />
-              <AppSaringPil
-                v-model="fPic"
-                label="Marketing PIC"
-                :items="opsiPic"
-              />
-              <AppSaringPil
-                v-model="fPotensi"
-                label="Potensi"
-                :items="opsiPotensi"
-              />
-              <UButton
-                v-if="nSaring"
-                :label="`Hapus saringan (${nSaring})`"
-                icon="i-lucide-x"
-                color="neutral"
-                variant="link"
-                size="sm"
-                class="shrink-0"
-                @click="hapusSaring"
-              />
-            </AppSaringBaris>
           </div>
           <p
             v-if="!data.length"

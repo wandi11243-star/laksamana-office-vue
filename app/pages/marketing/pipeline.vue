@@ -498,23 +498,17 @@ const kosong = computed(() => {
                 />
               </div>
               <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <AppSaringBaris>
-                  <AppSaringPil
-                    v-model="fStatus"
-                    label="Status"
-                    :items="opsiStatus"
-                  />
-                  <UButton
-                    v-if="!bawaan"
-                    label="Reset filter"
-                    icon="i-lucide-rotate-ccw"
-                    color="neutral"
-                    variant="outline"
-                    size="sm"
-                    class="shrink-0"
-                    @click="reset"
-                  />
-                </AppSaringBaris>
+                <AppSaring :saring="[{ key: 'status', label: 'Status', items: opsiStatus, nilai: fStatus, ubah: v => fStatus = v }]" />
+                <UButton
+                  v-if="!bawaan"
+                  label="Reset filter"
+                  icon="i-lucide-rotate-ccw"
+                  color="neutral"
+                  variant="outline"
+                  size="sm"
+                  class="shrink-0"
+                  @click="reset"
+                />
                 <span class="text-xs text-muted">{{ hitung }}</span>
               </div>
             </div>

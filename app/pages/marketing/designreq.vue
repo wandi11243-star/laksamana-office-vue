@@ -303,13 +303,7 @@ const warnaStatus = (r: RequestDesainMkt) => {
               class="w-full min-w-0 sm:w-auto sm:min-w-56 sm:flex-1"
             />
           </div>
-          <AppSaringBaris>
-            <AppSaringPil
-              v-model="fJenis"
-              label="Jenis"
-              :items="[{ value: '__semua', label: 'Semua jenis' }, { value: 'design', label: 'Desain' }, { value: 'edit', label: 'Video / Editing' }]"
-            />
-          </AppSaringBaris>
+          <AppSaring :saring="[{ key: 'jenis', label: 'Jenis', items: [{ value: '__semua', label: 'Semua jenis' }, { value: 'design', label: 'Desain' }, { value: 'edit', label: 'Video / Editing' }], nilai: fJenis, ubah: v => fJenis = v }]" />
         </div>
         <div
           v-if="!daftar.length"

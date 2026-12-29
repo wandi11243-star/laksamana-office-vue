@@ -45,8 +45,9 @@ const orangKlien = (c?: ClientMkt) => (perusahaanMkt(c) ? orangMkt(c) : '')
 // ---- whose queue: a marketing person starts on their own, everyone else on all ----
 const SEMUA = '__semua__'
 const pilihPic = ref<string | null>(null)
+const picBawaan = computed(() => (saya.value?.user.role === 'marketing' ? saya.value.user.id : SEMUA))
 const pic = computed<string>({
-  get: () => pilihPic.value ?? (saya.value?.user.role === 'marketing' ? saya.value.user.id : SEMUA),
+  get: () => pilihPic.value ?? picBawaan.value,
   set: (v) => {
     pilihPic.value = v
   },
@@ -424,13 +425,7 @@ function followUpDariDetail(id: string) {
               aria-label="Cari klien, perusahaan, event"
               class="w-full min-w-0 sm:w-auto sm:flex-1"
             />
-            <AppSaringBaris>
-              <AppSaringPil
-                v-model="pic"
-                label="Marketing PIC"
-                :items="opsiPic"
-              />
-            </AppSaringBaris>
+            <AppSaring :saring="[{ key: 'pic', label: 'Marketing PIC', items: opsiPic, nilai: pic, bawaan: picBawaan, ubah: v => pic = v }]" />
           </div>
           <AppSeg
             v-if="opsiGrup.length && tampilan === 'daftar'"

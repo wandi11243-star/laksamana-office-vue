@@ -12,6 +12,7 @@
   follow-ups go with it, as before.
 -->
 <script setup lang="ts">
+import { tulisKemitraanMkt } from '~/utils/klien-kemitraan'
 import type { ClientMkt } from '~/utils/marketing'
 import type { AngkaReservasiKartu } from '~/utils/marketing-reservasi'
 import { eventsClientMkt, menangClientMkt, namaCocok, peluangClientMkt, rentangTglMkt, selesaiClientMkt, tglMkt } from '~/utils/marketing'
@@ -477,6 +478,14 @@ async function hapus() {
               HUT perusahaan
             </dt>
             <dd>{{ tulisHutMkt(c.hut) || '—' }}</dd>
+          </div>
+          <div class="min-w-0">
+            <dt class="text-xs text-muted">
+              Kerja sama
+            </dt>
+            <dd class="break-words">
+              {{ tulisKemitraanMkt(c.kemitraan) || '—' }}
+            </dd>
           </div>
           <div class="min-w-0">
             <dt class="text-xs text-muted">

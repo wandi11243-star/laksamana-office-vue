@@ -32,6 +32,7 @@ import {
 import { normEventMkt } from '~/utils/marketing-uang'
 import { bacaAturanTingkatMkt, ringkasPerKlienMkt, tandaKlienMkt } from '~/utils/marketing-tingkat'
 import type { TandaKlienMkt } from '~/utils/marketing-tingkat'
+import { IKON_KEMITRAAN_MKT, bacaKemitraanMkt } from '~/utils/klien-kemitraan'
 import { hariAcaraWIB, tglWIB } from '~/utils/event-hitung'
 import { hariIni } from '~/utils/format'
 import type { PoBdMkt } from '~/utils/marketing-operasional'
@@ -284,7 +285,15 @@ export function useTingkatKlienMkt() {
  */
 export function useTandaKlienMkt() {
   const { ringkas } = useTingkatKlienMkt()
-  return (id?: string | null): TandaKlienMkt[] => (id ? tandaKlienMkt(ringkas(id), tglMkt) : [])
+  const { data } = useStateMkt()
+  const mitra = computed(() => new Map(data.value.clients.map(c => [c.id, bacaKemitraanMkt(c.kemitraan)])))
+  // Sponsor / Branding first: it is who the client is to us, the level and activity are how they book.
+  return (id?: string | null): TandaKlienMkt[] => (id
+    ? [
+        ...(mitra.value.get(id) ?? []).map(k => ({ label: k, icon: IKON_KEMITRAAN_MKT[k], warna: 'neutral' as const, kenapa: `Klien ${k.toLowerCase()} (diisi di form klien)` })),
+        ...tandaKlienMkt(ringkas(id), tglMkt),
+      ]
+    : [])
 }
 
 // ---------------------------------------------------------------- writes

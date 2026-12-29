@@ -8,6 +8,7 @@ import { OPSI_RELASI_MKT, saringClientMkt } from '~/utils/marketing'
 import { KOSONG_PROFIL_MKT, ROMBONGAN_MKT, cocokProfilMkt, perusahaanMkt } from '~/utils/marketing-profil'
 import { KEAKTIFAN_MKT, TINGKAT_MKT, type RingkasKlienMkt } from '~/utils/marketing-tingkat'
 import { cocokSaringUltah, type SaringUltah } from '~/utils/ulang-tahun'
+import { KEMITRAAN_MKT, cocokKemitraanMkt, labelSaringKemitraanMkt } from '~/utils/klien-kemitraan'
 
 /** Every filter of the client table; '' = not filtering on it. */
 export interface SaringKlienMkt {
@@ -22,10 +23,12 @@ export interface SaringKlienMkt {
   jenis: '' | 'perorangan' | 'perusahaan'
   tingkat: string
   keaktifan: string
+  /** '' | 'semua' | a mark of utils/klien-kemitraan.ts */
+  kemitraan: string
 }
 
 export const SARING_KLIEN_KOSONG: Readonly<SaringKlienMkt> = {
-  q: '', rel: '', source: '', industri: '', rombongan: '', acara: '', ultah: '', jenis: '', tingkat: '', keaktifan: '',
+  q: '', rel: '', source: '', industri: '', rombongan: '', acara: '', ultah: '', jenis: '', tingkat: '', keaktifan: '', kemitraan: '',
 }
 const KUNCI = Object.keys(SARING_KLIEN_KOSONG) as (keyof SaringKlienMkt)[]
 
@@ -53,7 +56,8 @@ export function saringKlienMkt(
     && cocokSaringUltah(c, f.ultah, hari)
     && (!f.tingkat || ringkas(c.id).tingkat === f.tingkat)
     && (!f.keaktifan || ringkas(c.id).keaktifan === f.keaktifan)
-    && (!f.jenis || (perusahaanMkt(c) ? 'perusahaan' : 'perorangan') === f.jenis))
+    && (!f.jenis || (perusahaanMkt(c) ? 'perusahaan' : 'perorangan') === f.jenis)
+    && cocokKemitraanMkt(c, f.kemitraan))
 }
 
 // ---------------------------------------------------------------- reading and writing what is stored
@@ -68,6 +72,7 @@ export function bacaSaringKlienMkt(v: unknown): SaringKlienMkt {
   if (out.jenis !== 'perorangan' && out.jenis !== 'perusahaan') out.jenis = ''
   if (out.tingkat && !Object.hasOwn(TINGKAT_MKT, out.tingkat)) out.tingkat = ''
   if (out.keaktifan && !Object.hasOwn(KEAKTIFAN_MKT, out.keaktifan)) out.keaktifan = ''
+  if (out.kemitraan && out.kemitraan !== 'semua' && !(KEMITRAAN_MKT as readonly string[]).includes(out.kemitraan)) out.kemitraan = ''
   return out
 }
 
@@ -123,6 +128,7 @@ export function ketSaringKlienMkt(f: SaringKlienMkt): string[] {
     rombongan,
     f.acara && `Acara rutin: ${f.acara}`,
     f.ultah && 'Tanggal lahir belum diisi',
+    f.kemitraan && `Kerja sama: ${labelSaringKemitraanMkt(f.kemitraan)}`,
     f.tingkat && `Tingkat: ${TINGKAT_MKT[f.tingkat as keyof typeof TINGKAT_MKT].label}`,
     f.keaktifan && `Keaktifan: ${KEAKTIFAN_MKT[f.keaktifan as keyof typeof KEAKTIFAN_MKT].label}`,
   ].filter((x): x is string => !!x)

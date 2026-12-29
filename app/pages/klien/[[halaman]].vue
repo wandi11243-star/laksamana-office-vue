@@ -54,6 +54,8 @@ import {
 import { bacaBedaKlienMkt, cariDobelMkt } from '~/utils/marketing-gabung'
 import type { SaringKlienMkt } from '~/utils/marketing-segmen'
 import { SARING_KLIEN_KOSONG, saringKlienMkt } from '~/utils/marketing-segmen'
+import { opsiSaringKemitraanMkt } from '~/utils/klien-kemitraan'
+import type { SaringItem } from '~/components/AppSaring.vue'
 import { kodeBaruMkt, kodeKlienMkt } from '~/utils/klien-kode'
 
 definePageMeta({
@@ -99,6 +101,9 @@ const fTingkat = computed({ get: () => f.value.tingkat || SEMUA, set: (v: string
 const fKeaktifan = computed({ get: () => f.value.keaktifan || SEMUA, set: (v: string) => {
   f.value.keaktifan = v === SEMUA ? '' : v
 } })
+const fKemitraan = computed({ get: () => f.value.kemitraan || SEMUA, set: (v: string) => {
+  f.value.kemitraan = v === SEMUA ? '' : v
+} })
 const fUltah = computed({ get: () => f.value.ultah || SEMUA, set: (v: string) => {
   f.value.ultah = (v === SEMUA ? '' : v) as SaringUltah
 } })
@@ -110,6 +115,7 @@ const denganTerpilih = (opsi: { value: string, label: string }[], v: string) =>
 const opsiIndustri = computed(() => denganTerpilih(opsiSaringIndustriMkt(st.value.clients).map(keSemua), f.value.industri))
 const opsiRombongan = computed(() => opsiSaringRombonganMkt(st.value.clients).map(keSemua))
 const opsiAcara = computed(() => denganTerpilih(opsiSaringAcaraMkt(st.value.clients).map(keSemua), f.value.acara))
+const opsiKemitraan = computed(() => opsiSaringKemitraanMkt(st.value.clients).map(keSemua))
 const idKlien = computed(() => st.value.clients.map(c => c.id))
 const opsiTingkat = computed(() => opsiSaringTingkatMkt(idKlien.value, tingkatKlien).map(keSemua))
 const opsiKeaktifan = computed(() => opsiSaringKeaktifanMkt(idKlien.value, tingkatKlien).map(keSemua))
@@ -118,6 +124,21 @@ const opsiSource = computed(() => [
   { value: SEMUA, label: 'Semua Source' },
   ...[...new Set([...SOURCE_CLIENT_MKT, ...st.value.clients.map(c => c.source), f.value.source].filter((s): s is string => !!s))].map(s => ({ value: s, label: s })),
 ])
+
+const saringPanel = computed<SaringItem[]>(() => [
+  { key: 'rel', label: 'Relasi', items: opsiRel, nilai: fRel.value, ubah: x => fRel.value = x },
+  { key: 'source', label: 'Source', items: opsiSource.value, nilai: fSource.value, ubah: x => fSource.value = x },
+  { key: 'kemitraan', label: 'Kerja sama', items: opsiKemitraan.value, nilai: fKemitraan.value, ubah: x => fKemitraan.value = x },
+  { key: 'industri', label: 'Industri', items: opsiIndustri.value, nilai: fIndustri.value, ubah: x => fIndustri.value = x },
+  { key: 'rombongan', label: 'Jumlah orang', items: opsiRombongan.value, nilai: fRombongan.value, ubah: x => fRombongan.value = x },
+  { key: 'acara', label: 'Acara rutin', items: opsiAcara.value, nilai: fAcara.value, ubah: x => fAcara.value = x },
+  { key: 'ultah', label: 'Tanggal lahir', items: opsiUltah, nilai: fUltah.value, ubah: x => fUltah.value = x },
+  { key: 'tingkat', label: 'Tingkat', items: opsiTingkat.value, nilai: fTingkat.value, ubah: x => fTingkat.value = x },
+  { key: 'keaktifan', label: 'Keaktifan', items: opsiKeaktifan.value, nilai: fKeaktifan.value, ubah: x => fKeaktifan.value = x },
+])
+/** What the panel's choices would show, the search and Perorangan / Perusahaan included. */
+const hitungSaring = (p: Record<string, string>) => saringKlienMkt(st.value.clients, st.value.events,
+  { ...f.value, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === SEMUA ? '' : v])) }, tingkatKlien, hari).length
 
 const belanja = (id: string) => belanjaClientMkt(st.value.events, st.value.settings, id)
 const namaUser = (id?: string) => st.value.users.find(u => u.id === id)?.name ?? '—'
@@ -526,48 +547,11 @@ async function terapkan() {
               class="w-full min-w-0 sm:w-auto sm:flex-1"
             />
           </div>
-          <AppSaringBaris>
-            <AppSaringPil
-              v-model="fRel"
-              label="Relasi"
-              :items="opsiRel"
-            />
-            <AppSaringPil
-              v-model="fSource"
-              label="Source"
-              :items="opsiSource"
-            />
-            <AppSaringPil
-              v-model="fIndustri"
-              label="Industri"
-              :items="opsiIndustri"
-            />
-            <AppSaringPil
-              v-model="fRombongan"
-              label="Jumlah orang"
-              :items="opsiRombongan"
-            />
-            <AppSaringPil
-              v-model="fAcara"
-              label="Acara rutin"
-              :items="opsiAcara"
-            />
-            <AppSaringPil
-              v-model="fUltah"
-              label="Tanggal lahir"
-              :items="opsiUltah"
-            />
-            <AppSaringPil
-              v-model="fTingkat"
-              label="Tingkat"
-              :items="opsiTingkat"
-            />
-            <AppSaringPil
-              v-model="fKeaktifan"
-              label="Keaktifan"
-              :items="opsiKeaktifan"
-            />
-          </AppSaringBaris>
+          <AppSaring
+            :saring="saringPanel"
+            :hitung="hitungSaring"
+            satuan="klien"
+          />
         </div>
         <p
           v-if="!data.length"

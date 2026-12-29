@@ -92,7 +92,8 @@ export default {
       isi: [
         { t: 'langkah', judul: 'Mencari klien', isi: [
           'Ketik di kotak *Cari*: nama, kode klien (misalnya *LM-00012*), perusahaan, PIC, nomor HP, email, atau Instagram. Nomor HP ketemu apa pun cara menulisnya: 0812…, 62812…, atau +62 812….',
-          'Persempit dengan tombol saringan kecil di bawahnya: *Relasi* (misalnya *Pernah deal*), *Source*, *Industri*, *Jumlah orang*, *Acara rutin*, *Tanggal lahir*, *Tingkat*, dan *Keaktifan*. Tekan tombolnya lalu pilih; saringan yang sedang dipakai berwarna emas dan menampilkan pilihannya. Di HP, geser deretan tombolnya ke samping. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
+          'Persempit dengan tombol *Filter* di samping kotak cari. Panelnya berisi *Relasi* (misalnya *Pernah deal*), *Source*, *Kerja sama* (sponsor atau branding), *Industri*, *Jumlah orang*, *Acara rutin*, *Tanggal lahir*, *Tingkat*, dan *Keaktifan*. Pilih yang diperlukan, lalu tekan *Tampilkan … klien*. Saringan yang dipakai muncul sebagai tanda emas di samping tombol; tekan tandanya untuk menghapus. Angka di setiap pilihan adalah jumlah kliennya; *belum diisi* menunjukkan yang perlu dilengkapi.',
+          'Klien yang menjadi *sponsor* atau pasang *branding* di event kita ditandai di form klien, bagian *Kerja sama* (boleh keduanya). Kodenya tetap kode klien yang sama. Tandanya muncul di bawah nama klien, bisa disaring di daftar klien dan Analisa Klien (dari situ bisa Export Excel atau Broadcast), dan ikut kolom *Kerja Sama* saat Export dan Import.',
           'Ingin tahu siapa saja yang biasa mengadakan acara tertentu (misalnya *Boxing* atau *Bukber*)? Pilih di saringan *Acara rutin*. Klien dengan beberapa acara muncul di setiap acaranya.',
           'Tekan judul kolom untuk mengurutkan.',
           'Tekan nama klien untuk membuka kartunya. Di atas ada nama, tandanya, dan tombol *WhatsApp*, *Follow Up*, *Edit*, serta hapus. '
@@ -255,7 +256,7 @@ export default {
           ] },
         { t: 'langkah', judul: 'Menyaring', isi: [
           'Pilih periodenya di atas: *Bulan terakhir* (12 sampai 1 bulan), *Per tahun* (lalu pilih tahunnya), atau *Semua waktu*, sama seperti di Analitik. Kartu angka di atas mengikuti saringannya.',
-          'Saring menurut *Perorangan / Perusahaan*, lalu tombol saringan kecil di atas daftar: *Jumlah acara*, *Omset*, *Jenis acara*, *Acara terakhir*, *Frekuensi*, *Marketing PIC*, atau *Potensi*. Saringan yang dipakai berwarna emas. '
+          'Saring menurut *Perorangan / Perusahaan*, lalu tombol *Filter* yang berisi: *Jumlah acara*, *Omset*, *Jenis acara*, *Acara terakhir*, *Frekuensi*, *Marketing PIC*, atau *Potensi*. Tekan *Tampilkan … klien* untuk menerapkan; saringan yang dipakai muncul sebagai tanda emas. '
           + 'Bawaannya hanya klien yang pernah punya acara selesai (tombol *Minimal 1 acara*); pilih *Semua klien* di tombol itu untuk melihat semuanya.',
           'Saat saringan *Kelompok potensi* dipakai, di bawah nama klien tertulis skor dan alasannya, misalnya *Rombongan sampai 90 orang*.',
           'Tekan judul kolom untuk mengurutkan, misalnya omset terbesar atau acara terakhir yang paling lama.',

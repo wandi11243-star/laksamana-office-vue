@@ -36,6 +36,7 @@ import type { JadwalPengingatMkt } from '~/utils/marketing-antrian'
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
 import { BULAN, hariIni } from '~/utils/format'
 import { kodeBerikutMkt, kodeKlienMkt } from '~/utils/klien-kode'
+import { KEMITRAAN_MKT, bacaKemitraanMkt, tulisKemitraanMkt } from '~/utils/klien-kemitraan'
 
 const props = defineProps<{ client?: ClientMkt | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -50,7 +51,7 @@ const LAIN = '__lain__'
 const f = reactive({
   nama: '', perusahaan: '', pic: '', hp: '', alamat: '', source: KOSONG, sourceLain: '', mktPIC: '', birthday: '', nextFU: '', catatan: '',
   jabatan: '', izinWa: undefined as 'ya' | 'tidak' | undefined, industri: KOSONG, industriLain: '',
-  hutHari: KOSONG, hutBulan: KOSONG, acara: [] as string[], pax: '' as string | number,
+  hutHari: KOSONG, hutBulan: KOSONG, acara: [] as string[], pax: '' as string | number, mitra: [] as string[],
   // Reminder switches and months as marketing set them; a row not in here follows the default rule.
   ingat: {} as Record<string, boolean>, bulanAcara: {} as Record<string, string>, tglAcara: {} as Record<string, string>,
   ulang: {} as Record<string, string>, catatanAcara: {} as Record<string, string>,
@@ -108,7 +109,7 @@ function isiForm(c: ClientMkt | null | undefined) {
     jabatan: c?.jabatan ?? '', izinWa: c?.izinWa === 'ya' || c?.izinWa === 'tidak' ? c.izinWa : undefined,
     industri: !industri ? KOSONG : INDUSTRI_MKT.includes(industri) ? industri : LAIN, industriLain: industri && !INDUSTRI_MKT.includes(industri) ? industri : '',
     hutHari: hut ? String(Number(hut.slice(3))) : KOSONG, hutBulan: hut ? String(Number(hut.slice(0, 2))) : KOSONG,
-    acara: bacaAcaraRutinMkt(c?.acaraRutin), pax: c?.paxBiasa ?? '',
+    acara: bacaAcaraRutinMkt(c?.acaraRutin), pax: c?.paxBiasa ?? '', mitra: bacaKemitraanMkt(c?.kemitraan),
   })
   const pengingat = Object.entries(bacaPengingatAcaraMkt(c?.pengingatAcara))
   f.ingat = Object.fromEntries(pengingat.map(([a, x]) => [a, x.ingat]))
@@ -150,6 +151,7 @@ function pakaiKlien(c: ClientMkt) {
   if (f.hutHari === KOSONG && f.hutBulan === KOSONG) Object.assign(f, { hutHari: ketik.hutHari, hutBulan: ketik.hutBulan })
   f.izinWa ??= ketik.izinWa
   f.acara = [...new Set([...f.acara, ...ketik.acara])]
+  f.mitra = [...new Set([...f.mitra, ...ketik.mitra])]
   f.ingat = { ...ketik.ingat, ...f.ingat }
   f.bulanAcara = { ...ketik.bulanAcara, ...f.bulanAcara }
   f.tglAcara = { ...ketik.tglAcara, ...f.tglAcara }
@@ -217,7 +219,7 @@ async function simpan() {
     mktPIC: f.mktPIC, birthday: f.birthday, nextFU: f.nextFU, catatan: t(f.catatan),
     jabatan: t(f.jabatan), izinWa: f.izinWa ?? '' as const,
     industri: f.industri === LAIN ? bacaIndustriMkt(f.industriLain) : (f.industri === KOSONG ? '' : f.industri),
-    hut, acaraRutin: tulisAcaraRutinMkt(f.acara), pengingatAcara, paxBiasa: bacaPaxMkt(f.pax),
+    hut, acaraRutin: tulisAcaraRutinMkt(f.acara), pengingatAcara, paxBiasa: bacaPaxMkt(f.pax), kemitraan: tulisKemitraanMkt(f.mitra),
   }
   // Saved past the duplicate check: Log Activity says with whom it shares the number.
   const nomorSama = hpSama.value.length ? ` · nomor HP sama dengan ${hpSama.value.map(x => x.nama).join(', ')}` : ''
@@ -413,6 +415,16 @@ async function simpan() {
             aria-label="Bulan HUT"
           />
         </div>
+      </UFormField>
+      <UFormField
+        label="Kerja sama"
+        help="Tandai kalau klien ini sponsor atau pasang branding di event kita. Boleh keduanya; yang bukan, biarkan kosong."
+        class="sm:col-span-2"
+      >
+        <AppChipsBanyak
+          v-model="f.mitra"
+          :options="[...KEMITRAAN_MKT]"
+        />
       </UFormField>
       <UFormField
         label="Acara rutin"

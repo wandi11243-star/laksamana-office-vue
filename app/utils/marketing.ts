@@ -6,6 +6,7 @@
 //
 // Field names are the old app's (`nama`, `mktPIC`, `tanggal`, …): the v1 API
 // stores each row's JSON as the old client wrote it (docs/api/marketing.md).
+import { tulisKemitraanMkt } from '~/utils/klien-kemitraan'
 import { BLN } from '~/utils/format'
 import { bacaAcaraRutinMkt, bacaHutMkt, bacaIndustriMkt, bacaIzinWaMkt, bacaPaxMkt, perusahaanMkt, tulisAcaraRutinMkt, tulisHutMkt, tulisIzinWaMkt } from '~/utils/marketing-profil'
 
@@ -116,6 +117,8 @@ export interface ClientMkt {
   hutCatatan?: UltahMkt
   /** Events the company holds every year, comma separated ("Bukber, Gathering akhir tahun"). */
   acaraRutin?: string
+  /** "Sponsor", "Branding" or both (utils/klien-kemitraan.ts). */
+  kemitraan?: string
   /** Per recurring event (and "HUT perusahaan"): is the team reminded, and its month (and day, when known) when it has no season. */
   pengingatAcara?: Record<string, { ingat: boolean, bulan?: number, tanggal?: number, ulang?: 1 | 3 | 6, catatan?: string }>
   /** Usual group size (people). */
@@ -787,6 +790,7 @@ export const KOLOM_CSV_CLIENT: KolomCsvClient[] = [
   { k: 'HUT Perusahaan', b: 'hut', baca: bacaHutMkt, tulis: c => tulisHutMkt(c.hut) },
   { k: 'Acara Rutin', b: 'acaraRutin', baca: v => tulisAcaraRutinMkt(bacaAcaraRutinMkt(v)) },
   { k: 'Jumlah Orang', b: 'paxBiasa', baca: bacaPaxMkt },
+  { k: 'Kerja Sama', b: 'kemitraan', baca: tulisKemitraanMkt },
   { k: 'Source', b: 'source' }, { k: 'Marketing PIC', b: 'mktPIC' }, { k: 'Tanggal Lahir', b: 'birthday' },
   { k: 'Next Follow Up', b: 'nextFU' }, { k: 'Catatan', b: 'catatan' },
   { k: 'Jumlah Event' }, { k: 'Peluang Aktif' }, { k: 'Total Spending' }, { k: 'Tingkat' }, { k: 'Keaktifan' },

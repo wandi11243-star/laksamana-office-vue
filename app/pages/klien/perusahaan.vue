@@ -109,13 +109,7 @@ function buatSiaran() {
             aria-label="Cari perusahaan"
             class="w-full min-w-0 sm:w-auto sm:flex-1"
           />
-          <AppSaringBaris>
-            <AppSaringPil
-              v-model="industri"
-              label="Industri"
-              :items="opsiIndustri"
-            />
-          </AppSaringBaris>
+          <AppSaring :saring="[{ key: 'industri', label: 'Industri', items: opsiIndustri, nilai: industri, ubah: v => industri = v }]" />
         </div>
         <p
           v-if="!daftar.length"

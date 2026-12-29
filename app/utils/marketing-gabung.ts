@@ -4,6 +4,7 @@
 // cannot be kept in its own field goes to Catatan, and the whole removed row is kept on the kept one (`gabungan`).
 // Pure: no Vue, no API (components/MarketingGabungKlien.vue does the writes).
 // Guard: tools/uji-marketing-gabung.mjs.
+import { tulisKemitraanMkt } from '~/utils/klien-kemitraan'
 import type { ClientMkt, EventMkt, FollowupMkt, GabunganMkt, UltahMkt, VipMkt } from '~/utils/marketing'
 import { hpKunci } from '~/utils/marketing'
 import {
@@ -184,6 +185,8 @@ export function gabungKlienMkt(utama: ClientMkt, lain: ClientMkt, info: { tgl: s
 
   const acara = bacaAcaraRutinMkt([utama.acaraRutin, lain.acaraRutin].filter(Boolean).join(','))
   if (acara.length) hasil.acaraRutin = tulisAcaraRutinMkt(acara)
+  const mitra = tulisKemitraanMkt([utama.kemitraan, lain.kemitraan].filter(Boolean).join(','))
+  if (mitra) hasil.kemitraan = mitra
   const pengingat = { ...bacaPengingatAcaraMkt(lain.pengingatAcara), ...bacaPengingatAcaraMkt(utama.pengingatAcara) }
   if (Object.keys(pengingat).length) hasil.pengingatAcara = pengingat
   const siaran = gabungSiaran(utama.siaran, lain.siaran)
@@ -295,6 +298,7 @@ export function ringkasanHasilMkt(utama: ClientMkt, hasil: ClientMkt, namaUser: 
     ['Industri', c => teks(c.industri)],
     ['HUT perusahaan', c => tulisHutMkt(c.hut)],
     ['Acara rutin', c => teks(c.acaraRutin)],
+    ['Kerja sama', c => teks(c.kemitraan)],
     ['Jumlah orang', c => teks(c.paxBiasa)],
     ['Next FU', c => tgl(c.nextFU)],
     ['Catatan', c => teks(c.catatan)],
