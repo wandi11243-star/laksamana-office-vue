@@ -66,6 +66,8 @@ export default {
         { t: 'langkah', judul: 'Program baru', isi: [
           'Tekan *Program baru*, pilih jenisnya.',
           'Isi manfaat, tanggal, hari, jam, syarat, kuota, kode, dan divisi yang harus tahu.',
+          'Untuk promo yang hanya boleh dipakai member, centang *Khusus member reservasi* di bagian Syarat. Saat mengecek, kasir mengisi nomor HP tamu; nomor yang belum terdaftar ditolak.',
+          'Layar program baru punya dua bagian: *Contoh siap pakai* (angkanya sudah terisi) dan *Buat sendiri* (pilih jenisnya, angkanya kamu isi). Contoh *Diskon member* mengisi diskon 10% (maksimal Rp25.000), khusus member, dine-in, kuota 100. Semua angkanya bisa diubah; tanggalnya diisi sendiri.',
           'Lihat contoh kartu, syarat untuk tamu, dan *Biaya kalau semua kuota terpakai* di samping.',
           'Tekan *Terbitkan*, atau *Simpan draft* kalau belum selesai.',
         ] },

@@ -25,6 +25,8 @@ export interface PromoIsi {
     ultah: number | null
     bukti: string
     gabung: boolean
+    /** Reservation members only: the server checks the guest's number against the register. */
+    member: boolean
     catatan: string
   }
   mulai: string
@@ -280,6 +282,7 @@ export function snk(p: Pick<PromoIsi, 'syarat' | 'kuota' | 'kodeMode' | 'mulai' 
   if (s.ultah != null) o.push(s.ultah === 0 ? 'Berlaku tepat di hari ulang tahun.' : `Berlaku ${s.ultah} hari sebelum sampai ${s.ultah} hari sesudah tanggal ulang tahun.`)
   if (s.min) o.push(`Minimum belanja ${rupiah(s.min)}, sebelum pajak dan service.`)
   if (s.kanal.length && s.kanal.length < 4) o.push(`Berlaku untuk ${s.kanal.map(k => KANAL_PROMO[k].toLowerCase()).join(', ')}.`)
+  if (s.member) o.push('Khusus member: sebutkan nomor HP yang terdaftar ke kasir.')
   if (s.bukti) o.push(`Tunjukkan ${s.bukti} ke kasir.`)
   if (q.orang) o.push(`Maksimal ${q.orang} kali per orang${s.ultah != null ? ' selama periode promo' : ''}.`)
   if (q.total) o.push(`Kuota terbatas ${q.total.toLocaleString('id-ID')}${p.kodeMode === 'unik' ? ' voucher.' : ' pemakaian.'}`)
@@ -374,6 +377,7 @@ export function autoInstr(p: PromoIsi, d: string): string {
     const o = [p.kodeMode === 'unik'
       ? 'Buka Cek & Pakai, ketik atau scan kode voucher tamu.'
       : p.kodeMode === 'umum' ? `Tanya kode promonya (${p.kodeUmum || '…'}), lalu ketik di Cek & Pakai.` : 'Buka Cek & Pakai, pilih program ini.']
+    if (s.member) o.push('Khusus member: isi nomor HP tamu, sistem yang memeriksa membernya.')
     if (s.bukti) o.push(`Minta ${s.bukti}.`)
     o.push(m.t === 'persen' || m.t === 'potong'
       ? 'Masukkan potongan di POS sesuai angka yang muncul di Cek & Pakai.'
@@ -382,6 +386,7 @@ export function autoInstr(p: PromoIsi, d: string): string {
     return o.join('\n')
   }
   if (d === 'host') {
+    if (s.member) return `Tawarkan ke tamu yang sudah member: ${manfaatT(p)}. Yang belum member bisa didaftarkan di Input Reservasi.`
     return s.ultah != null
       ? 'Tanya tanggal lahir saat reservasi. Kalau tamu ulang tahun, info kasir dan tim event sebelum tamu datang.'
       : p.kodeMode === 'unik'
@@ -501,6 +506,7 @@ export function programKosong(jenis: PromoJenis, saya?: PromoSaya): PromoIsi {
       ultah: jenis === 'ultah' ? 3 : null,
       bukti: jenis === 'ultah' ? 'KTP atau identitas lain yang ada tanggal lahirnya' : jenis === 'partner' ? 'kartu atau bukti keanggotaan' : '',
       gabung: false,
+      member: false,
       catatan: '',
     },
     mulai: '',
@@ -518,6 +524,26 @@ export function programKosong(jenis: PromoJenis, saya?: PromoSaya): PromoIsi {
     publik: jenis !== 'sponsor',
     pic: saya?.key ?? '',
   }
+}
+
+/**
+ * Ready-made programs marketing starts from, on top of an empty one. The figures are a starting point to
+ * change, not a decision: the dates stay empty, and the usual approval rules apply.
+ */
+export const TEMPLATE_PROMO = {
+  member: { jenis: 'loyalty', n: 'Diskon member', i: 'i-lucide-id-card', d: 'Diskon 10% (maksimal Rp25.000) khusus tamu yang sudah jadi member.' },
+} as const satisfies Record<string, { jenis: PromoJenis, n: string, i: string, d: string }>
+export type TemplatePromo = keyof typeof TEMPLATE_PROMO
+
+export function programTemplate(t: TemplatePromo, saya?: PromoSaya): PromoIsi {
+  const isi = programKosong(TEMPLATE_PROMO[t].jenis, saya)
+  isi.nama = 'Diskon Member'
+  isi.ringkas = 'Diskon 10% untuk member Laksamana Muda'
+  isi.manfaat = { ...isi.manfaat, t: 'persen', n: 10, max: 25000 }
+  isi.syarat = { ...isi.syarat, member: true, kanal: ['dine'] }
+  isi.kuota = { total: 100, hari: null, orang: null }
+  isi.div = ['kasir', 'host', 'marketing']
+  return isi
 }
 
 /** A CSV cell that a spreadsheet will not run as a formula. */

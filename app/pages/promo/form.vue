@@ -7,7 +7,7 @@
 import type { FetchError } from 'ofetch'
 import type { PromoIsi, PromoJenis, PromoState, PromoManfaat } from '~/utils/promo-voucher'
 import {
-  autoInstr, DIVISI_PROMO, hariDepan, JENIS_PROMO, KANAL_PROMO, perluSetuju, programKosong, risikoP, snk, tglPromo, TIPE_PROMO,
+  autoInstr, DIVISI_PROMO, hariDepan, JENIS_PROMO, KANAL_PROMO, perluSetuju, programKosong, programTemplate, risikoP, snk, TEMPLATE_PROMO, tglPromo, TIPE_PROMO,
 } from '~/utils/promo-voucher'
 
 definePageMeta({ access: ['promo'] })
@@ -84,6 +84,9 @@ function mulai(st: PromoState) {
     isi.mulai = isi.selesai = isi.kodeUmum = ''
     isi.balik = isi.balik.map(b => ({ t: b.t, ok: false }))
     ed.value = isi
+  }
+  else if (String(q.template ?? '') in TEMPLATE_PROMO) {
+    ed.value = programTemplate(q.template as keyof typeof TEMPLATE_PROMO, st.saya)
   }
   else if (jenis in JENIS_PROMO) {
     const isi = programKosong(jenis, st.saya)
@@ -238,6 +241,31 @@ const keterangan = computed(() => (!ed.value
             { label: 'Lanjutkan', to: { path: '/promo/form', query: { lanjut: '1' } } },
             { label: 'Buang', color: 'neutral', variant: 'outline', onClick: buang },
           ]"
+        />
+        <AppSectionTitle
+          title="Contoh siap pakai"
+          icon="i-lucide-sparkles"
+        />
+        <div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <NuxtLink
+            v-for="(t, k) in TEMPLATE_PROMO"
+            :key="k"
+            :to="{ path: '/promo/form', query: { template: k } }"
+            class="rounded-panel bg-default p-5 shadow-panel ring-1 ring-gold/40 transition-shadow hover:ring-gold focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <span class="mb-3 grid size-10 place-items-center rounded-lg bg-gold-soft text-gold-deep">
+              <UIcon
+                :name="t.i"
+                class="size-5"
+              />
+            </span>
+            <b class="block text-highlighted">{{ t.n }}</b>
+            <span class="text-sm text-muted">{{ t.d }}</span>
+          </NuxtLink>
+        </div>
+        <AppSectionTitle
+          title="Buat sendiri"
+          icon="i-lucide-layout-grid"
         />
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <NuxtLink
@@ -720,6 +748,12 @@ const keterangan = computed(() => (!ed.value
             >
               {{ err('kanal') }}
             </p>
+            <UCheckbox
+              v-model="ed.syarat.member"
+              class="mt-4"
+              label="Khusus member reservasi"
+              description="Kasir mengisi nomor HP tamu; yang belum terdaftar ditolak. Member didaftarkan di Input Reservasi."
+            />
             <UCheckbox
               v-model="ed.syarat.gabung"
               class="mt-4"

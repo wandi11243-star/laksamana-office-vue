@@ -25,6 +25,7 @@ const divisi = computed(() => divisiKu(props.p, props.st.saya)[0] ?? 'kasir')
 const syarat = computed(() => {
   const s = [hariT(props.p.syarat.hari), jamR(props.p), props.p.syarat.kanal.map(k => KANAL_PROMO[k]).join(', ')]
   if (props.p.syarat.min) s.push(`Min ${rupiah(props.p.syarat.min)}`)
+  if (props.p.syarat.member) s.push('Khusus member')
   return s.filter(Boolean).join(' · ')
 })
 const mitra = computed(() => namaMitra(props.st, props.p.mitra))

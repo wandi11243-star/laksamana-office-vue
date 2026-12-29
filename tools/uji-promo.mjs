@@ -105,5 +105,13 @@ const lap = P.ringkasLaporan({ program: [untukBar] }, [
 ])
 cek('yang dibatalkan tidak dihitung', [lap.sah.length, lap.program[0].potong, lap.program[0].omzet], [1, 5000, 50000])
 
+console.log('\npromo: khusus member')
+const tm = P.programTemplate('member')
+cek('template diskon member', [tm.jenis, tm.manfaat.n, tm.manfaat.max, tm.syarat.member, tm.mulai], ['loyalty', 10, 25000, true, ''])
+cek('program biasa terbuka untuk semua', P.programKosong('loyalty').syarat.member, false)
+const tmIsi = { ...tm, mulai: '2026-12-01', selesai: '2026-12-31' }
+cek('syarat tamu menyebut member', P.snk(tmIsi).some(x => x.startsWith('Khusus member')), true)
+cek('tugas kasir menyebut nomor HP', P.autoInstr(tmIsi, 'kasir').includes('nomor HP'), true)
+
 console.log(`\nPromo & Voucher: ${ok} OK, ${gagal} gagal`)
 process.exit(gagal ? 1 : 0)

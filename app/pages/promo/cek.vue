@@ -300,7 +300,7 @@ const namaGratis = computed(() => {
                   mulai="2000-01-01"
                 />
               </UFormField>
-              <UFormField :label="`Nomor HP tamu${p.kuota.orang ? '' : ' (boleh kosong)'}`">
+              <UFormField :label="`Nomor HP tamu${p.kuota.orang || p.syarat.member ? '' : ' (boleh kosong)'}`">
                 <UInput
                   v-model="isi.hp"
                   class="w-full"
