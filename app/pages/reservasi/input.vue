@@ -293,10 +293,13 @@ const tampilanDenah = computed<'2d' | '3d'>({
     else layar3d.value = v === '3d'
   },
 })
+/** "View" on the 2D plan: the stage from a picked table, without switching to the 3D plan. */
+const viewMeja = ref(false)
 /** Back on a phone closes the 3D plan that covers the form, instead of leaving the form and what was typed in it. */
 onBeforeRouteLeave(() => {
-  if (!layar3d.value) return
+  if (!layar3d.value && !viewMeja.value) return
   layar3d.value = false
+  viewMeja.value = false
   return false
 })
 const lantai3d = computed<'1' | '2'>({ get: () => (layer.value === 2 ? '2' : '1'), set: v => setLayer(v === '2' ? 2 : 1) })
@@ -1228,6 +1231,40 @@ async function hapus() {
             @pilih="pilihMeja"
             @tumpang="onTumpang"
             @buka="(resId) => router.push({ path: '/reservasi/dashboard', query: { fokus: resId } })"
+          />
+          <!-- stays in reach while the plan is taller than the screen -->
+          <div
+            v-if="tampilanDenah === '2d' && terpilih.length"
+            class="sticky bottom-20 z-10 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-panel border border-default bg-default p-2.5 shadow-lg lg:bottom-4"
+          >
+            <span class="px-1 text-sm text-muted">Meja <b class="num text-highlighted">{{ terpilih.join(', ') }}</b></span>
+            <UButton
+              color="neutral"
+              variant="outline"
+              icon="i-lucide-eye"
+              class="min-h-11"
+              @click="viewMeja = true"
+            >
+              View
+            </UButton>
+          </div>
+          <LazyReservasiDenah3D
+            v-if="viewMeja"
+            v-model:lantai="lantai3d"
+            :lt1="denahLantai[0] ?? null"
+            :lt2="denahLantai[1] ?? null"
+            :reservasi="sekitar ?? []"
+            :tanggal="form.date"
+            :jam="normTime(form.time)"
+            :terpilih="terpilih"
+            :dipaksa="dipaksa"
+            :kecuali-id="id || null"
+            :master="masterKunci"
+            layar
+            view
+            @pilih="pilihMeja"
+            @ke2d="viewMeja = false"
+            @tutup="viewMeja = false"
           />
         </div>
 

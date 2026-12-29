@@ -1,7 +1,8 @@
 <!--
   The booking form's plan in 3D: the real hall with the tables of that date. One
   click picks a whole table, several may be picked, and "View" shows the stage
-  from it. What a click may do is asked of the same rules as the 2D plan
+  from it. With `view` it only serves that: opened from the 2D plan straight at
+  the picked table, and "Kembali" closes it. What a click may do is asked of the same rules as the 2D plan
   (denah-pilih.ts), so the two can never disagree about a table.
 
   No guest's name is written here: the crew may turn this screen to the guest
@@ -44,6 +45,8 @@ const props = defineProps<{
   master?: MasterDenah & { dineEstMin?: number, clashLeadMin?: number }
   /** over the whole screen from the start, with a way back to the form (phone) */
   layar?: boolean
+  /** only the view from the picked tables, opened over the 2D plan (comes with `layar`) */
+  view?: boolean
 }>()
 const emit = defineEmits<{
   /** pick this table, or let it go */
@@ -154,6 +157,7 @@ function geserMeja(langkah: number) {
 }
 function berdiri() {
   duduk.value = undefined
+  if (props.view) return emit('tutup')
   if (adegan && sebelumDuduk) adegan.kembali(sebelumDuduk)
 }
 /** Not this one: on to the next picked table, or back to the plan when it was the only one. */
@@ -196,9 +200,23 @@ function escape(e: KeyboardEvent) {
   else if (props.layar) emit('tutup')
   else besar.value = false
 }
-onMounted(() => window.addEventListener('keydown', escape))
+/** Left and right walk the picked tables, as the two buttons on the card do. */
+function panah(e: KeyboardEvent) {
+  const langkah = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+  if (!langkah || !duduk.value || pilihan.value.length < 2 || e.altKey || e.ctrlKey || e.metaKey) return
+  if ((e.target as HTMLElement).closest('input, textarea, select, [role="slider"]') || document.querySelector('[role="dialog"]')) return
+  // caught on the way down, so the camera does not pan on the same key
+  e.preventDefault()
+  e.stopPropagation()
+  if (!e.repeat) geserMeja(langkah)
+}
+onMounted(() => {
+  window.addEventListener('keydown', escape)
+  window.addEventListener('keydown', panah, true)
+})
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', escape)
+  window.removeEventListener('keydown', panah, true)
   clearTimeout(tunda)
 })
 
@@ -240,6 +258,13 @@ onMounted(async () => {
     await nextTick()
     ukurBar()
     a.keLantai(lantai.value, false)
+    if (props.view) {
+      // from straight above the table down into it, as ticketing does from its 2D plan
+      const m = pilihan.value.at(-1)
+      if (!m) return emit('tutup')
+      a.mulaiDari(kursiView(m), a.atasKursi(kursiView(m)))
+      dudukDi(m)
+    }
   }
   catch (e) {
     console.error(e)

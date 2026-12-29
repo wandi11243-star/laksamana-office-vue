@@ -254,8 +254,24 @@ function escape(e: KeyboardEvent) {
   else if (setelanBuka.value) setelanBuka.value = false
   else penuh.value = false
 }
-onMounted(() => window.addEventListener('keydown', escape))
-onBeforeUnmount(() => window.removeEventListener('keydown', escape))
+/** Left and right walk the picked seats, as the two buttons on the card do. */
+function panah(e: KeyboardEvent) {
+  const langkah = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+  if (!langkah || !duduk.value || pilihan.value.length < 2 || e.altKey || e.ctrlKey || e.metaKey || tidur()) return
+  if ((e.target as HTMLElement).closest('input, textarea, select, [role="slider"]') || document.querySelector('[role="dialog"]')) return
+  // caught on the way down, so the camera does not pan on the same key
+  e.preventDefault()
+  e.stopPropagation()
+  if (!e.repeat) geserKursi(langkah)
+}
+onMounted(() => {
+  window.addEventListener('keydown', escape)
+  window.addEventListener('keydown', panah, true)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', escape)
+  window.removeEventListener('keydown', panah, true)
+})
 
 // ── the scene ──
 const tampilan = () => ({ dipilih: props.dipilih, cocok: props.cocok, sorot: sorot.value, ekstra: props.ekstra })
@@ -388,7 +404,9 @@ watch(() => props.objek, (o) => {
     else berdiri()
   }
   const t = temuan.value
-  if (t?.jenis === 'meja' || (t?.jenis === 'kursi' && adegan.kursi(t.kursi.o.id)?.o.status !== 'free')) tutupTemuan()
+  // the table card stays through a re-read, unless the table was rebuilt or someone took a seat there
+  if (t?.jenis === 'meja' && t.meja.kursi.some(k => adegan!.kursi(k.o.id) !== k || k.o.status !== 'free')) tutupTemuan()
+  if (t?.jenis === 'kursi' && adegan.kursi(t.kursi.o.id)?.o.status !== 'free') tutupTemuan()
 })
 watch(() => [props.dipilih, props.cocok, props.ekstra, sorot.value], () => {
   if (!tidur()) adegan?.tampil(tampilan())
