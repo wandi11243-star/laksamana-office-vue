@@ -97,6 +97,7 @@ export default {
           'Tekan judul kolom untuk mengurutkan.',
           'Tekan nama klien untuk membuka kartunya. Di atas ada nama, tandanya, dan tombol *WhatsApp*, *Follow Up*, *Edit*, serta hapus. '
           + 'Di bawahnya angka penting (total belanja, jumlah event, event terakhir), lalu riwayat event, riwayat reservasi, data diri, profil & izin, dan riwayat follow up. '
+          + 'Kalau nomor HP-nya pernah memakai promo atau voucher, ada juga daftar *Promo & voucher dipakai* dari modul Promo & Voucher. '
           + 'Akun yang punya akses *Reservasi* juga melihat berapa kali klien datang lewat reservasi dan rombongan terbesarnya.',
         ] },
         { t: 'langkah', judul: 'Mencari klien menurut ulang tahunnya', isi: [

@@ -364,6 +364,8 @@ async function hapus() {
         @angka="angkaRsv = $event"
       />
 
+      <PromoRiwayatKlien :hp="String(c.hp ?? '')" />
+
       <AppPanel
         title="Data diri"
         class="last:mb-0"

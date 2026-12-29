@@ -81,6 +81,7 @@ const MUAT_SHELL: Record<string, () => Promise<{ default: ModulShell }>> = {
   investor: () => import('~/utils/shell/investor'),
   kantor: () => import('~/utils/shell/kantor'),
   klien: () => import('~/utils/shell/klien'),
+  promo: () => import('~/utils/shell/promo'),
 }
 
 const shellTermuat = shallowReactive<Record<string, ModulShell>>({})

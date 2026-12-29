@@ -90,6 +90,8 @@ export const HELP_BAB: HelpBab[] = [
     ringkas: 'Semua klien dalam satu tabel, perorangan dan perusahaan, serta Export dan Import Excel.' },
   { izin: 'event', key: 'event', grup: 'markom', label: 'Event',
     ringkas: 'Perencanaan acara, talent, ticketing, dan check-in hari H.' },
+  { izin: 'promo', key: 'promo', grup: 'markom', label: 'Promo & Voucher',
+    ringkas: 'Program promo dan voucher, cek & pakai di kasir, mitra, dan laporan.' },
   { izin: 'konten', key: 'konten', grup: 'markom', label: 'Konten',
     ringkas: 'Rencana konten, produksi, performa, dan iklan.' },
 

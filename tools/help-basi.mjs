@@ -46,6 +46,7 @@ const PETA = {
   hr: ['app/pages/hr', 'app/components/Hr*', 'app/utils/hr*'],
   marketing: ['app/pages/marketing', 'app/components/Marketing*', 'app/utils/marketing*', 'app/components/Katalog*', 'app/utils/katalog-kanvas.ts', 'app/components/UlangTahun*', 'app/utils/ulang-tahun.ts', 'app/composables/useUlangTahun.ts'],
   klien: ['app/pages/klien', 'app/utils/layar/klien.ts', 'app/utils/shell/klien.ts'],
+  promo: ['app/pages/promo', 'app/components/Promo*', 'app/utils/promo-voucher.ts', 'app/utils/promo-lembar.ts', 'app/composables/usePromo.ts', 'app/utils/layar/promo.ts'],
   event: ['app/pages/event', 'app/components/Event*', 'app/utils/event*', 'app/utils/layar/event.ts'],
   konten: ['app/pages/konten', 'app/components/Konten*', 'app/utils/konten*'],
   kompas: ['app/components/Kompas*', 'app/utils/kompas*'],
