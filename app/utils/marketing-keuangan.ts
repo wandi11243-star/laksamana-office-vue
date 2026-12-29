@@ -10,8 +10,9 @@
 //   :18551 reports + :18622 exportCSV · :5738 unduhCsv
 //   :18631 timeline (KOL_TIMELINE, tlLabel, tlRef) · :18770 clearActivities
 //   :18681 notifications (live reminders, notifGo, markAllRead)
-import type { ClientMkt, EventMkt, SettingsMkt } from '~/utils/marketing'
-import { STATUS_OMSET_MKT, TAHAP_TERBUKA_MKT, hariAntaraMkt } from '~/utils/marketing'
+import type { ClientMkt, EventMkt, FollowupMkt, SettingsMkt } from '~/utils/marketing'
+import { STATUS_OMSET_MKT, hariAntaraMkt } from '~/utils/marketing'
+import { antrianFuMkt } from '~/utils/marketing-antrian'
 import type { UangEventMkt } from '~/utils/marketing-uang'
 import { eventFinance, invStatus } from '~/utils/marketing-uang'
 import { rupiah } from '~/utils/format'
@@ -274,8 +275,9 @@ export interface NotifMkt { id?: string, type?: string, title?: string, body?: s
 /**
  * Live reminders, computed — never stored (renderNotifications :18797-18803).
  * `progres` = taskProgress(e) of the old screen (readiness of the divisions, %).
+ * `followups` close a client's own follow-up date once someone has followed the client up since.
  */
-export function pengingatMkt(events: EventMkt[], clients: ClientMkt[], st: SettingsMkt, hari: string, progres: (e: EventMkt) => number = () => 0): PengingatMkt[] {
+export function pengingatMkt(events: EventMkt[], clients: ClientMkt[], st: SettingsMkt, hari: string, progres: (e: EventMkt) => number = () => 0, followups: FollowupMkt[] = []): PengingatMkt[] {
   const live: PengingatMkt[] = []
   const nama = (id: string) => clients.find(c => c.id === id)?.nama ?? '—'
   for (const e of events.filter(x => ['Confirmed', 'Deal'].includes(x.status) && eventFinance(x, st).paid === 0))
@@ -285,10 +287,16 @@ export function pengingatMkt(events: EventMkt[], clients: ClientMkt[], st: Setti
     if (['Confirmed', 'Deal'].includes(e.status) && d >= 0 && d <= 7)
       live.push({ type: 'event', title: d === 0 ? 'Event HARI INI' : `Event H-${d}`, body: `${e.nama} · cek kesiapan divisi (${progres(e)}%).`, link: `/marketing/event/${e.id}` })
   }
-  for (const e of events.filter(x => TAHAP_TERBUKA_MKT.includes(x.status) && x.nextFU === hari))
-    live.push({ type: 'fu', title: 'Follow up hari ini', body: `${e.nama} · ${nama(e.clientId)}`, link: '/marketing/pipeline' })
-  for (const c of clients.filter(x => x.nextFU === hari && !events.some(e => e.clientId === x.id && TAHAP_TERBUKA_MKT.includes(e.status))))
-    live.push({ type: 'fu', title: 'Follow up (nurture)', body: String(c.nama ?? ''), link: '/marketing/pipeline' })
+  // Follow-ups exactly as Antrian Follow Up counts them: today's one by one, the overdue ones as one
+  // line. The old screen matched the day itself only, so a follow-up missed once vanished from here.
+  const antre = antrianFuMkt(events, clients, followups, hari, 0)
+  for (const b of antre.filter(x => x.kelompok === 'hari')) {
+    live.push(b.event
+      ? { type: 'fu', title: 'Follow up hari ini', body: `${b.event.nama} · ${nama(b.clientId)}`, link: '/marketing/followup' }
+      : { type: 'fu', title: 'Follow up (nurture)', body: String(b.klien?.nama ?? ''), link: '/marketing/followup' })
+  }
+  const telat = antre.filter(x => x.kelompok === 'telat').length
+  if (telat) live.push({ type: 'fu', title: 'Follow up terlambat', body: `${telat} follow up sudah lewat tanggalnya. Buka Antrian Follow Up.`, link: '/marketing/followup' })
   // Event Done stays out: its unpaid bills are listed in Invoice & Payment, not repeated daily.
   for (const e of events.filter(x => x.status !== 'Event Done' && invStatus(x, st, hari) === 'Overdue'))
     live.push({ type: 'inv', title: 'Invoice Overdue', body: `${e.nama} lewat H-7 tanpa pelunasan.`, link: `/marketing/event/${e.id}` })

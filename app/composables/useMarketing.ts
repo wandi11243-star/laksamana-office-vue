@@ -27,10 +27,12 @@ import type {
   AktivitasMkt, ClientMkt, EventMkt, FollowupMkt, KolomMkt, RequestDesainMkt, RoleAccMkt, SettingsMkt, UrutMkt, UserMkt, VipMkt,
 } from '~/utils/marketing'
 import {
-  PER_HAL_MKT, SETTING_MKT_BAWAAN, TENGGANG_TUTUP_MKT, bolehAksiMkt, bolehBukaMkt, hariAntaraMkt, normRoleAccMkt, normUserMkt, urutAwalMkt, urutMkt,
+  PER_HAL_MKT, SETTING_MKT_BAWAAN, TENGGANG_TUTUP_MKT, bolehAksiMkt, bolehBukaMkt, hariAntaraMkt, normRoleAccMkt, normUserMkt, tutupJadwalKlienMkt, urutAwalMkt, urutMkt,
 } from '~/utils/marketing'
 import { normEventMkt } from '~/utils/marketing-uang'
+import { bacaAturanTingkatMkt, ringkasPerKlienMkt } from '~/utils/marketing-tingkat'
 import { hariAcaraWIB, tglWIB } from '~/utils/event-hitung'
+import { hariIni } from '~/utils/format'
 import type { PoBdMkt } from '~/utils/marketing-operasional'
 import type { RiwayatKalkMkt } from '~/utils/marketing-kalk'
 import type { BarisBeliTerkirimMkt, MenuBeliMkt } from '~/utils/marketing-beli'
@@ -266,6 +268,14 @@ export function useAksesMkt() {
   return { saya, can, canView }
 }
 
+/** Every client's level and activity (utils/marketing-tingkat.ts), by the limits saved in Marketing's settings. */
+export function useTingkatKlienMkt() {
+  const { data } = useStateMkt()
+  const aturan = computed(() => bacaAturanTingkatMkt(data.value.settings.tingkatKlien))
+  const semua = computed(() => ringkasPerKlienMkt(data.value.events, data.value.settings, aturan.value, hariIni()))
+  return { aturan, ringkas: (id: string) => semua.value(id) }
+}
+
 // ---------------------------------------------------------------- writes
 
 const versiHdr = (v?: Versi) => (v === undefined ? undefined : ifMatch(v))
@@ -362,6 +372,21 @@ export async function mktSimpan<T>(aksi: () => Promise<T>, sukses?: string, jeja
     }
     return false
   }
+}
+
+/**
+ * After an event closes (Deal/Lost) on the board, the detail page or Approval Flow, its client's own
+ * follow-up date goes too when it is due or past (tutupJadwalKlienMkt), so the client does not come back as
+ * an overdue "Follow up klien" row once it has no open opportunity left. Call it inside the same
+ * mktSimpan as the stage write, after it: the reload then shows both. Best effort on purpose — the stage
+ * move has already landed and must not be reported as failed; a refusal (the client changed in another
+ * tab, no right to the client data) leaves the date as it was, which is how it behaved before.
+ * The follow-up sheet does not use this: it folds the same patch into its own client write.
+ */
+export async function tutupJadwalKlienSetelahMkt(c: ClientMkt | undefined, tahap: string): Promise<void> {
+  const ubah = tutupJadwalKlienMkt(c, tahap, hariIni())
+  if (!c || !ubah) return
+  await tambalMkt<ClientMkt>('clients', c.id, ubah, c.updatedAt).catch(() => {}) // sengaja: see above
 }
 
 // ---------------------------------------------------------------- automatic close (H+2)

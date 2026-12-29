@@ -32,6 +32,7 @@ export const PEMUAT: Record<string, PemuatanBab> = {
   akademi: () => import('./panduan/akademi'),
   hr: () => import('./panduan/hr'),
   marketing: () => import('./panduan/marketing'),
+  klien: () => import('./panduan/klien'),
   event: () => import('./panduan/event'),
   konten: () => import('./panduan/konten'),
   kompas: () => import('./panduan/kompas'),

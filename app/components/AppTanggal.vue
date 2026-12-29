@@ -26,6 +26,8 @@ const props = withDefaults(defineProps<{
   min?: string
   /** Latest pickable day, YYYY-MM-DD. */
   max?: string
+  /** Where the calendar opens while the field is empty, YYYY-MM-DD; default today (a birth date starts decades back). */
+  mulai?: string
   placeholder?: string
   disabled?: boolean
   /** Same scale as UInput; xs/sm also shorten the label. */
@@ -55,6 +57,12 @@ const pilihan = computed<DateValue | undefined>({
     buka.value = false
   },
 })
+
+/**
+ * One object for as long as nothing changes: UCalendar jumps back to its `placeholder` whenever it
+ * gets a new one, and the popover renders again each time the calendar changes size (day → year).
+ */
+const awalKalender = computed(() => (model.value ? undefined : keTanggal(props.mulai)))
 
 const kecil = computed(() => props.size === 'xs' || props.size === 'sm')
 const label = computed(() => {
@@ -130,6 +138,7 @@ function kosongkan() {
         :key="String(buka)"
         v-model="pilihan"
         :default-value="pilihan"
+        :placeholder="awalKalender"
         :min-value="keTanggal(props.min)"
         :max-value="keTanggal(props.max)"
         locale="id"

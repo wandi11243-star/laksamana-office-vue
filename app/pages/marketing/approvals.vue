@@ -8,7 +8,7 @@
 import type { BarisApprovalMkt } from '~/utils/marketing-keuangan'
 import { barisApprovalMkt, rekapApprovalMkt } from '~/utils/marketing-keuangan'
 import {
-  buatMkt, logMkt, mktSimpan, tambalMkt, useAksesMkt, useStateMkt, useTabelMkt,
+  buatMkt, logMkt, mktSimpan, tambalMkt, tutupJadwalKlienSetelahMkt, useAksesMkt, useStateMkt, useTabelMkt,
 } from '~/composables/useMarketing'
 import type { EventMkt, KolomMkt } from '~/utils/marketing'
 import { rupiah, tglPendek } from '~/utils/format'
@@ -82,6 +82,8 @@ async function kirimPutus() {
       }, (st.value.approvals.find(a => String((a as { id?: string }).id) === r.rid) as { updatedAt?: number } | undefined)?.updatedAt)
       if (!setuju && !['Lost'].includes(r.ev.status)) {
         await tambalMkt<EventMkt>('events', r.ev.id, { status: 'Lost', pipeCol: 'Lost' }, r.ev.updatedAt)
+        // Lost: the client's stale follow-up date closes with it (Antrian Follow Up).
+        await tutupJadwalKlienSetelahMkt(st.value.clients.find(c => c.id === r.ev.clientId), 'Lost')
       }
     }, setuju ? 'Negosiasi disetujui' : 'Negosiasi ditolak — event ke Lost',
     { refType: 'event', refId: r.ev.id, action: `Approval ${setuju ? 'Approved' : 'Rejected'}`, detail: `oleh ${saya.value?.user.name ?? ''}` })

@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
           v-if="route.query.awal === '1'"
           class="print:hidden"
         />
-        <AppTabKelompok />
+        <AppTabKelompok :key="key" />
         <slot />
       </main>
     </div>

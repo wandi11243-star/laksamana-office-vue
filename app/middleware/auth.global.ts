@@ -73,7 +73,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   // A module with its own rule (MODUL[].boleh, e.g. Kantor Virtual) is closed by URL the same way.
   const modulSendiri = MODUL.find(m => m.boleh && m.key === to.path.split('/')[1])
   if (modulSendiri && !modulSendiri.boleh!(me.value)) {
-    throw createError({ statusCode: 403, statusMessage: `${modulSendiri.label} hanya untuk admin sebuah modul. Minta admin membukanya di Kelola Akses.` })
+    throw createError({ statusCode: 403, statusMessage: modulSendiri.tolak ?? `${modulSendiri.label} hanya untuk admin sebuah modul. Minta admin membukanya di Kelola Akses.` })
   }
 
   // Cashier: same rule — a screen its admin closed in Kelola Akses stays closed by URL.

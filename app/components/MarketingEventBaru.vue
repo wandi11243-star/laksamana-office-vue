@@ -10,15 +10,21 @@
 
   PIC: a marketing person owns what they create; anyone else hands it to the
   client's PIC (else themselves).
+
+  A quick client whose number another client already holds shows that client
+  under No. HP (MarketingNomorSama, 24 Dec 2026): "Pakai data ini" picks it in
+  Client instead, and creating a second one needs the "Tetap simpan" tick.
 -->
 <script setup lang="ts">
 import type { ClientMkt, EventMkt } from '~/utils/marketing'
-import { JENIS_EVENT_MKT, MENU_FIX_KOSONG_MKT, MENU_FIX_MKT } from '~/utils/marketing'
+import { JENIS_EVENT_MKT, MENU_FIX_KOSONG_MKT, MENU_FIX_MKT, hpKunci, klienSeHpMkt } from '~/utils/marketing'
 import { hariIni } from '~/utils/format'
 
 const props = defineProps<{
   /** The date the form opens on (a day clicked in the calendar); today otherwise. */
   tanggalAwal?: string
+  /** A client already chosen, and the event to start from (Database Klien › Cocok ditawari). */
+  awal?: { client: string, nama?: string, jenis?: string } | null
 }>()
 const open = defineModel<boolean>('open', { default: false })
 
@@ -28,8 +34,12 @@ const { data: st } = useStateMkt()
 const { saya } = useAksesMkt()
 
 const BARU = '__new__'
-const f = reactive({ client: '', cnama: '', chp: '', nama: '', jenis: JENIS_EVENT_MKT[0]!, jenisLain: '', tanggal: '', pax: '', menuFix: '' })
+const f = reactive({ client: '', cnama: '', chp: '', nama: '', jenis: '', jenisLain: '', tanggal: '', pax: '', menuFix: '' })
 const sibuk = ref(false)
+/** "Tetap simpan" ticked for the quick client's number (MarketingNomorSama). */
+const tetapHp = ref(false)
+const hpSama = computed(() => (f.client === BARU ? klienSeHpMkt(st.value.clients, f.chp) : []))
+watch(() => hpKunci(f.chp), () => (tetapHp.value = false))
 
 const label = (c: ClientMkt) => c.nama + (c.perusahaan && c.perusahaan !== c.nama ? ` — ${c.perusahaan}` : '') + (c.hp ? ` (${c.hp})` : '')
 const opsiClient = computed(() => [
@@ -38,7 +48,11 @@ const opsiClient = computed(() => [
 ])
 
 watch(open, (o) => {
-  if (o) Object.assign(f, { client: '', cnama: '', chp: '', nama: '', jenis: JENIS_EVENT_MKT[0], jenisLain: '', tanggal: props.tanggalAwal || hariIni(), pax: '', menuFix: '' })
+  if (!o) return
+  // The event's own day: the one clicked in the calendar, else empty until the client names it
+  // (24 Dec 2026: "today" was saved unchanged, so a fresh lead read as "Acara hari ini", then as past).
+  Object.assign(f, { client: props.awal?.client ?? '', cnama: '', chp: '', nama: props.awal?.nama ?? '', jenis: props.awal?.jenis ?? '', jenisLain: '', tanggal: props.tanggalAwal || '', pax: '', menuFix: '' })
+  tetapHp.value = false
 }, { immediate: true })
 
 async function simpan() {
@@ -46,12 +60,16 @@ async function simpan() {
   if (!me) return
   const nama = f.nama.trim()
   if (!f.client || !nama) return toast.add({ title: 'Lengkapi data', description: 'Client & Nama Event wajib.', color: 'error' })
+  // Chosen by hand: a preselected first option saved "Wedding" whenever nobody touched the field.
+  if (!f.jenis) return toast.add({ title: 'Jenis event belum dipilih', description: 'Pilih jenis acaranya dulu.', color: 'error' })
   const jenisLain = f.jenis === 'Lainnya' ? f.jenisLain.trim() : ''
   if (f.jenis === 'Lainnya' && !jenisLain) return toast.add({ title: 'Jenis event belum ditulis', description: 'Pilihan "Lainnya" harus ditulis jenisnya.', color: 'error' })
   if (!MENU_FIX_MKT.some(x => x.v === f.menuFix)) {
     return toast.add({ title: 'Pengakuan Omset wajib', description: 'Pilih: menunya sudah ditetapkan, atau dipilih di tempat. Finance memakainya untuk tahu apakah omset acara ini memotong kasir.', color: 'error' })
   }
   if (f.client === BARU && !f.cnama.trim()) return toast.add({ title: 'Nama client wajib', description: 'Isi nama client baru dulu.', color: 'error' })
+  if (hpSama.value.length && !tetapHp.value) return toast.add({ title: 'Nomor HP sudah tercatat', description: 'Tekan Pakai data ini, atau centang Tetap simpan sebagai klien baru.', color: 'error' })
+  const nomorSama = hpSama.value.length ? ` · nomor HP sama dengan ${hpSama.value.map(x => x.nama).join(', ')}` : ''
   const hari = hariIni()
   const pax = +f.pax || 0
   let evId = ''
@@ -65,7 +83,7 @@ async function simpan() {
         email: '', ig: '', alamat: '', source: '', mktPIC: me.id, birthday: '', nextFU: '', catatan: '',
       })).data
       const clBaru = cl
-      await logDenganCobaLagi(() => logMkt('client', clBaru.id, 'Lead baru masuk (dari Input Event)', cn))
+      await logDenganCobaLagi(() => logMkt('client', clBaru.id, 'Lead baru masuk (dari Input Event)', cn + nomorSama))
     }
     else cl = st.value.clients.find(c => c.id === f.client)
     if (!cl) throw new Error('Client tidak ditemukan. Pilih client yang valid.')
@@ -96,7 +114,7 @@ async function simpan() {
       <UFormField
         label="Client"
         required
-        help="Ketik untuk mencari. Belum terdaftar? Pilih + Client baru — nanti otomatis masuk Database Client sebagai Lead."
+        help="Ketik untuk mencari. Belum terdaftar? Pilih + Client baru — nanti otomatis masuk Database Klien sebagai Lead."
         class="sm:col-span-2"
       >
         <USelectMenu
@@ -128,6 +146,13 @@ async function simpan() {
             class="w-full"
           />
         </UFormField>
+        <MarketingNomorSama
+          v-model:tetap="tetapHp"
+          :klien="hpSama"
+          bisa-pakai
+          class="sm:col-span-2"
+          @pakai="(c: ClientMkt) => (f.client = c.id)"
+        />
       </template>
       <UFormField
         label="Nama Event"
@@ -147,19 +172,25 @@ async function simpan() {
           v-model="f.jenis"
           size="lg"
           :items="JENIS_EVENT_MKT"
+          placeholder="Pilih jenis event"
           class="w-full"
         />
-        <UInput
-          v-if="f.jenis === 'Lainnya'"
-          v-model="f.jenisLain"
-          size="lg"
-          placeholder="Tulis jenis eventnya"
-          class="mt-2 w-full"
-        />
+        <template v-if="f.jenis === 'Lainnya'">
+          <UInput
+            v-model="f.jenisLain"
+            size="lg"
+            placeholder="Contoh: Akikah, Arisan"
+            aria-label="Jenis event lainnya"
+            class="mt-2 w-full"
+          />
+          <p class="mt-1 text-xs text-muted">
+            Hanya kalau tidak ada di daftar.
+          </p>
+        </template>
       </UFormField>
       <UFormField
-        label="Tanggal"
-        required
+        label="Tanggal acara"
+        help="Kapan acaranya berlangsung. Kosongkan kalau klien belum menentukan; bisa diisi nanti di detail event."
       >
         <AppTanggal
           v-model="f.tanggal"

@@ -8,16 +8,37 @@
   Writes, in order: [new event] → follow-up row → client lastContact → event
   stage/next date. Each with its version; the activity lines follow as before.
 
+  24 Dec 2026 (owner: the queue left clients hanging):
+  - A result moves the stage under the board's own Quotation gate (tahapDariHasilMkt): an offer letter
+    that is not approved keeps the stage where it is; the follow-up is still logged and the sheet says why.
+  - "Umum / after-sales" with a result that would move a stage warns before saving (peringatanUmumMkt):
+    a Deal written there books no event. "Jadikan peluang baru" switches the target.
+  - The next date follows the target: +N days for a chase that goes on, empty for Deal/Lost and for an
+    after-sales note (it used to offer +N days there too, so a closed client came back three days later).
+    Once typed by hand it stays as typed.
+  - Closing an event (Deal/Lost) also empties the client's own date when it is due or past
+    (tutupJadwalKlienMkt), in the same client write.
+  - A new opportunity's date starts empty: it is the event's day, and "today" was saved unchanged.
+
   Correction vs the old client: the follow-up time was written with
   toISOString() — UTC — so a follow-up before 07:00 WIB was dated yesterday
   and missed the Dashboard's "Follow Up Hari Ini". Here it is local time.
 -->
 <script setup lang="ts">
 import type { ClientMkt, EventMkt, FollowupMkt } from '~/utils/marketing'
-import { AKSI_FU_MKT, HASIL_FU_MKT, JENIS_EVENT_MKT, ingatTahapMkt, peluangClientMkt, tglFuBerikut, tglMkt } from '~/utils/marketing'
+import { AKSI_FU_MKT, HASIL_FU_MKT, JENIS_EVENT_MKT, TAHAP_TUTUP_MKT, ingatTahapMkt, peluangClientMkt, peringatanUmumMkt, tahapDariHasilMkt, tglFuBerikut, tglMkt, tutupJadwalKlienMkt } from '~/utils/marketing'
 import { hariIni } from '~/utils/format'
 
-const props = defineProps<{ clientId: string | null, eventId?: string | null }>()
+const props = defineProps<{
+  clientId: string | null
+  eventId?: string | null
+  /** Start on "Umum / after-sales" when the client has no open event (a nurture date, Antrian Follow Up). */
+  umum?: boolean
+  /** Start on a new opportunity filled with these (an annual event offered again, Antrian Follow Up). */
+  saran?: { nama: string, jenis?: string, tanggal?: string } | null
+  /** Stay on the page after saving instead of going to the pipeline (working down a queue). */
+  tetap?: boolean
+}>()
 const open = defineModel<boolean>('open', { default: false })
 
 const toast = useToast()
@@ -42,14 +63,55 @@ const opsiTarget = computed(() => [
   { value: UMUM, label: 'Umum / after-sales (tidak mengubah status)' },
 ])
 
+// ---- what the chosen result will do, shown before saving ----
+/** The event the result lands on, as it is now; a new opportunity is a fresh Lead without an offer letter. */
+const eventTarget = computed<Pick<EventMkt, 'status' | 'penawaran'> | null>(() => {
+  if (f.target === UMUM) return null
+  if (f.target === BARU) return { status: 'Lead' }
+  return st.value.events.find(e => e.id === f.target) ?? null
+})
+const gerak = computed(() => tahapDariHasilMkt(eventTarget.value, f.hasil))
+/** The event's stage after saving: the move, else where it already is. */
+const tahapAkhir = computed(() => gerak.value.ke ?? eventTarget.value?.status ?? '')
+/** Deal/Lost on an event: the chase is over, nothing more to schedule. */
+const tutup = computed(() => !!eventTarget.value && TAHAP_TUTUP_MKT.includes(tahapAkhir.value))
+const peringatanUmum = computed(() => (f.target === UMUM ? peringatanUmumMkt(f.hasil, terbuka.value.length > 0) : ''))
+const aksiUmum = computed(() => (HASIL_FU_MKT[f.hasil] === 'Lost'
+  ? []
+  : [{ label: 'Jadikan peluang baru', icon: 'i-lucide-plus', color: 'warning' as const, variant: 'outline' as const, onClick: () => (f.target = BARU) }]))
+
+// ---- the next date: offered from the target and result until typed by hand ----
+const nextBawaan = computed(() => (f.target === UMUM || tutup.value ? '' : tglFuBerikut(hariIni(), +st.value.settings.fuNextDays)))
+const nextDiketik = ref(false)
+const nextField = computed({
+  get: () => f.next,
+  set: (v: string) => {
+    f.next = v
+    nextDiketik.value = true
+  },
+})
+watch(nextBawaan, (v) => {
+  if (!nextDiketik.value) f.next = v
+})
+const bantuanNext = computed(() => {
+  if (tutup.value) return `${tahapAkhir.value} menutup peluang ini, jadi tidak ada jadwal follow up berikutnya.`
+  if (f.target === UMUM) return 'Kosongkan kalau klien tidak perlu dihubungi lagi. Kalau diisi, klien muncul di Jadwal follow up pada tanggal itu.'
+  return `Otomatis +${+st.value.settings.fuNextDays || 3} hari (atur di Pengaturan). Peluang yang masih terbuka selalu punya jadwal berikutnya.`
+})
+
 watch(open, (o) => {
   if (!o) return
-  const hari = hariIni()
+  const s = props.saran
   Object.assign(f, {
-    target: props.eventId || terbuka.value[0]?.id || BARU,
-    nama: '', jenis: JENIS_EVENT_MKT[0], tanggal: hari, action: AKSI_FU_MKT[0], hasil: Object.keys(HASIL_FU_MKT)[0], note: '',
-    next: tglFuBerikut(hari, +st.value.settings.fuNextDays),
+    // An annual offer is a new opportunity even while another one is open.
+    target: props.eventId || (s ? BARU : terbuka.value[0]?.id || (props.umum ? UMUM : BARU)),
+    // The event's own day: an annual offer brings its expected day, otherwise marketing asks the client.
+    nama: s?.nama ?? '', jenis: s?.jenis && JENIS_EVENT_MKT.includes(s.jenis) ? s.jenis : JENIS_EVENT_MKT[0], tanggal: s?.tanggal || '',
+    action: AKSI_FU_MKT[0], hasil: Object.keys(HASIL_FU_MKT)[0], note: '',
   })
+  // After the target is set: the offered date depends on it.
+  nextDiketik.value = false
+  f.next = nextBawaan.value
 }, { immediate: true })
 
 /** 'YYYY-MM-DDTHH:mm' in local time. */
@@ -66,9 +128,9 @@ async function simpan() {
   if (f.target === BARU && !f.nama.trim()) return toast.add({ title: 'Nama event wajib', description: 'Isi nama peluang/event baru dulu.', color: 'error' })
   const hari = hariIni()
   const note = f.note.trim()
-  const tahap = HASIL_FU_MKT[f.hasil] ?? null
   const fuNext = tglFuBerikut(hari, +st.value.settings.fuNextDays)
   let ingat = ''
+  let ditahan = ''
   let judulToast = ''
   sibuk.value = true
   const ok = await mktSimpan(async () => {
@@ -86,22 +148,32 @@ async function simpan() {
     else if (f.target !== UMUM) {
       ev = st.value.events.find(e => e.id === f.target) ?? null
     }
-    await buatMkt<FollowupMkt>('followups', { clientId: c.id, eventId: ev?.id ?? '', by: me.id, action: f.action, hasil: f.hasil, note, at: sekarangLokal(), next: f.next })
-    await tambalMkt<ClientMkt>('clients', c.id, ev ? { lastContact: hari } : { lastContact: hari, nextFU: f.next }, c.updatedAt)
+    // Decided from the event as stored, not from the sheet: the same rule the board keeps.
+    const { ke, tolak } = tahapDariHasilMkt(ev, f.hasil)
+    const status = ke ?? ev?.status ?? ''
+    const selesai = !!ev && TAHAP_TUTUP_MKT.includes(status)
+    // The date that is actually kept: none once closed, the client's own for an after-sales note
+    // (empty = not again), and never empty while an opportunity is still open.
+    const next = !ev ? f.next : selesai ? '' : (f.next || fuNext)
+    await buatMkt<FollowupMkt>('followups', { clientId: c.id, eventId: ev?.id ?? '', by: me.id, action: f.action, hasil: f.hasil, note, at: sekarangLokal(), next })
+    const klienUbah: Partial<ClientMkt> = ev
+      ? { lastContact: hari, ...(selesai ? tutupJadwalKlienMkt(c, status, hari) : null) }
+      : { lastContact: hari, nextFU: next }
+    await tambalMkt<ClientMkt>('clients', c.id, klienUbah, c.updatedAt)
     if (ev) {
       const ubah: Partial<EventMkt> = {}
-      let status = ev.status
-      if (tahap && tahap !== ev.status) {
-        ingat = ingatTahapMkt(ev, tahap)
-        ubah.status = tahap
-        ubah.pipeCol = tahap
-        status = tahap
-        await logDenganCobaLagi(() => logMkt('event', ev.id, `Follow up: ${f.action}`, `${f.hasil} · ${ev.status} → ${tahap}${note ? ` · ${note}` : ''}`))
+      if (ke) {
+        ingat = ingatTahapMkt(ev, ke)
+        ubah.status = ke
+        ubah.pipeCol = ke
+        await logDenganCobaLagi(() => logMkt('event', ev.id, `Follow up: ${f.action}`, `${f.hasil} · ${ev.status} → ${ke}${note ? ` · ${note}` : ''}`))
       }
       else {
-        await logDenganCobaLagi(() => logMkt('event', ev.id, `Follow up: ${f.action}`, f.hasil + (note ? ` · ${note}` : '')))
+        ditahan = tolak
+        const tetap = tolak ? ` · tahap tetap ${ev.status}, Surat Penawaran belum disetujui` : ''
+        await logDenganCobaLagi(() => logMkt('event', ev.id, `Follow up: ${f.action}`, f.hasil + tetap + (note ? ` · ${note}` : '')))
       }
-      ubah.nextFU = ['Deal', 'Lost'].includes(status) ? '' : (f.next || fuNext)
+      ubah.nextFU = next
       await tambalMkt<EventMkt>('events', ev.id, ubah, ev.updatedAt)
       judulToast = `${ev.nama} → ${f.hasil}`
     }
@@ -114,8 +186,9 @@ async function simpan() {
   if (!ok) return
   open.value = false
   toast.add({ title: 'Follow up dicatat', description: judulToast, color: 'success' })
+  if (ditahan) setTimeout(() => toast.add({ title: 'Tahapnya tidak berubah', description: ditahan, color: 'warning' }), 700)
   if (ingat) setTimeout(() => toast.add({ title: 'Data dasar belum lengkap', description: ingat, color: 'warning' }), 700)
-  router.push('/marketing/pipeline')
+  if (!props.tetap) router.push('/marketing/pipeline')
 }
 </script>
 
@@ -183,7 +256,10 @@ async function simpan() {
             class="w-full"
           />
         </UFormField>
-        <UFormField label="Tanggal (perkiraan)">
+        <UFormField
+          label="Tanggal acara (perkiraan)"
+          help="Kapan acaranya berlangsung, bukan tanggal follow up. Kosongkan kalau klien belum menentukan."
+        >
           <AppTanggal
             v-model="f.tanggal"
             class="w-full"
@@ -204,6 +280,25 @@ async function simpan() {
           class="w-full"
         />
       </UFormField>
+      <UAlert
+        v-if="peringatanUmum"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        title="Follow up umum tidak mengubah Pipeline"
+        :description="peringatanUmum"
+        :actions="aksiUmum"
+        class="sm:col-span-2"
+      />
+      <UAlert
+        v-if="gerak.tolak"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-file-clock"
+        :title="`Tahap tetap ${eventTarget?.status}`"
+        :description="`${gerak.tolak} Follow up-nya tetap dicatat.`"
+        class="sm:col-span-2"
+      />
       <UFormField
         label="Catatan"
         class="sm:col-span-2"
@@ -216,11 +311,12 @@ async function simpan() {
       </UFormField>
       <UFormField
         label="Jadwalkan Follow Up Berikutnya"
-        :help="`Otomatis +${+st.settings.fuNextDays || 3} hari (atur di Pengaturan). Kosongkan bila peluang sudah Deal/Lost.`"
+        :help="bantuanNext"
         class="sm:col-span-2"
       >
         <AppTanggal
-          v-model="f.next"
+          v-model="nextField"
+          :disabled="tutup"
           class="w-full"
         />
       </UFormField>

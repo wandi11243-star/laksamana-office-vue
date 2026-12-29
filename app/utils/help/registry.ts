@@ -85,6 +85,9 @@ export const HELP_BAB: HelpBab[] = [
 
   { izin: 'marketing', key: 'marketing', grup: 'markom', label: 'Marketing',
     ringkas: 'CRM klien, pipeline, event, reservasi VIP, dan request desain.' },
+  // The Database Klien card opens with Marketing's key (modul.ts), so its chapter does too.
+  { izin: 'marketing', key: 'klien', grup: 'markom', label: 'Database Klien',
+    ringkas: 'Semua klien dalam satu tabel, perorangan dan perusahaan, serta Export dan Import Excel.' },
   { izin: 'event', key: 'event', grup: 'markom', label: 'Event',
     ringkas: 'Perencanaan acara, talent, ticketing, dan check-in hari H.' },
   { izin: 'konten', key: 'konten', grup: 'markom', label: 'Konten',
