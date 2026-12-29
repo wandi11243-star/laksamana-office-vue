@@ -151,6 +151,9 @@ async function simpan(draft: boolean) {
   catch (e) {
     const fields = ((e as FetchError<{ error?: { details?: { fields?: [string, string][] } } }>)?.data?.error?.details)?.fields
     salah.value = fields ?? []
+    // to the first step with something missing
+    const pertama = daftarLangkah.value.find(x => adaSalah(x.k))
+    if (pertama) langkah.value = pertama.k
     toast.add({ title: fields ? 'Ada isian yang belum lengkap.' : apiErrorMessage(e), color: 'error' })
   }
   finally {
@@ -187,7 +190,8 @@ const opsiHari = [1, 2, 3, 4, 5, 6, 0].map(d => ({ value: d, label: HARI[d]! }))
 const kecuali = ref('')
 function tambahKecuali() {
   const s = ed.value!.syarat
-  if (kecuali.value && !s.kecuali.includes(kecuali.value)) s.kecuali = [...s.kecuali, kecuali.value].sort()
+  const d = kecuali.value
+  if (d && d >= ed.value!.mulai && d <= ed.value!.selesai && !s.kecuali.includes(d)) s.kecuali = [...s.kecuali, kecuali.value].sort()
   kecuali.value = ''
 }
 function hariSpesialPilih(t: string, n: string) {
@@ -205,7 +209,34 @@ const opsiPic = computed(() => {
   return o
 })
 const butuhMitra = computed(() => ed.value?.jenis === 'sponsor' || ed.value?.jenis === 'partner')
-const nomor = computed(() => (butuhMitra.value ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 0, 3, 4, 5, 6]))
+
+// ---- one step on screen at a time, so the form never needs the page scrolled ----
+type Langkah = 'nama' | 'manfaat' | 'mitra' | 'kapan' | 'syarat' | 'kuota' | 'tim'
+const daftarLangkah = computed<{ k: Langkah, n: string }[]>(() => [
+  { k: 'nama', n: 'Nama' },
+  { k: 'manfaat', n: 'Manfaat' },
+  ...(butuhMitra.value ? [{ k: 'mitra' as const, n: 'Mitra' }] : []),
+  { k: 'kapan', n: 'Waktu' },
+  { k: 'syarat', n: 'Syarat' },
+  { k: 'kuota', n: 'Kuota & kode' },
+  { k: 'tim', n: 'Tim' },
+])
+const langkah = ref<Langkah>('nama')
+const urutan = computed(() => daftarLangkah.value.findIndex(x => x.k === langkah.value))
+function geserLangkah(n: number) {
+  langkah.value = daftarLangkah.value[urutan.value + n]?.k ?? langkah.value
+}
+watch(() => route.fullPath, () => (langkah.value = 'nama'))
+/** Which step holds a field the server refused. */
+function langkahIsian(f: string): Langkah {
+  if (f.startsWith('manfaat') || f === 'hpp') return 'manfaat'
+  if (['mulai', 'selesai', 'hari', 'syarat.jam.0'].includes(f)) return 'kapan'
+  if (f === 'kanal') return 'syarat'
+  if (f.startsWith('kuota') || f.startsWith('kode')) return 'kuota'
+  if (f === 'div') return 'tim'
+  return f === 'mitra' ? 'mitra' : 'nama'
+}
+const adaSalah = (k: Langkah) => salah.value.some(x => langkahIsian(x[0]) === k)
 const opsiDivisi = Object.entries(DIVISI_PROMO).filter(([k]) => k !== 'manajemen').map(([value, label]) => ({ value, label }))
 const opsiKanal = Object.entries(KANAL_PROMO).map(([value, label]) => ({ value: value as keyof typeof KANAL_PROMO, label }))
 const opsiTipe = Object.entries(TIPE_PROMO).map(([value, label]) => ({ value: value as PromoManfaat, label }))
@@ -221,7 +252,7 @@ const keterangan = computed(() => (!ed.value
   <AppPage
     :kicker="ed ? JENIS_PROMO[ed.jenis].n : 'Program baru'"
     :title="judul"
-    :description="keterangan"
+    :description="ed ? undefined : keterangan"
     :back="ed ? { label: id ? 'Batal ubah' : 'Pilih jenis lain', to: id ? `/promo/program/${id}` : '/promo/form' } : { label: 'Semua program', to: '/promo/program' }"
   >
     <PromoMuat
@@ -246,644 +277,743 @@ const keterangan = computed(() => (!ed.value
           title="Contoh siap pakai"
           icon="i-lucide-sparkles"
         />
-        <div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <NuxtLink
             v-for="(t, k) in TEMPLATE_PROMO"
             :key="k"
             :to="{ path: '/promo/form', query: { template: k } }"
-            class="rounded-panel bg-default p-5 shadow-panel ring-1 ring-gold/40 transition-shadow hover:ring-gold focus-visible:outline-2 focus-visible:outline-primary"
+            class="flex items-start gap-3 rounded-panel bg-default p-3.5 shadow-panel ring-1 ring-gold/40 transition-shadow hover:ring-gold focus-visible:outline-2 focus-visible:outline-primary"
           >
-            <span class="mb-3 grid size-10 place-items-center rounded-lg bg-gold-soft text-gold-deep">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-gold-soft text-gold-deep">
               <UIcon
                 :name="t.i"
                 class="size-5"
               />
             </span>
-            <b class="block text-highlighted">{{ t.n }}</b>
-            <span class="text-sm text-muted">{{ t.d }}</span>
+            <span class="min-w-0">
+              <b class="block text-highlighted">{{ t.n }}</b>
+              <span class="text-[13px] leading-snug text-muted">{{ t.d }}</span>
+            </span>
           </NuxtLink>
         </div>
         <AppSectionTitle
           title="Buat sendiri"
           icon="i-lucide-layout-grid"
         />
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <NuxtLink
             v-for="(j, k) in JENIS_PROMO"
             :key="k"
             :to="{ path: '/promo/form', query: { jenis: k } }"
-            class="rounded-panel bg-default p-5 shadow-panel transition-shadow hover:ring-1 hover:ring-gold focus-visible:outline-2 focus-visible:outline-primary"
+            class="flex items-start gap-3 rounded-panel bg-default p-3.5 shadow-panel transition-shadow hover:ring-1 hover:ring-gold focus-visible:outline-2 focus-visible:outline-primary"
           >
-            <span class="mb-3 grid size-10 place-items-center rounded-lg bg-gold-soft text-gold-deep">
+            <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-gold-soft text-gold-deep">
               <UIcon
                 :name="j.i"
                 class="size-5"
               />
             </span>
-            <b class="block text-highlighted">{{ j.n }}</b>
-            <span class="text-sm text-muted">{{ j.d }}</span>
+            <span class="min-w-0">
+              <b class="block text-highlighted">{{ j.n }}</b>
+              <span class="text-[13px] leading-snug text-muted">{{ j.d }}</span>
+            </span>
           </NuxtLink>
         </div>
       </template>
 
       <div
         v-else
-        class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start"
+        class="grid gap-4 lg:h-[calc(100dvh-16rem)] lg:min-h-96 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_380px]"
       >
-        <div class="min-w-0">
-          <AppPanel :title="`${nomor[0]}. Nama program`">
-            <div class="grid gap-3 sm:grid-cols-2">
-              <UFormField
-                label="Nama"
-                class="sm:col-span-2"
-                :error="err('nama')"
-              >
-                <UInput
-                  v-model="ed.nama"
-                  class="w-full"
-                  size="lg"
-                  placeholder="Contoh: Pagi Meeting Hemat"
-                />
-              </UFormField>
-              <UFormField
-                label="Kalimat untuk tamu"
-                class="sm:col-span-2"
-              >
-                <UInput
-                  v-model="ed.ringkas"
-                  class="w-full"
-                  placeholder="Satu kalimat, muncul di halaman tamu"
-                />
-              </UFormField>
-              <UFormField label="Penanggung jawab">
-                <USelect
-                  v-model="ed.pic"
-                  :items="opsiPic"
-                  class="w-full"
-                  placeholder="Pilih"
-                />
-              </UFormField>
-            </div>
-          </AppPanel>
-
-          <AppPanel :title="`${nomor[1]}. Apa yang didapat tamu`">
-            <PromoPil
-              class="mb-4"
-              :options="opsiTipe"
-              :aktif="t => ed!.manfaat.t === t"
-              @pilih="gantiTipe"
-            />
-            <div class="grid gap-3 sm:grid-cols-2">
-              <template v-if="ed.manfaat.t === 'persen'">
-                <UFormField
-                  label="Diskon (%)"
-                  :error="err('manfaat.n')"
-                >
-                  <UInput
-                    :model-value="String(ed.manfaat.n ?? '')"
-                    class="w-full"
-                    inputmode="numeric"
-                    placeholder="20"
-                    @update:model-value="v => ed!.manfaat.n = angka(v)"
-                  />
-                </UFormField>
-                <UFormField
-                  label="Potongan maksimal"
-                  help="Sebaiknya diisi supaya bill besar tidak bocor."
-                >
-                  <AppNominal
-                    :model-value="ed.manfaat.max"
-                    class="w-full"
-                    placeholder="Tanpa batas"
-                    @update:model-value="v => ed!.manfaat.max = angka(v)"
-                  />
-                </UFormField>
-                <UFormField
-                  label="Khusus item tertentu"
-                  class="sm:col-span-2"
-                >
-                  <UInput
-                    v-model="ed.manfaat.item"
-                    class="w-full"
-                    placeholder="Kosong = semua menu"
-                  />
-                </UFormField>
-              </template>
-              <template v-else-if="ed.manfaat.t === 'potong'">
-                <UFormField
-                  label="Potongan"
-                  :error="err('manfaat.n')"
-                >
-                  <AppNominal
-                    :model-value="ed.manfaat.n"
-                    class="w-full"
-                    @update:model-value="v => ed!.manfaat.n = angka(v)"
-                  />
-                </UFormField>
-                <UFormField label="Khusus item tertentu">
-                  <UInput
-                    v-model="ed.manfaat.item"
-                    class="w-full"
-                    placeholder="Kosong = semua menu"
-                  />
-                </UFormField>
-              </template>
-              <template v-else-if="ed.manfaat.t === 'gratis'">
-                <UFormField
-                  label="Item gratis"
-                  :error="err('manfaat.item')"
-                >
-                  <UInput
-                    v-model="ed.manfaat.item"
-                    class="w-full"
-                    placeholder="Kopi susu regular"
-                  />
-                </UFormField>
-                <UFormField label="Jumlah">
-                  <UInput
-                    :model-value="ed.manfaat.qty"
-                    class="w-full"
-                    inputmode="numeric"
-                    @update:model-value="v => ed!.manfaat.qty = angka(v) ?? 1"
-                  />
-                </UFormField>
-              </template>
-              <template v-else-if="ed.manfaat.t === 'bxgy'">
-                <UFormField
-                  label="Item"
-                  class="sm:col-span-2"
-                  :error="err('manfaat.item')"
-                >
-                  <UInput
-                    v-model="ed.manfaat.item"
-                    class="w-full"
-                    placeholder="mocktail"
-                  />
-                </UFormField>
-                <UFormField label="Beli">
-                  <UInput
-                    :model-value="ed.manfaat.beli"
-                    class="w-full"
-                    inputmode="numeric"
-                    @update:model-value="v => ed!.manfaat.beli = angka(v) ?? 1"
-                  />
-                </UFormField>
-                <UFormField label="Gratis">
-                  <UInput
-                    :model-value="ed.manfaat.dapat"
-                    class="w-full"
-                    inputmode="numeric"
-                    @update:model-value="v => ed!.manfaat.dapat = angka(v) ?? 1"
-                  />
-                </UFormField>
-              </template>
-              <template v-else-if="ed.manfaat.t === 'paket'">
-                <UFormField
-                  label="Isi paket"
-                  class="sm:col-span-2"
-                  :error="err('manfaat.item')"
-                >
-                  <UInput
-                    v-model="ed.manfaat.item"
-                    class="w-full"
-                    placeholder="Pizza Romana + 4 minuman"
-                  />
-                </UFormField>
-                <UFormField
-                  label="Harga promo"
-                  :error="err('manfaat.n')"
-                >
-                  <AppNominal
-                    :model-value="ed.manfaat.n"
-                    class="w-full"
-                    @update:model-value="v => ed!.manfaat.n = angka(v)"
-                  />
-                </UFormField>
-                <UFormField
-                  label="Harga normal"
-                  :error="err('manfaat.normal')"
-                >
-                  <AppNominal
-                    :model-value="ed.manfaat.normal"
-                    class="w-full"
-                    @update:model-value="v => ed!.manfaat.normal = angka(v)"
-                  />
-                </UFormField>
-              </template>
-              <template v-else>
-                <UFormField
-                  label="Jumlah poin"
-                  :error="err('manfaat.n')"
-                >
-                  <UInput
-                    :model-value="String(ed.manfaat.n ?? '')"
-                    class="w-full"
-                    inputmode="numeric"
-                    placeholder="50"
-                    @update:model-value="v => ed!.manfaat.n = angka(v)"
-                  />
-                </UFormField>
-                <UFormField
-                  label="Hadiah"
-                  :error="err('manfaat.item')"
-                >
-                  <UInput
-                    v-model="ed.manfaat.item"
-                    class="w-full"
-                    placeholder="1 kopi susu regular"
-                  />
-                </UFormField>
-              </template>
-              <UFormField
-                v-if="['gratis', 'bxgy', 'poin'].includes(ed.manfaat.t)"
-                label="HPP per pemakaian"
-                help="Modal bahan untuk item gratisnya. Hanya terlihat Manajemen, Marketing, dan Finance."
-                :error="err('hpp')"
-              >
-                <AppNominal
-                  :model-value="ed.hpp"
-                  class="w-full"
-                  @update:model-value="v => ed!.hpp = angka(v)"
-                />
-              </UFormField>
-            </div>
-          </AppPanel>
-
-          <AppPanel
-            v-if="butuhMitra"
-            :title="`${nomor[2]}. ${ed.jenis === 'sponsor' ? 'Event dan mitra' : 'Mitra atau komunitas'}`"
+        <div class="flex min-h-0 min-w-0 flex-col">
+          <div
+            class="mb-3 flex gap-1.5 overflow-x-auto pb-1"
+            role="tablist"
+            aria-label="Langkah mengisi program"
           >
-            <div class="grid gap-3 sm:grid-cols-2">
-              <UFormField
-                label="Mitra"
-                class="sm:col-span-2"
-                :error="err('mitra')"
-              >
-                <div class="flex gap-2">
-                  <USelect
-                    v-model="ed.mitra"
-                    :items="opsiMitra"
-                    class="min-w-0 flex-1"
-                    placeholder="Pilih mitra"
-                  />
-                  <UButton
-                    color="neutral"
-                    variant="outline"
-                    icon="i-lucide-plus"
-                    @click="mitraBuka = true"
-                  >
-                    Baru
-                  </UButton>
-                </div>
-              </UFormField>
-              <template v-if="ed.jenis === 'sponsor'">
-                <UFormField label="Nama event">
+            <button
+              v-for="(x, i) in daftarLangkah"
+              :key="x.k"
+              type="button"
+              role="tab"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-primary"
+              :class="langkah === x.k ? 'border-gold bg-gold-soft text-gold-deep' : 'border-default bg-default text-muted hover:border-accented'"
+              :aria-selected="langkah === x.k"
+              @click="langkah = x.k"
+            >
+              <span class="num">{{ i + 1 }}</span>{{ x.n }}
+              <UIcon
+                v-if="adaSalah(x.k)"
+                name="i-lucide-circle-alert"
+                class="size-4 text-error"
+                aria-label="Ada isian yang belum lengkap"
+              />
+            </button>
+          </div>
+          <div class="min-h-0 flex-1 lg:overflow-y-auto">
+            <AppPanel
+              v-show="langkah === 'nama'"
+              title="Nama program"
+            >
+              <div class="grid gap-3 sm:grid-cols-2">
+                <UFormField
+                  label="Nama"
+                  class="sm:col-span-2"
+                  :error="err('nama')"
+                >
                   <UInput
-                    v-model="ed.event.nama"
+                    v-model="ed.nama"
                     class="w-full"
-                  />
-                </UFormField>
-                <UFormField label="Tanggal event">
-                  <AppTanggal
-                    v-model="ed.event.tgl"
-                    class="w-full"
+                    size="lg"
+                    placeholder="Contoh: Pagi Meeting Hemat"
                   />
                 </UFormField>
                 <UFormField
-                  label="Lokasi"
+                  label="Kalimat untuk tamu"
                   class="sm:col-span-2"
                 >
                   <UInput
-                    v-model="ed.event.lokasi"
+                    v-model="ed.ringkas"
                     class="w-full"
+                    placeholder="Satu kalimat, muncul di halaman tamu"
                   />
                 </UFormField>
-              </template>
-            </div>
-            <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
-              Yang kita dapat sebagai imbalan
-            </p>
-            <div
-              v-for="(b, i) in ed.balik"
-              :key="i"
-              class="mb-2 flex gap-2"
-            >
-              <UInput
-                v-model="b.t"
-                class="flex-1"
-                :aria-label="`Imbalan ${i + 1}`"
-              />
-              <UButton
-                color="neutral"
-                variant="outline"
-                icon="i-lucide-x"
-                aria-label="Hapus imbalan"
-                @click="ed!.balik.splice(i, 1)"
-              />
-            </div>
-            <UButton
-              size="sm"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-plus"
-              @click="ed!.balik.push({ t: '', ok: false })"
-            >
-              Tambah imbalan
-            </UButton>
-            <p class="mt-1.5 text-xs text-muted">
-              Contoh: logo di backdrop, sebutan di story, booth, data peserta. Bisa dicentang setelah diterima.
-            </p>
-          </AppPanel>
+                <UFormField label="Penanggung jawab">
+                  <USelect
+                    v-model="ed.pic"
+                    :items="opsiPic"
+                    class="w-full"
+                    placeholder="Pilih"
+                  />
+                </UFormField>
+              </div>
+            </AppPanel>
 
-          <AppPanel :title="`${nomor[3]}. Kapan berlaku`">
-            <div class="grid gap-3 sm:grid-cols-2">
-              <UFormField
-                label="Mulai"
-                :error="err('mulai')"
-              >
-                <AppTanggal
-                  v-model="ed.mulai"
-                  class="w-full"
-                />
-              </UFormField>
-              <UFormField
-                label="Selesai"
-                :error="err('selesai')"
-              >
-                <AppTanggal
-                  v-model="ed.selesai"
-                  class="w-full"
-                />
-              </UFormField>
-            </div>
-            <template v-if="ed.jenis === 'hari'">
-              <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
-                Isi cepat dari hari spesial
-              </p>
+            <AppPanel
+              v-show="langkah === 'manfaat'"
+              title="Apa yang didapat tamu"
+            >
               <PromoPil
-                :options="hariDepan(st, kini, 8).map(h => ({ value: `${h.t}|${h.n}`, label: `${h.n}, ${tglPromo(h.t)}${h.kira ? ' (perkiraan)' : ''}` }))"
-                :aktif="v => ed!.mulai === v.split('|')[0] && ed!.selesai === v.split('|')[0]"
-                @pilih="v => hariSpesialPilih(v.split('|')[0]!, v.split('|')[1]!)"
+                class="mb-4"
+                :options="opsiTipe"
+                :aktif="t => ed!.manfaat.t === t"
+                @pilih="gantiTipe"
               />
-            </template>
-            <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
-              Hari
-            </p>
-            <PromoPil
-              :options="opsiHari"
-              :aktif="d => ed!.syarat.hari.includes(d)"
-              @pilih="d => ed!.syarat.hari = alih(ed!.syarat.hari, d).sort()"
-            />
-            <p
-              v-if="err('hari')"
-              class="mt-1 text-sm text-error"
-              role="alert"
+              <div class="grid gap-3 sm:grid-cols-2">
+                <template v-if="ed.manfaat.t === 'persen'">
+                  <UFormField
+                    label="Diskon (%)"
+                    :error="err('manfaat.n')"
+                  >
+                    <UInput
+                      :model-value="String(ed.manfaat.n ?? '')"
+                      class="w-full"
+                      inputmode="numeric"
+                      placeholder="20"
+                      @update:model-value="v => ed!.manfaat.n = angka(v)"
+                    />
+                  </UFormField>
+                  <UFormField
+                    label="Potongan maksimal"
+                    help="Sebaiknya diisi supaya bill besar tidak bocor."
+                  >
+                    <AppNominal
+                      :model-value="ed.manfaat.max"
+                      class="w-full"
+                      placeholder="Tanpa batas"
+                      @update:model-value="v => ed!.manfaat.max = angka(v)"
+                    />
+                  </UFormField>
+                  <UFormField
+                    label="Khusus item tertentu"
+                    class="sm:col-span-2"
+                  >
+                    <UInput
+                      v-model="ed.manfaat.item"
+                      class="w-full"
+                      placeholder="Kosong = semua menu"
+                    />
+                  </UFormField>
+                </template>
+                <template v-else-if="ed.manfaat.t === 'potong'">
+                  <UFormField
+                    label="Potongan"
+                    :error="err('manfaat.n')"
+                  >
+                    <AppNominal
+                      :model-value="ed.manfaat.n"
+                      class="w-full"
+                      @update:model-value="v => ed!.manfaat.n = angka(v)"
+                    />
+                  </UFormField>
+                  <UFormField label="Khusus item tertentu">
+                    <UInput
+                      v-model="ed.manfaat.item"
+                      class="w-full"
+                      placeholder="Kosong = semua menu"
+                    />
+                  </UFormField>
+                </template>
+                <template v-else-if="ed.manfaat.t === 'gratis'">
+                  <UFormField
+                    label="Item gratis"
+                    :error="err('manfaat.item')"
+                  >
+                    <UInput
+                      v-model="ed.manfaat.item"
+                      class="w-full"
+                      placeholder="Kopi susu regular"
+                    />
+                  </UFormField>
+                  <UFormField label="Jumlah">
+                    <UInput
+                      :model-value="ed.manfaat.qty"
+                      class="w-full"
+                      inputmode="numeric"
+                      @update:model-value="v => ed!.manfaat.qty = angka(v) ?? 1"
+                    />
+                  </UFormField>
+                </template>
+                <template v-else-if="ed.manfaat.t === 'bxgy'">
+                  <UFormField
+                    label="Item"
+                    class="sm:col-span-2"
+                    :error="err('manfaat.item')"
+                  >
+                    <UInput
+                      v-model="ed.manfaat.item"
+                      class="w-full"
+                      placeholder="mocktail"
+                    />
+                  </UFormField>
+                  <UFormField label="Beli">
+                    <UInput
+                      :model-value="ed.manfaat.beli"
+                      class="w-full"
+                      inputmode="numeric"
+                      @update:model-value="v => ed!.manfaat.beli = angka(v) ?? 1"
+                    />
+                  </UFormField>
+                  <UFormField label="Gratis">
+                    <UInput
+                      :model-value="ed.manfaat.dapat"
+                      class="w-full"
+                      inputmode="numeric"
+                      @update:model-value="v => ed!.manfaat.dapat = angka(v) ?? 1"
+                    />
+                  </UFormField>
+                </template>
+                <template v-else-if="ed.manfaat.t === 'paket'">
+                  <UFormField
+                    label="Isi paket"
+                    class="sm:col-span-2"
+                    :error="err('manfaat.item')"
+                  >
+                    <UInput
+                      v-model="ed.manfaat.item"
+                      class="w-full"
+                      placeholder="Pizza Romana + 4 minuman"
+                    />
+                  </UFormField>
+                  <UFormField
+                    label="Harga promo"
+                    :error="err('manfaat.n')"
+                  >
+                    <AppNominal
+                      :model-value="ed.manfaat.n"
+                      class="w-full"
+                      @update:model-value="v => ed!.manfaat.n = angka(v)"
+                    />
+                  </UFormField>
+                  <UFormField
+                    label="Harga normal"
+                    :error="err('manfaat.normal')"
+                  >
+                    <AppNominal
+                      :model-value="ed.manfaat.normal"
+                      class="w-full"
+                      @update:model-value="v => ed!.manfaat.normal = angka(v)"
+                    />
+                  </UFormField>
+                </template>
+                <template v-else>
+                  <UFormField
+                    label="Jumlah poin"
+                    :error="err('manfaat.n')"
+                  >
+                    <UInput
+                      :model-value="String(ed.manfaat.n ?? '')"
+                      class="w-full"
+                      inputmode="numeric"
+                      placeholder="50"
+                      @update:model-value="v => ed!.manfaat.n = angka(v)"
+                    />
+                  </UFormField>
+                  <UFormField
+                    label="Hadiah"
+                    :error="err('manfaat.item')"
+                  >
+                    <UInput
+                      v-model="ed.manfaat.item"
+                      class="w-full"
+                      placeholder="1 kopi susu regular"
+                    />
+                  </UFormField>
+                </template>
+                <UFormField
+                  v-if="['gratis', 'bxgy', 'poin'].includes(ed.manfaat.t)"
+                  label="HPP per pemakaian"
+                  help="Modal bahan untuk item gratisnya. Hanya terlihat Manajemen, Marketing, dan Finance."
+                  :error="err('hpp')"
+                >
+                  <AppNominal
+                    :model-value="ed.hpp"
+                    class="w-full"
+                    @update:model-value="v => ed!.hpp = angka(v)"
+                  />
+                </UFormField>
+              </div>
+            </AppPanel>
+
+            <AppPanel
+              v-if="butuhMitra"
+              v-show="langkah === 'mitra'"
+              :title="ed.jenis === 'sponsor' ? 'Event dan mitra' : 'Mitra atau komunitas'"
             >
-              {{ err('hari') }}
-            </p>
-            <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
-              Jam
-            </p>
-            <PromoPil
-              :options="opsiJam"
-              :aktif="v => (jamAtur ? 'atur' : jamAktif) === v"
-              @pilih="gantiJam"
-            />
-            <div
-              v-if="ed.syarat.jam && (jamAtur || jamAktif === 'atur')"
-              class="mt-3 grid grid-cols-2 gap-3"
-            >
-              <UFormField
-                label="Dari jam"
-                :error="err('syarat.jam.0')"
+              <div class="grid gap-3 sm:grid-cols-2">
+                <UFormField
+                  label="Mitra"
+                  class="sm:col-span-2"
+                  :error="err('mitra')"
+                >
+                  <div class="flex gap-2">
+                    <USelect
+                      v-model="ed.mitra"
+                      :items="opsiMitra"
+                      class="min-w-0 flex-1"
+                      placeholder="Pilih mitra"
+                    />
+                    <UButton
+                      color="neutral"
+                      variant="outline"
+                      icon="i-lucide-plus"
+                      @click="mitraBuka = true"
+                    >
+                      Baru
+                    </UButton>
+                  </div>
+                </UFormField>
+                <template v-if="ed.jenis === 'sponsor'">
+                  <UFormField label="Nama event">
+                    <UInput
+                      v-model="ed.event.nama"
+                      class="w-full"
+                    />
+                  </UFormField>
+                  <UFormField label="Tanggal event">
+                    <AppTanggal
+                      v-model="ed.event.tgl"
+                      class="w-full"
+                    />
+                  </UFormField>
+                  <UFormField
+                    label="Lokasi"
+                    class="sm:col-span-2"
+                  >
+                    <UInput
+                      v-model="ed.event.lokasi"
+                      class="w-full"
+                    />
+                  </UFormField>
+                </template>
+              </div>
+              <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
+                Yang kita dapat sebagai imbalan
+              </p>
+              <div
+                v-for="(b, i) in ed.balik"
+                :key="i"
+                class="mb-2 flex gap-2"
               >
-                <AppJam
-                  v-model="ed.syarat.jam[0]"
-                  class="w-full"
+                <UInput
+                  v-model="b.t"
+                  class="flex-1"
+                  :aria-label="`Imbalan ${i + 1}`"
                 />
-              </UFormField>
-              <UFormField label="Sampai jam">
-                <AppJam
-                  v-model="ed.syarat.jam[1]"
-                  class="w-full"
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  icon="i-lucide-x"
+                  aria-label="Hapus imbalan"
+                  @click="ed!.balik.splice(i, 1)"
                 />
-              </UFormField>
-            </div>
-            <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
-              Tidak berlaku pada tanggal
-            </p>
-            <div class="flex flex-wrap items-center gap-2">
-              <AppTanggal
-                v-model="kecuali"
-                class="w-48"
-              />
+              </div>
               <UButton
-                color="neutral"
-                variant="outline"
-                :disabled="!kecuali"
-                @click="tambahKecuali"
-              >
-                Tambah
-              </UButton>
-              <UButton
-                v-for="t in ed.syarat.kecuali"
-                :key="t"
                 size="sm"
                 color="neutral"
-                variant="soft"
-                trailing-icon="i-lucide-x"
-                :aria-label="`Hapus ${tglPromo(t)}`"
-                @click="ed!.syarat.kecuali = ed!.syarat.kecuali.filter(x => x !== t)"
+                variant="outline"
+                icon="i-lucide-plus"
+                @click="ed!.balik.push({ t: '', ok: false })"
               >
-                {{ tglPromo(t) }}
+                Tambah imbalan
               </UButton>
-            </div>
-          </AppPanel>
+              <p class="mt-1.5 text-xs text-muted">
+                Contoh: logo di backdrop, sebutan di story, booth, data peserta. Bisa dicentang setelah diterima.
+              </p>
+            </AppPanel>
 
-          <AppPanel :title="`${nomor[4]}. Syarat`">
-            <div class="grid gap-3 sm:grid-cols-2">
-              <UFormField label="Minimum belanja">
-                <AppNominal
-                  :model-value="ed.syarat.min"
-                  class="w-full"
-                  placeholder="Tanpa minimum"
-                  @update:model-value="v => ed!.syarat.min = angka(v)"
-                />
-              </UFormField>
-              <UFormField
-                v-if="ed.jenis === 'ultah'"
-                label="Jarak dari tanggal ulang tahun (hari)"
-                help="3 artinya H-3 sampai H+3. 0 artinya tepat di harinya."
-              >
-                <UInput
-                  :model-value="ed.syarat.ultah ?? 0"
-                  class="w-full"
-                  inputmode="numeric"
-                  @update:model-value="v => ed!.syarat.ultah = angka(v) ?? 0"
-                />
-              </UFormField>
-              <UFormField
-                label="Bukti yang dicek kasir"
-                class="sm:col-span-2"
-              >
-                <UInput
-                  v-model="ed.syarat.bukti"
-                  class="w-full"
-                  placeholder="Contoh: KTP, kartu member, kartu mahasiswa"
-                />
-              </UFormField>
-            </div>
-            <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
-              Berlaku untuk
-            </p>
-            <PromoPil
-              :options="opsiKanal"
-              :aktif="k => ed!.syarat.kanal.includes(k)"
-              @pilih="k => ed!.syarat.kanal = alih(ed!.syarat.kanal, k)"
-            />
-            <p
-              v-if="err('kanal')"
-              class="mt-1 text-sm text-error"
-              role="alert"
+            <AppPanel
+              v-show="langkah === 'kapan'"
+              title="Kapan berlaku"
             >
-              {{ err('kanal') }}
-            </p>
-            <UCheckbox
-              v-model="ed.syarat.member"
-              class="mt-4"
-              label="Khusus member reservasi"
-              description="Kasir mengisi nomor HP tamu; yang belum terdaftar ditolak. Member didaftarkan di Input Reservasi."
-            />
-            <UCheckbox
-              v-model="ed.syarat.gabung"
-              class="mt-4"
-              label="Boleh digabung dengan promo lain"
-            />
-            <UFormField
-              label="Ketentuan tambahan"
-              class="mt-3"
-            >
-              <UTextarea
-                v-model="ed.syarat.catatan"
-                class="w-full"
-                :rows="3"
-                placeholder="Satu ketentuan per baris"
+              <div class="grid gap-3 sm:grid-cols-2">
+                <UFormField
+                  label="Mulai"
+                  :error="err('mulai')"
+                >
+                  <AppTanggal
+                    v-model="ed.mulai"
+                    class="w-full"
+                  />
+                </UFormField>
+                <UFormField
+                  label="Selesai"
+                  :error="err('selesai')"
+                >
+                  <AppTanggal
+                    v-model="ed.selesai"
+                    class="w-full"
+                  />
+                </UFormField>
+              </div>
+              <template v-if="ed.jenis === 'hari'">
+                <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
+                  Isi cepat dari hari spesial
+                </p>
+                <PromoPil
+                  :options="hariDepan(st, kini, 8).map(h => ({ value: `${h.t}|${h.n}`, label: `${h.n}, ${tglPromo(h.t)}${h.kira ? ' (perkiraan)' : ''}` }))"
+                  :aktif="v => ed!.mulai === v.split('|')[0] && ed!.selesai === v.split('|')[0]"
+                  @pilih="v => hariSpesialPilih(v.split('|')[0]!, v.split('|')[1]!)"
+                />
+              </template>
+              <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
+                Hari
+              </p>
+              <PromoPil
+                :options="opsiHari"
+                :aktif="d => ed!.syarat.hari.includes(d)"
+                @pilih="d => ed!.syarat.hari = alih(ed!.syarat.hari, d).sort()"
               />
-            </UFormField>
-          </AppPanel>
+              <p
+                v-if="err('hari')"
+                class="mt-1 text-sm text-error"
+                role="alert"
+              >
+                {{ err('hari') }}
+              </p>
+              <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
+                Jam
+              </p>
+              <PromoPil
+                :options="opsiJam"
+                :aktif="v => (jamAtur ? 'atur' : jamAktif) === v"
+                @pilih="gantiJam"
+              />
+              <div
+                v-if="ed.syarat.jam && (jamAtur || jamAktif === 'atur')"
+                class="mt-3 grid grid-cols-2 gap-3"
+              >
+                <UFormField
+                  label="Dari jam"
+                  :error="err('syarat.jam.0')"
+                >
+                  <AppJam
+                    v-model="ed.syarat.jam[0]"
+                    class="w-full"
+                  />
+                </UFormField>
+                <UFormField label="Sampai jam">
+                  <AppJam
+                    v-model="ed.syarat.jam[1]"
+                    class="w-full"
+                  />
+                </UFormField>
+              </div>
+              <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
+                Libur promo (opsional)
+              </p>
+              <p class="-mt-1 mb-1.5 text-sm text-muted">
+                Promo tidak bisa dipakai pada tanggal ini, misalnya malam tahun baru. Pilih tanggalnya, lalu tekan Tambah tanggal.
+              </p>
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Only days inside the promo period: a day outside it would change nothing. -->
+                <AppTanggal
+                  v-model="kecuali"
+                  class="w-48"
+                  :min="ed.mulai"
+                  :max="ed.selesai"
+                  :mulai="ed.mulai"
+                  :disabled="!ed.mulai || !ed.selesai"
+                  :placeholder="ed.mulai && ed.selesai ? 'Pilih tanggal' : 'Isi Mulai dan Selesai'"
+                />
+                <UButton
+                  color="neutral"
+                  variant="outline"
+                  :disabled="!kecuali"
+                  @click="tambahKecuali"
+                >
+                  Tambah tanggal
+                </UButton>
+                <UButton
+                  v-for="t in ed.syarat.kecuali"
+                  :key="t"
+                  size="sm"
+                  color="neutral"
+                  variant="soft"
+                  trailing-icon="i-lucide-x"
+                  :aria-label="`Hapus ${tglPromo(t)}`"
+                  @click="ed!.syarat.kecuali = ed!.syarat.kecuali.filter(x => x !== t)"
+                >
+                  {{ tglPromo(t) }}
+                </UButton>
+              </div>
+            </AppPanel>
 
-          <AppPanel :title="`${nomor[5]}. Kuota dan kode`">
-            <div class="grid gap-3 sm:grid-cols-3">
-              <UFormField
-                label="Kuota total"
-                :error="err('kuota.total')"
+            <AppPanel
+              v-show="langkah === 'syarat'"
+              title="Syarat"
+            >
+              <div class="grid gap-3 sm:grid-cols-2">
+                <UFormField label="Minimum belanja">
+                  <AppNominal
+                    :model-value="ed.syarat.min"
+                    class="w-full"
+                    placeholder="Tanpa minimum"
+                    @update:model-value="v => ed!.syarat.min = angka(v)"
+                  />
+                </UFormField>
+                <UFormField
+                  v-if="ed.jenis === 'ultah'"
+                  label="Jarak dari tanggal ulang tahun (hari)"
+                  help="3 artinya H-3 sampai H+3. 0 artinya tepat di harinya."
+                >
+                  <UInput
+                    :model-value="ed.syarat.ultah ?? 0"
+                    class="w-full"
+                    inputmode="numeric"
+                    @update:model-value="v => ed!.syarat.ultah = angka(v) ?? 0"
+                  />
+                </UFormField>
+                <UFormField
+                  label="Bukti yang dicek kasir"
+                  class="sm:col-span-2"
+                >
+                  <UInput
+                    v-model="ed.syarat.bukti"
+                    class="w-full"
+                    placeholder="Contoh: KTP, kartu member, kartu mahasiswa"
+                  />
+                </UFormField>
+              </div>
+              <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
+                Berlaku untuk
+              </p>
+              <PromoPil
+                :options="opsiKanal"
+                :aktif="k => ed!.syarat.kanal.includes(k)"
+                @pilih="k => ed!.syarat.kanal = alih(ed!.syarat.kanal, k)"
+              />
+              <p
+                v-if="err('kanal')"
+                class="mt-1 text-sm text-error"
+                role="alert"
               >
-                <UInput
-                  :model-value="String(ed.kuota.total ?? '')"
-                  class="w-full"
-                  inputmode="numeric"
-                  placeholder="100"
-                  @update:model-value="v => ed!.kuota.total = angka(v)"
-                />
-              </UFormField>
-              <UFormField label="Maksimal per hari">
-                <UInput
-                  :model-value="String(ed.kuota.hari ?? '')"
-                  class="w-full"
-                  inputmode="numeric"
-                  placeholder="Tanpa batas"
-                  @update:model-value="v => ed!.kuota.hari = angka(v)"
-                />
-              </UFormField>
-              <UFormField label="Maksimal per orang">
-                <UInput
-                  :model-value="String(ed.kuota.orang ?? '')"
-                  class="w-full"
-                  inputmode="numeric"
-                  placeholder="Tanpa batas"
-                  @update:model-value="v => ed!.kuota.orang = angka(v)"
-                />
-              </UFormField>
-            </div>
-            <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
-              Kode
-            </p>
-            <PromoPil
-              :options="[{ value: 'tanpa' as const, label: 'Tanpa kode' }, { value: 'umum' as const, label: 'Satu kode untuk semua' }, { value: 'unik' as const, label: 'Kode unik per voucher' }]"
-              :aktif="k => ed!.kodeMode === k"
-              @pilih="k => ed!.kodeMode = k"
-            />
-            <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                {{ err('kanal') }}
+              </p>
+              <UCheckbox
+                v-model="ed.syarat.member"
+                class="mt-4"
+                label="Khusus member reservasi"
+                description="Kasir mengisi nomor HP tamu; yang belum terdaftar ditolak. Member didaftarkan di Input Reservasi."
+              />
+              <UCheckbox
+                v-model="ed.syarat.gabung"
+                class="mt-4"
+                label="Boleh digabung dengan promo lain"
+              />
               <UFormField
-                v-if="ed.kodeMode === 'umum'"
-                label="Kode promo"
-                :error="err('kodeUmum')"
+                label="Ketentuan tambahan"
+                class="mt-3"
               >
-                <UInput
-                  v-model="ed.kodeUmum"
+                <UTextarea
+                  v-model="ed.syarat.catatan"
                   class="w-full"
-                  placeholder="NGOPIYUK"
-                  :ui="{ base: 'uppercase' }"
+                  :rows="3"
+                  placeholder="Satu ketentuan per baris"
                 />
               </UFormField>
-              <UFormField
-                v-else-if="ed.kodeMode === 'unik'"
-                label="Awalan kode"
-                help="Kode dibuat otomatis sebanyak kuota saat program terbit. Tiap kode hanya bisa dipakai sekali."
-              >
-                <UInput
-                  v-model="ed.awalan"
-                  class="w-full"
-                  placeholder="HYR"
-                  :maxlength="6"
-                  :ui="{ base: 'uppercase' }"
-                />
-              </UFormField>
-            </div>
-          </AppPanel>
+            </AppPanel>
 
-          <AppPanel
-            :title="`${nomor[6]}. Siapa yang harus tahu`"
-            description="Divisi yang dipilih melihat program ini dan diminta konfirmasi baca."
+            <AppPanel
+              v-show="langkah === 'kuota'"
+              title="Kuota dan kode"
+            >
+              <div class="grid gap-3 sm:grid-cols-3">
+                <UFormField
+                  label="Kuota total"
+                  :error="err('kuota.total')"
+                >
+                  <UInput
+                    :model-value="String(ed.kuota.total ?? '')"
+                    class="w-full"
+                    inputmode="numeric"
+                    placeholder="100"
+                    @update:model-value="v => ed!.kuota.total = angka(v)"
+                  />
+                </UFormField>
+                <UFormField label="Maksimal per hari">
+                  <UInput
+                    :model-value="String(ed.kuota.hari ?? '')"
+                    class="w-full"
+                    inputmode="numeric"
+                    placeholder="Tanpa batas"
+                    @update:model-value="v => ed!.kuota.hari = angka(v)"
+                  />
+                </UFormField>
+                <UFormField label="Maksimal per orang">
+                  <UInput
+                    :model-value="String(ed.kuota.orang ?? '')"
+                    class="w-full"
+                    inputmode="numeric"
+                    placeholder="Tanpa batas"
+                    @update:model-value="v => ed!.kuota.orang = angka(v)"
+                  />
+                </UFormField>
+              </div>
+              <p class="mt-4 mb-1.5 text-sm font-semibold text-muted">
+                Kode
+              </p>
+              <PromoPil
+                :options="[{ value: 'tanpa' as const, label: 'Tanpa kode' }, { value: 'umum' as const, label: 'Satu kode untuk semua' }, { value: 'unik' as const, label: 'Kode unik per voucher' }]"
+                :aktif="k => ed!.kodeMode === k"
+                @pilih="k => ed!.kodeMode = k"
+              />
+              <div class="mt-3 grid gap-3 sm:grid-cols-2">
+                <UFormField
+                  v-if="ed.kodeMode === 'umum'"
+                  label="Kode promo"
+                  :error="err('kodeUmum')"
+                >
+                  <UInput
+                    v-model="ed.kodeUmum"
+                    class="w-full"
+                    placeholder="NGOPIYUK"
+                    :ui="{ base: 'uppercase' }"
+                  />
+                </UFormField>
+                <UFormField
+                  v-else-if="ed.kodeMode === 'unik'"
+                  label="Awalan kode"
+                  help="Kode dibuat otomatis sebanyak kuota saat program terbit. Tiap kode hanya bisa dipakai sekali."
+                >
+                  <UInput
+                    v-model="ed.awalan"
+                    class="w-full"
+                    placeholder="HYR"
+                    :maxlength="6"
+                    :ui="{ base: 'uppercase' }"
+                  />
+                </UFormField>
+              </div>
+            </AppPanel>
+
+            <AppPanel
+              v-show="langkah === 'tim'"
+              title="Siapa yang harus tahu"
+              description="Divisi yang dipilih melihat program ini dan diminta konfirmasi baca."
+            >
+              <PromoPil
+                :options="opsiDivisi"
+                :aktif="d => ed!.div.includes(d)"
+                @pilih="d => ed!.div = alih(ed!.div, d)"
+              />
+              <p
+                v-if="err('div')"
+                class="mt-1 text-sm text-error"
+                role="alert"
+              >
+                {{ err('div') }}
+              </p>
+              <UFormField
+                v-for="d in ed.div.filter(x => DIVISI_PROMO[x])"
+                :key="d"
+                :label="`Tugas ${DIVISI_PROMO[d]}`"
+                class="mt-3"
+              >
+                <UTextarea
+                  v-model="ed.instr[d]"
+                  class="w-full"
+                  autoresize
+                  :rows="d === 'kasir' ? 4 : 2"
+                  :placeholder="autoInstr(ed, d)"
+                />
+              </UFormField>
+              <p class="mt-2 text-xs text-muted">
+                Kosongkan untuk memakai tugas otomatis yang terlihat abu-abu.
+              </p>
+              <UCheckbox
+                v-model="ed.publik"
+                class="mt-3"
+                label="Tampilkan di halaman tamu"
+              />
+            </AppPanel>
+          </div>
+
+          <p
+            v-if="salah.length"
+            class="mt-2 text-sm font-semibold text-error"
+            role="alert"
           >
-            <PromoPil
-              :options="opsiDivisi"
-              :aktif="d => ed!.div.includes(d)"
-              @pilih="d => ed!.div = alih(ed!.div, d)"
+            {{ salah.length }} isian perlu dilengkapi: {{ salah.map(x => x[1]).join('; ') }}.
+          </p>
+          <!-- Stays in sight: at the foot of the column on a wide screen, stuck to the bottom on a small one. -->
+          <div class="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-default bg-muted py-3 lg:static">
+            <UButton
+              label="Kembali"
+              icon="i-lucide-chevron-left"
+              color="neutral"
+              variant="outline"
+              :disabled="urutan <= 0"
+              @click="geserLangkah(-1)"
             />
-            <p
-              v-if="err('div')"
-              class="mt-1 text-sm text-error"
-              role="alert"
-            >
-              {{ err('div') }}
-            </p>
-            <UFormField
-              v-for="d in ed.div.filter(x => DIVISI_PROMO[x])"
-              :key="d"
-              :label="`Tugas ${DIVISI_PROMO[d]}`"
-              class="mt-3"
-            >
-              <UTextarea
-                v-model="ed.instr[d]"
-                class="w-full"
-                autoresize
-                :rows="d === 'kasir' ? 4 : 2"
-                :placeholder="autoInstr(ed, d)"
-              />
-            </UFormField>
-            <p class="mt-2 text-xs text-muted">
-              Kosongkan untuk memakai tugas otomatis yang terlihat abu-abu.
-            </p>
-            <UCheckbox
-              v-model="ed.publik"
-              class="mt-3"
-              label="Tampilkan di halaman tamu"
+            <UButton
+              label="Lanjut"
+              trailing-icon="i-lucide-chevron-right"
+              color="neutral"
+              variant="outline"
+              :disabled="urutan >= daftarLangkah.length - 1"
+              @click="geserLangkah(1)"
             />
-          </AppPanel>
+            <span class="grow" />
+            <UButton
+              v-if="!terbit"
+              color="neutral"
+              variant="outline"
+              :loading="sibuk"
+              @click="simpan(true)"
+            >
+              Simpan draft
+            </UButton>
+            <UButton
+              :loading="sibuk"
+              @click="simpan(false)"
+            >
+              {{ labelKirim }}
+            </UButton>
+          </div>
         </div>
 
-        <aside class="min-w-0 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto">
+        <aside class="min-h-0 min-w-0 lg:overflow-y-auto">
           <p class="mb-2 text-sm font-semibold text-muted">
             Yang dilihat tim
           </p>
@@ -894,16 +1024,6 @@ const keterangan = computed(() => (!ed.value
             :kini="kini"
             pv
           />
-          <AppPanel title="Syarat di halaman tamu">
-            <ul class="list-disc space-y-1 ps-5 text-sm text-muted">
-              <li
-                v-for="x in (ed.mulai && ed.selesai ? snk(ed) : ['Isi tanggal dulu'])"
-                :key="x"
-              >
-                {{ x }}
-              </li>
-            </ul>
-          </AppPanel>
           <AppPanel title="Biaya kalau semua kuota terpakai">
             <template v-if="risiko">
               <p class="font-display text-2xl font-extrabold text-highlighted num">
@@ -936,32 +1056,16 @@ const keterangan = computed(() => (!ed.value
               </p>
             </template>
           </AppPanel>
-          <p
-            v-if="salah.length"
-            class="mb-3 text-sm font-semibold text-error"
-            role="alert"
-          >
-            {{ salah.length }} isian perlu dilengkapi: {{ salah.map(x => x[1]).join('; ') }}.
-          </p>
-          <div class="flex flex-wrap gap-2 pb-4">
-            <UButton
-              v-if="!terbit"
-              size="lg"
-              color="neutral"
-              variant="outline"
-              :loading="sibuk"
-              @click="simpan(true)"
-            >
-              Simpan draft
-            </UButton>
-            <UButton
-              size="lg"
-              :loading="sibuk"
-              @click="simpan(false)"
-            >
-              {{ labelKirim }}
-            </UButton>
-          </div>
+          <AppPanel title="Syarat di halaman tamu">
+            <ul class="list-disc space-y-1 ps-5 text-sm text-muted">
+              <li
+                v-for="x in (ed.mulai && ed.selesai ? snk(ed) : ['Isi tanggal dulu'])"
+                :key="x"
+              >
+                {{ x }}
+              </li>
+            </ul>
+          </AppPanel>
         </aside>
       </div>
 
