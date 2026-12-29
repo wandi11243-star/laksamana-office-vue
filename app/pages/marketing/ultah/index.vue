@@ -29,7 +29,7 @@ import { SAMPAI_ULTAH, bacaUsulanHadiahMkt, kelompokUltah, pesanMenjelangUltah }
 definePageMeta({ access: ['marketing'] })
 
 const { data: st, error } = useStateMkt()
-const { saya } = useAksesMkt()
+const { saya, canView } = useAksesMkt()
 const {
   hari, clients, baris, belumLengkap, bolehUbah, selesai, tingkat, pernahDeal, pesan, pesanHut, pesanUntuk, sibuk,
   catatUcapan, batalUcapan, ubahHadiah, simpanPesan,
@@ -48,11 +48,10 @@ function hitungIsi(isi: BarisUltah[]) {
   const orang = isi.length - hut
   return [orang && `${orang} orang`, hut && `${hut} perusahaan`].filter(Boolean).join(' · ') || undefined
 }
-const jumlah = (dari: number, sampai: number) => tersaring.value.filter(b => b.sisa >= dari && b.sisa <= sampai).length
-const hariIniN = computed(() => jumlah(0, 0))
-const belumUcap = computed(() => tersaring.value.filter(b => b.sisa === 0 && !b.catatan?.ucap).length)
-const terisi = computed(() => clients.value.length - belumLengkap.value.length)
 const eventAkhir = (c: ClientMkt) => selesai(c).map(e => String(e.tanggal ?? '')).sort().at(-1) || undefined
+
+// The calendar sits outside MarketingGerbang (beside the title), so it waits for the data here.
+const siap = computed(() => clients.value.length > 0 && canView('crm'))
 
 // ---- Kanban: the same rows in columns of today, 7 and 30 days ----
 const tampilan = useTampilanMkt('ultah')
@@ -116,6 +115,12 @@ const isiBaris = (b: BarisUltah) => ({
         size="sm"
         aria-label="Tampilan"
       />
+      <AppSeg
+        v-model="jenis"
+        :options="OPSI_JENIS_KLIEN_MKT"
+        size="sm"
+        aria-label="Jenis klien"
+      />
       <UButton
         v-if="bolehUbah"
         label="Tambah klien"
@@ -142,6 +147,18 @@ const isiBaris = (b: BarisUltah) => ({
       />
     </template>
 
+    <template
+      v-if="siap"
+      #sudut
+    >
+      <UlangTahunKalender
+        :clients="klienKalender"
+        :hari="hari"
+        class="mb-4 lg:-mt-16"
+        @lihat="lihat"
+      />
+    </template>
+
     <MarketingGerbang
       layar="crm"
       tetap
@@ -154,48 +171,6 @@ const isiBaris = (b: BarisUltah) => ({
         :title="`Gagal memuat data klien: ${apiErrorMessage(error)}`"
         class="mb-5"
       />
-
-      <AppSeg
-        v-model="jenis"
-        :options="OPSI_JENIS_KLIEN_MKT"
-        size="sm"
-        aria-label="Jenis klien"
-        class="mb-4"
-      />
-
-      <AppStatGrid
-        :count="4"
-        ringkas
-      >
-        <AppStat
-          label="Hari ini"
-          :value="hariIniN"
-          icon="i-lucide-cake"
-          :sub="!hariIniN ? 'tidak ada yang ulang tahun' : belumUcap ? `${belumUcap} belum diucapkan` : 'semua sudah diucapkan'"
-        />
-        <AppStat
-          label="7 hari ke depan"
-          :value="jumlah(1, 7)"
-          icon="i-lucide-calendar-days"
-          tone="info"
-          sub="mulai besok"
-        />
-        <AppStat
-          label="30 hari ke depan"
-          :value="jumlah(1, SAMPAI_ULTAH)"
-          icon="i-lucide-calendar-heart"
-          tone="success"
-          sub="mulai besok"
-        />
-        <AppStat
-          label="Tanggal lahir terisi"
-          :value="terisi"
-          :satuan="`/ ${clients.length}`"
-          icon="i-lucide-users"
-          tone="warning"
-          :sub="belumLengkap.length ? `${belumLengkap.length} klien belum terisi` : 'semua klien lengkap'"
-        />
-      </AppStatGrid>
 
       <AppKanban
         v-if="tampilan === 'kanban'"
@@ -215,51 +190,37 @@ const isiBaris = (b: BarisUltah) => ({
           />
         </template>
       </AppKanban>
-
       <div
-        class="grid items-start lg:gap-6"
-        :class="tampilan === 'daftar' ? 'lg:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)]' : 'lg:grid-cols-[minmax(0,34rem)]'"
+        v-if="tampilan === 'daftar'"
+        class="@container min-w-0"
       >
-        <div
-          v-if="tampilan === 'daftar'"
-          class="@container min-w-0"
+        <AppPanel
+          v-for="g in kelompok"
+          :key="g.key"
+          :title="g.judul"
+          :count="hitungIsi(g.isi)"
         >
-          <AppPanel
-            v-for="g in kelompok"
-            :key="g.key"
-            :title="g.judul"
-            :count="hitungIsi(g.isi)"
+          <p
+            v-if="!g.isi.length"
+            class="text-sm text-muted"
           >
-            <p
-              v-if="!g.isi.length"
-              class="text-sm text-muted"
-            >
-              Tidak ada klien atau perusahaan yang ulang tahun {{ g.key === 'hari-ini' ? 'hari ini' : `dalam ${g.judul}` }}.
-            </p>
-            <ul
-              v-else
-              class="divide-y divide-default lg:@3xl:grid lg:@3xl:grid-cols-[minmax(0,max-content)_auto_1fr] lg:@3xl:gap-x-8"
-            >
-              <UlangTahunBaris
-                v-for="b in g.isi"
-                :key="`${b.hut ? 'hut' : 'ultah'}:${b.c.id}`"
-                v-bind="isiBaris(b)"
-                @lihat="lihat(b.c.id)"
-                @ucap="catatUcapan(b)"
-                @batal="batalUcapan(b)"
-                @hadiah="(nilai, label) => ubahHadiah(b, nilai, label)"
-              />
-            </ul>
-          </AppPanel>
-        </div>
-
-        <div class="min-w-0">
-          <UlangTahunKalender
-            :clients="klienKalender"
-            :hari="hari"
-            @lihat="lihat"
-          />
-        </div>
+            Tidak ada klien atau perusahaan yang ulang tahun {{ g.key === 'hari-ini' ? 'hari ini' : `dalam ${g.judul}` }}.
+          </p>
+          <ul
+            v-else
+            class="divide-y divide-default lg:@3xl:grid lg:@3xl:grid-cols-[minmax(0,max-content)_auto_1fr] lg:@3xl:gap-x-8"
+          >
+            <UlangTahunBaris
+              v-for="b in g.isi"
+              :key="`${b.hut ? 'hut' : 'ultah'}:${b.c.id}`"
+              v-bind="isiBaris(b)"
+              @lihat="lihat(b.c.id)"
+              @ucap="catatUcapan(b)"
+              @batal="batalUcapan(b)"
+              @hadiah="(nilai, label) => ubahHadiah(b, nilai, label)"
+            />
+          </ul>
+        </AppPanel>
       </div>
     </MarketingGerbang>
 

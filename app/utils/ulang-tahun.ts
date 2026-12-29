@@ -154,21 +154,32 @@ export function ultahDiBulan(clients: ClientMkt[], bulan: string): Map<string, C
 // ---------------------------------------------------------------- the greeting
 
 /**
- * Before the day: an opening to offer a celebration, not the greeting (that waits for the day itself). Editable
- * in WhatsApp. Same wording as Antrian Follow Up › Acara tahunan.
+ * Before the day: congratulate on what is coming, then invite them to celebrate here (owner, 29 Dec 2026:
+ * cheerful and inviting; ask whether they are interested and for how many, and offer to arrange it all).
+ * Editable in WhatsApp. The age is left out when the birth year is unknown, and for a company.
  */
-export function pesanMenjelangUltah(b: Pick<BarisUltah, 'c' | 'hut' | 'tgl'>, pengirim: string, tanggal: string): string {
+export function pesanMenjelangUltah(b: Pick<BarisUltah, 'c' | 'hut' | 'tgl' | 'umur'>, pengirim: string, tanggal: string): string {
   const siapa = panggilanKlien(orangUltah(b.c)) || 'Kakak'
-  const saya = pengirim.trim() ? `saya ${pengirim.trim()}` : 'tim'
-  const acara = b.hut ? `HUT ${perusahaanMkt(b.c) || String(b.c.nama ?? '')}` : 'ulang tahun Kakak'
-  return `Halo ${siapa}, ${saya} dari Laksamana Muda. Sebentar lagi ${acara}, ${tanggal}. `
-    + `Apakah ada rencana merayakannya${b.hut ? ' bersama tim' : ''}? Kami siap bantu menyiapkan tempat dan paketnya.`
+  const pembuka = b.hut
+    ? `Wah, sebentar lagi ${perusahaanMkt(b.c) || String(b.c.nama ?? '')} merayakan HUT, tepatnya ${tanggal}! `
+    + 'Selamat ya, semoga makin sukses, makin kompak, dan terus bertumbuh. 🥳'
+    : `Wah, sebentar lagi ${siapa} ulang tahun${b.umur ? ` yang ke-${b.umur}` : ''}, tepatnya ${tanggal}! `
+      + 'Selamat ya, semoga makin sehat, makin bahagia, dan makin banyak hal seru di umur yang baru. 🥳'
+  const ajakan = b.hut
+    ? 'Momen seperti ini sayang kalau lewat begitu saja. Yuk rayakan bareng tim di Laksamana Muda! '
+    + 'Tertarik? Kira-kira berapa orang yang ikut? 🎂'
+    : 'Biar harinya makin berkesan, yuk rayakan di Laksamana Muda! Tertarik? Kira-kira mau ajak berapa orang? 🎂'
+  const saya = pengirim.trim() ? `${pengirim.trim()} - ` : 'Tim '
+  return `Halo ${siapa}! 🎉\n\n${pembuka}\n\n${ajakan}\n\n`
+    + 'Kalau berminat, balas chat ini saja ya. Kami bantu siapkan semuanya sampai acaranya beres, '
+    + `tinggal datang dan menikmati! ✨\n\nSalam hangat,\n${saya}Laksamana Muda`
 }
 
 /** Used until someone saves another text (`pesanUltah` in Marketing's settings). The emoji is part of the message. */
-export const PESAN_ULTAH_BAWAAN = 'Selamat ulang tahun, {panggilan}! 🎂\n\n'
-  + 'Terima kasih sudah jadi bagian dari Laksamana Muda. Semoga sehat, bahagia, dan dilancarkan semua rencananya. '
-  + 'Kalau mau dirayakan bareng orang terdekat, kabari kami ya.\n\n'
+export const PESAN_ULTAH_BAWAAN = 'Selamat ulang tahun, {panggilan}! 🎉🎂\n\n'
+  + 'Hari spesial nih! Semoga makin sehat, makin bahagia, dan semua rencananya lancar. 🥳\n\n'
+  + 'Sudah ada rencana merayakannya? Yuk rayakan di Laksamana Muda! Kira-kira mau ajak berapa orang? '
+  + 'Kabari kami ya, nanti kami bantu siapkan sampai beres. ✨\n\n'
   + 'Salam hangat,\nKeluarga Laksamana Muda'
 
 const SAPAAN = /^(bu|ibu|pak|bapak|bpk|kak|kakak|bang|mas|mbak|mba|ko|koh|ci|cici|dr|h|hj)\.?$/i
@@ -186,9 +197,10 @@ export function panggilanKlien(nama?: string): string {
 }
 
 /** Used until someone saves another text (`pesanHut` in Marketing's settings). The emoji is part of the message. */
-export const PESAN_HUT_BAWAAN = 'Selamat ulang tahun untuk {perusahaan}! 🎉\n\n'
-  + 'Terima kasih sudah mempercayakan acara-acaranya kepada Laksamana Muda. Semoga semakin sukses dan terus bertumbuh. '
-  + 'Kalau ingin merayakannya bersama tim, kabari kami ya.\n\n'
+export const PESAN_HUT_BAWAAN = 'Selamat ulang tahun untuk {perusahaan}! 🎉🎂\n\n'
+  + 'Terima kasih sudah jadi bagian dari Laksamana Muda. Semoga makin sukses, makin kompak, dan terus bertumbuh. 🥳\n\n'
+  + 'Yuk rayakan momennya bareng tim di Laksamana Muda! Tertarik? Kira-kira berapa orang yang ikut? '
+  + 'Kabari kami ya, nanti kami bantu siapkan sampai beres. ✨\n\n'
   + 'Salam hangat,\nKeluarga Laksamana Muda'
 
 /**
