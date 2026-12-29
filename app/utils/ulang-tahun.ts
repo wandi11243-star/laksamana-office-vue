@@ -64,8 +64,8 @@ export const orangUltah = (c: Pick<ClientMkt, 'nama' | 'perusahaan'> & { pic?: s
 export const namaBarisUltah = (b: Pick<BarisUltah, 'c' | 'hut'>) =>
   (b.hut ? perusahaanMkt(b.c) || String(b.c.nama ?? '') : orangUltah(b.c) || String(b.c.nama ?? ''))
 
-/** How far ahead the page looks: two months, so a gift can be prepared in time (owner, 25 Dec 2026). */
-export const SAMPAI_ULTAH = 60
+/** How far ahead the page looks: one month (the user, 29 Dec 2026: 60 and 90 days are too far off). */
+export const SAMPAI_ULTAH = 30
 
 /** Clients whose birthday falls within `sampai` days, the nearest first. */
 export function daftarUltah(clients: ClientMkt[], hari: string, sampai = SAMPAI_ULTAH): BarisUltah[] {
@@ -123,12 +123,12 @@ export function cocokSaringUltah(c: ClientMkt, saring: SaringUltah, hari: string
 
 export interface KelompokUltah { key: string, judul: string, isi: BarisUltah[] }
 
-/** The groups of the page. Only "Hari ini" stays when it is empty. */
+/** The groups of the page. "Hari ini", 7 and 30 days stay when empty (the user, 29 Dec 2026); "Besok" does not. */
 export function kelompokUltah(baris: BarisUltah[]): KelompokUltah[] {
   const g = (key: string, judul: string, dari: number, sampai: number) =>
     ({ key, judul, isi: baris.filter(b => b.sisa >= dari && b.sisa <= sampai) })
-  return [g('hari-ini', 'Hari ini', 0, 0), g('besok', 'Besok', 1, 1), g('minggu', '7 hari ke depan', 2, 7), g('bulan', '30 hari ke depan', 8, 30), g('dua-bulan', '60 hari ke depan', 31, SAMPAI_ULTAH)]
-    .filter(x => x.key === 'hari-ini' || x.isi.length)
+  return [g('hari-ini', 'Hari ini', 0, 0), g('besok', 'Besok', 1, 1), g('minggu', '7 hari ke depan', 2, 7), g('bulan', '30 hari ke depan', 8, SAMPAI_ULTAH)]
+    .filter(x => x.key !== 'besok' || x.isi.length)
 }
 
 /** The company anniversaries of one month (`YYYY-MM`), by day. */
@@ -152,6 +152,18 @@ export function ultahDiBulan(clients: ClientMkt[], bulan: string): Map<string, C
 }
 
 // ---------------------------------------------------------------- the greeting
+
+/**
+ * Before the day: an opening to offer a celebration, not the greeting (that waits for the day itself). Editable
+ * in WhatsApp. Same wording as Antrian Follow Up › Acara tahunan.
+ */
+export function pesanMenjelangUltah(b: Pick<BarisUltah, 'c' | 'hut' | 'tgl'>, pengirim: string, tanggal: string): string {
+  const siapa = panggilanKlien(orangUltah(b.c)) || 'Kakak'
+  const saya = pengirim.trim() ? `saya ${pengirim.trim()}` : 'tim'
+  const acara = b.hut ? `HUT ${perusahaanMkt(b.c) || String(b.c.nama ?? '')}` : 'ulang tahun Kakak'
+  return `Halo ${siapa}, ${saya} dari Laksamana Muda. Sebentar lagi ${acara}, ${tanggal}. `
+    + `Apakah ada rencana merayakannya${b.hut ? ' bersama tim' : ''}? Kami siap bantu menyiapkan tempat dan paketnya.`
+}
 
 /** Used until someone saves another text (`pesanUltah` in Marketing's settings). The emoji is part of the message. */
 export const PESAN_ULTAH_BAWAAN = 'Selamat ulang tahun, {panggilan}! 🎂\n\n'

@@ -701,9 +701,10 @@ export function urutMkt<T>(rows: T[], kolom: KolomMkt<T>[], s: UrutMkt | null): 
 const HARI3 = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
 
 /** "Sen, 7 Okt 2026" — a date ALWAYS names its day (fmtDate, :3473-3476). '' → "—". */
-export function tglMkt(d?: string): string {
+export function tglMkt(d?: string | number): string {
   if (!d) return '—'
-  const x = new Date(`${d.slice(0, 10)}T00:00:00`)
+  // the server stamps `createdAt` in milliseconds on a row it creates without one
+  const x = typeof d === 'number' ? new Date(d) : new Date(`${String(d).slice(0, 10)}T00:00:00`)
   if (Number.isNaN(x.getTime())) return '—'
   return `${HARI3[x.getDay()]}, ${x.getDate()} ${BLN[x.getMonth()]} ${x.getFullYear()}`
 }

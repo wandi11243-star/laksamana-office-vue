@@ -186,5 +186,8 @@ cek('umum: Deal dengan event terbuka menyarankan memilih event-nya', M.peringata
 cek('umum: Lost dengan event terbuka mengingatkan event-nya tetap terbuka', M.peringatanUmumMkt('Lost', true).includes('tetap terbuka'))
 cek('umum: Tertarik diperingatkan, Belum jawab tidak', M.peringatanUmumMkt('Tertarik / kebutuhan jelas', false) !== '' && M.peringatanUmumMkt('Belum jawab / masih pikir', false) === '')
 
+// a row the server created itself carries `createdAt` in milliseconds: the client card must not break on it
+cek('tanggal dari angka milidetik ditulis, bukan galat', M.tglMkt(Date.parse('2026-12-29T10:00:00+07:00')) === M.tglMkt('2026-12-29'))
+
 console.log(`\n${ok} OK, ${gagal} GAGAL\n`)
 process.exit(gagal ? 1 : 0)

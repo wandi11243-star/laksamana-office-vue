@@ -30,6 +30,8 @@ const props = defineProps<{
   /** False once today's safe limit is reached. */
   bolehKirim: boolean
   sibuk: boolean
+  /** A card on the Kanban board instead of a row of the list. */
+  kartu?: boolean
 }>()
 const emit = defineEmits<{ buka: [], kirim: [], lewati: [], batal: [], stop: [], catat: [] }>()
 
@@ -66,7 +68,11 @@ const kirim = () => setTimeout(() => emit('kirim'), 0)
   <!-- What to read close together: the send state beside the name, the PIC in the last line (28 Dec 2026, the user:
     rows "memanjang ke samping kanan"). From lg up a subgrid of the page's list: the text as wide as the widest row (at
     most 48rem), the buttons in one column right after it, not at the far right (28 Dec 2026, the owner). -->
-  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:px-5">
+  <component
+    :is="kartu ? 'div' : 'li'"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2"
+    :class="kartu ? 'rounded-lg border border-default bg-default p-3 shadow-panel' : 'px-4 py-2.5 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:px-5'"
+  >
     <button
       type="button"
       class="block min-w-0 flex-1 basis-full rounded-field text-left lg:max-w-3xl"
@@ -88,7 +94,8 @@ const kirim = () => setTimeout(() => emit('kirim'), 0)
       <!-- One line from lg up (the full text on hover); wraps on a phone. -->
       <span
         v-if="sub"
-        class="num mt-0.5 block text-sm break-words text-muted [overflow-wrap:anywhere] lg:truncate"
+        class="num mt-0.5 block text-sm break-words text-muted [overflow-wrap:anywhere]"
+        :class="!kartu && 'lg:truncate'"
         :title="sub"
       >{{ sub }}</span>
       <span
@@ -173,5 +180,5 @@ const kirim = () => setTimeout(() => emit('kirim'), 0)
         @click="emit('batal')"
       />
     </div>
-  </li>
+  </component>
 </template>

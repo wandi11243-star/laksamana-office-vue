@@ -469,7 +469,7 @@ async function simpan() {
       </UFormField>
       <UFormField
         label="Pengingat acara tahunan"
-        help="Nyalakan untuk acara yang memang diulang klien. Yang menyala muncul di Antrian Follow Up › Acara tahunan: yang setahun sekali 60 hari sebelumnya (bukber dan halal bihalal 90 hari), yang tiap 6 atau 3 bulan 21 hari, yang tiap bulan 7 hari. HUT perusahaan dan ulang tahun memakai tanggalnya sendiri. Untuk rapat, seminar, dan sejenisnya pilih bulannya; tanggal boleh kosong, nanti dihitung dari awal bulan."
+        help="Nyalakan untuk acara yang memang diulang klien. Yang menyala muncul di Antrian Follow Up › Acara tahunan: yang setahun sekali 90 hari sebelumnya, yang tiap 6 atau 3 bulan 21 hari, yang tiap bulan 7 hari. HUT perusahaan dan ulang tahun memakai tanggalnya sendiri. Untuk rapat, seminar, dan sejenisnya pilih bulannya; tanggal boleh kosong, nanti dihitung dari awal bulan."
         class="sm:col-span-2"
       >
         <ul

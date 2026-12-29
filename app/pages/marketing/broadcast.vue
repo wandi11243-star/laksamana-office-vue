@@ -110,6 +110,23 @@ const contohPesan = computed(() => {
   return k ? { untuk: c ? judulKlienMkt(c) : 'Bu Rina Wijaya', teks: isiPesanSiaranMkt(k.teks, c ?? { nama: 'Bu Rina Wijaya' }) } : null
 })
 
+// ---- Kanban: the broadcasts by whether anyone is still waiting, one broadcast's list by send state ----
+const tampilan = useTampilanMkt('broadcast')
+const kolomSiaran = computed(() => {
+  const semua = kampanye.value.map(k => ({ id: k.id, k, n: hitungSiaranMkt(barisKampanyeMkt(k, st.value.clients)) }))
+  return [
+    { id: 'jalan', title: 'Masih berjalan', items: semua.filter(x => x.n.antri > 0) },
+    { id: 'selesai', title: 'Selesai dikirim', items: semua.filter(x => !x.n.antri) },
+  ]
+})
+const kolomKirim = computed(() => ([
+  ['antri', 'Belum dikirim', ['antri']], ['terkirim', 'Sudah dikirim', ['terkirim', 'stop']], ['lewati', 'Dilewati', ['lewati', 'batal']],
+] as const).map(([id, title, status]) => ({
+  id,
+  title,
+  items: baris.value.filter(b => (status as readonly string[]).includes(b.status) && cocok(b)).map(b => ({ id: b.c.id, b })),
+})))
+
 // ---- marking: one client row per click (useSimpanKlienMkt), so two senders never collide ----
 const { sibuk, simpanKlien } = useSimpanKlienMkt()
 function tandai(b: BarisSiaranMkt, isi: KirimSiaranMkt | null, tambah: Partial<ClientMkt>, sukses: string, action: string) {
@@ -188,6 +205,12 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
     description="Kirim promo dan undangan ke klien yang sudah setuju, satu per satu lewat WhatsApp, tanpa ada yang terkirim dua kali."
   >
     <template #actions>
+      <AppSeg
+        v-model="tampilan"
+        :options="OPSI_TAMPILAN_MKT"
+        size="sm"
+        aria-label="Tampilan"
+      />
       <UButton
         v-if="bolehUbah"
         label="Buat broadcast"
@@ -306,6 +329,7 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
           <div class="space-y-3 border-b border-default p-4 lg:px-5">
             <div class="flex flex-wrap items-center gap-3">
               <AppSeg
+                v-if="tampilan === 'daftar'"
                 v-model="tab"
                 :options="opsiTab"
                 size="sm"
@@ -320,7 +344,7 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
                 class="w-full min-w-0 sm:w-auto sm:min-w-56 sm:flex-1"
               />
             </div>
-            <template v-if="tab === 'antri' && n.antri && bolehUbah">
+            <template v-if="(tab === 'antri' || tampilan === 'kanban') && n.antri && bolehUbah">
               <UAlert
                 v-if="!sisa"
                 color="warning"
@@ -339,12 +363,12 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
             </template>
           </div>
           <p
-            v-if="!isiTab.length"
+            v-if="tampilan === 'daftar' && !isiTab.length"
             class="p-8 text-center text-sm text-muted"
           >
             {{ kosong }}
           </p>
-          <template v-else>
+          <template v-else-if="tampilan === 'daftar'">
             <ul
               class="divide-y divide-default lg:grid lg:grid-cols-[minmax(0,max-content)_auto_1fr] lg:gap-x-8"
             >
@@ -372,6 +396,33 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
             />
           </template>
         </AppPanel>
+
+        <AppKanban
+          v-if="tampilan === 'kanban'"
+          :columns="kolomKirim"
+          :can-drag="false"
+          list-class="lg:max-h-[72dvh]"
+          class="mb-6"
+        >
+          <template #card="{ item }">
+            <MarketingSiaranBaris
+              :b="item.b"
+              :teks="isiPesanSiaranMkt(aktif.teks, item.b.c)"
+              :pic="namaUser(item.b.c.mktPIC)"
+              :tanda="tandaKlien(item.b.c.id)"
+              :boleh-ubah="bolehUbah"
+              :boleh-kirim="sisa > 0"
+              :sibuk="sibuk.has(item.b.c.id)"
+              kartu
+              @buka="lihat(item.b.c.id)"
+              @kirim="kirim(item.b)"
+              @lewati="lewati(item.b)"
+              @batal="batal(item.b)"
+              @stop="stop(item.b)"
+              @catat="catat(item.b.c.id)"
+            />
+          </template>
+        </AppKanban>
       </template>
 
       <!-- A link to a broadcast that was deleted, or dropped off the list. -->
@@ -402,7 +453,34 @@ const saranFu = computed(() => (aktif.value ? { nama: aktif.value.nama } : null)
           :actions="[{ label: 'Buka Database Klien', to: '/klien', color: 'neutral', variant: 'outline' }]"
         />
         <!-- A table from lg up, cards below; 10 a page (28 Dec 2026, compact lists). -->
+        <AppKanban
+          v-if="tampilan === 'kanban' && kampanye.length"
+          :columns="kolomSiaran"
+          :can-drag="false"
+          list-class="lg:max-h-[72dvh]"
+          class="mb-6"
+        >
+          <template #card="{ item }">
+            <button
+              type="button"
+              class="block w-full rounded-lg border border-default bg-default p-3 text-left shadow-panel hover:border-accented"
+              :aria-label="`Buka broadcast ${item.k.nama}`"
+              @click="kId = item.k.id"
+            >
+              <span class="block font-semibold break-words text-highlighted [overflow-wrap:anywhere]">{{ item.k.nama }}</span>
+              <span class="mt-0.5 block text-xs break-words text-muted">{{ item.k.asal }} · {{ tanggal(item.k.dibuat) }}{{ item.k.oleh ? ` oleh ${item.k.oleh}` : '' }}</span>
+              <span class="mt-2 block h-1.5 overflow-hidden rounded-full bg-muted">
+                <span
+                  class="block h-full rounded-full bg-success"
+                  :style="{ width: `${persen(item.n.terkirim, item.n.total)}%` }"
+                />
+              </span>
+              <span class="num mt-1 block text-xs text-muted">Terkirim {{ item.n.terkirim }} / {{ item.n.total }}{{ item.n.antri ? ` · ${item.n.antri} belum dikirim` : '' }}</span>
+            </button>
+          </template>
+        </AppKanban>
         <AppPanel
+          v-else
           flush
           title="Semua broadcast"
           :count="kampanye.length || undefined"

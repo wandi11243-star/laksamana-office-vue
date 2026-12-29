@@ -61,14 +61,14 @@ const klien = [
   { id: 'j', nama: 'Indra' },
 ]
 const d = U.daftarUltah(klien, '2026-12-21')
-cek('terdekat dulu, lalu nama; tanpa tanggal tidak ikut', d.map(x => `${x.c.nama} ${x.sisa}`), ['Ani 0', 'Zaki 0', 'Budi 1', 'Citra 7', 'Dewi 8', 'Eko 30', 'Feri 31'])
+cek('terdekat dulu, lalu nama; tanpa tanggal tidak ikut', d.map(x => `${x.c.nama} ${x.sisa}`), ['Ani 0', 'Zaki 0', 'Budi 1', 'Citra 7', 'Dewi 8', 'Eko 30'])
 const jauh = n => ({ id: `j${n}`, nama: `J${n}`, birthday: `1990${new Date(Date.parse('2026-12-21') + n * 86_400_000).toISOString().slice(4, 10)}` })
-cek('sampai 60 hari: hari ke-60 ikut, ke-61 tidak', U.daftarUltah([jauh(60), jauh(61)], '2026-12-21').map(x => x.sisa), [60])
+cek('sampai 30 hari: hari ke-30 ikut, ke-31 tidak', U.daftarUltah([jauh(30), jauh(31)], '2026-12-21').map(x => x.sisa), [30])
 cek('catatan tahun ini terbaca', d.find(x => x.c.id === 'b').catatan, { tahun: 2026, ucap: '2026-12-21' })
 cek('catatan TAHUN LALU tidak dianggap sudah diucapkan', d.find(x => x.c.id === 'c').catatan, null)
 cek('hadiah yang disiapkan Desember untuk Januari terbaca', d.find(x => x.c.id === 'f').catatan, { tahun: 2027, hadiah: 'siap' })
-cek('kelompok', U.kelompokUltah(d).map(g => `${g.judul}: ${g.isi.length}`), ['Hari ini: 2', 'Besok: 1', '7 hari ke depan: 1', '30 hari ke depan: 2', '60 hari ke depan: 1'])
-cek('hanya "Hari ini" yang tetap ada saat kosong', U.kelompokUltah([]).map(g => g.judul), ['Hari ini'])
+cek('kelompok', U.kelompokUltah(d).map(g => `${g.judul}: ${g.isi.length}`), ['Hari ini: 2', 'Besok: 1', '7 hari ke depan: 1', '30 hari ke depan: 2'])
+cek('saat kosong: "Hari ini", 7 dan 30 hari tetap ada, "Besok" tidak', U.kelompokUltah([]).map(g => g.judul), ['Hari ini', '7 hari ke depan', '30 hari ke depan'])
 cek('kalender Desember', [...U.ultahDiBulan(klien, '2026-12')].map(([t, c]) => `${t} ${c.length}`), ['2026-12-21 2', '2026-12-22 1', '2026-12-28 1', '2026-12-29 1'])
 cek('sisa hari: hari ini 0, besok 1, Januari dari Desember lewat tahun baru, tanpa tanggal null',
   ['1990-12-21', '1980-12-22', '1980-01-20', '12/05/1990', undefined].map(t => U.sisaUltah(t, '2026-12-21')), [0, 1, 30, null, null])

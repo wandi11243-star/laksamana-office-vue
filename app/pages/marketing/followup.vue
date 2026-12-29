@@ -18,7 +18,7 @@
 import type { ClientMkt } from '~/utils/marketing'
 import type { BarisFuMkt, KelompokTahunanMkt, LeadTanpaJadwalMkt, SaranTahunanMkt, TandaAntrianMkt } from '~/utils/marketing-antrian'
 import {
-  acaraTahunanMkt, antrianFuMkt, jenisPeluangTahunanMkt, kelompokTahunanMkt, laluHariMkt, leadTanpaJadwalMkt, namaPeluangTahunanMkt, ringkasFuMkt, tanggalPeluangTahunanMkt,
+  acaraTahunanMkt, antrianFuMkt, jenisPeluangTahunanMkt, judulFuKlienMkt, kelompokTahunanMkt, laluHariMkt, leadTanpaJadwalMkt, namaPeluangTahunanMkt, ringkasFuMkt, tanggalPeluangTahunanMkt,
   teksWaFuMkt, teksWaTahunanMkt, tulisUlangMkt, waktuFuMkt, waktuLeadMkt, waktuTahunanMkt,
 } from '~/utils/marketing-antrian'
 import { PER_HAL_MKT, tglMkt } from '~/utils/marketing'
@@ -63,9 +63,10 @@ const semuaFu = computed(() => antrianFuMkt(st.value.events, st.value.clients, s
 const semuaLead = computed(() => leadTanpaJadwalMkt(st.value.events, st.value.clients, st.value.followups, hari))
 const semuaTahunan = computed(() => acaraTahunanMkt(st.value.events, st.value.clients, st.value.followups, hari))
 
-const fuPic = computed(() => semuaFu.value.filter(b => milik(b.pic)))
-const leadPic = computed(() => semuaLead.value.filter(r => milik(r.event.mktPIC)))
-const tahunanPic = computed(() => semuaTahunan.value.filter(s => milik(s.pic)))
+const { jenis, cocokJenis } = useJenisKlienMkt()
+const fuPic = computed(() => semuaFu.value.filter(b => milik(b.pic) && cocokJenis(b.klien)))
+const leadPic = computed(() => semuaLead.value.filter(r => milik(r.event.mktPIC) && cocokJenis(r.klien)))
+const tahunanPic = computed(() => semuaTahunan.value.filter(s => milik(s.pic) && cocokJenis(s.klien)))
 const fu = computed(() => fuPic.value.filter(b => cocok(b.klien?.nama, b.klien?.perusahaan, b.event?.nama)))
 const lead = computed(() => leadPic.value.filter(r => cocok(r.klien?.nama, r.klien?.perusahaan, r.event.nama)))
 const tahunan = computed(() => tahunanPic.value.filter(s => cocok(s.klien?.nama, s.klien?.perusahaan, s.sumber?.nama, s.acara)))
@@ -110,7 +111,7 @@ interface GrupAntrian<T> {
   kosong: string
 }
 
-// ---- Jadwal follow up: four groups ----
+// ---- Jadwal follow up ----
 const kelompok = computed<GrupAntrian<BarisFuMkt>[]>(() => {
   const isi = (k: BarisFuMkt['kelompok']) => fu.value.filter(b => b.kelompok === k)
   return [
@@ -121,16 +122,19 @@ const kelompok = computed<GrupAntrian<BarisFuMkt>[]>(() => {
   ]
 })
 
-// ---- Acara tahunan: the same groups, then up to 30 days and the weeks after (the list reaches 60 days) ----
+// ---- Acara tahunan: the same groups, then 60 and 90 days (the user keeps these here) ----
 const kelompokTahunan = computed<GrupAntrian<SaranTahunanMkt>[]>(() => {
   const isi = (k: KelompokTahunanMkt) => tahunan.value.filter(s => kelompokTahunanMkt(s) === k)
   // The most recently passed first, as in Jadwal follow up.
   const telat = isi('telat').sort((a, b) => (b.akhir ?? b.perkiraan).localeCompare(a.akhir ?? a.perkiraan))
+  const tepatHariIni = (s: SaranTahunanMkt) => !s.akhir && s.selisih === 0
   return [
     { key: 'telat', judul: 'Terlambat', isi: telat, ket: 'Tanggal acaranya sudah lewat; tetap tampil sampai 7 hari setelahnya. Yang sudah dihubungi bertanda Dihubungi.', kosong: 'Tidak ada acara tahunan yang terlambat.' },
-    { key: 'pekan', judul: '7 hari ke depan', isi: isi('pekan'), ket: 'Mulai hari ini.', kosong: 'Tidak ada acara tahunan dalam 7 hari ke depan.' },
+    { key: 'hari', judul: 'Hari ini', isi: isi('pekan').filter(tepatHariIni), kosong: 'Tidak ada acara tahunan hari ini.' },
+    { key: 'pekan', judul: '7 hari ke depan', isi: isi('pekan').filter(s => !tepatHariIni(s)), ket: 'Mulai besok.', kosong: 'Tidak ada acara tahunan dalam 7 hari ke depan.' },
     { key: 'bulan', judul: '30 hari ke depan', isi: isi('bulan'), ket: 'Hari ke-8 sampai ke-30.', kosong: 'Tidak ada acara tahunan dalam 30 hari ke depan.' },
-    { key: 'nanti', judul: 'Lebih dari 30 hari', isi: isi('nanti'), ket: 'Sampai 60 hari ke depan; bukber dan halal bihalal 90 hari.', kosong: 'Tidak ada acara tahunan setelah 30 hari ke depan.' },
+    { key: 'dua', judul: '60 hari ke depan', isi: isi('dua'), ket: 'Hari ke-31 sampai ke-60.', kosong: 'Tidak ada acara tahunan di hari ke-31 sampai ke-60.' },
+    { key: 'tiga', judul: '90 hari ke depan', isi: isi('tiga'), ket: 'Hari ke-61 sampai ke-90, termasuk bukber dan halal bihalal.', kosong: 'Tidak ada acara tahunan di hari ke-61 sampai ke-90.' },
   ]
 })
 
@@ -141,17 +145,17 @@ const hal = ref(1)
 watch(tab, () => {
   grup.value = SEMUA_GRUP
 })
-watch([tab, grup, q, pic], () => {
+watch([tab, grup, q, pic, jenis], () => {
   hal.value = 1
 })
 const grupTab = computed<GrupAntrian<unknown>[]>(() => (tab.value === 'jadwal' ? kelompok.value : tab.value === 'tahunan' ? kelompokTahunan.value : []))
 // Only the groups that have rows (and the picked one, so it can be seen and undone); none while the tab is empty.
 const opsiGrup = computed(() => {
   const total = grupTab.value.reduce((s, g) => s + g.isi.length, 0)
-  if (!total && grup.value === SEMUA_GRUP) return []
+  if (!grupTab.value.length) return []
   return [
     { value: SEMUA_GRUP, label: 'Semua', jumlah: total },
-    ...grupTab.value.filter(g => g.isi.length || g.key === grup.value).map(g => ({ value: g.key, label: g.judul, jumlah: g.isi.length, title: g.ket })),
+    ...grupTab.value.filter(g => g.isi.length || g.key === grup.value || ['hari', 'pekan', 'bulan'].includes(g.key)).map(g => ({ value: g.key, label: g.judul, jumlah: g.isi.length, title: g.ket })),
   ]
 })
 
@@ -189,7 +193,7 @@ const kosong = computed(() => {
   if (g) return g.kosong
   if (tab.value === 'jadwal') return 'Tidak ada follow up yang terlambat, hari ini, atau dalam 30 hari ke depan.'
   if (tab.value === 'lead') return 'Semua peluang terbuka sudah punya jadwal follow up.'
-  return 'Tidak ada klien yang acara tahunannya jatuh dalam 60 hari ke depan (bukber dan halal bihalal: 90 hari). Kapan seorang klien muncul di sini terlihat di kartu klien, baris Pengingat.'
+  return 'Tidak ada klien yang acara tahunannya jatuh dalam 90 hari ke depan. Kapan seorang klien muncul di sini terlihat di kartu klien, baris Pengingat.'
 })
 // What the tab holds, in one short line (it was a panel description, or a paragraph on Acara tahunan).
 const ketTab = computed(() => ({
@@ -201,7 +205,7 @@ const ketTab = computed(() => ({
 // ---- row contents ----
 // Every row says the event first (big) and who it is for second (small): company · person.
 const siapaKlien = (c?: ClientMkt) => [judulKlien(c), orangKlien(c)].filter(Boolean).join(' · ')
-const judulFu = (b: BarisFuMkt) => (b.event ? b.event.nama : 'Follow up klien (tanpa peluang terbuka)')
+const judulFu = (b: BarisFuMkt) => (b.event ? b.event.nama : judulFuKlienMkt(st.value.events, b.clientId, hari))
 function subFu(b: BarisFuMkt) {
   return [siapaKlien(b.klien), b.event?.status].filter(Boolean).join(' · ')
 }
@@ -244,6 +248,56 @@ function catatanTahunan(s: SaranTahunanMkt) {
   const status = s.dihubungi ? ringkasFuMkt(s.dihubungi, hari) : s.ulang ? 'Belum dihubungi untuk giliran ini' : 'Belum dihubungi untuk tahun ini'
   return [s.catatanAcara, status].filter(Boolean).join(' · ')
 }
+
+// ---- one row's content, for the list and for the board's card ----
+function propsFu(b: BarisFuMkt) {
+  return {
+    judul: judulFu(b), klien: judulKlien(b.klien), sub: subFu(b), catatan: ringkasFuMkt(b.terakhir, hari), waktu: waktuFuMkt(b),
+    tandaKlien: tandaKlien(b.clientId), pic: namaUser(b.pic), hp: b.klien?.hp, teksWa: teksWaFuMkt(b, pengirim.value), bolehCatat: bolehCatat.value,
+  }
+}
+function propsLead(r: LeadTanpaJadwalMkt) {
+  return {
+    judul: r.event.nama, klien: judulKlien(r.klien), sub: subLead(r), catatan: catatanLead(r), waktu: waktuLeadMkt(r),
+    tandaKlien: tandaKlien(r.event.clientId), pic: namaUser(r.event.mktPIC), hp: r.klien?.hp, teksWa: teksWaFuMkt(r, pengirim.value), bolehCatat: bolehCatat.value,
+  }
+}
+function propsTahunan(s: SaranTahunanMkt) {
+  return {
+    judul: judulTahunan(s), klien: judulKlien(s.klien), sub: subTahunan(s), catatan: catatanTahunan(s), waktu: waktuTahunanMkt(s),
+    tanda: tandaTahunan(s), tandaKlien: tandaKlien(s.clientId), pic: namaUser(s.pic), hp: s.klien?.hp, teksWa: teksWaTahunanMkt(s, pengirim.value), bolehCatat: bolehCatat.value,
+  }
+}
+const bukaFu = (b: BarisFuMkt) => buka(b.event?.id, b.clientId)
+const catatFu = (b: BarisFuMkt) => catat(b.clientId, b.event ? { eventId: b.event.id } : { umum: true })
+const bukaLead = (r: LeadTanpaJadwalMkt) => buka(r.event.id, r.event.clientId)
+const catatLead = (r: LeadTanpaJadwalMkt) => catat(r.event.clientId, { eventId: r.event.id })
+
+// ---- Kanban: the same rows as columns by how far away they are ----
+const tampilan = useTampilanMkt('followup')
+interface KartuFu { id: string, props: ReturnType<typeof propsFu> & { tanda?: TandaAntrianMkt[] }, buka: () => void, catat: () => void }
+const kartuFu = (b: BarisFuMkt): KartuFu => ({ id: b.kunci, props: propsFu(b), buka: () => bukaFu(b), catat: () => catatFu(b) })
+const kartuLead = (r: LeadTanpaJadwalMkt): KartuFu => ({ id: r.event.id, props: propsLead(r), buka: () => bukaLead(r), catat: () => catatLead(r) })
+const kartuTahunan = (s: SaranTahunanMkt): KartuFu => ({ id: s.kunci, props: propsTahunan(s), buka: () => lihatKlien(s.clientId), catat: () => catatTahunan(s) })
+/** "Terlambat" only takes a column when something is in it. */
+const kolomKanban = computed(() => {
+  const kolom = (id: string, title: string, items: KartuFu[]) => ({ id, title, items })
+  if (tab.value === 'lead') {
+    const di = (cocokHari: (h: number | null) => boolean) => lead.value.filter(r => cocokHari(r.hMin)).map(kartuLead)
+    const antara = (dari: number, sampai: number) => di(h => h !== null && h >= dari && h <= sampai)
+    return [
+      kolom('lewat', 'Tanggal acara lewat', di(h => h !== null && h < 0)),
+      kolom('hari', 'Acara hari ini', antara(0, 0)),
+      kolom('pekan', 'Acara 7 hari lagi', antara(1, 7)),
+      kolom('bulan', 'Acara 30 hari lagi', antara(8, 30)),
+      kolom('jauh', 'Lebih dari 30 hari / belum bertanggal', di(h => h === null || h > 30)),
+    ].filter(k => k.items.length || !['lewat', 'jauh'].includes(k.id))
+  }
+  const grupan = tab.value === 'jadwal'
+    ? kelompok.value.map(g => ({ key: g.key, judul: g.judul, items: g.isi.map(kartuFu) }))
+    : kelompokTahunan.value.map(g => ({ key: g.key, judul: g.judul, items: g.isi.map(kartuTahunan) }))
+  return grupan.filter(g => g.key !== 'telat' || g.items.length).map(g => kolom(g.key, g.judul, g.items))
+})
 
 // ---- sheets ----
 const detailId = ref<string | null>(null)
@@ -302,6 +356,14 @@ function followUpDariDetail(id: string) {
         class="mb-5"
       />
 
+      <AppSeg
+        v-model="jenis"
+        :options="OPSI_JENIS_KLIEN_MKT"
+        size="sm"
+        aria-label="Jenis klien"
+        class="mb-4"
+      />
+
       <AppStatGrid
         :count="4"
         ringkas
@@ -333,7 +395,7 @@ function followUpDariDetail(id: string) {
           :value="tahunanPic.length"
           icon="i-lucide-calendar-sync"
           tone="info"
-          :sub="tahunanPic.length ? `${n.belumDihubungi} belum dihubungi` : 'tidak ada dalam 60 hari ke depan'"
+          :sub="tahunanPic.length ? `${n.belumDihubungi} belum dihubungi` : 'tidak ada dalam 90 hari ke depan'"
         />
       </AppStatGrid>
 
@@ -341,10 +403,18 @@ function followUpDariDetail(id: string) {
         the groups as chips, the tab's one-line explanation, the rows, and the pager. -->
       <AppPanel flush>
         <div class="space-y-3 border-b border-default p-4 lg:px-5">
-          <AppSeg
-            v-model="tab"
-            :options="opsiTab"
-          />
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <AppSeg
+              v-model="tab"
+              :options="opsiTab"
+            />
+            <AppSeg
+              v-model="tampilan"
+              :options="OPSI_TAMPILAN_MKT"
+              size="sm"
+              aria-label="Tampilan"
+            />
+          </div>
           <div class="flex flex-wrap items-center gap-3">
             <UInput
               v-model="q"
@@ -363,7 +433,7 @@ function followUpDariDetail(id: string) {
             </AppSaringBaris>
           </div>
           <AppSeg
-            v-if="opsiGrup.length"
+            v-if="opsiGrup.length && tampilan === 'daftar'"
             v-model="grup"
             :options="opsiGrup"
             size="sm"
@@ -374,94 +444,85 @@ function followUpDariDetail(id: string) {
           </p>
         </div>
 
-        <p
-          v-if="kosong"
-          class="px-4 py-5 text-sm text-muted lg:px-5"
-        >
-          {{ kosong }}
-        </p>
-
-        <MarketingAntrianDaftar v-else-if="tab === 'jadwal'">
-          <template
-            v-for="r in halFu.baris"
-            :key="r.x.kunci"
+        <template v-if="tampilan === 'daftar'">
+          <p
+            v-if="kosong"
+            class="px-4 py-5 text-sm text-muted lg:px-5"
           >
-            <MarketingAntrianKepala
-              v-if="r.kepala"
-              :judul="r.kepala.judul"
-              :jumlah="r.kepala.isi.length"
-              :ket="r.kepala.ket"
-            />
-            <MarketingAntrianBaris
-              :judul="judulFu(r.x)"
-              :klien="judulKlien(r.x.klien)"
-              :sub="subFu(r.x)"
-              :catatan="ringkasFuMkt(r.x.terakhir, hari)"
-              :waktu="waktuFuMkt(r.x)"
-              :tanda-klien="tandaKlien(r.x.clientId)"
-              :pic="namaUser(r.x.pic)"
-              :hp="r.x.klien?.hp"
-              :teks-wa="teksWaFuMkt(r.x, pengirim)"
-              :boleh-catat="bolehCatat"
-              @buka="buka(r.x.event?.id, r.x.clientId)"
-              @catat="catat(r.x.clientId, r.x.event ? { eventId: r.x.event.id } : { umum: true })"
-            />
-          </template>
-        </MarketingAntrianDaftar>
+            {{ kosong }}
+          </p>
 
-        <MarketingAntrianDaftar v-else-if="tab === 'lead'">
-          <MarketingAntrianBaris
-            v-for="r in halLead"
-            :key="r.event.id"
-            :judul="r.event.nama"
-            :klien="judulKlien(r.klien)"
-            :sub="subLead(r)"
-            :catatan="catatanLead(r)"
-            :waktu="waktuLeadMkt(r)"
-            :tanda-klien="tandaKlien(r.event.clientId)"
-            :pic="namaUser(r.event.mktPIC)"
-            :hp="r.klien?.hp"
-            :teks-wa="teksWaFuMkt(r, pengirim)"
-            :boleh-catat="bolehCatat"
-            @buka="buka(r.event.id, r.event.clientId)"
-            @catat="catat(r.event.clientId, { eventId: r.event.id })"
+          <MarketingAntrianDaftar v-else-if="tab === 'jadwal'">
+            <template
+              v-for="r in halFu.baris"
+              :key="r.x.kunci"
+            >
+              <MarketingAntrianKepala
+                v-if="r.kepala"
+                :judul="r.kepala.judul"
+                :jumlah="r.kepala.isi.length"
+                :ket="r.kepala.ket"
+              />
+              <MarketingAntrianBaris
+                v-bind="propsFu(r.x)"
+                @buka="bukaFu(r.x)"
+                @catat="catatFu(r.x)"
+              />
+            </template>
+          </MarketingAntrianDaftar>
+
+          <MarketingAntrianDaftar v-else-if="tab === 'lead'">
+            <MarketingAntrianBaris
+              v-for="r in halLead"
+              :key="r.event.id"
+              v-bind="propsLead(r)"
+              @buka="bukaLead(r)"
+              @catat="catatLead(r)"
+            />
+          </MarketingAntrianDaftar>
+
+          <MarketingAntrianDaftar v-else>
+            <template
+              v-for="r in halTahunan.baris"
+              :key="r.x.kunci"
+            >
+              <MarketingAntrianKepala
+                v-if="r.kepala"
+                :judul="r.kepala.judul"
+                :jumlah="r.kepala.isi.length"
+                :ket="r.kepala.ket"
+              />
+              <MarketingAntrianBaris
+                v-bind="propsTahunan(r.x)"
+                @buka="lihatKlien(r.x.clientId)"
+                @catat="catatTahunan(r.x)"
+              />
+            </template>
+          </MarketingAntrianDaftar>
+
+          <MarketingPager
+            v-model="hal"
+            :total="total"
           />
-        </MarketingAntrianDaftar>
-
-        <MarketingAntrianDaftar v-else>
-          <template
-            v-for="r in halTahunan.baris"
-            :key="r.x.kunci"
-          >
-            <MarketingAntrianKepala
-              v-if="r.kepala"
-              :judul="r.kepala.judul"
-              :jumlah="r.kepala.isi.length"
-              :ket="r.kepala.ket"
-            />
-            <MarketingAntrianBaris
-              :judul="judulTahunan(r.x)"
-              :klien="judulKlien(r.x.klien)"
-              :sub="subTahunan(r.x)"
-              :catatan="catatanTahunan(r.x)"
-              :waktu="waktuTahunanMkt(r.x)"
-              :tanda="tandaTahunan(r.x)"
-              :tanda-klien="tandaKlien(r.x.clientId)"
-              :pic="namaUser(r.x.pic)"
-              :hp="r.x.klien?.hp"
-              :teks-wa="teksWaTahunanMkt(r.x, pengirim)"
-              :boleh-catat="bolehCatat"
-              @buka="lihatKlien(r.x.clientId)"
-              @catat="catatTahunan(r.x)"
-            />
-          </template>
-        </MarketingAntrianDaftar>
-
-        <MarketingPager
-          v-model="hal"
-          :total="total"
-        />
+        </template>
       </AppPanel>
+
+      <AppKanban
+        v-if="tampilan === 'kanban'"
+        :columns="kolomKanban"
+        :can-drag="false"
+        list-class="lg:max-h-[72dvh]"
+        class="mb-6 lg:auto-cols-[minmax(230px,1fr)]!"
+      >
+        <template #card="{ item }">
+          <MarketingAntrianBaris
+            v-bind="item.props"
+            kartu
+            @buka="item.buka()"
+            @catat="item.catat()"
+          />
+        </template>
+      </AppKanban>
     </MarketingGerbang>
 
     <MarketingClientDetail

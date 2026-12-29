@@ -32,6 +32,8 @@ const props = defineProps<{
   hp?: string
   teksWa: string
   bolehCatat: boolean
+  /** A card on the Kanban board instead of a row of the list. */
+  kartu?: boolean
 }>()
 const emit = defineEmits<{ buka: [], catat: [] }>()
 
@@ -40,7 +42,11 @@ const punyaHp = computed(() => String(props.hp ?? '').replace(/\D/g, '').length 
 </script>
 
 <template>
-  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:px-5">
+  <component
+    :is="kartu ? 'div' : 'li'"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2"
+    :class="kartu ? 'rounded-lg border border-default bg-default p-3 shadow-panel' : 'px-4 py-2.5 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:px-5'"
+  >
     <button
       type="button"
       class="block min-w-0 flex-1 basis-full rounded-field text-left lg:max-w-3xl"
@@ -70,7 +76,8 @@ const punyaHp = computed(() => String(props.hp ?? '').replace(/\D/g, '').length 
       </span>
       <span
         v-if="sub"
-        class="mt-0.5 block text-sm break-words text-muted [overflow-wrap:anywhere] lg:truncate"
+        class="mt-0.5 block text-sm break-words text-muted [overflow-wrap:anywhere]"
+        :class="!kartu && 'lg:truncate'"
         :title="sub"
       >{{ sub }}</span>
       <span
@@ -124,5 +131,5 @@ const punyaHp = computed(() => String(props.hp ?? '').replace(/\D/g, '').length 
         @click="emit('catat')"
       />
     </div>
-  </li>
+  </component>
 </template>

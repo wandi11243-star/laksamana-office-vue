@@ -35,9 +35,13 @@ const props = defineProps<{
   usulan: string
   /** The greeting, filled in for this client. */
   pesan: string
+  /** The message before the day: offering a celebration. */
+  menjelang: string
   bolehUbah: boolean
   /** This row is being saved. */
   sibuk: boolean
+  /** A card on the Kanban board instead of a row of the list. */
+  kartu?: boolean
 }>()
 const emit = defineEmits<{ lihat: [], ucap: [], batal: [], hadiah: [nilai: UltahMkt['hadiah'], label: string] }>()
 
@@ -69,10 +73,15 @@ const ucapkan = () => setTimeout(() => emit('ucap'), 0)
 </script>
 
 <template>
-  <li class="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3.5 first:pt-0 last:pb-0 lg:@3xl:col-span-full lg:@3xl:grid lg:@3xl:grid-cols-subgrid">
+  <component
+    :is="kartu ? 'div' : 'li'"
+    class="flex flex-wrap items-center gap-x-3 gap-y-2.5"
+    :class="kartu ? 'rounded-lg border border-default bg-default p-3 shadow-panel' : 'py-3.5 first:pt-0 last:pb-0 lg:@3xl:col-span-full lg:@3xl:grid lg:@3xl:grid-cols-subgrid'"
+  >
     <button
       type="button"
-      class="flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-field text-left lg:max-w-3xl"
+      class="flex min-w-0 flex-1 items-start gap-3 rounded-field text-left lg:max-w-3xl"
+      :class="kartu ? 'basis-full' : 'basis-64'"
       :aria-label="`Buka data ${nama}`"
       @click="emit('lihat')"
     >
@@ -98,15 +107,18 @@ const ucapkan = () => setTimeout(() => emit('ucap'), 0)
       </span>
     </button>
 
-    <div class="flex flex-wrap items-center gap-2 pl-12 sm:pl-0">
+    <div
+      class="flex items-center gap-2"
+      :class="kartu ? 'w-full' : 'flex-wrap pl-12 sm:pl-0'"
+    >
       <USelect
         v-if="bolehUbah"
         v-model="hadiah"
         :items="OPSI_HADIAH"
         :disabled="sibuk"
         icon="i-lucide-gift"
-        size="sm"
-        class="w-44"
+        size="xs"
+        :class="kartu ? 'min-w-0 max-w-40 flex-1' : 'w-40'"
         :aria-label="`Hadiah untuk ${nama}`"
       />
       <AppStatus
@@ -162,6 +174,25 @@ const ucapkan = () => setTimeout(() => emit('ucap'), 0)
           disabled
         />
       </template>
+      <!-- Before the day (or without the right to mark it): a plain chat, nothing is noted as greeted. -->
+      <UButton
+        v-else-if="punyaHp"
+        label="WA"
+        icon="i-lucide-message-circle"
+        color="success"
+        variant="soft"
+        size="sm"
+        class="normal-case"
+        :to="waTautan(b.c.hp, b.sisa === 0 ? pesan : menjelang)"
+        target="_blank"
+        rel="noopener"
+        :title="b.sisa === 0 ? 'Buka WhatsApp' : 'Tawarkan perayaan lewat WhatsApp'"
+        :aria-label="`WhatsApp ${nama}`"
+      />
+      <span
+        v-else
+        class="text-xs text-muted"
+      >Tanpa nomor WA</span>
     </div>
-  </li>
+  </component>
 </template>

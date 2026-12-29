@@ -1,7 +1,7 @@
 <!--
   Marketing › Ulang tahun klien: the birthday page of the owner's Database Klien file
   (public/database-klien/app.html, P.ultah) on Marketing's real clients. Same order: today, tomorrow,
-  7 days, 30 days, then up to 60 days (owner, 25 Dec 2026); at the side a month calendar and how many clients still
+  7 days, then up to 30 days (the user, 29 Dec 2026); at the side a month calendar and how many clients still
   lack a birth date.
 
   Until 23 Dec 2026 this was the card "Database & Ulang Tahun Klien" (/ulang_tahun), with a second panel
@@ -23,11 +23,13 @@
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
 import type { BarisUltah } from '~/utils/ulang-tahun'
-import { SAMPAI_ULTAH, bacaUsulanHadiahMkt, kelompokUltah } from '~/utils/ulang-tahun'
+import { tglMkt } from '~/utils/marketing'
+import { SAMPAI_ULTAH, bacaUsulanHadiahMkt, kelompokUltah, pesanMenjelangUltah } from '~/utils/ulang-tahun'
 
 definePageMeta({ access: ['marketing'] })
 
 const { data: st, error } = useStateMkt()
+const { saya } = useAksesMkt()
 const {
   hari, clients, baris, belumLengkap, bolehUbah, selesai, tingkat, pernahDeal, pesan, pesanHut, pesanUntuk, sibuk,
   catatUcapan, batalUcapan, ubahHadiah, simpanPesan,
@@ -35,18 +37,31 @@ const {
 // The level and activity tags beside each name, worked out once for the whole page (KlienTanda).
 const tandaKlien = useTandaKlienMkt()
 
-const kelompok = computed(() => kelompokUltah(baris.value))
+// Company (its anniversary and its contact's birthday) or person: the groups, board, figures and calendar follow.
+const { jenis, cocokJenis } = useJenisKlienMkt()
+const tersaring = computed(() => baris.value.filter(b => cocokJenis(b.c)))
+const klienKalender = computed(() => clients.value.filter(cocokJenis))
+const kelompok = computed(() => kelompokUltah(tersaring.value))
 /** "2 orang · 1 perusahaan": a group holds birthdays and company anniversaries. */
 function hitungIsi(isi: BarisUltah[]) {
   const hut = isi.filter(b => b.hut).length
   const orang = isi.length - hut
   return [orang && `${orang} orang`, hut && `${hut} perusahaan`].filter(Boolean).join(' · ') || undefined
 }
-const jumlah = (dari: number, sampai: number) => baris.value.filter(b => b.sisa >= dari && b.sisa <= sampai).length
+const jumlah = (dari: number, sampai: number) => tersaring.value.filter(b => b.sisa >= dari && b.sisa <= sampai).length
 const hariIniN = computed(() => jumlah(0, 0))
-const belumUcap = computed(() => baris.value.filter(b => b.sisa === 0 && !b.catatan?.ucap).length)
+const belumUcap = computed(() => tersaring.value.filter(b => b.sisa === 0 && !b.catatan?.ucap).length)
 const terisi = computed(() => clients.value.length - belumLengkap.value.length)
 const eventAkhir = (c: ClientMkt) => selesai(c).map(e => String(e.tanggal ?? '')).sort().at(-1) || undefined
+
+// ---- Kanban: the same rows in columns of today, 7 and 30 days ----
+const tampilan = useTampilanMkt('ultah')
+const kolomKanban = computed(() => ([[0, 0, 'Hari ini'], [1, 7, '7 hari ke depan'], [8, SAMPAI_ULTAH, '30 hari ke depan']] as const)
+  .map(([dari, sampai, title]) => ({
+    id: title,
+    title,
+    items: tersaring.value.filter(b => b.sisa >= dari && b.sisa <= sampai).map(b => ({ id: `${b.hut ? 'hut' : 'ultah'}:${b.c.id}`, b })),
+  })))
 
 // ---- sheets: the client's own card, as in Database Klien ----
 const pesanBuka = ref(false)
@@ -82,6 +97,7 @@ const isiBaris = (b: BarisUltah) => ({
   nEvent: selesai(b.c).length,
   eventAkhir: eventAkhir(b.c),
   pesan: pesanUntuk(b.c, b.hut),
+  menjelang: pesanMenjelangUltah(b, String(saya.value?.user.name ?? ''), tglMkt(b.tgl)),
   usulan: usulan.value[b.hut ? 'hut' : tingkat(b.c)],
   bolehUbah: bolehUbah.value,
   sibuk: sibuk.value.has(b.c.id),
@@ -91,9 +107,15 @@ const isiBaris = (b: BarisUltah) => ({
 <template>
   <AppPage
     title="Ulang tahun klien"
-    description="Siapa yang ulang tahun (dan HUT perusahaannya) dua bulan ke depan, serta ucapan dan hadiahnya."
+    description="Siapa yang ulang tahun (dan HUT perusahaannya) sebulan ke depan, serta ucapan dan hadiahnya."
   >
     <template #actions>
+      <AppSeg
+        v-model="tampilan"
+        :options="OPSI_TAMPILAN_MKT"
+        size="sm"
+        aria-label="Tampilan"
+      />
       <UButton
         v-if="bolehUbah"
         label="Tambah klien"
@@ -109,6 +131,15 @@ const isiBaris = (b: BarisUltah) => ({
         variant="outline"
         @click="pesanBuka = true"
       />
+      <UButton
+        v-if="belumLengkap.length"
+        :label="`Lengkapi tanggal lahir (${belumLengkap.length})`"
+        icon="i-lucide-calendar-plus"
+        color="neutral"
+        variant="outline"
+        to="/marketing/ultah/lengkapi"
+        :title="`${belumLengkap.length} klien belum punya tanggal lahir, jadi tidak muncul di halaman ini`"
+      />
     </template>
 
     <MarketingGerbang
@@ -122,6 +153,14 @@ const isiBaris = (b: BarisUltah) => ({
         icon="i-lucide-triangle-alert"
         :title="`Gagal memuat data klien: ${apiErrorMessage(error)}`"
         class="mb-5"
+      />
+
+      <AppSeg
+        v-model="jenis"
+        :options="OPSI_JENIS_KLIEN_MKT"
+        size="sm"
+        aria-label="Jenis klien"
+        class="mb-4"
       />
 
       <AppStatGrid
@@ -142,7 +181,7 @@ const isiBaris = (b: BarisUltah) => ({
           sub="mulai besok"
         />
         <AppStat
-          label="60 hari ke depan"
+          label="30 hari ke depan"
           :value="jumlah(1, SAMPAI_ULTAH)"
           icon="i-lucide-calendar-heart"
           tone="success"
@@ -158,8 +197,33 @@ const isiBaris = (b: BarisUltah) => ({
         />
       </AppStatGrid>
 
-      <div class="grid items-start lg:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)] lg:gap-6">
-        <div class="@container min-w-0">
+      <AppKanban
+        v-if="tampilan === 'kanban'"
+        :columns="kolomKanban"
+        :can-drag="false"
+        list-class="lg:max-h-[72dvh]"
+        class="mb-6"
+      >
+        <template #card="{ item }">
+          <UlangTahunBaris
+            v-bind="isiBaris(item.b)"
+            kartu
+            @lihat="lihat(item.b.c.id)"
+            @ucap="catatUcapan(item.b)"
+            @batal="batalUcapan(item.b)"
+            @hadiah="(nilai, label) => ubahHadiah(item.b, nilai, label)"
+          />
+        </template>
+      </AppKanban>
+
+      <div
+        class="grid items-start lg:gap-6"
+        :class="tampilan === 'daftar' ? 'lg:grid-cols-[minmax(0,1.75fr)_minmax(300px,1fr)]' : 'lg:grid-cols-[minmax(0,34rem)]'"
+      >
+        <div
+          v-if="tampilan === 'daftar'"
+          class="@container min-w-0"
+        >
           <AppPanel
             v-for="g in kelompok"
             :key="g.key"
@@ -170,7 +234,7 @@ const isiBaris = (b: BarisUltah) => ({
               v-if="!g.isi.length"
               class="text-sm text-muted"
             >
-              Tidak ada klien atau perusahaan yang ulang tahun hari ini.
+              Tidak ada klien atau perusahaan yang ulang tahun {{ g.key === 'hari-ini' ? 'hari ini' : `dalam ${g.judul}` }}.
             </p>
             <ul
               v-else
@@ -191,23 +255,10 @@ const isiBaris = (b: BarisUltah) => ({
 
         <div class="min-w-0">
           <UlangTahunKalender
-            :clients="clients"
+            :clients="klienKalender"
             :hari="hari"
             @lihat="lihat"
           />
-          <AppPanel
-            v-if="belumLengkap.length"
-            :title="`${belumLengkap.length} klien belum punya tanggal lahir`"
-            description="Tanpa tanggal lahir, mereka tidak muncul di halaman ini."
-          >
-            <UButton
-              label="Lengkapi tanggal lahir"
-              icon="i-lucide-calendar-plus"
-              :color="terisi ? 'neutral' : 'primary'"
-              :variant="terisi ? 'outline' : 'solid'"
-              to="/marketing/ultah/lengkapi"
-            />
-          </AppPanel>
         </div>
       </div>
     </MarketingGerbang>

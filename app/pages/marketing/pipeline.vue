@@ -26,6 +26,7 @@ import {
   PERIODE_EVENT_MKT, PIPE_COLS_MKT, STATUS_EVENT_MKT, hMinusMkt, ingatTahapMkt, jenisEvent, kolomPipeMkt, menuFixMkt,
   pindahBolehMkt, rentangPeriodeMkt, rentangTglMkt, tglMkt, timMarketing,
 } from '~/utils/marketing'
+import { perusahaanMkt } from '~/utils/marketing-profil'
 import { eventFinance } from '~/utils/marketing-uang'
 import { ikonStatusMkt, warnaJenisMkt, warnaStatusMkt } from '~/utils/status-marketing'
 import { BULAN, hariIni, rupiah } from '~/utils/format'
@@ -48,7 +49,13 @@ const eventBaru = ref(false)
 const infoSecurity = ref(false)
 
 const grand = (e: EventMkt) => eventFinance(e, st.value.settings).grand
-const namaClient = (id: string) => st.value.clients.find(c => c.id === id)?.nama ?? '—'
+/** Company · person, so a company's events are recognised (and found by its name). */
+const siapaClient = (id: string) => {
+  const c = st.value.clients.find(x => x.id === id)
+  if (!c) return '—'
+  const pt = perusahaanMkt(c)
+  return pt && pt !== c.nama ? `${pt} · ${c.nama}` : c.nama
+}
 const namaUser = (id?: string) => st.value.users.find(u => u.id === id)?.name ?? '—'
 const depan = (id?: string) => namaUser(id).split(' ')[0]
 
@@ -175,7 +182,7 @@ const daftar = computed(() => {
   else if (fe.value.status === AKTIF) evs = evs.filter(e => e.status !== 'Event Done')
   else if (fe.value.status) evs = evs.filter(e => e.status === fe.value.status)
   const q = fe.value.q.trim().toLowerCase()
-  if (q) evs = evs.filter(e => `${e.nama} ${namaClient(e.clientId)}`.toLowerCase().includes(q))
+  if (q) evs = evs.filter(e => `${e.nama} ${siapaClient(e.clientId)}`.toLowerCase().includes(q))
   return evs
 })
 const KOL: KolomMkt<EventMkt>[] = [
@@ -377,7 +384,7 @@ const kosong = computed(() => {
               </template>
               <template #meta>
                 <p class="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-muted">
-                  {{ namaClient(item.clientId) }} · {{ jenisEvent(item) }}
+                  {{ siapaClient(item.clientId) }} · {{ jenisEvent(item) }}
                 </p>
                 <p
                   v-if="grand(item)"
@@ -398,7 +405,7 @@ const kosong = computed(() => {
                         Client
                       </dt>
                       <dd class="font-semibold">
-                        {{ namaClient(item.clientId) }}
+                        {{ siapaClient(item.clientId) }}
                       </dd>
                       <dt class="text-muted">
                         Pax
@@ -546,7 +553,7 @@ const kosong = computed(() => {
                     </AppStatus>
                   </p>
                   <p class="text-xs text-muted">
-                    {{ namaClient(row.original.clientId) }}
+                    {{ siapaClient(row.original.clientId) }}
                   </p>
                 </template>
                 <template #tanggal-cell="{ row }">
@@ -619,7 +626,7 @@ const kosong = computed(() => {
                   >
                     <span class="min-w-0">
                       <b class="block text-highlighted">{{ e.nama }}</b>
-                      <span class="block text-xs text-muted">{{ namaClient(e.clientId) }} · {{ jenisEvent(e) }} · {{ e.pax || '—' }} pax</span>
+                      <span class="block text-xs text-muted">{{ siapaClient(e.clientId) }} · {{ jenisEvent(e) }} · {{ e.pax || '—' }} pax</span>
                       <span class="num block text-xs text-muted">{{ rentangTglMkt(e) }} · {{ hMinusMkt(e.tanggal, hari) }}</span>
                       <span class="mt-1 flex flex-wrap gap-1">
                         <AppStatus

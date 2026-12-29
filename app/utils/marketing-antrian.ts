@@ -101,6 +101,24 @@ export function antrianFuMkt(events: EventMkt[], clients: ClientMkt[], followups
     || String(a.klien?.nama ?? '').localeCompare(String(b.klien?.nama ?? '')))
 }
 
+/**
+ * The title of a client's own follow-up (no open opportunity), from their events: a won event still to come is
+ * something to prepare; otherwise greet them again, naming the last one (the user, 29 Dec 2026).
+ */
+export function judulFuKlienMkt(events: EventMkt[], clientId: string, hari: string): string {
+  const milik = events.filter(e => e.clientId === clientId)
+  const urut = (a: EventMkt, b: EventMkt) => tglSahMkt(a.tanggal).localeCompare(tglSahMkt(b.tanggal))
+  const menang = milik.filter(e => STATUS_OMSET_MKT.includes(e.status))
+  const depan = menang.filter(e => e.status !== 'Event Done' && tglSahMkt(e.tanggal) >= hari).sort(urut)[0]
+  if (depan) {
+    const t = tglSahMkt(depan.tanggal)
+    return `Persiapan · ${depan.nama || 'Acara'}, ${Number(t.slice(8))} ${BULAN[Number(t.slice(5, 7)) - 1]}`
+  }
+  const lalu = (menang.length ? menang : milik).sort(urut).at(-1)
+  if (!lalu) return 'Sapa klien · belum ada event'
+  return `Sapa lagi · terakhir ${lalu.nama || 'acara'}${menang.length ? '' : ' (batal)'}`
+}
+
 // ---------------------------------------------------------------- leads with no next date
 
 export interface LeadTanpaJadwalMkt {
@@ -203,8 +221,8 @@ export function tahunBerikutMkt(tgl: string): string {
 
 // ---------------------------------------------------------------- annual events
 
-/** Days ahead an annual event is shown: Ramadan bookings start earlier than the rest. */
-export const JENDELA_TAHUNAN_MKT = 60
+/** Days ahead an annual event is shown: 90 for all (the user, 29 Dec 2026; before that 60, Ramadan 90). */
+export const JENDELA_TAHUNAN_MKT = 90
 export const JENDELA_RAMADAN_MKT = 90
 /** Still shown this many days after the expected day, for the client who simply has not called yet. */
 export const LEWAT_TAHUNAN_MKT = 7
@@ -251,18 +269,18 @@ export interface SaranTahunanMkt {
 }
 
 /** The groups of the Acara tahunan list, as Jadwal follow up has them (owner, 23 Dec 2026). */
-export type KelompokTahunanMkt = 'telat' | 'pekan' | 'bulan' | 'nanti'
+export type KelompokTahunanMkt = 'telat' | 'pekan' | 'bulan' | 'dua' | 'tiga'
 
 /**
  * Where an annual event sits: past its day (a whole month only once the month is over: the same
- * "Lewat" as its label), from today to 7 days, up to 30 days, or further (the list reaches 60 days,
- * 90 for Ramadan). A month that has begun counts as this week: the event can be any day now.
+ * "Lewat" as its label), from today to 7 days, up to 30, 60 or 90 days (where the list ends). A month that has
+ * begun counts as this week: the event can be any day now.
  */
 export function kelompokTahunanMkt(s: Pick<SaranTahunanMkt, 'selisih' | 'perkiraan' | 'akhir'>): KelompokTahunanMkt {
   const sisaAkhir = s.akhir ? s.selisih + hariAntaraMkt(s.perkiraan, s.akhir) : s.selisih
   if (sisaAkhir < 0) return 'telat'
   if (s.selisih <= 7) return 'pekan'
-  return s.selisih <= 30 ? 'bulan' : 'nanti'
+  return s.selisih <= 30 ? 'bulan' : s.selisih <= 60 ? 'dua' : 'tiga'
 }
 
 /** The coming Ramadan (first day) and Idul Fitri (1 Syawal), the current one while it lasts. */
