@@ -23,6 +23,7 @@ import { bacaAcaraRutinMkt, bacaPaxMkt, orangMkt, perusahaanMkt, profilDitanyaMk
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
 import { KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt } from '~/utils/marketing-tingkat'
 import { tawaranKlienMkt } from '~/utils/klien-tawaran'
+import { kodeKlienMkt } from '~/utils/klien-kode'
 
 const props = defineProps<{ clientId: string | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -92,7 +93,7 @@ const keterangan = computed(() => {
   const x = c.value
   if (!x) return ''
   const orang = perusahaanMkt(x) ? orangMkt(x) || 'PIC belum diisi' : 'Perorangan'
-  return [orang, `Marketing PIC ${namaUser(x.mktPIC)}`, x.source].filter(Boolean).join(' · ')
+  return [kodeKlienMkt(x), orang, `Marketing PIC ${namaUser(x.mktPIC)}`, x.source].filter(Boolean).join(' · ')
 })
 const izin = computed(() => {
   const v = c.value?.izinWa

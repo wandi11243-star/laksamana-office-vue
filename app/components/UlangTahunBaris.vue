@@ -4,12 +4,19 @@
   opens WhatsApp with the text ready (still editable there) and the page notes it as sent.
   A company anniversary (`b.hut`, Dec 2026) is the same row under the company's name, marked
   "HUT perusahaan", with the contact person on the second line and no age.
+  Beside the name the client's level and activity tags (KlienTanda, 28 Dec 2026), the same as every client list;
+  a company anniversary shows the tags of that same client.
+  Layout: on a phone the gift and the greeting wrap under the text. From lg up, once the page's list column is at
+  least 48rem wide (a container query on that column, see pages/marketing/ultah/index.vue), the row is a subgrid of
+  its group's list: the text as wide as the group's widest row (at most 48rem), then the gift and the greeting right
+  after it, lined up row under row, then the empty rest (28 Dec 2026, the owner: the buttons closer to the text, not
+  at the far right). A narrower list column (the calendar takes the side, so up to about 1550px wide with the sidebar
+  open) keeps the wrapping row: three columns there would squeeze the name to a sliver next to the gift select.
 -->
 <script setup lang="ts">
 import type { UltahMkt } from '~/utils/marketing'
 import type { BarisUltah } from '~/utils/ulang-tahun'
-import type { TingkatMkt } from '~/utils/marketing-tingkat'
-import { TINGKAT_MKT } from '~/utils/marketing-tingkat'
+import type { TandaKlienMkt } from '~/utils/marketing-tingkat'
 import { OPSI_HADIAH, namaBarisUltah, orangUltah } from '~/utils/ulang-tahun'
 import { perusahaanMkt } from '~/utils/marketing-profil'
 import { fTgl, fTglP } from '~/utils/format'
@@ -17,8 +24,8 @@ import { waTautan } from '~/utils/wa'
 
 const props = defineProps<{
   b: BarisUltah
-  /** The client's level (utils/marketing-tingkat.ts): the tag beside the name and the suggested gift. */
-  tingkat: TingkatMkt
+  /** The client's level and activity tags (useTandaKlienMkt), worked out once by the page. */
+  tandaKlien: TandaKlienMkt[]
   /** Any event won, finished or still coming. */
   pernahDeal: boolean
   /** Finished events, and the date of the last one. */
@@ -50,9 +57,6 @@ const riwayat = computed(() => (props.nEvent
   ? `${props.nEvent} event selesai${props.eventAkhir ? `, terakhir ${fTglP(props.eventAkhir)} ${props.eventAkhir.slice(0, 4)}` : ''}`
   // a client with a coming event has dealt with us, only nothing is finished yet
   : props.pernahDeal ? 'Belum ada event selesai' : 'Belum pernah buat event'))
-// "Baru" is not tagged: most clients are, and the line under the name already tells their history.
-const tanda = computed(() => (props.tingkat === 'baru' ? null : TINGKAT_MKT[props.tingkat]))
-
 const hadiah = computed({
   get: () => props.b.catatan?.hadiah ?? 'belum',
   set: (v) => {
@@ -65,10 +69,10 @@ const ucapkan = () => setTimeout(() => emit('ucap'), 0)
 </script>
 
 <template>
-  <li class="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3.5 first:pt-0 last:pb-0">
+  <li class="flex flex-wrap items-center gap-x-3 gap-y-2.5 py-3.5 first:pt-0 last:pb-0 lg:@3xl:col-span-full lg:@3xl:grid lg:@3xl:grid-cols-subgrid">
     <button
       type="button"
-      class="flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-field text-left"
+      class="flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-field text-left lg:max-w-3xl"
       :aria-label="`Buka data ${nama}`"
       @click="emit('lihat')"
     >
@@ -87,14 +91,7 @@ const ucapkan = () => setTimeout(() => emit('ucap'), 0)
           >
             HUT perusahaan
           </AppStatus>
-          <AppStatus
-            v-if="tanda"
-            :color="tanda.warna"
-            :icon="tanda.icon"
-            size="sm"
-          >
-            {{ tanda.label }}
-          </AppStatus>
+          <KlienTanda :tanda="tandaKlien" />
         </span>
         <span class="mt-0.5 block text-sm text-muted">{{ [kapan, kedua, riwayat].filter(Boolean).join(' · ') }}</span>
         <span class="block text-sm text-muted">Usulan: {{ usulan }}</span>

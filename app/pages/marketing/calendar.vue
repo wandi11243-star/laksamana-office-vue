@@ -130,12 +130,14 @@ Meja yang sudah dikunci di Reservasi masih di tanggal lama. Kunci ulang dari det
     description="Satu jadwal untuk seluruh venue — hindari dobel booking."
   >
     <template #actions>
-      <USelect
-        v-model="fStatus"
-        :items="opsiStatus"
-        class="w-48"
-        aria-label="Status"
-      />
+      <!-- The status filter is a pill as wide as its words (28 Dec 2026, compact filters). -->
+      <AppSaringBaris>
+        <AppSaringPil
+          v-model="fStatus"
+          label="Status"
+          :items="opsiStatus"
+        />
+      </AppSaringBaris>
       <KalenderNav v-model="bulan" />
     </template>
 

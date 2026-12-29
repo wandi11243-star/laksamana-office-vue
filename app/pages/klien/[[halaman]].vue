@@ -48,12 +48,13 @@ import { opsiSaringAcaraMkt, opsiSaringIndustriMkt, opsiSaringRombonganMkt, oran
 import type { SaringUltah } from '~/utils/ulang-tahun'
 import { OPSI_SARING_ULTAH, sisaUltah, ultahBerikut } from '~/utils/ulang-tahun'
 import {
-  KEAKTIFAN_MKT, TINGKAT_MKT, alasanTingkatMkt, ketKeaktifanMkt, opsiSaringKeaktifanMkt, opsiSaringTingkatMkt,
+  KEAKTIFAN_MKT, TINGKAT_MKT, opsiSaringKeaktifanMkt, opsiSaringTingkatMkt, tandaKlienMkt,
   syaratTingkatMkt,
 } from '~/utils/marketing-tingkat'
 import { bacaBedaKlienMkt, cariDobelMkt } from '~/utils/marketing-gabung'
 import type { SaringKlienMkt } from '~/utils/marketing-segmen'
 import { SARING_KLIEN_KOSONG, saringKlienMkt } from '~/utils/marketing-segmen'
+import { kodeBaruMkt, kodeKlienMkt } from '~/utils/klien-kode'
 
 definePageMeta({
   access: ['marketing'],
@@ -176,13 +177,7 @@ function ultah(c: ClientMkt): { tgl: string, kapan: string, dekat: boolean } | n
  * The tags under a client's name: the level (not "Baru", which most clients are) and the activity, "Aktif"
  * included (owner, 25 Dec 2026), but not "Belum pernah event": there is no activity to tell. Hovering tells why.
  */
-function tandaKlien(c: ClientMkt) {
-  const r = tingkatKlien(c.id)
-  return [
-    ...(r.tingkat === 'baru' ? [] : [{ ...TINGKAT_MKT[r.tingkat], kenapa: alasanTingkatMkt(r) }]),
-    ...(r.keaktifan !== 'belum' ? [{ ...KEAKTIFAN_MKT[r.keaktifan], kenapa: ketKeaktifanMkt(r, tglMkt) }] : []),
-  ]
-}
+const tandaKlien = (c: ClientMkt) => tandaKlienMkt(tingkatKlien(c.id), tglMkt)
 /** Last contact as "12 Des", with the year when it is not this year's. */
 const kontakAkhir = (d: string) => fTglP(d) + (d.slice(0, 4) === hari.slice(0, 4) ? '' : ` ${d.slice(0, 4)}`)
 
@@ -366,9 +361,11 @@ async function terapkan() {
   if (!R || !can('edit_client')) return
   const hari = hariIni()
   sibuk.value = true
+  // New clients get codes in file order, after the highest in use (utils/klien-kode.ts).
+  const kode = kodeBaruMkt(st.value.clients, R.baru.length)
   const ok = await mktSimpan(async () => {
     for (const x of R.ubah) await tambalMkt<ClientMkt>('clients', x.c.id, x.nilai, x.c.updatedAt)
-    for (const x of R.baru) await buatMkt<ClientMkt>('clients', { ...x.c, createdAt: hari, lastContact: hari })
+    for (const [i, x] of R.baru.entries()) await buatMkt<ClientMkt>('clients', { ...x.c, kode: kode[i], createdAt: hari, lastContact: hari })
   }, `${R.baru.length} client baru, ${R.ubah.length} diperbarui.`, {
     refType: 'client', action: 'Impor Database Klien dari Excel',
     detail: `${R.baru.length} baru · ${R.ubah.length} diperbarui · ${R.lewat.length} dilewati · berkas ${R.berkas || '-'} · oleh ${saya.value?.user.name ?? ''}`,
@@ -434,7 +431,10 @@ async function terapkan() {
         class="mb-5"
       />
 
-      <AppStatGrid :count="4">
+      <AppStatGrid
+        :count="4"
+        ringkas
+      >
         <AppStat
           label="Total Client"
           :value="ringkas.total"
@@ -467,116 +467,108 @@ async function terapkan() {
         />
       </AppStatGrid>
 
-      <AppPanel>
-        <div class="mb-3 flex flex-wrap items-center gap-3">
-          <AppSeg
-            v-model="mode"
-            :options="[
-              { value: 'semua', label: 'Semua client', icon: 'i-lucide-list' },
-              { value: 'omset', label: 'Top omset', icon: 'i-lucide-trophy' },
-              { value: 'jumlah', label: 'Top jumlah event', icon: 'i-lucide-calendar-heart' },
-            ]"
-          />
-          <!-- The period only steers the Top rankings; the plain list is all time. -->
-          <template v-if="mode === 'omset' || mode === 'jumlah'">
+      <!-- The filters sit on top of the table in one card (28 Dec 2026, the user: the filter block took too much
+        room): the list mode, saved segments (only when there are some or a filter is on), Perorangan / Perusahaan
+        with the search, then the filters as pills that are as wide as their words. -->
+      <AppPanel flush>
+        <div class="space-y-3 border-b border-default p-4 lg:px-5">
+          <div class="flex flex-wrap items-center gap-3">
             <AppSeg
-              v-model="rentang"
+              v-model="mode"
               :options="[
-                { value: 'bulan', label: 'Bulanan', icon: 'i-lucide-calendar' },
-                { value: 'semua', label: 'Selama buat event', icon: 'i-lucide-infinity' },
+                { value: 'semua', label: 'Semua client', icon: 'i-lucide-list' },
+                { value: 'omset', label: 'Top omset', icon: 'i-lucide-trophy' },
+                { value: 'jumlah', label: 'Top jumlah event', icon: 'i-lucide-calendar-heart' },
               ]"
             />
-            <div
-              v-if="rentang === 'bulan'"
-              class="w-48"
-            >
-              <AppBulan
-                v-model="bulan"
-                aria-label="Bulan peringkat"
+            <!-- The period only steers the Top rankings; the plain list is all time. -->
+            <template v-if="mode === 'omset' || mode === 'jumlah'">
+              <AppSeg
+                v-model="rentang"
+                :options="[
+                  { value: 'bulan', label: 'Bulanan', icon: 'i-lucide-calendar' },
+                  { value: 'semua', label: 'Selama buat event', icon: 'i-lucide-infinity' },
+                ]"
               />
-            </div>
-          </template>
-          <span
-            v-if="mode !== 'semua'"
-            class="text-sm text-muted"
-          >{{ mode === 'omset' ? `Omset event selesai terbesar · ${labelPeriode}.`
-            : `Event terbanyak (Confirmed, Deal, Event Done) · ${labelPeriode}.` }}</span>
+              <div
+                v-if="rentang === 'bulan'"
+                class="w-48"
+              >
+                <AppBulan
+                  v-model="bulan"
+                  aria-label="Bulan peringkat"
+                />
+              </div>
+            </template>
+            <span
+              v-if="mode !== 'semua'"
+              class="text-sm text-muted"
+            >{{ mode === 'omset' ? `Omset event selesai terbesar · ${labelPeriode}.`
+              : `Event terbanyak (Confirmed, Deal, Event Done) · ${labelPeriode}.` }}</span>
+          </div>
+          <MarketingSegmen
+            v-model="f"
+            :jumlah="data.length"
+          />
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Small and without icons, so the three choices stay on one line on a 390px phone. -->
+            <AppSeg
+              v-model="f.jenis"
+              :options="opsiJenis"
+              size="sm"
+              aria-label="Jenis klien"
+            />
+            <UInput
+              v-model="f.q"
+              type="search"
+              icon="i-lucide-search"
+              placeholder="Cari nama, kode, perusahaan, PIC, kontak..."
+              class="w-full min-w-0 sm:w-auto sm:flex-1"
+            />
+          </div>
+          <AppSaringBaris>
+            <AppSaringPil
+              v-model="fRel"
+              label="Relasi"
+              :items="opsiRel"
+            />
+            <AppSaringPil
+              v-model="fSource"
+              label="Source"
+              :items="opsiSource"
+            />
+            <AppSaringPil
+              v-model="fIndustri"
+              label="Industri"
+              :items="opsiIndustri"
+            />
+            <AppSaringPil
+              v-model="fRombongan"
+              label="Jumlah orang"
+              :items="opsiRombongan"
+            />
+            <AppSaringPil
+              v-model="fAcara"
+              label="Acara rutin"
+              :items="opsiAcara"
+            />
+            <AppSaringPil
+              v-model="fUltah"
+              label="Tanggal lahir"
+              :items="opsiUltah"
+            />
+            <AppSaringPil
+              v-model="fTingkat"
+              label="Tingkat"
+              :items="opsiTingkat"
+            />
+            <AppSaringPil
+              v-model="fKeaktifan"
+              label="Keaktifan"
+              :items="opsiKeaktifan"
+            />
+          </AppSaringBaris>
         </div>
-        <MarketingSegmen
-          v-model="f"
-          :jumlah="data.length"
-        />
-        <!-- Perorangan / Perusahaan and the search on one line (the search under it on a phone), the filters in
-          even columns below (two on a tablet, stacked on a phone). -->
-        <div class="mb-3 flex flex-wrap items-center gap-3">
-          <!-- Small and without icons, so the three choices stay on one line on a 390px phone. -->
-          <AppSeg
-            v-model="f.jenis"
-            :options="opsiJenis"
-            size="sm"
-            aria-label="Jenis klien"
-          />
-          <UInput
-            v-model="f.q"
-            type="search"
-            icon="i-lucide-search"
-            placeholder="Cari nama, perusahaan, PIC, kontak..."
-            class="w-full min-w-0 sm:w-auto sm:flex-1"
-          />
-        </div>
-        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <USelect
-            v-model="fRel"
-            :items="opsiRel"
-            class="w-full"
-            aria-label="Relasi"
-          />
-          <USelect
-            v-model="fSource"
-            :items="opsiSource"
-            class="w-full"
-            aria-label="Source"
-          />
-          <USelect
-            v-model="fIndustri"
-            :items="opsiIndustri"
-            class="w-full"
-            aria-label="Industri"
-          />
-          <USelect
-            v-model="fRombongan"
-            :items="opsiRombongan"
-            class="w-full"
-            aria-label="Jumlah orang"
-          />
-          <USelect
-            v-model="fAcara"
-            :items="opsiAcara"
-            class="w-full"
-            aria-label="Acara rutin"
-          />
-          <USelect
-            v-model="fUltah"
-            :items="opsiUltah"
-            class="w-full"
-            aria-label="Tanggal lahir"
-          />
-          <USelect
-            v-model="fTingkat"
-            :items="opsiTingkat"
-            class="w-full"
-            aria-label="Tingkat"
-          />
-          <USelect
-            v-model="fKeaktifan"
-            :items="opsiKeaktifan"
-            class="w-full"
-            aria-label="Keaktifan"
-          />
-        </div>
-      </AppPanel>
-
-      <AppPanel flush>
         <p
           v-if="!data.length"
           class="p-8 text-center text-sm text-muted"
@@ -606,11 +598,12 @@ async function terapkan() {
                   <p class="text-base font-bold break-words text-highlighted [overflow-wrap:anywhere]">
                     {{ perusahaanMkt(row.original) || row.original.nama }}
                   </p>
-                  <p
-                    class="text-xs break-words text-muted [overflow-wrap:anywhere]"
-                    :class="perusahaanMkt(row.original) && !orangMkt(row.original) ? 'italic' : ''"
-                  >
-                    {{ barisDua(row.original) }}
+                  <p class="text-xs break-words text-muted [overflow-wrap:anywhere]">
+                    <span
+                      v-if="kodeKlienMkt(row.original)"
+                      class="num"
+                    >{{ kodeKlienMkt(row.original) }} · </span>
+                    <span :class="perusahaanMkt(row.original) && !orangMkt(row.original) ? 'italic' : ''">{{ barisDua(row.original) }}</span>
                   </p>
                   <p
                     v-if="ultah(row.original)"
@@ -741,7 +734,7 @@ async function terapkan() {
                     >#{{ peringkat.get(c.id) }}</span>
                     {{ perusahaanMkt(c) || c.nama }}
                   </span>
-                  <span class="block text-xs text-muted">{{ [barisDua(c), c.hp].filter(Boolean).join(' · ') }}</span>
+                  <span class="block text-xs text-muted">{{ [kodeKlienMkt(c), barisDua(c), c.hp].filter(Boolean).join(' · ') }}</span>
                   <span class="block text-xs text-muted">{{ [c.source, namaUser(c.mktPIC)].filter(Boolean).join(' · ') }}</span>
                   <span
                     v-if="ultah(c)"

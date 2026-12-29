@@ -3,6 +3,7 @@
   package, see which clients fit it and why. From the list: a broadcast to the ticked clients (or all) through
   Marketing › Broadcast WhatsApp, or a new opportunity for one client, which takes them off the list.
   ?paket=<id> opens one package. Rules: utils/klien-tawaran.ts; packages: Database Klien › Pengaturan.
+  Each client shows its level and activity tags under the name (KlienDaftar, 28 Dec 2026).
 -->
 <script setup lang="ts">
 import type { BarisKlien } from '~/components/KlienDaftar.vue'
@@ -22,6 +23,8 @@ const { can, canView } = useAksesMkt()
 const { paket, bahan } = useKlienTawaran()
 const hari = hariIni()
 const kartu = useTemplateRef<{ lihat: (id: string) => void }>('kartu')
+// Level and activity tags under each name, worked out once for the whole page.
+const tandaKlien = useTandaKlienMkt()
 
 const hasil = computed(() => semuaTawaranMkt(paket.value, bahan.value))
 const dipilihId = computed(() => (typeof route.query.paket === 'string' ? route.query.paket : ''))
@@ -60,6 +63,7 @@ const pilihSemua = () => (pilih.value = semuaDipilih.value ? new Set() : new Set
 
 const baris = computed<BarisKlien[]>(() => calon.value.map(x => ({
   c: x.c,
+  tanda: tandaKlien(x.c.id),
   ket: [
     x.alasan.join(' · '),
     [LABEL_IZIN_WA_MKT[x.c.izinWa === 'ya' || x.c.izinWa === 'tidak' ? x.c.izinWa : ''], bisaLagi.value.has(x.c.id) ? `baru dikirimi, bisa lagi ${tglMkt(bisaLagi.value.get(x.c.id)!)}` : ''].filter(Boolean).join(' · '),

@@ -6,6 +6,9 @@
   who changed clients and settings. All of it is in Marketing's settings document, so it opens to whoever may open
   Marketing › Pengaturan. Data restore / reset from the owner's CRM file is left out on purpose, and access stays
   in Marketing › Kelola Akses.
+  The Paket and Segmen lists (28 Dec 2026, the owner: buttons closer to the text, not at the far right): from lg up
+  each list is a grid that every row joins as a subgrid, so the controls sit in one column right after the widest
+  name (at most 48rem) instead of at the panel's right edge; on a phone they still wrap under the name.
 -->
 <script setup lang="ts">
 import type { SegmenKlienMkt } from '~/utils/marketing-segmen'
@@ -28,6 +31,8 @@ import { BATAS_SIARAN_BAWAAN, bacaBatasSiaranMkt, isiPesanSiaranMkt, salahBatasS
 import { MAKS_USULAN_HADIAH, bacaUsulanHadiahMkt } from '~/utils/ulang-tahun'
 import { KEAKTIFAN_MKT, TINGKAT_MKT, syaratTingkatMkt } from '~/utils/marketing-tingkat'
 import { konfirm } from '~/composables/useKonfirm'
+import type { ClientMkt } from '~/utils/marketing'
+import { rencanaKodeMkt } from '~/utils/klien-kode'
 import { hariIni } from '~/utils/format'
 
 definePageMeta({ access: ['marketing'] })
@@ -100,6 +105,39 @@ async function simpanPotensi() {
   if (salahPotensi.value) return
   const nilai = potensiDiketik.value
   await simpanSetelan('potensiKlien', () => nilai, 'Skor potensi disimpan untuk semua kru.', 'Skor potensi klien diubah', POIN.map(p => `${p.label}: ${nilai[p.k]}`).join(' · '))
+}
+
+// ---- kode klien ----
+// Clients added from 28 Dec 2026 get a code when they are saved; the ones before get theirs here, once. The same
+// button gives a new code to a client whose code an older client holds (two people adding at the same second).
+const rencanaKode = computed(() => rencanaKodeMkt(st.value.clients))
+const sisaKode = computed(() => rencanaKode.value.beri.length + rencanaKode.value.ganti.length)
+async function beriKode() {
+  const R = rencanaKode.value
+  const n = R.beri.length + R.ganti.length
+  if (!n || sibuk.value || !can('edit_client')) return
+  const contoh = R.beri[0] ? `${R.beri[0].c.nama} jadi ${R.beri[0].kode}` : ''
+  const ya = await konfirm({
+    judul: `Beri kode ke ${n} klien?`,
+    isi: 'Kode tidak bisa diganti lagi setelah diberikan. Klien yang sudah punya kode tidak berubah.',
+    daftar: [
+      ...(R.beri.length ? [`${R.beri.length} klien tanpa kode dapat ${R.beri[0]!.kode} sampai ${R.beri.at(-1)!.kode}, dari yang paling lama${contoh ? ` (${contoh})` : ''}`] : []),
+      ...R.ganti.map(x => `${x.c.nama}: ${x.lama} sudah dipakai klien yang lebih lama, diganti ${x.kode}`),
+    ],
+    tombol: 'Ya, beri kode',
+    nada: 'biasa',
+  })
+  if (!ya) return
+  sibuk.value = 'kode'
+  const tulis = [...R.beri, ...R.ganti]
+  await mktSimpan(async () => {
+    for (const x of tulis) await tambalMkt<ClientMkt>('clients', x.c.id, { kode: x.kode }, x.c.updatedAt)
+  }, `${n} klien mendapat kode.`, {
+    refType: 'client',
+    action: 'Kode klien diberikan',
+    detail: `${R.beri.length} baru${R.ganti.length ? ` · ${R.ganti.length} kode dobel diganti` : ''} · ${tulis[0]!.kode} sampai ${tulis.at(-1)!.kode} · oleh ${oleh()}`,
+  })
+  sibuk.value = ''
 }
 
 // ---- paket penawaran ----
@@ -254,6 +292,46 @@ async function simpanUsulan() {
         </div>
         <AppPanel
           v-if="tab === 'klien'"
+          title="Kode klien"
+          description="Kode unik tiap klien, misalnya LM-00012. Klien baru otomatis dapat kode saat disimpan."
+        >
+          <template
+            v-if="sisaKode && can('edit_client')"
+            #actions
+          >
+            <UButton
+              :label="`Beri kode ke ${sisaKode} klien`"
+              icon="i-lucide-hash"
+              :loading="sibuk === 'kode'"
+              :disabled="!!sibuk"
+              @click="beriKode"
+            />
+          </template>
+          <p class="text-sm">
+            <b class="num">{{ rencanaKode.punya }}</b> dari <b class="num">{{ st.clients.length }}</b> klien sudah punya kode.
+            <template v-if="rencanaKode.beri.length">
+              {{ rencanaKode.beri.length }} klien belum punya kode{{ can('edit_client') ? '. Tekan tombolnya sekali untuk memberi kode, mulai dari klien yang paling lama.' : '.' }}
+            </template>
+            <template v-else-if="!rencanaKode.ganti.length">
+              Semua klien sudah punya kode.
+            </template>
+          </p>
+          <p
+            v-if="rencanaKode.ganti.length"
+            class="mt-2 text-sm text-error"
+          >
+            {{ rencanaKode.ganti.length }} kode dipakai dua klien. Tombol di atas memberi kode baru ke klien yang lebih baru; klien yang lebih lama tetap memakai kodenya.
+          </p>
+          <p
+            v-if="sisaKode && !can('edit_client')"
+            class="mt-2 text-xs text-muted"
+          >
+            Yang punya hak ubah data klien bisa memberi kodenya.
+          </p>
+        </AppPanel>
+
+        <AppPanel
+          v-if="tab === 'klien'"
           title="Aturan tingkat klien"
           description="Menentukan tanda VIP, Loyal, Regular, dan keaktifan."
         >
@@ -332,13 +410,13 @@ async function simpanUsulan() {
               @click="ubahPaket(null)"
             />
           </template>
-          <ul class="divide-y divide-default">
+          <ul class="divide-y divide-default lg:grid lg:grid-cols-[minmax(0,max-content)_auto_1fr] lg:gap-x-8">
             <li
               v-for="p in paket"
               :key="p.id"
-              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm lg:col-span-full lg:grid lg:grid-cols-subgrid"
             >
-              <span class="min-w-0 flex-1 basis-56">
+              <span class="min-w-0 flex-1 basis-56 lg:max-w-3xl">
                 <b class="block break-words text-highlighted">{{ p.nama }}</b>
                 <span class="block text-xs text-muted">{{ ketPaketMkt(p) }}</span>
               </span>
@@ -386,14 +464,14 @@ async function simpanUsulan() {
           </p>
           <ul
             v-else
-            class="divide-y divide-default"
+            class="divide-y divide-default lg:grid lg:grid-cols-[minmax(0,max-content)_auto_1fr] lg:gap-x-8"
           >
             <li
               v-for="s in segmen"
               :key="s.id"
-              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
+              class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm lg:col-span-full lg:grid lg:grid-cols-subgrid"
             >
-              <span class="min-w-0">
+              <span class="min-w-0 lg:max-w-3xl">
                 <b class="block break-words text-highlighted">{{ s.nama }}</b>
                 <span class="block text-xs text-muted">{{ ketSaringKlienMkt(s.saring).join(' · ') }}</span>
                 <span class="block text-xs text-muted">{{ jumlahSegmen(s) }} klien sekarang{{ s.oleh ? ` · dibuat ${s.oleh}` : '' }}</span>

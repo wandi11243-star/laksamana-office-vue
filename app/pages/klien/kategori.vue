@@ -2,7 +2,8 @@
   Database Klien › Kategori & event (owner, 25 Dec 2026): who has which kind of event with us. By event type,
   by the recurring events written on clients, or by a word in either ("siapa saja yang ikut Boxing").
   The list can be sent a broadcast. ?jenis= / ?acara= / ?cari= keep what is open, so Back works. Nothing is stored.
-  Rules: utils/klien-kelompok.ts.
+  Rules: utils/klien-kelompok.ts. Each client shows its level and activity tags under the name (KlienDaftar,
+  28 Dec 2026).
 -->
 <script setup lang="ts">
 import type { BarisKlien } from '~/components/KlienDaftar.vue'
@@ -24,6 +25,8 @@ const { data: st, error } = useStateMkt()
 const { can } = useAksesMkt()
 const hari = hariIni()
 const kartu = useTemplateRef<{ lihat: (id: string) => void }>('kartu')
+// Level and activity tags under each name, worked out once for the whole page.
+const tandaKlien = useTandaKlienMkt()
 const nilai = (e: EventMkt) => eventFinance(e, st.value.settings).grand
 
 const teks = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -52,6 +55,7 @@ const daftarAcara = computed(() => kategoriAcaraRutinMkt(st.value.clients))
 const terbuka = computed<{ judul: string, ket: string, baris: BarisKlien[] } | null>(() => {
   const baris = (p: PesertaMkt, rutin: string[] = []) => ({
     c: p.c,
+    tanda: tandaKlien(p.c.id),
     ket: [
       ...(p.kali ? [p.acara.slice(0, 3).join(', ') + (p.acara.length > 3 ? ` +${p.acara.length - 3}` : ''), `${p.kali} event${p.terakhir ? ` · terakhir ${tglMkt(p.terakhir)}` : ''}`] : []),
       ...(rutin.length ? [`Acara rutin: ${rutin.join(', ')}`] : []),
@@ -78,7 +82,7 @@ const terbuka = computed<{ judul: string, ket: string, baris: BarisKlien[] } | n
   return {
     judul: acara.value,
     ket: 'Klien yang mencatat ini sebagai acara rutin.',
-    baris: (a?.anggota ?? []).map(c => ({ c, ket: [LABEL_IZIN_WA_MKT[c.izinWa === 'ya' || c.izinWa === 'tidak' ? c.izinWa : '']] })),
+    baris: (a?.anggota ?? []).map(c => ({ c, tanda: tandaKlien(c.id), ket: [LABEL_IZIN_WA_MKT[c.izinWa === 'ya' || c.izinWa === 'tidak' ? c.izinWa : '']] })),
   }
 })
 

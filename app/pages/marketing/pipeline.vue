@@ -12,7 +12,7 @@
     edit_event — without it the grip and the card visibly disable
     with a reason tooltip instead of silently doing nothing.
   - Daftar Event: period (Semua / Hari ini / Minggu ini / Bulan ini + month
-    stepper), status (default "Semua kecuali selesai"), search, Reset filter.
+    stepper), status pill (default "Semua kecuali Lost"), search, Reset filter.
 
   Correction vs the old client: dragging a card never checked edit_event, so
   anyone who could open the board could move a stage. It needs edit_event
@@ -207,7 +207,7 @@ const hitung = computed(() => {
 })
 const kosong = computed(() => {
   const ada = !bawaan.value
-  if (!ada && fe.value.status === AKTIF && nSelesai.value > 0) return { t: 'Semua event di sini sudah selesai', d: `${nSelesai.value} event selesai disembunyikan. Pilih Semua status (termasuk selesai) di kotak status untuk melihatnya.` }
+  if (!ada && fe.value.status === AKTIF && nSelesai.value > 0) return { t: 'Semua event di sini sudah selesai', d: `${nSelesai.value} event selesai disembunyikan. Pilih Semua status (termasuk Lost) di tombol Status untuk melihatnya.` }
   if (ada) return { t: 'Tidak ada yang cocok', d: `Longgarkan saringan periode/status, kosongkan pencariannya${pic.value ? `, atau pilih PIC Semua — sekarang tersaring ke ${namaUser(pic.value)}` : ''} — atau tekan Reset filter.` }
   return { t: 'Belum ada event mendatang', d: 'Pilih Bulan ini atau Semua untuk melihat event lain, atau buat event dari client yang sudah Deal.' }
 })
@@ -440,73 +440,77 @@ const kosong = computed(() => {
           v-else
           key="events"
         >
-          <AppPanel>
-            <div class="flex flex-wrap items-center gap-2.5">
-              <AppSeg
-                v-model="periodeSeg"
-                :options="PERIODE_EVENT_MKT"
-                size="sm"
-              />
-              <div
-                v-if="fe.periode === 'bulan' || fe.periode === 'pilih'"
-                class="flex items-center gap-1.5"
-              >
-                <UButton
-                  icon="i-lucide-chevron-left"
-                  color="neutral"
-                  variant="outline"
-                  size="xs"
-                  aria-label="Bulan sebelumnya"
-                  @click="geserBulan(-1)"
+          <!-- The filters sit on top of the table in one card, status as a pill (28 Dec 2026, compact filters). -->
+          <AppPanel flush>
+            <div class="space-y-3 border-b border-default p-4 lg:px-5">
+              <div class="flex flex-wrap items-center gap-3">
+                <AppSeg
+                  v-model="periodeSeg"
+                  :options="PERIODE_EVENT_MKT"
+                  size="sm"
                 />
-                <b
-                  class="min-w-32 text-center text-sm"
-                  :class="fe.periode === 'pilih' ? 'text-primary-700' : ''"
-                >{{ labelBulan }}</b>
-                <UButton
-                  icon="i-lucide-chevron-right"
-                  color="neutral"
-                  variant="outline"
-                  size="xs"
-                  aria-label="Bulan berikutnya"
-                  @click="geserBulan(1)"
-                />
-                <UButton
-                  v-if="fe.periode === 'pilih'"
-                  label="Bulan ini"
-                  color="neutral"
-                  variant="outline"
-                  size="xs"
-                  @click="bulanIni"
+                <div
+                  v-if="fe.periode === 'bulan' || fe.periode === 'pilih'"
+                  class="flex items-center gap-1.5"
+                >
+                  <UButton
+                    icon="i-lucide-chevron-left"
+                    color="neutral"
+                    variant="outline"
+                    size="xs"
+                    aria-label="Bulan sebelumnya"
+                    @click="geserBulan(-1)"
+                  />
+                  <b
+                    class="min-w-32 text-center text-sm"
+                    :class="fe.periode === 'pilih' ? 'text-primary-700' : ''"
+                  >{{ labelBulan }}</b>
+                  <UButton
+                    icon="i-lucide-chevron-right"
+                    color="neutral"
+                    variant="outline"
+                    size="xs"
+                    aria-label="Bulan berikutnya"
+                    @click="geserBulan(1)"
+                  />
+                  <UButton
+                    v-if="fe.periode === 'pilih'"
+                    label="Bulan ini"
+                    color="neutral"
+                    variant="outline"
+                    size="xs"
+                    @click="bulanIni"
+                  />
+                </div>
+                <UInput
+                  v-model="fe.q"
+                  type="search"
+                  icon="i-lucide-search"
+                  placeholder="Cari event / client..."
+                  class="w-full min-w-0 sm:w-auto sm:flex-1"
                 />
               </div>
-              <USelect
-                v-model="fStatus"
-                :items="opsiStatus"
-                class="w-full sm:w-60"
-                aria-label="Status"
-              />
-              <UInput
-                v-model="fe.q"
-                type="search"
-                icon="i-lucide-search"
-                placeholder="Cari event / client..."
-                class="w-full sm:w-64"
-              />
-              <UButton
-                v-if="!bawaan"
-                label="Reset filter"
-                icon="i-lucide-rotate-ccw"
-                color="neutral"
-                variant="outline"
-                size="sm"
-                @click="reset"
-              />
-              <span class="text-xs text-muted">{{ hitung }}</span>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <AppSaringBaris>
+                  <AppSaringPil
+                    v-model="fStatus"
+                    label="Status"
+                    :items="opsiStatus"
+                  />
+                  <UButton
+                    v-if="!bawaan"
+                    label="Reset filter"
+                    icon="i-lucide-rotate-ccw"
+                    color="neutral"
+                    variant="outline"
+                    size="sm"
+                    class="shrink-0"
+                    @click="reset"
+                  />
+                </AppSaringBaris>
+                <span class="text-xs text-muted">{{ hitung }}</span>
+              </div>
             </div>
-          </AppPanel>
-
-          <AppPanel flush>
             <div
               v-if="!daftar.length"
               class="p-8 text-center text-sm text-muted"

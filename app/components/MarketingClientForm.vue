@@ -35,6 +35,7 @@ import { INDUSTRI_MKT, PANJANG_ACARA_MKT, PANJANG_CATATAN_ACARA_MKT, acaraBaruMk
 import type { JadwalPengingatMkt } from '~/utils/marketing-antrian'
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
 import { BULAN, hariIni } from '~/utils/format'
+import { kodeBerikutMkt, kodeKlienMkt } from '~/utils/klien-kode'
 
 const props = defineProps<{ client?: ClientMkt | null }>()
 const open = defineModel<boolean>('open', { default: false })
@@ -226,7 +227,7 @@ async function simpan() {
   const ok = c
     ? await mktSimpan(() => tambalMkt<ClientMkt>('clients', c.id, isi, c.updatedAt), `Data ${isi.nama} diperbarui.`, { refType: 'client', refId: c.id, action: 'Data client diperbarui', detail: isi.nama + nomorSama })
     : await mktSimpan(async () => {
-        const r = await buatMkt<ClientMkt>('clients', { ...isi, mktPIC: isi.mktPIC || saya.value?.user.id, createdAt: hariIni(), lastContact: hariIni(), email: '', ig: '' })
+        const r = await buatMkt<ClientMkt>('clients', { ...isi, kode: kodeBerikutMkt(st.value.clients), mktPIC: isi.mktPIC || saya.value?.user.id, createdAt: hariIni(), lastContact: hariIni(), email: '', ig: '' })
         id = r.data.id
         await logDenganCobaLagi(() => logMkt('client', id, 'Lead baru masuk', isi.nama + (source ? ` · ${source}` : '') + nomorSama))
       }, `Client ${isi.nama} tersimpan.`)
@@ -241,7 +242,7 @@ async function simpan() {
   <ResponsiveSheet
     v-model:open="open"
     :title="klien ? 'Edit Client' : 'Client Baru'"
-    :description="klien ? klien.nama : 'Tambah kontak ke CRM. Tahapan Lead→Deal hidup di event, bukan di client.'"
+    :description="klien ? [kodeKlienMkt(klien), klien.nama].filter(Boolean).join(' · ') : 'Tambah kontak ke CRM. Kode klien dibuat otomatis saat disimpan. Tahapan Lead→Deal hidup di event, bukan di client.'"
     lebar="sedang"
   >
     <div class="grid gap-4 sm:grid-cols-2">

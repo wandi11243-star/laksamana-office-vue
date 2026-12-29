@@ -142,10 +142,12 @@ export const getReviewCfg = () => getSection<ReviewCfg>('reviewCfg')
 export const getSeCrew = () => getSection<SeKru[]>('seCrew')
 export const getSePerms = () => getSection<SePerms>('sePerms')
 
-export const useReviews = () => useAsyncData('se-reviews', () => getReviews().then(r => r.data), { dedupe: 'defer', default: () => [] })
-export const useFeedbacks = () => useAsyncData('se-feedbacks', () => getFeedbacks().then(r => r.data), { dedupe: 'defer', default: () => [] })
+// A section nobody has written yet comes back as `data: null` (a new install, the local API): the lists read as
+// empty, as their `default` already does before the first answer, so no screen meets a null where it counts rows.
+export const useReviews = () => useAsyncData('se-reviews', () => getReviews().then(r => r.data ?? []), { dedupe: 'defer', default: () => [] })
+export const useFeedbacks = () => useAsyncData('se-feedbacks', () => getFeedbacks().then(r => r.data ?? []), { dedupe: 'defer', default: () => [] })
 export const useReviewCfg = () => useAsyncData('se-reviewcfg', () => getReviewCfg().then(r => r.data), { dedupe: 'defer', default: () => undefined })
-export const useSeCrew = () => useAsyncData('se-crew', () => getSeCrew().then(r => r.data), { dedupe: 'defer', default: () => [] })
+export const useSeCrew = () => useAsyncData('se-crew', () => getSeCrew().then(r => r.data ?? []), { dedupe: 'defer', default: () => [] })
 export const useSePerms = () => useAsyncData('se-perms', () => getSePerms().then(r => r.data), { dedupe: 'defer', default: () => undefined })
 
 /** The module's own level per person: staff, manager or admin. */

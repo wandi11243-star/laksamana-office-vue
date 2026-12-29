@@ -2,6 +2,8 @@
   Database Klien › Perusahaan (owner, 25 Dec 2026, from the owner's CRM file): clients grouped by company, with
   every contact's events added up. "PT Maju" and "Maju" read as one; the other spellings are shown so they can be
   tidied on the clients. Nothing is stored. Rules: utils/klien-kelompok.ts.
+  From lg up the company rows share one grid (each row and its button a subgrid): the total and last event sit right
+  after the widest company (at most 48rem), not at the far right (28 Dec 2026, the owner: the rows "masih memanjang").
 -->
 <script setup lang="ts">
 import type { BarisKlien } from '~/components/KlienDaftar.vue'
@@ -98,20 +100,22 @@ function buatSiaran() {
         :title="`${daftar.length} perusahaan`"
         :description="`Total event selesai ${rupiah(daftar.reduce((n, p) => n + p.nilai, 0))}`"
       >
-        <div class="mb-3 grid gap-3 sm:grid-cols-[1fr_240px]">
+        <!-- The industry filter is a pill as wide as its words beside the search (28 Dec 2026, compact filters). -->
+        <div class="mb-3 flex flex-wrap items-center gap-3">
           <UInput
             v-model="q"
             icon="i-lucide-search"
             placeholder="Cari perusahaan atau nama kontak"
             aria-label="Cari perusahaan"
-            class="w-full"
+            class="w-full min-w-0 sm:w-auto sm:flex-1"
           />
-          <USelect
-            v-model="industri"
-            :items="opsiIndustri"
-            aria-label="Industri"
-            class="w-full"
-          />
+          <AppSaringBaris>
+            <AppSaringPil
+              v-model="industri"
+              label="Industri"
+              :items="opsiIndustri"
+            />
+          </AppSaringBaris>
         </div>
         <p
           v-if="!daftar.length"
@@ -121,18 +125,20 @@ function buatSiaran() {
         </p>
         <ul
           v-else
-          class="divide-y divide-default"
+          class="divide-y divide-default lg:grid lg:grid-cols-[minmax(0,max-content)_auto_1fr] lg:gap-x-8"
         >
           <li
             v-for="p in daftar.slice(0, tampil)"
             :key="p.kunci"
+            class="lg:col-span-full lg:grid lg:grid-cols-subgrid"
           >
+            <!-- A subgrid too, so the whole row stays one click area. -->
             <button
               type="button"
-              class="flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 text-left"
+              class="flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 text-left lg:col-span-full lg:grid lg:grid-cols-subgrid lg:justify-start"
               @click="lihat(p)"
             >
-              <span class="min-w-0 flex-1 basis-48">
+              <span class="min-w-0 flex-1 basis-48 lg:max-w-3xl">
                 <b class="block break-words text-highlighted">{{ p.nama }}</b>
                 <span class="block text-xs text-muted">{{ [p.industri, `${p.anggota.length} kontak`, `${p.nEvent} event selesai`].filter(Boolean).join(' · ') }}</span>
                 <span class="mt-1.5 flex flex-wrap gap-1.5">

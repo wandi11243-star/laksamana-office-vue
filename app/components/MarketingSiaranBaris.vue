@@ -4,9 +4,15 @@
   browser blocks it) and the page notes it as sent; "Lewati" for a number that is not on WhatsApp.
   Sent: "Catat hasil" when the client answers; the rarer steps (asked to stop, not sent after all) sit
   behind the ⋯ menu so a long list keeps one button per row.
+  Compact (28 Dec 2026, the user: the rows ran far to the right): no avatar; the client with its state (none while
+  still waiting: the tab says so), then who they are on one line, then their level tags (Loyal, VIP…) and the PIC.
+  From lg up the row is a subgrid of the page's list (broadcast.vue), so the buttons sit in one column right after the
+  widest row's text (at most 48rem) instead of at the far right (28 Dec 2026, the owner: buttons closer to the text,
+  not at the far right); on a phone they wrap under the text.
 -->
 <script setup lang="ts">
 import type { BarisSiaranMkt } from '~/utils/marketing-siaran'
+import type { TandaKlienMkt } from '~/utils/marketing-tingkat'
 import { judulKlienMkt } from '~/utils/marketing-siaran'
 import { perusahaanMkt } from '~/utils/marketing-profil'
 import { fTglP } from '~/utils/format'
@@ -18,6 +24,8 @@ const props = defineProps<{
   teks: string
   /** Marketing PIC's name. */
   pic?: string
+  /** The client's level and activity tags, worked out once by the page (useTandaKlienMkt). */
+  tanda: TandaKlienMkt[]
   bolehUbah: boolean
   /** False once today's safe limit is reached. */
   bolehKirim: boolean
@@ -26,7 +34,6 @@ const props = defineProps<{
 const emit = defineEmits<{ buka: [], kirim: [], lewati: [], batal: [], stop: [], catat: [] }>()
 
 const judul = computed(() => judulKlienMkt(props.b.c))
-const inisial = computed(() => judul.value.split(/\s+/).slice(0, 2).map(k => k[0]).join('').toUpperCase())
 // The person under the company, then what else helps to recognise them.
 const sub = computed(() => [
   perusahaanMkt(props.b.c) && props.b.c.nama !== judul.value ? props.b.c.nama : '',
@@ -42,7 +49,8 @@ const status = computed(() => {
     case 'stop': return { label: 'Minta berhenti', color: 'warning' as const, icon: 'i-lucide-ban', title: `Terkirim ${kapan}; klien tidak mau dikirimi promo lagi` }
     case 'lewati': return { label: 'Dilewati', color: 'neutral' as const, icon: 'i-lucide-skip-forward', title: `Dilewati ${kapan}` }
     case 'batal': return { label: props.b.ket || 'Tidak bisa dikirimi', color: 'neutral' as const, icon: 'i-lucide-circle-slash', title: 'Berubah setelah daftar kirim dibuat' }
-    default: return { label: 'Belum dikirim', color: 'neutral' as const, icon: 'i-lucide-clock', title: undefined }
+    // Still to send: the tab already says so, a tag on every row would only repeat it.
+    default: return null
   }
 })
 
@@ -55,47 +63,67 @@ const kirim = () => setTimeout(() => emit('kirim'), 0)
 </script>
 
 <template>
-  <li class="flex flex-wrap items-center gap-x-4 gap-y-2.5 py-3.5 first:pt-0 last:pb-0">
+  <!-- What to read close together: the send state beside the name, the PIC in the last line (28 Dec 2026, the user:
+    rows "memanjang ke samping kanan"). From lg up a subgrid of the page's list: the text as wide as the widest row (at
+    most 48rem), the buttons in one column right after it, not at the far right (28 Dec 2026, the owner). -->
+  <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 lg:col-span-full lg:grid lg:grid-cols-subgrid lg:px-5">
     <button
       type="button"
-      class="flex min-w-0 flex-1 basis-64 items-start gap-3 rounded-field text-left"
+      class="block min-w-0 flex-1 basis-full rounded-field text-left lg:max-w-3xl"
       :aria-label="`Buka data ${judul}`"
       @click="emit('buka')"
     >
+      <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span class="font-semibold break-words text-highlighted [overflow-wrap:anywhere]">{{ judul }}</span>
+        <AppStatus
+          v-if="status"
+          :color="status.color"
+          :icon="status.icon"
+          :title="status.title"
+          size="sm"
+        >
+          {{ status.label }}
+        </AppStatus>
+      </span>
+      <!-- One line from lg up (the full text on hover); wraps on a phone. -->
       <span
-        class="grid size-9 shrink-0 place-items-center rounded-full bg-gold-soft text-xs font-bold text-gold-deep"
-        aria-hidden="true"
-      >{{ inisial }}</span>
-      <span class="min-w-0">
-        <span class="block font-semibold break-words text-highlighted [overflow-wrap:anywhere]">{{ judul }}</span>
+        v-if="sub"
+        class="num mt-0.5 block text-sm break-words text-muted [overflow-wrap:anywhere] lg:truncate"
+        :title="sub"
+      >{{ sub }}</span>
+      <span
+        v-if="tanda.length || pic"
+        class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted"
+      >
+        <KlienTanda :tanda="tanda" />
         <span
-          v-if="sub"
-          class="num mt-0.5 block text-sm break-words text-muted [overflow-wrap:anywhere]"
-        >{{ sub }}</span>
+          v-if="pic"
+          class="inline-flex items-center gap-1"
+          :title="`Marketing PIC: ${pic}`"
+        >
+          <UIcon
+            name="i-lucide-user-round"
+            class="size-3.5"
+          />{{ pic }}
+        </span>
       </span>
     </button>
 
-    <div class="flex flex-wrap items-center gap-2 pl-12 sm:pl-0 xl:w-52">
-      <AppStatus
-        :color="status.color"
-        :icon="status.icon"
-        :title="status.title"
-        size="sm"
-      >
-        {{ status.label }}
-      </AppStatus>
-      <span
-        v-if="pic"
-        class="text-sm text-muted xl:hidden"
-      >{{ pic }}</span>
-    </div>
-    <span class="hidden text-sm break-words text-muted xl:block xl:w-32">{{ pic || '—' }}</span>
-
     <div
       v-if="bolehUbah"
-      class="flex flex-wrap items-center gap-2 pl-12 sm:pl-0 xl:w-60 xl:justify-end"
+      class="ml-auto flex shrink-0 items-center justify-end gap-1.5 lg:ml-0 lg:justify-start"
     >
       <template v-if="b.status === 'antri'">
+        <UButton
+          label="Lewati"
+          color="neutral"
+          variant="ghost"
+          size="sm"
+          :disabled="sibuk"
+          title="Nomornya salah atau tidak ada di WhatsApp"
+          :aria-label="`Lewati ${judul}`"
+          @click="emit('lewati')"
+        />
         <!-- A link, not window.open: no browser blocks it as a pop-up. -->
         <UButton
           v-if="bolehKirim"
@@ -107,18 +135,9 @@ const kirim = () => setTimeout(() => emit('kirim'), 0)
           target="_blank"
           rel="noopener"
           :loading="sibuk"
+          title="Buka WhatsApp dengan pesan yang sudah terisi"
           :aria-label="`Kirim WhatsApp ke ${judul}`"
           @click="kirim"
-        />
-        <UButton
-          label="Lewati"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          :disabled="sibuk"
-          title="Nomornya salah atau tidak ada di WhatsApp"
-          :aria-label="`Lewati ${judul}`"
-          @click="emit('lewati')"
         />
       </template>
       <template v-else-if="b.status === 'terkirim'">

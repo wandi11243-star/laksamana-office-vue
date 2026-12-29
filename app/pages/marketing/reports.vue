@@ -59,6 +59,7 @@ function ekspor() {
         </UFormField>
         <p class="mt-2 text-xs text-muted">
           Bulannya dari tanggal acaranya, bukan tanggal input — dan hanya event berstatus Confirmed, Deal, atau Event Done.
+          Acara yang belum terlaksana ikut dihitung, jadi angkanya bisa lebih besar daripada omset di Database Klien yang hanya menghitung Event Done.
         </p>
       </AppPanel>
 

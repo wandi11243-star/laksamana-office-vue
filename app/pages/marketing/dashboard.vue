@@ -142,6 +142,7 @@ const namaDepan = computed(() => String(saya.value?.user.name ?? '').split(' ')[
       <AppStatGrid
         :loading="statMemuat"
         :count="4"
+        ringkas
       >
         <AppStat
           label="Event Hari Ini"
@@ -157,7 +158,9 @@ const namaDepan = computed(() => String(saya.value?.user.name ?? '').split(' ')[
           icon="i-lucide-phone-call"
           tone="info"
         >
-          <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
+          <!-- The short card puts this in a content-sized line, so the bar needs its own width (capped to the card)
+            and keeps the 16px height of a text line. -->
+          <span class="my-[5px] block h-1.5 w-64 max-w-full overflow-hidden rounded-full bg-muted">
             <span
               class="block h-full rounded-full bg-info"
               :style="{ width: `${Math.min(100, fuTarget ? Math.round(fuSaya.length / fuTarget * 100) : 0)}%` }"

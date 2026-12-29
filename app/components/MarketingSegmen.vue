@@ -84,8 +84,8 @@ async function hapus() {
 
 <template>
   <div
-    v-if="daftar.length || tersaring || boleh"
-    class="mb-3 flex flex-wrap items-center gap-2"
+    v-if="daftar.length || tersaring"
+    class="flex flex-wrap items-center gap-2"
   >
     <span class="text-sm font-semibold text-muted">Segmen</span>
     <UButton
@@ -101,10 +101,6 @@ async function hapus() {
       class="max-w-full normal-case"
       @click="pakai(s)"
     />
-    <span
-      v-if="!daftar.length && !tersaring"
-      class="text-sm text-muted"
-    >Pilih saringan di bawah, lalu simpan supaya bisa dipakai lagi.</span>
     <UButton
       v-if="boleh && tersaring && !aktif"
       label="Simpan segmen"

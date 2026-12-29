@@ -127,6 +127,7 @@ const warnaAntri = (r: BarisApprovalMkt) => {
       <AppStatGrid
         :loading="statMemuat"
         :count="3"
+        ringkas
       >
         <AppStat
           label="Surat penawaran"
