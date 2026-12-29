@@ -59,7 +59,7 @@ const status = computed(() => (dp.value
 /** the summary card and the seat numbers take the colour of the order's state */
 const RUPA: Record<string, { kartu: string, ikon: string, kursi: string }> = {
   success: { kartu: 'border-success/30 bg-success/10', ikon: 'bg-success text-white', kursi: 'bg-meja-confirmed text-white' },
-  info: { kartu: 'border-info/30 bg-info/10', ikon: 'bg-info text-white', kursi: 'bg-brand-teal text-white' },
+  info: { kartu: 'border-info/30 bg-info/10', ikon: 'bg-info text-white', kursi: 'bg-meja-dp text-white' },
   warning: { kartu: 'border-warning/30 bg-warning/10', ikon: 'bg-warning text-white', kursi: 'bg-meja-pending text-meja-pending-ink' },
   neutral: { kartu: 'border-default bg-muted', ikon: 'bg-elevated text-muted', kursi: 'bg-elevated text-muted' },
 }

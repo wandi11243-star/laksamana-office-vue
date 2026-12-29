@@ -192,6 +192,9 @@
   --color-meja-telat: #F5C400;
   --color-meja-confirmed: #1F9D5F;
   --color-meja-confirmed-line: #177A49;
+  /* Ticket seat with a down payment only: deep blue, teal looked like Lunas green. */
+  --color-meja-dp: #1D4ED8;
+  --color-meja-dp-line: #1E3A8A;
   --color-meja-datang: #C9432B;
   --color-meja-sisa: #2F7FC4;
   --color-meja-sharing: #7C5FC0;
