@@ -981,6 +981,8 @@ const keterangan = computed(() => (!ed.value
             <UButton
               label="Kembali"
               icon="i-lucide-chevron-left"
+              aria-label="Kembali"
+              :ui="{ label: 'max-sm:hidden' }"
               color="neutral"
               variant="outline"
               :disabled="urutan <= 0"

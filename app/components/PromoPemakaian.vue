@@ -146,12 +146,13 @@ async function batalkan() {
       >
         <div class="flex items-start justify-between gap-2">
           <p
-            class="min-w-0 font-semibold text-highlighted"
+            class="min-w-0 flex-1 font-semibold text-highlighted"
             :class="x.batal && 'line-through'"
           >
             {{ tanpaProgram ? x.nama || 'Tanpa nama' : program(x.pid)?.nama ?? '—' }}
           </p>
-          <b class="shrink-0 text-highlighted num">{{ potongan(x) }}</b>
+          <!-- A free item is a long name: it wraps in its half instead of crushing the program's name. -->
+          <b class="max-w-[50%] text-right text-highlighted num">{{ potongan(x) }}</b>
         </div>
         <p class="text-xs text-muted">
           {{ waktuPromo(x.w) }} · bill {{ x.bill }}{{ x.sub ? ` · subtotal ${rupiah(x.sub)}` : '' }}{{ x.v ? ` · ${x.v}` : '' }} · {{ x.kasir }}

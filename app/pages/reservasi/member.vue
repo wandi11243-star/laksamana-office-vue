@@ -107,42 +107,66 @@ async function cabut(a: AnggotaReservasi) {
       >
         {{ status === 'pending' ? 'Memuat…' : anggota.length ? 'Tidak ada member yang cocok.' : 'Belum ada member. Isi nama dan nomor HP tamu di Input Reservasi, lalu tekan Jadikan member.' }}
       </p>
-      <AppTabel
-        v-else
-        :data="daftar"
-        :columns="kolom"
-        satuan="member"
-        :ui="{ root: 'overflow-x-auto' }"
-      >
-        <template #nama-cell="{ row }">
-          <b class="block text-highlighted">{{ row.original.nama }}</b>
-          <span class="num text-xs text-muted">{{ row.original.kode }}</span>
-        </template>
-        <template #phone-cell="{ row }">
-          <span class="num">{{ tampilPhone(row.original.phone) }}</span>
-        </template>
-        <template #sejak-cell="{ row }">
-          {{ tgl(row.original.sejak) }}
-        </template>
-        <template #datang-cell="{ row }">
-          <span class="num">{{ row.original.datang }}×</span>
-        </template>
-        <template #noshow-cell="{ row }">
-          <span class="num">{{ row.original.noshow }}</span>
-        </template>
-        <template #terakhir-cell="{ row }">
-          {{ tgl(row.original.terakhir) }}
-        </template>
-        <template #aksi-cell="{ row }">
-          <UButton
-            label="Cabut"
-            color="neutral"
-            variant="ghost"
-            size="xs"
-            @click="cabut(row.original)"
-          />
-        </template>
-      </AppTabel>
+      <template v-else>
+        <!-- Cards on a phone, the table from lg up (DESIGN.md). -->
+        <ul class="divide-y divide-default lg:hidden">
+          <li
+            v-for="x in daftar"
+            :key="x.kode"
+            class="flex items-start gap-3 px-4 py-3"
+          >
+            <div class="min-w-0 flex-1">
+              <b class="block break-words text-highlighted">{{ x.nama }}</b>
+              <span class="num block text-sm text-muted">{{ x.kode }} · {{ tampilPhone(x.phone) }}</span>
+              <span class="block text-xs text-muted">Sejak {{ tgl(x.sejak) }} · datang {{ x.datang }}×{{ x.terakhir ? `, terakhir ${tgl(x.terakhir)}` : '' }}{{ x.noshow ? ` · no-show ${x.noshow}` : '' }}</span>
+            </div>
+            <UButton
+              v-if="admin"
+              label="Cabut"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              @click="cabut(x)"
+            />
+          </li>
+        </ul>
+        <AppTabel
+          class="hidden lg:block"
+          :data="daftar"
+          :columns="kolom"
+          satuan="member"
+          :ui="{ root: 'overflow-x-auto' }"
+        >
+          <template #nama-cell="{ row }">
+            <b class="block text-highlighted">{{ row.original.nama }}</b>
+            <span class="num text-xs text-muted">{{ row.original.kode }}</span>
+          </template>
+          <template #phone-cell="{ row }">
+            <span class="num">{{ tampilPhone(row.original.phone) }}</span>
+          </template>
+          <template #sejak-cell="{ row }">
+            {{ tgl(row.original.sejak) }}
+          </template>
+          <template #datang-cell="{ row }">
+            <span class="num">{{ row.original.datang }}×</span>
+          </template>
+          <template #noshow-cell="{ row }">
+            <span class="num">{{ row.original.noshow }}</span>
+          </template>
+          <template #terakhir-cell="{ row }">
+            {{ tgl(row.original.terakhir) }}
+          </template>
+          <template #aksi-cell="{ row }">
+            <UButton
+              label="Cabut"
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              @click="cabut(row.original)"
+            />
+          </template>
+        </AppTabel>
+      </template>
     </AppPanel>
   </AppPage>
 </template>
