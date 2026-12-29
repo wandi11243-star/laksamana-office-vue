@@ -25,11 +25,15 @@ import type { Reservasi } from '~/composables/useReservasi'
 import type { LayoutDenah, MasterDenah } from '~/utils/venue-layouts'
 import { SEAT_W, SEAT_H, capMax, cariMeja } from '~/utils/venue-layouts'
 import { normStatus } from '~/utils/riwayat'
+import { petaPilih, tanyaPilih } from '~/utils/denah-pilih'
+import type { PermintaanTumpang } from '~/utils/denah-pilih'
 import {
   absMin, arrivedPax, canAddArrival, fmtMenit, harihOccupancy, hhmm, isSeated, jenisAlih,
-  lewatJadwalMin, menitMenuju, occupiedMap, remainingPax, roomText, sedangDialihkan, statusMeja, toMin,
+  lewatJadwalMin, menitMenuju, remainingPax, roomText, sedangDialihkan, statusMeja, toMin,
 } from '~/utils/kunci-meja'
 import type { JenisAlih } from '~/utils/kunci-meja'
+
+export type { PermintaanTumpang } from '~/utils/denah-pilih'
 
 const props = withDefaults(defineProps<{
   /** The plan to draw. A missing plan is a real error, not an empty map. */
@@ -85,18 +89,6 @@ const props = withDefaults(defineProps<{
   fit: false,
 })
 
-export interface PermintaanTumpang {
-  meja: string
-  tanggal: string
-  jam: string
-  lawan: Reservasi
-  /** Locked outright: no question, nothing the crew can answer. */
-  kunci: boolean
-  /** Within 2 hours: the party will practically meet at the same table. */
-  mepet: boolean
-  pesan: string
-}
-
 const emit = defineEmits<{
   /** A table was clicked while picking. */
   pilih: [meja: string]
@@ -130,22 +122,7 @@ const meja = computed(() => (props.layout?.tables ?? []).map(t => ({ ...t, x: an
 const fix = computed(() => (props.layout?.fixed ?? []).filter(f => !f.hidden).map(f => ({ ...f, x: angka(f.x), y: angka(f.y), w: angka(f.w), h: angka(f.h) })))
 
 const peta = computed(() => {
-  if (props.mode === 'pilih') {
-    const occ = occupiedMap(rows.value, { date: props.tanggal, time: props.jam, exceptId: props.kecualiId, dineEst: dineEst.value })
-    // The day's LATER bookings (owner, Dec 2026: the form's plan must match the
-    // dashboard's, "takutnya double"). Beyond the ±3h window they do not lock
-    // the table, but it is drawn booked with their time, and picking it asks
-    // first. An earlier one has long left by then, so it is not drawn.
-    const later = new Map<string, Reservasi[]>()
-    if (props.jam) {
-      const t = absMin(props.tanggal, props.jam)
-      for (const [id, list] of occupiedMap(rows.value, { date: props.tanggal, exceptId: props.kecualiId, dineEst: dineEst.value })) {
-        const hari = list.filter(r => r.date === props.tanggal && absMin(r.date, r.time) > t && !occ.get(id)?.includes(r))
-        if (hari.length) later.set(id, hari)
-      }
-    }
-    return { occ, later }
-  }
+  if (props.mode === 'pilih') return petaPilih(rows.value, { tanggal: props.tanggal, jam: props.jam, kecualiId: props.kecualiId, dineEst: dineEst.value })
   return harihOccupancy(rows.value, { date: props.tanggal, hariIni: props.hariIni, dineEst: dineEst.value })
 })
 const occ = computed(() => peta.value.occ)
@@ -589,41 +566,8 @@ function klik(mejaId: string) {
   if (props.saringAktif && !stat.list.length) return
 
   if (props.mode === 'pilih') {
-    if (stat.state === 'terpilih') return emit('pilih', mejaId)
-    const r0 = stat.list[0]
-    if (r0) {
-      // Locked tables are refused, and overridable ones ask first. A button that
-      // does nothing at all reads as a broken screen — that is the old behaviour
-      // here too, so the caller gets the message either way.
-      const kunci = stat.kunci
-      const beda = Math.abs(absMin(r0.date, r0.time) - absMin(props.tanggal, props.jam ?? ''))
-      return emit('tumpang', {
-        meja: mejaId,
-        tanggal: props.tanggal,
-        jam: props.jam ?? '',
-        lawan: r0,
-        kunci,
-        mepet: !kunci && beda <= 120,
-        pesan: kunci
-          ? (isSeated(r0)
-              ? `Meja ${mejaId} sedang diduduki ${r0.name} — tandai "Selesai" dulu kalau tamunya sudah pulang.`
-              : `Meja ${mejaId} terkunci — ${r0.name} jam ${r0.time}, tinggal ${fmtMenit(beda)} lagi.`)
-          : `Meja ${mejaId} sudah dipesan ${r0.name} jam ${r0.time}. Kalau tetap dipakai, kamu yang memastikan mejanya kosong tepat waktu.`,
-      })
-    }
-    if (stat.next) {
-      const r1 = stat.next
-      return emit('tumpang', {
-        meja: mejaId,
-        tanggal: props.tanggal,
-        jam: props.jam ?? '',
-        lawan: r1,
-        kunci: false,
-        mepet: false,
-        pesan: `Meja ${mejaId} juga dipesan ${r1.name} jam ${r1.time} di tanggal ini (lebih dari 3 jam dari jam yang kamu pilih). Kalau tetap dipakai, pastikan mejanya sudah kosong sebelum jam itu.`,
-      })
-    }
-    return emit('pilih', mejaId)
+    const tanya = tanyaPilih(stat, mejaId, { tanggal: props.tanggal, jam: props.jam })
+    return tanya ? emit('tumpang', tanya) : emit('pilih', mejaId)
   }
 
   // Day-of map (old seatMapMarkup 'view' + seatEmptyClick):

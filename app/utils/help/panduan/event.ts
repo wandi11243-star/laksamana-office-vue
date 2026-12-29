@@ -195,7 +195,7 @@ export default {
         { t: 'langkah', judul: 'Menyiapkan tiket', isi: [
           'Buka acaranya di *Event Management*, lalu pastikan acaranya bertanda *Berbayar* (pilihan Free/Berbayar saat membuat acara).',
           'Buka menu *Ticketing*, pilih acaranya.',
-          'Di tab *Denah & Booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 kursi satuan 1–83 Regular+, Regular tanpa nomor kursi: kursi abu-abu di denah hanya gambar). Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
+          'Di tab *Denah & Booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 kursi satuan 1–83 Regular+, Regular tanpa nomor kursi: kursi abu-abu di denah hanya gambar). Supaya Regular di Lantai 2 bisa dipesan per kursi, tekan *Pasang meja Reguler*: 26 meja yang sama dengan Reservasi (51–55, 61–69, 71–75, 81–87) dengan 104 kursi bernomor, dan tiket Regular tanpa kursi berkurang sebanyak itu. Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
           'Di tab *Kelas Tiket*, isi harga tiap kelas. Kursi dengan harga Rp0 tidak bisa dijual, kecuali sebagai Compliment.',
           'Kuota kelas berkursi mengikuti jumlah kursinya di denah, jadi diubah lewat denah. Hanya kelas tanpa kursi yang kuotanya diketik.',
         ] },
@@ -209,6 +209,23 @@ export default {
           'Ketuk metodenya, lalu tombol *Terima* di bawah. Sesudah itu muncul tombol *Kirim WhatsApp* ke tamu. *Compliment* wajib mencantumkan pemberi izin dan alasan.',
           '*Bukti bayar* (foto atau PDF transfer/QRIS) bisa dilampirkan saat menerima uang, atau belakangan lewat *Upload bukti bayar* di rincian pesanan. Ketuk gambarnya untuk memperbesar. Menghapus bukti yang salah hanya oleh Manajemen atau Finance.',
           'Untuk tiket tanpa kursi, tekan tombol *Regular standing* (atau *Tiket standing* kalau kelasnya lebih dari satu). Email opsional: kalau diisi, pembeli bisa membuka tiketnya di situs tiket.',
+        ] },
+        { t: 'langkah', judul: 'Tampilan denah', isi: [
+          'Satu lantai langsung terlihat utuh. Kursi yang dipilih berwarna biru. Tombol *Layar penuh* membuka denah memenuhi layar; tekan lagi atau Esc untuk keluar.',
+          'Bar status di atas denah menjelaskan arti tiap warna beserta jumlahnya. Tekan satu status untuk menyorot kursinya, tekan lagi untuk kembali.',
+          '*Butuh … kursi*: isi jumlah orangnya. Meja yang masih muat menyala, dan empat yang terdekat ke stage disebut namanya. Tekan salah satu, atau mejanya di denah, untuk memilih kursinya sekaligus. Isi 0 untuk mematikannya.',
+          '*Tiket standing*, *Kursi ekstra*, *Promo*, *Ubah denah*, dan *Template* ada di tombol titik tiga di atas denah.',
+        ] },
+        { t: 'langkah', judul: 'Memakai denah 3D', isi: [
+          'Tekan *3D* di samping pilihan lantai. Kursi, status, dan cara memesannya sama dengan *2D*, hanya digambar seperti ruangan aslinya. Pilihan terakhir diingat di perangkat itu. Tombolnya hanya ada kalau acaranya memakai denah bawaan.',
+          'Klik kursi kosong untuk memilihnya (jadi biru), klik lagi untuk melepas. Kamera tetap diam, jadi banyak kursi bisa dipilih berurutan, lalu tekan *Booking*.',
+          '*View* juga ada di denah *2D*: pilih kursinya, tekan *View*, dan pandangan ke stage terbuka memenuhi layar. *Kembali* menutupnya, denah dan pilihannya tetap seperti tadi. Tidak perlu pindah ke *3D*.',
+          '*View* memperlihatkan stage dari kursi yang terakhir dipilih, lengkap dengan harga dan jaraknya. Kalau kursinya lebih dari satu, tombol panah pindah ke kursi pilihan lain. *Lepas kursi* membatalkan satu kursi itu, *Kembali* membuka denahnya lagi tanpa menghapus pilihan.',
+          'Klik dua kali di meja untuk memilih semua kursi kosongnya, klik dua kali di kursi untuk mendekatkan kamera. Kursi yang sudah terisi: klik sekali untuk membuka pesanannya.',
+          'Menggerakkan kamera: 1 jari atau klik kiri memutar; 2 jari, klik kanan, atau tombol W A S D menggeser; cubit atau scroll untuk mendekat dan menjauh.',
+          'Bar status di atas denah menjelaskan arti tiap warna beserta jumlah kursinya di lantai itu: kosong (putih), penuh, belum bayar, DP, lunas, sudah datang, dikunci panitia, dan dipesan online. Tekan salah satu untuk menyorot kursinya, sisanya jadi abu-abu. Tekan lagi untuk mematikannya.',
+          '*Cari kursi kosong* membawa kamera langsung ke kursi yang masih kosong, mulai dari yang terdekat ke stage, juga kalau tinggal satu di lantai lain. *Kursi kosong berikutnya* pindah ke kursi berikutnya. Kalau area di atas denah dipilih, yang dicari hanya kursi di area itu. Kalau habis, muncul tulisan bahwa semua kursi sudah terisi penuh.',
+          'Tombol di kanan: layar penuh, *Atur kamera* (kecepatan putar, geser, serta dekat dan jauh), dan melihat seluruh lantai.',
         ] },
         { t: 'langkah', judul: 'Menerima pembayaran atau membatalkan', isi: [
           'Ketuk kursi bertanda *!* (belum bayar) atau *½* (DP). Pesanan tanpa kursi (standing) dibuka dari tab *Pesanan*.',
@@ -252,7 +269,7 @@ export default {
           'Reservasi yang dibuat sebelum denah dipasang tidak dibatalkan otomatis: daftarnya muncul di atas denah supaya dipindahkan.',
         ] },
         { t: 'catatan', nada: 'info', judul: 'Mencari dan mengunci',
-          isi: 'Cari menurut meja, nomor kursi, nama, atau nomor HP, dan saring menurut area atau status. '
+          isi: 'Cari menurut meja, nomor kursi, nama, atau nomor HP, dan saring menurut area atau status (*Kursi penuh* = semua yang tidak kosong). '
             + 'Kursi yang tidak dijual (sponsor, undangan) bisa *dikunci* dari form booking. Untuk menjualnya lagi, tekan mejanya di denah lalu *Buka kunci*, atau tekan satu nomor kursinya kalau hanya kursi itu yang dibuka. Tim Reservasi bisa melakukannya dari *Tiket event* tanpa akses modul Event; peran Kasir tidak bisa.' },
         { t: 'langkah', judul: 'Salah tekan? Bisa dibatalkan', isi: [
           'Salah tandai masuk: tekan mejanya atau buka pesanannya, lalu *Batalkan masuk*. Untuk rombongan, isi berapa orang yang dibatalkan.',

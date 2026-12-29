@@ -205,6 +205,12 @@
   --color-meja-lewat: #3B1F5C;
   /* Seated while the next booking is due / late: move someone (not Sharing's purple). */
   --color-meja-alih: #EA580C;
+  /* 3D ticket plan: a free seat is white as on the 2D plan (its green was too close
+     to "Lunas"); every taken seat together is red (owner requests, Dec 2026). */
+  --color-denah-kosong: #FFFFFF;
+  --color-denah-penuh: #D92B25;
+  /* The seats being picked: blue, because gold reads as "belum bayar" there. */
+  --color-denah-pilih: #2F5BEA;
 }
 
 :root {

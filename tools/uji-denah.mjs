@@ -1,6 +1,7 @@
 /* Guard for the table-plan rules brought in line with the old Reservasi app:
  * weekend days from Master Data (old 21 Oct 2026) and the nearest booking on a
- * table (old bookingBerikut, 26 Sep 2026).
+ * table (old bookingBerikut, 26 Sep 2026). Also what a click on the booking form's plan does, shared by its 2D
+ * and 3D picture (app/utils/denah-pilih.ts).
  * node tools/uji-denah.mjs (Node 24: imports .ts directly)
  * resolve hook: ~/x -> app/x.ts and extensionless relative imports -> .ts, files tested as they are.
  */
@@ -112,6 +113,45 @@ cek('beberapa meja sekaligus', gabung?.res.id, 'lain')
 
 cek('mepet: 10 menit terkunci', K.mepetKah(10), true)
 cek('mepet: 2 jam tidak', K.mepetKah(120), false)
+
+// --- picking on the plan: the 2D and the 3D picture ask the same questions ---------
+
+const P = await import('../app/utils/denah-pilih.ts')
+const TGL = '2026-12-30'
+const NAMA = 'Budi Santoso'
+const psn = (table, time, extra = {}) => ({ id: `r-${table}`, name: NAMA, date: TGL, time, pax: 4, table, status: 'Confirmed', leftAt: 0, ...extra })
+const pesanan = [
+  psn('21', '21:00', { status: 'Pending' }),
+  psn('22', '19:30'),
+  psn('23', '18:30', { status: 'Datang', checkinAt: new Date(`${TGL}T18:30:00`).getTime() }),
+  psn('24', '19:00', { sharing: true, pax: 2 }),
+  psn('41', '23:30'),
+  psn('42', '21:00', { id: 'sendiri' }),
+  psn('43', '21:00', { status: 'Cancelled' }),
+]
+const saatIni = { tanggal: TGL, jam: '19:00' }
+const petaP = P.petaPilih(pesanan, { ...saatIni, kecualiId: 'sendiri', dineEst: 180 })
+const stat = (id, terpilih = []) => K.statusMeja({ id, cap: '4-5' }, { ...petaP, mode: 'pilih', date: TGL, time: '19:00', terpilih, capOf: () => 5, dineEst: 180 })
+const tanya = (id, terpilih) => P.tanyaPilih(stat(id, terpilih), id, saatIni)
+
+cek('pilih: meja kosong langsung', tanya('31'), null)
+cek('pilih: booking yang sedang diedit tidak menghalangi mejanya sendiri', tanya('42'), null)
+cek('pilih: booking batal tidak menghalangi', tanya('43'), null)
+cek('pilih: meja terpilih langsung dilepas, walau dipesan orang', tanya('21', ['21']), null)
+cek('pilih: Pending 2 jam lagi ditanya, tidak dikunci', (({ kunci, mepet, meja }) => ({ kunci, mepet, meja }))(tanya('21')), { kunci: false, mepet: true, meja: '21' })
+cek('pilih: kurang dari 1 jam = terkunci', (({ kunci, pesan }) => ({ kunci, pesan }))(tanya('22')), { kunci: true, pesan: 'Meja 22 terkunci — Budi Santoso jam 19:30, tinggal 30 m lagi.' })
+cek('pilih: sedang duduk = terkunci dengan alasannya', (({ kunci, pesan }) => ({ kunci, pesan }))(tanya('23')), { kunci: true, pesan: 'Meja 23 sedang diduduki Budi Santoso — tandai "Selesai" dulu kalau tamunya sudah pulang.' })
+cek('pilih: sharing tetap ditanya', tanya('24').kunci, false)
+cek('pilih: dipesan jauh sesudahnya ditanya', (({ kunci, mepet, pesan }) => ({ kunci, mepet, jam: pesan.includes('jam 23:30') }))(tanya('41')), { kunci: false, mepet: false, jam: true })
+
+const rupa = (id, terpilih) => P.rupaMeja(stat(id, terpilih), '4-5', TGL)
+cek('rupa: kelompok tiap meja', ['31', '21', '22', '23', '24', '41'].map(id => rupa(id).kelompok), ['kosong', 'pending', 'terkunci', 'datang', 'sharing', 'dipesan'])
+cek('rupa: terpilih menang atas status lain', (({ kelompok, terpilih, teks }) => ({ kelompok, terpilih, teks }))(rupa('21', ['21'])), { kelompok: 'terpilih', terpilih: true, teks: 'Terpilih' })
+cek('rupa: papan berisi status dan jam', ['31', '21', '22', '23', '24', '41'].map(id => rupa(id).teks), ['4 - 5 pax', 'Pending 21:00', 'Terkunci 19:30', 'Sudah datang', 'Sharing', 'Dipesan 23:30'])
+cek('rupa: meja kosong tanpa warna status', rupa('31').warna, '')
+cek('rupa: nama tamu tidak pernah ada di papan', ['31', '21', '22', '23', '24', '41'].some(id => /budi|santoso/i.test(JSON.stringify(rupa(id)))), false)
+cek('rupa: meja tanpa kapasitas tidak tertulis "pax" kosong', [P.rupaMeja(stat('31'), '', TGL).teks, P.paxTeks(''), P.paxTeks('10-12'), P.paxTeks(4)], ['Kosong', '', '10 - 12 pax', '4 pax'])
+cek('rupa: semua kelompok ada di bar status', ['kosong', 'terpilih', 'pending', 'confirmed', 'datang', 'sharing', 'dipesan', 'terkunci'].every(k => P.KELOMPOK_MEJA.some(x => x.nilai === k && x.label)), true)
 
 console.log(`${ok} lulus, ${gagal} gagal`)
 if (gagal) process.exit(1)

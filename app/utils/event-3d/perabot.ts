@@ -1,0 +1,161 @@
+// Which real table and chair each object of the plan is, and which way it faces.
+// The plan only knows a name, a size and a round or square shape; the furniture
+// comes from the owner's labelled photos (docs/superpowers/specs/2026-12-27-…).
+//
+// Pure: no three.js, so tools/uji-denah-3d.mjs can check it.
+import type { ObjekDenah } from '~/utils/event-denah'
+import { M, PUSAT_X, RAPI, SOFA_U, keX, petaTitik, tinggiLantai } from './ruang'
+
+export type JenisMeja
+  = | 'jati' | 'jati-bangku' | 'jati-bundar' | 'bm' | 'lipat' | 'panjang' | 'sofa-u' // Lantai 1
+    | 'kopi' | 'kecil' | 'rangka' // Lantai 2
+    | 'bar' // the counter along the rail, which is part of the building
+    | 'dj' // the DJ desk on the floor, never for sale
+export type JenisKursi
+  = | 'jati-lengan' | 'jati-oval' | 'besi-kayu' | 'bulat' | 'bangku-besi'
+    | 'bangku-ungu' | 'bangku-dinding' | 'sofa-u' | 'kuning' // Lantai 1
+    | 'besi' | 'sofa-ungu' | 'santai' | 'lepas' // Lantai 2
+
+export interface KursiRuang {
+  o: ObjekDenah
+  /** metres; `y` = the floor it stands on */
+  x: number
+  y: number
+  z: number
+  /** turn around the vertical axis: at 0 the sitter looks to the stage wall (−Z) */
+  arah: number
+  jenis: JenisKursi
+  /** place on a shared bench: 0 middle, 1 left end, 2 right end, 3 both (a bench for one) */
+  ujung: 0 | 1 | 2 | 3
+}
+export interface MejaRuang {
+  o: ObjekDenah
+  x: number
+  y: number
+  z: number
+  /** metres, along X and along Z before `putar` */
+  w: number
+  d: number
+  putar: number
+  jenis: JenisMeja
+  kursi: KursiRuang[]
+}
+/** A whole plan as it stands in the hall; `lepas` = chairs that are drawn but not sold. */
+export interface Susunan { kursi: KursiRuang[], meja: MejaRuang[], lepas: KursiRuang[] }
+
+interface Aturan { lantai: string, pola: RegExp, meja: JenisMeja, kursi: JenisKursi }
+/** First match wins; a table the crew adds later falls through to its shape. */
+const ATURAN: Aturan[] = [
+  { lantai: '1', pola: /^U\s*\d/i, meja: 'sofa-u', kursi: 'sofa-u' },
+  { lantai: '1', pola: /^BM/i, meja: 'bm', kursi: 'besi-kayu' },
+  { lantai: '1', pola: /^3[1-5]$/, meja: 'jati-bangku', kursi: 'bangku-ungu' },
+  { lantai: '1', pola: /^2[1-4]$/, meja: 'jati-bundar', kursi: 'bangku-besi' },
+  { lantai: '2', pola: /^5\d$/, meja: 'kopi', kursi: 'sofa-ungu' },
+  { lantai: '2', pola: /^6\d$/, meja: 'kecil', kursi: 'santai' },
+  { lantai: '2', pola: /^7\d$/, meja: 'jati', kursi: 'bulat' },
+  { lantai: '2', pola: /^8\d$/, meja: 'rangka', kursi: 'bangku-besi' },
+]
+/** Rows 1–9 stand against the LA wall: that side is one long bench. */
+const BARIS_DINDING = /^[1-9]$/
+
+function aturan(meja: ObjekDenah, jumlahKursi: number): { meja: JenisMeja, kursi: JenisKursi } {
+  const a = ATURAN.find(r => r.lantai === meja.floor && r.pola.test(meja.label.trim()))
+  if (a) return a
+  if (/^EX/i.test(meja.label.trim())) return jumlahKursi > 3 ? { meja: 'panjang', kursi: 'bangku-besi' } : { meja: 'lipat', kursi: 'bulat' }
+  if (meja.shape === 'circle') return { meja: 'jati-bundar', kursi: 'jati-oval' }
+  return { meja: 'jati', kursi: meja.shape === 'diamond' ? 'jati-oval' : 'jati-lengan' }
+}
+export const jenisMeja = (meja: ObjekDenah, jumlahKursi: number): JenisMeja => aturan(meja, jumlahKursi).meja
+
+/** The turn that makes a chair look along (dx, dz). */
+export const arahKe = (dx: number, dz: number) => Math.atan2(-dx, -dz)
+
+/** A chair at (dx, dy) from its table's middle looks straight at the side it sits on, or at a round table's middle. */
+function hadapMeja(meja: ObjekDenah, dx: number, dy: number): number {
+  if (meja.shape === 'circle' || meja.shape === 'diamond') return arahKe(-dx, -dy)
+  return Math.abs(dy) - meja.h / 2 >= Math.abs(dx) - meja.w / 2 ? arahKe(0, -Math.sign(dy)) : arahKe(-Math.sign(dx), 0)
+}
+/** A chair without a table stands along a balcony rail and looks over it. */
+function hadapPagar(o: ObjekDenah): number {
+  const x = o.x + o.w / 2
+  const y = o.y + o.h / 2
+  const kiri = x < 574
+  if (!kiri && x < 2616) return 0
+  const sisi = kiri ? 1 : -1
+  return arahKe(sisi, y > 1250 ? -1 : 0)
+}
+
+const tengah = (o: ObjekDenah): [number, number] => [o.x + o.w / 2, o.y + o.h / 2]
+
+/** Every seat, table and unsold chair of a plan where it stands in the hall. */
+export function susunDenah(objek: ObjekDenah[]): Susunan {
+  const perMeja = new Map<string, ObjekDenah[]>()
+  const kunci = (floor: string, meja: string) => `${floor}|${meja}`
+  const tabel = new Map(objek.filter(o => o.kind === 'table').map(o => [kunci(o.floor, o.label), o]))
+  const kursi: KursiRuang[] = []
+  const lepas: KursiRuang[] = []
+  for (const o of objek) {
+    if (o.kind === 'seat' && o.meja && tabel.has(kunci(o.floor, o.meja))) {
+      perMeja.set(kunci(o.floor, o.meja), [...(perMeja.get(kunci(o.floor, o.meja)) ?? []), o])
+      continue
+    }
+    const takDijual = o.kind === 'area' && o.shape === 'chair'
+    if (o.kind !== 'seat' && !takDijual) continue
+    const [x, z] = petaTitik(o.floor, ...tengah(o))
+    const k: KursiRuang = { o, x, y: tinggiLantai(o.floor), z, arah: takDijual ? 0 : hadapPagar(o), jenis: takDijual ? 'lepas' : 'besi', ujung: 3 }
+    ;(takDijual ? lepas : kursi).push(k)
+  }
+
+  const meja = [...tabel].map(([k, o]): MejaRuang => {
+    const isi = perMeja.get(k) ?? []
+    const [cx, cy] = tengah(o)
+    const rapi = o.floor === '1' ? RAPI[o.label.trim()] : undefined
+    const diTempat = rapi && Math.hypot(cx - rapi[0], cy - rapi[1]) < 8
+    const [x, z] = petaTitik(o.floor, ...(diTempat ? [rapi[2], rapi[3]] as const : [cx, cy] as const))
+    const y = tinggiLantai(o.floor)
+    const a = aturan(o, isi.length)
+    const duduk = isi.map((s): KursiRuang => {
+      const [sx, sy] = tengah(s)
+      const dinding = o.floor === '1' && BARIS_DINDING.test(o.label) && sy > cy + o.h / 2
+      return {
+        o: s, x: x + (sx - cx) / M, y, z: z + (sy - cy) / M,
+        arah: hadapMeja(o, sx - cx, sy - cy), jenis: dinding ? 'bangku-dinding' : a.kursi, ujung: 0,
+      }
+    })
+    tandaiUjung(duduk)
+    kursi.push(...duduk)
+    const sama = a.meja === 'sofa-u' && dudukSofa(duduk, x, z)
+    return { o, x, y, z, w: sama ? SOFA_U.w : o.w / M, d: sama ? SOFA_U.d : o.h / M, putar: o.shape === 'diamond' ? Math.PI / 4 : 0, jenis: a.meja, kursi: duduk }
+  })
+  return { kursi, meja, lepas }
+}
+
+/** Spread a booth's seats over its three benches; false when it has more than fit, or none on a side. */
+export function dudukSofa(kursi: KursiRuang[], x: number, z: number): boolean {
+  const sisi = (f: (k: KursiRuang) => number) => kursi.filter(k => f(k) > 0.5)
+  const belakang = sisi(k => -Math.sin(k.arah)).sort((a, b) => a.z - b.z)
+  const lengan = [sisi(k => -Math.cos(k.arah)), sisi(k => Math.cos(k.arah))]
+  if (!belakang.length || belakang.length > 3 || lengan.some(l => !l.length || l.length > 4)) return false
+  belakang.forEach((k, i) => Object.assign(k, { x: x - SOFA_U.kiri + 0.37, z: z + (i - (belakang.length - 1) / 2) * 0.62 }))
+  lengan.forEach((l, s) => l.sort((a, b) => a.x - b.x).forEach((k, i) => Object.assign(k, { x: x - 0.21 + (i - (l.length - 1) / 2) * 0.56, z: z + (s ? 1 : -1) * (SOFA_U.sisi - 0.37) })))
+  return true
+}
+
+/** Seats of one table that look the same way share a bench: mark its two ends. */
+export function tandaiUjung(kursi: KursiRuang[]) {
+  const deret = new Map<string, KursiRuang[]>()
+  for (const k of kursi) {
+    const a = k.arah.toFixed(2)
+    deret.set(a, [...(deret.get(a) ?? []), k])
+  }
+  for (const d of deret.values()) {
+    const { arah } = d[0]!
+    // along the sitter's own right hand
+    const kanan = (k: KursiRuang) => k.x * Math.cos(arah) - k.z * Math.sin(arah)
+    d.sort((a, b) => kanan(a) - kanan(b))
+    d.forEach((k, i) => (k.ujung = ((i === 0 ? 1 : 0) + (i === d.length - 1 ? 2 : 0)) as 0 | 1 | 2 | 3))
+  }
+}
+
+/** Left or right of the stage's middle, in metres; negative = left as the guest sees it. */
+export const sisiPanggung = (x: number) => x - keX(PUSAT_X)

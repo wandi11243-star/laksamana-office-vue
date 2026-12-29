@@ -28,7 +28,7 @@ const md = process.argv.includes('--md')
 /** chapter key -> code it documents (git pathspecs, relative to the repo root). */
 const PETA = {
   portal: ['app/pages/index.vue', 'app/pages/modul.vue', 'app/pages/profil.vue', 'app/pages/akses.vue'],
-  reservasi: ['app/pages/reservasi', 'app/components/Reservasi*', 'app/utils/reservasi*'],
+  reservasi: ['app/pages/reservasi', 'app/components/Reservasi*', 'app/components/reservasi', 'app/components/Denah*', 'app/utils/reservasi*', 'app/utils/denah-pilih.ts', 'app/utils/event-3d/denah-reservasi.ts'],
   pos: ['app/pages/pos', 'app/composables/usePos.ts', 'app/utils/pos*', 'app/utils/layar/pos.ts'],
   cashier: ['app/pages/cashier', 'app/components/Cashier*', 'app/utils/cashier*'],
   service_excellent: ['app/pages/service_excellent', 'app/components/Se*', 'app/utils/service-excellent*'],
