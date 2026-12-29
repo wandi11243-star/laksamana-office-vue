@@ -92,7 +92,7 @@ export default defineNuxtConfig({
       importScripts: ['/push-sw.js'],
       navigateFallback: '/',
       // public/database-klien: the owner's CRM prototype, kept as a design reference (it leads to /klien): never the app shell.
-      navigateFallbackDenylist: [/^\/database-klien\//],
+      navigateFallbackDenylist: [/^\/database-klien\//, /^\/promo-voucher\//],
       // Precache the shell only (#147): html/css/icons/fonts. Route chunks
       // stay out, so a deploy stops re-downloading megabytes (TipTap et al.
       // ride only /homepage/berita/:id); they are fetched on demand and kept
@@ -105,7 +105,7 @@ export default defineNuxtConfig({
       // root shell for every route, so only that one is precached. The Help
       // screenshots (~2.4 MB) load when a chapter is opened (runtime cache below).
       // The Database Klien prototype (~230 kB) is a design reference, shown nowhere: never precached.
-      globIgnores: ['*/**/index.html', '200.html', '404.html', 'help/gambar/**', 'database-klien/**'],
+      globIgnores: ['*/**/index.html', '200.html', '404.html', 'help/gambar/**', 'database-klien/**', 'promo-voucher/**'],
       runtimeCaching: [
         {
           urlPattern: /\/help\/gambar\//,

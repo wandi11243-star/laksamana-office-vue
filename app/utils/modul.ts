@@ -80,6 +80,10 @@ export const MODUL: Modul[] = [
   // and whoever runs Event the "tampil di website" switch.
   { key: 'homepage', label: 'Homepage', desc: 'Menu, berita & event website', icon: 'i-lucide-globe', group: 'Marketing & Event', access: ['menu', 'news', 'homepage'], greenfield: true },
   { key: 'marketing', label: 'Marketing', desc: 'CRM dan event', icon: 'i-laks-megaphone', group: 'Marketing & Event', access: ['marketing'] },
+  // The owner's Promo & Voucher prototype (public/promo-voucher/app.html) in a frame: sample data kept in this
+  // browser only, so superadmin only until it has a backend. Not for real vouchers.
+  { key: 'promo', label: 'Promo & Voucher', desc: 'Prototipe promo dan voucher', icon: 'i-lucide-ticket-percent', group: 'Marketing & Event', access: ['promo'],
+    boleh: me => Boolean(me?.adminModules.includes('*')), tolak: 'Promo & Voucher masih tahap uji coba dan baru dibuka untuk superadmin.', greenfield: true },
   // Marketing's clients and their birthdays had a card of their own, `ulang_tahun` (21-23 Dec 2026), removed on 23 Dec
   // (owner): its client list is Database Klien below, its birthday pages are Marketing › Ulang tahun klien.
   // Database Klien: the one page of client data (owner, 23 Dec 2026: "acuan semua datanya tetap ada di kartu database
