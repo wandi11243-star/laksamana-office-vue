@@ -27,6 +27,12 @@ const namaRujuk = (a: AktivitasMkt) => {
   if (a.refType === 'event') return st.value.events.find(e => e.id === a.refId)?.nama ?? ''
   return ''
 }
+/** "Sinta — Kerja sama: …"; the name is not said twice when the detail already starts with it. */
+const rincian = (a: AktivitasMkt) => {
+  const nama = namaRujuk(a)
+  const detail = a.detail ?? ''
+  return !nama || detail === nama || detail.startsWith(`${nama} · `) ? detail || nama : [nama, detail].filter(Boolean).join(' — ')
+}
 
 const hal = ref(1)
 const perHal = ref(25)
@@ -121,7 +127,7 @@ const kolom = [
               <b>{{ row.original.action }}</b>
             </template>
             <template #ref-cell="{ row }">
-              <span class="whitespace-normal text-muted">{{ namaRujuk(row.original) }}{{ namaRujuk(row.original) && row.original.detail ? ' — ' : '' }}{{ row.original.detail }}</span>
+              <span class="whitespace-normal text-muted">{{ rincian(row.original) }}</span>
             </template>
           </AppTabel>
           <ul class="divide-y divide-default lg:hidden">
@@ -134,10 +140,10 @@ const kolom = [
                 <b>{{ a.action }}</b>
               </p>
               <p class="text-xs text-muted">
-                {{ namaRujuk(a) }}{{ namaRujuk(a) && a.detail ? ' — ' : '' }}{{ a.detail }}
+                {{ rincian(a) }}
               </p>
               <p class="num mt-0.5 text-xs text-muted">
-                {{ laluMkt(a.at) }} · {{ a.by }} · {{ labelJenisMkt(a.refType) }}
+                {{ laluMkt(a.at) }} · oleh {{ a.by }} · {{ labelJenisMkt(a.refType) }}
               </p>
             </li>
           </ul>

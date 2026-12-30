@@ -11,7 +11,7 @@ import type { CalonMkt, PaketMkt } from '~/utils/klien-tawaran'
 import { awalPeluangMkt, ketPaketMkt, musimPaketMkt, semuaTawaranMkt } from '~/utils/klien-tawaran'
 import { LABEL_IZIN_WA_MKT, perusahaanMkt } from '~/utils/marketing-profil'
 import { bacaBatasSiaranMkt, rencanaSiaranMkt } from '~/utils/marketing-siaran'
-import { tglMkt } from '~/utils/marketing'
+import { tglMkt, daftarJenisEventMkt } from '~/utils/marketing'
 import { hariIni, rupiah, tambahHari } from '~/utils/format'
 
 definePageMeta({ access: ['marketing'] })
@@ -98,7 +98,7 @@ function buatSiaran(p: PaketMkt) {
 const eventBuka = ref(false)
 const awalEvent = shallowRef<{ client: string, nama?: string, jenis?: string } | null>(null)
 function catatPeluang(id: string, p: PaketMkt) {
-  awalEvent.value = { client: id, ...awalPeluangMkt(p, st.value.events.filter(e => e.clientId === id), hari) }
+  awalEvent.value = { client: id, ...awalPeluangMkt(p, st.value.events.filter(e => e.clientId === id), hari, daftarJenisEventMkt(st.value.settings.jenisEvent)) }
   eventBuka.value = true
 }
 </script>

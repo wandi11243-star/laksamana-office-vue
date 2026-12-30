@@ -327,6 +327,8 @@ export default {
           kepala: ['Tab', 'Yang bisa diubah'],
           baris: [
             ['Klien', 'Memberi kode ke klien lama (sekali saja), syarat VIP, Loyal, Regular, batas hari keaktifan, serta poin *Skor potensi*.'],
+            ['Jenis event', 'Menambah atau menghapus jenis acara sendiri (mis. *Arisan*) untuk pilihan *Jenis Event* di form event dan follow up. Jenis bawaan tidak bisa dihapus. Jenis yang sudah dipakai di event tapi belum ada di daftar (mis. diketik lewat *Lainnya*) bisa ditambahkan sekali tekan. Menghapus jenis tidak mengubah event lama.'],
+            ['Industri', 'Menambah atau menghapus industri sendiri (mis. *Kepolisian*, *Brand*) untuk pilihan *Industri* di form klien. Yang bawaan tidak bisa dihapus. Menghapus tidak mengubah data klien.'],
             ['Paket', 'Menyalakan atau mematikan paket, mengubah nama dan pesannya, dan menambah paket sendiri (paling banyak 20).'],
             ['Segmen', 'Ganti nama atau hapus segmen (butuh hak ubah Database Klien). Membuat segmen tetap dari menu *Klien*.'],
             ['Broadcast', 'Jeda per klien (bawaan 7 hari, 1 sampai 90) dan batas pesan per orang per hari (bawaan 80, 1 sampai 200).'],

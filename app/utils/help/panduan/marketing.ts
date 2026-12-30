@@ -30,6 +30,8 @@ export default {
             ['Analitik', 'Performa Omset & Bonus, Reporting', 'Hasilnya.'],
             ['Sistem', 'Katalog, Notification Center, Kelola Akses, Pengaturan, Log Activity', 'Materi presentasi, pengingat penting, hak akses, aturan, dan jejak perubahan.'],
           ] },
+        { t: 'catatan', nada: 'info', judul: 'Log Activity: siapa mengubah apa',
+          isi: 'Satu aksi tercatat satu baris: waktu, *Oleh* (akun yang mengubah), aksinya, dan isi yang berubah, misalnya *Kerja sama: — → Sponsor* (tanda — berarti kosong). Isian yang panjang seperti pembayaran atau penawaran hanya disebut *diubah*. Catatan lama, dari sebelum ini, tidak punya rincian.' },
         { t: 'catatan', nada: 'info', judul: 'Data klien ada di kartu Database Klien',
           isi: 'Sejak 23 Desember 2026 menu *Database Client* tidak ada lagi di Marketing. Daftar semua klien pindah ke kartu *Database Klien* '
             + '(Beranda, kelompok Marketing & Event), lengkap dengan saringan *Perorangan* dan *Perusahaan*. Modul ini tinggal berisi fiturnya: '

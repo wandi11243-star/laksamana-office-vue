@@ -19,7 +19,7 @@ cek('a form list', K.tulisKemitraanMkt(['Branding']), 'Branding')
 cek('unknown words and empties dropped', [K.tulisKemitraanMkt('media, -'), K.tulisKemitraanMkt(undefined)], ['', ''])
 const klien = [{ kemitraan: 'Sponsor' }, { kemitraan: 'Sponsor, Branding' }, {}]
 cek('filter', ['', 'semua', 'Sponsor', 'Branding'].map(v => klien.filter(c => K.cocokKemitraanMkt(c, v)).length), [3, 2, 2, 1])
-cek('choices with counts', K.opsiSaringKemitraanMkt(klien).map(o => o.label), ['Semua klien', 'Sponsor atau branding (2)', 'Sponsor (2)', 'Branding (1)'])
+cek('choices with counts', K.opsiSaringKemitraanMkt(klien).map(o => o.label), ['Semua klien', 'Sponsor (2)', 'Branding (1)'])
 
 console.log(gagal ? `\n${gagal} GAGAL` : '\nsemua lolos')
 process.exit(gagal ? 1 : 0)

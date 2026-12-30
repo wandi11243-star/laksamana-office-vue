@@ -17,7 +17,7 @@
 -->
 <script setup lang="ts">
 import type { ClientMkt, EventMkt } from '~/utils/marketing'
-import { JENIS_EVENT_MKT, MENU_FIX_KOSONG_MKT, MENU_FIX_MKT, hpKunci, klienSeHpMkt } from '~/utils/marketing'
+import { daftarJenisEventMkt, MENU_FIX_KOSONG_MKT, MENU_FIX_MKT, hpKunci, klienSeHpMkt } from '~/utils/marketing'
 import { hariIni } from '~/utils/format'
 import { kodeBerikutMkt } from '~/utils/klien-kode'
 
@@ -32,6 +32,7 @@ const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
 const router = useRouter()
 const { data: st } = useStateMkt()
+const opsiJenis = computed(() => daftarJenisEventMkt(st.value.settings.jenisEvent))
 const { saya } = useAksesMkt()
 
 const BARU = '__new__'
@@ -172,7 +173,7 @@ async function simpan() {
         <USelect
           v-model="f.jenis"
           size="lg"
-          :items="JENIS_EVENT_MKT"
+          :items="opsiJenis"
           placeholder="Pilih jenis event"
           class="w-full"
         />

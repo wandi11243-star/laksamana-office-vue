@@ -22,6 +22,25 @@ export function bacaIndustriMkt(v: unknown): string {
   return INDUSTRI_MKT.find(i => i.toLowerCase() === s.toLowerCase()) ?? s
 }
 
+// The team adds its own industries on Database Klien › Pengaturan (`industri` in Marketing's settings document).
+export const MAKS_NAMA_INDUSTRI_MKT = 40
+/** The industries the team added: trimmed, once each, none that is built in. */
+export function industriTambahanMkt(v: unknown): string[] {
+  return (Array.isArray(v) ? v : []).reduce<string[]>((ada, x) => {
+    const n = bacaIndustriMkt(x)
+    return n && ![...INDUSTRI_MKT, ...ada].some(i => i.toLowerCase() === n.toLowerCase()) ? [...ada, n] : ada
+  }, [])
+}
+/** The choices of a client's industry: built in, then the team's. */
+export const daftarIndustriMkt = (tambahan: unknown) => [...INDUSTRI_MKT, ...industriTambahanMkt(tambahan)]
+/** Why a new industry cannot be added; '' when it can. */
+export function salahIndustriMkt(nama: string, tambahan: unknown): string {
+  const n = bacaIndustriMkt(nama)
+  if (!n) return 'Isi nama industrinya.'
+  if (n.length > MAKS_NAMA_INDUSTRI_MKT) return `Paling panjang ${MAKS_NAMA_INDUSTRI_MKT} huruf.`
+  return [...daftarIndustriMkt(tambahan), 'Lainnya'].some(i => i.toLowerCase() === n.toLowerCase()) ? 'Industri itu sudah ada di daftar.' : ''
+}
+
 // ---------------------------------------------------------------- the company
 
 /** What people type in the company field for "none": the client list itself shows "Perorangan" for an empty one. */

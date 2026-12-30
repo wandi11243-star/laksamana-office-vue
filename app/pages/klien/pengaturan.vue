@@ -2,7 +2,7 @@
   Database Klien › Pengaturan (owner, 25 Dec 2026: "bagian kontrol ... terutama settings itu nanti wajib dengan
   halaman baru"): what the team decides once and everything else follows, in tabs (?tab=). Klien: aturan tingkat
   and the points of the potential score. Paket: what Cocok ditawari offers. Segmen: rename and delete (they are
-  made on the client table, where the filters are). Broadcast's two limits, the birthday gift texts, and Riwayat:
+  made on the client table, where the filters are). Jenis event and Industri: the choices the team adds to the event and client forms. Broadcast's two limits, the birthday gift texts, and Riwayat:
   who changed clients and settings. All of it is in Marketing's settings document, so it opens to whoever may open
   Marketing › Pengaturan. Data restore / reset from the owner's CRM file is left out on purpose, and access stays
   in Marketing › Kelola Akses.
@@ -16,12 +16,16 @@ import type { UsulanHadiahMkt } from '~/utils/ulang-tahun'
 import type { PaketMkt } from '~/utils/klien-tawaran'
 import type { SetelanPotensiMkt } from '~/utils/klien-analitik'
 import {
-  MAKS_NAMA_PAKET_MKT, OPSI_JENIS_PAKET, PAKET_BAWAAN, bacaPaketMkt, hapusPaketMkt, ketPaketMkt, salahPaketMkt,
+  MAKS_NAMA_PAKET_MKT, PAKET_BAWAAN, bacaPaketMkt, hapusPaketMkt, ketPaketMkt, salahPaketMkt,
   simpanPaketMkt,
 } from '~/utils/klien-tawaran'
 import { POTENSI_BAWAAN, bacaPotensiMkt, salahPotensiMkt } from '~/utils/klien-analitik'
-import { opsiSaringAcaraMkt } from '~/utils/marketing-profil'
-import { SETTING_MKT_BAWAAN } from '~/utils/marketing'
+import {
+  INDUSTRI_MKT, MAKS_NAMA_INDUSTRI_MKT, bacaIndustriMkt, industriTambahanMkt, opsiSaringAcaraMkt, salahIndustriMkt,
+} from '~/utils/marketing-profil'
+import {
+  JENIS_EVENT_MKT, MAKS_NAMA_JENIS_MKT, SETTING_MKT_BAWAAN, daftarJenisEventMkt, jenisEvent, jenisTambahanMkt, salahJenisEventMkt,
+} from '~/utils/marketing'
 import { laluMkt } from '~/utils/marketing-keuangan'
 import {
   MAKS_NAMA_SEGMEN_MKT, bacaSegmenKlienMkt, gantiNamaSegmenMkt, hapusSegmenMkt, ketSaringKlienMkt, salahSegmenMkt,
@@ -41,9 +45,11 @@ const toast = useToast()
 const route = useRoute()
 const router = useRouter()
 
-type Tab = 'klien' | 'paket' | 'segmen' | 'broadcast' | 'ultah' | 'riwayat'
+type Tab = 'klien' | 'jenis' | 'industri' | 'paket' | 'segmen' | 'broadcast' | 'ultah' | 'riwayat'
 const TAB: { value: Tab, label: string }[] = [
   { value: 'klien', label: 'Klien' },
+  { value: 'jenis', label: 'Jenis event' },
+  { value: 'industri', label: 'Industri' },
   { value: 'paket', label: 'Paket' },
   { value: 'segmen', label: 'Segmen' },
   { value: 'broadcast', label: 'Broadcast' },
@@ -140,6 +146,52 @@ async function beriKode() {
   sibuk.value = ''
 }
 
+// ---- jenis event ----
+const jenisBawaan = JENIS_EVENT_MKT.filter(j => j !== 'Lainnya')
+const jenisTambahan = computed(() => jenisTambahanMkt(st.value.settings.jenisEvent))
+/** How many events carry the type, typed by hand ones included. */
+const jumlahJenis = (nama: string) => st.value.events.filter(e => jenisEvent(e) === nama).length
+/** On some event (typed under "Lainnya", or from before the list) and not a choice yet: one press adds it. */
+const usulanJenis = computed(() => [...new Set(st.value.events.map(e => jenisEvent(e).trim()))]
+  .filter(n => n && !salahJenisEventMkt(n, st.value.settings.jenisEvent)))
+async function tambahJenis(nama: string) {
+  const n = nama.trim()
+  if (salahJenisEventMkt(n, st.value.settings.jenisEvent)) return
+  await simpanSetelan('jenisEvent', lama => jenisTambahanMkt([...jenisTambahanMkt(lama), n]), `Jenis "${n}" ditambahkan.`, 'Jenis event ditambah', n)
+}
+async function hapusJenis(nama: string) {
+  const n = jumlahJenis(nama)
+  const ya = await konfirm({
+    judul: `Hapus jenis "${nama}"?`,
+    isi: n ? `${n} event memakai jenis ini. Event-nya tidak berubah; jenisnya saja tidak bisa dipilih lagi untuk event baru.` : 'Belum ada event yang memakainya.',
+    tombol: 'Ya, hapus',
+  })
+  if (!ya) return
+  await simpanSetelan('jenisEvent', lama => jenisTambahanMkt(lama).filter(j => j !== nama), `Jenis "${nama}" dihapus.`, 'Jenis event dihapus', nama)
+}
+
+// ---- industri ----
+const industriTambahan = computed(() => industriTambahanMkt(st.value.settings.industri))
+const jumlahIndustri = (nama: string) => st.value.clients.filter(c => bacaIndustriMkt(c.industri).toLowerCase() === nama.toLowerCase()).length
+/** Typed under "Lainnya" on some client and not a choice yet: one press adds it. */
+const usulanIndustri = computed(() => industriTambahanMkt(st.value.clients.map(c => c.industri))
+  .filter(n => !salahIndustriMkt(n, st.value.settings.industri)))
+async function tambahIndustri(nama: string) {
+  if (salahIndustriMkt(nama, st.value.settings.industri)) return
+  const n = bacaIndustriMkt(nama)
+  await simpanSetelan('industri', lama => industriTambahanMkt([...industriTambahanMkt(lama), n]), `Industri "${n}" ditambahkan.`, 'Industri ditambah', n)
+}
+async function hapusIndustri(nama: string) {
+  const n = jumlahIndustri(nama)
+  const ya = await konfirm({
+    judul: `Hapus industri "${nama}"?`,
+    isi: n ? `${n} klien memakai industri ini. Data kliennya tidak berubah; industrinya saja tidak ada lagi di pilihan form.` : 'Belum ada klien yang memakainya.',
+    tombol: 'Ya, hapus',
+  })
+  if (!ya) return
+  await simpanSetelan('industri', lama => industriTambahanMkt(lama).filter(i => i !== nama), `Industri "${nama}" dihapus.`, 'Industri dihapus', nama)
+}
+
 // ---- paket penawaran ----
 const paket = computed(() => bacaPaketMkt(st.value.settings.paketTawaran))
 const bawaan = (id: string) => PAKET_BAWAAN.some(p => p.id === id)
@@ -147,7 +199,8 @@ const SEMUA = '__semua'
 const paketBuka = ref(false)
 const fPaket = reactive({ id: '', nama: '', pesan: '', pola: 'kriteria' as PaketMkt['pola'], aktif: true, jenisKlien: SEMUA, jenisEvent: SEMUA, acara: SEMUA })
 const opsiJenisKlien = [{ value: SEMUA, label: 'Semua klien' }, { value: 'perorangan', label: 'Perorangan' }, { value: 'perusahaan', label: 'Perusahaan' }]
-const opsiJenisEvent = [{ value: SEMUA, label: 'Tidak disyaratkan' }, ...OPSI_JENIS_PAKET.map(j => ({ value: j, label: j }))]
+const opsiJenisEvent = computed(() => [{ value: SEMUA, label: 'Tidak disyaratkan' },
+  ...daftarJenisEventMkt(st.value.settings.jenisEvent, fPaket.jenisEvent === SEMUA ? '' : fPaket.jenisEvent).map(j => ({ value: j, label: j }))])
 const opsiAcara = computed(() => {
   const isi = opsiSaringAcaraMkt(st.value.clients).filter(o => o.value && o.value !== '__kosong').map(o => ({ value: o.value, label: o.value }))
   // A package may name an event no client holds any more: keep it visible.
@@ -329,6 +382,40 @@ async function simpanUsulan() {
             Yang punya hak ubah data klien bisa memberi kodenya.
           </p>
         </AppPanel>
+
+        <KlienPilihanSendiri
+          v-if="tab === 'jenis'"
+          judul="Jenis event"
+          keterangan="Pilihan Jenis Event di form event dan follow up. Yang bawaan selalu ada; tambahkan sendiri yang belum ada."
+          placeholder="Jenis baru, mis. Arisan"
+          :tambahan="jenisTambahan"
+          :bawaan="`${jenisBawaan.join(', ')}, dan Lainnya (tulis sendiri).`"
+          :usulan="usulanJenis"
+          satuan="event"
+          :jumlah="jumlahJenis"
+          :salah="n => salahJenisEventMkt(n, st.settings.jenisEvent)"
+          :maks="MAKS_NAMA_JENIS_MKT"
+          :sibuk="!!sibuk"
+          @tambah="tambahJenis"
+          @hapus="hapusJenis"
+        />
+
+        <KlienPilihanSendiri
+          v-if="tab === 'industri'"
+          judul="Industri"
+          keterangan="Pilihan Industri di form klien. Saringan dan penerima broadcast ikut memakainya begitu ada klien yang berindustri itu."
+          placeholder="Industri baru, mis. Kepolisian"
+          :tambahan="industriTambahan"
+          :bawaan="`${INDUSTRI_MKT.join(', ')}, dan Lainnya (tulis sendiri).`"
+          :usulan="usulanIndustri"
+          satuan="klien"
+          :jumlah="jumlahIndustri"
+          :salah="n => salahIndustriMkt(n, st.settings.industri)"
+          :maks="MAKS_NAMA_INDUSTRI_MKT"
+          :sibuk="!!sibuk"
+          @tambah="tambahIndustri"
+          @hapus="hapusIndustri"
+        />
 
         <AppPanel
           v-if="tab === 'klien'"

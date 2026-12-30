@@ -36,6 +36,30 @@ export const HASIL_FU_MKT: Record<string, string | null> = {
 export const AKSI_FU_MKT = ['Call', 'WA', 'Meeting', 'Visit', 'Email']
 
 export const JENIS_EVENT_MKT = ['Wedding', 'Corporate Event', 'Birthday', 'Gathering', 'Seminar', 'Launching', 'Competition', 'Private Party', 'Collaboration Event', 'Compliment', 'Lainnya']
+// The team adds its own types on Database Klien › Pengaturan (`jenisEvent` in Marketing's settings document). The
+// built-in ones stay: the offers and the status colours know them by name. "Lainnya" (typed by hand) is always last.
+export const MAKS_NAMA_JENIS_MKT = 40
+const samaJenis = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+/** The types the team added: trimmed, once each, none that is built in. */
+export function jenisTambahanMkt(v: unknown): string[] {
+  return (Array.isArray(v) ? v : []).reduce<string[]>((ada, x) => {
+    const n = String(x ?? '').trim()
+    return n && ![...JENIS_EVENT_MKT, ...ada].some(j => samaJenis(j, n)) ? [...ada, n] : ada
+  }, [])
+}
+/** The choices of an event's type. `terpilih` keeps the value of an event whose type was removed since. */
+export function daftarJenisEventMkt(tambahan: unknown, terpilih = ''): string[] {
+  const semua = [...JENIS_EVENT_MKT.filter(j => j !== 'Lainnya'), ...jenisTambahanMkt(tambahan)]
+  if (terpilih && terpilih !== 'Lainnya' && !semua.includes(terpilih)) semua.push(terpilih)
+  return [...semua, 'Lainnya']
+}
+/** Why a new type cannot be added; '' when it can. */
+export function salahJenisEventMkt(nama: string, tambahan: unknown): string {
+  const n = nama.trim()
+  if (!n) return 'Isi nama jenisnya.'
+  if (n.length > MAKS_NAMA_JENIS_MKT) return `Paling panjang ${MAKS_NAMA_JENIS_MKT} huruf.`
+  return daftarJenisEventMkt(tambahan).some(j => samaJenis(j, n)) ? 'Jenis itu sudah ada di daftar.' : ''
+}
 export const SOURCE_CLIENT_MKT = ['Instagram', 'TikTok', 'Walk In', 'Referral', 'Google', 'Website', 'Repeat Customer', 'Event Organizer', 'Komunitas', 'Wedding', 'Corporate']
 export const DIVISI_MKT = ['Kitchen', 'Bar', 'Floor', 'Design', 'Event', 'Security']
 /** Seed of the F&B formats; the live list is `fbFormats` (:3613). */

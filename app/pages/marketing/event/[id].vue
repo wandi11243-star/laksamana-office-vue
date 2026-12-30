@@ -826,6 +826,7 @@ const sorot = computed(() => String((ev.value?.detail ?? {}).highlight ?? '').tr
               :seksi="seksiTab(tabKini.id)"
               :bisa-ubah="bisaUbah"
               :fb-formats="formatFbMkt(st)"
+              :jenis-tambahan="st.settings.jenisEvent"
               :staff-names="st.users.map(u => u.name)"
               :events="st.events"
               :clients="st.clients"

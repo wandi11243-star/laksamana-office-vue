@@ -1,23 +1,35 @@
-<!-- The body of AppSaring's panel: one section per filter, its choices as buttons (a dropdown when there are many). -->
+<!--
+  The body of AppSaring's panel: one section per filter, its choices as buttons (a dropdown when there are many).
+  `ringkas` (owner, 29 Dec 2026: the list needed too much scrolling) shrinks it: the dropdowns come first, two to a
+  row, then the short filters as small buttons.
+-->
 <script setup lang="ts">
 import type { SaringItem } from '~/components/AppSaring.vue'
 
-defineProps<{ saring: SaringItem[], pilihan: Record<string, string>, maksTombol: number }>()
+const props = defineProps<{ saring: SaringItem[], pilihan: Record<string, string>, maksTombol: number, ringkas?: boolean }>()
 const emit = defineEmits<{ pilih: [key: string, v: string] }>()
+
+const panjang = (s: SaringItem) => s.items.length > props.maksTombol
+const urut = computed(() => (props.ringkas
+  ? [...props.saring].sort((a, b) => Number(panjang(b)) - Number(panjang(a)))
+  : props.saring))
 </script>
 
 <template>
-  <div class="divide-y divide-default">
+  <div :class="ringkas ? 'grid grid-cols-2 gap-x-3 gap-y-2.5' : 'divide-y divide-default'">
     <section
-      v-for="s in saring"
+      v-for="s in urut"
       :key="s.key"
-      class="py-4 first:pt-0 last:pb-0"
+      :class="ringkas ? ['min-w-0', !panjang(s) && 'col-span-2'] : 'py-4 first:pt-0 last:pb-0'"
     >
-      <h3 class="mb-2 text-sm font-semibold text-highlighted">
+      <h3
+        class="font-semibold text-highlighted"
+        :class="ringkas ? 'mb-1 text-[13px]' : 'mb-2 text-sm'"
+      >
         {{ s.label }}
       </h3>
       <div
-        v-if="s.items.length <= maksTombol"
+        v-if="!panjang(s)"
         class="flex flex-wrap gap-1.5"
         role="group"
         :aria-label="s.label"
@@ -26,10 +38,10 @@ const emit = defineEmits<{ pilih: [key: string, v: string] }>()
           v-for="i in s.items"
           :key="i.value"
           type="button"
-          class="rounded-field border px-3 py-1.5 text-left text-[13px] font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-laks active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-primary"
-          :class="pilihan[s.key] === i.value
+          class="rounded-field border text-left font-semibold transition-[color,background-color,border-color,transform] duration-150 ease-laks active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-primary"
+          :class="[ringkas ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-[13px]', pilihan[s.key] === i.value
             ? 'border-gold bg-gold-soft text-gold-deep'
-            : 'border-default bg-muted text-muted hover:border-accented hover:text-highlighted'"
+            : 'border-default bg-muted text-muted hover:border-accented hover:text-highlighted']"
           :aria-pressed="pilihan[s.key] === i.value"
           @click="emit('pilih', s.key, i.value)"
         >
@@ -40,6 +52,7 @@ const emit = defineEmits<{ pilih: [key: string, v: string] }>()
         v-else
         :model-value="pilihan[s.key]"
         :items="s.items"
+        :size="ringkas ? 'sm' : 'md'"
         :aria-label="s.label"
         class="w-full"
         @update:model-value="emit('pilih', s.key, $event)"

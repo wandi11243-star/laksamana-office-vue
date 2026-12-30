@@ -26,7 +26,7 @@
 -->
 <script setup lang="ts">
 import type { ClientMkt, EventMkt, FollowupMkt } from '~/utils/marketing'
-import { AKSI_FU_MKT, HASIL_FU_MKT, JENIS_EVENT_MKT, TAHAP_TUTUP_MKT, ingatTahapMkt, peluangClientMkt, peringatanUmumMkt, tahapDariHasilMkt, tglFuBerikut, tglMkt, tutupJadwalKlienMkt } from '~/utils/marketing'
+import { AKSI_FU_MKT, HASIL_FU_MKT, JENIS_EVENT_MKT, daftarJenisEventMkt, TAHAP_TUTUP_MKT, ingatTahapMkt, peluangClientMkt, peringatanUmumMkt, tahapDariHasilMkt, tglFuBerikut, tglMkt, tutupJadwalKlienMkt } from '~/utils/marketing'
 import { hariIni } from '~/utils/format'
 
 const props = defineProps<{
@@ -44,6 +44,7 @@ const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
 const router = useRouter()
 const { data: st } = useStateMkt()
+const opsiJenis = computed(() => daftarJenisEventMkt(st.value.settings.jenisEvent))
 const { saya } = useAksesMkt()
 
 const BARU = '__new__'
@@ -106,7 +107,7 @@ watch(open, (o) => {
     // An annual offer is a new opportunity even while another one is open.
     target: props.eventId || (s ? BARU : terbuka.value[0]?.id || (props.umum ? UMUM : BARU)),
     // The event's own day: an annual offer brings its expected day, otherwise marketing asks the client.
-    nama: s?.nama ?? '', jenis: s?.jenis && JENIS_EVENT_MKT.includes(s.jenis) ? s.jenis : JENIS_EVENT_MKT[0], tanggal: s?.tanggal || '',
+    nama: s?.nama ?? '', jenis: s?.jenis && opsiJenis.value.includes(s.jenis) ? s.jenis : JENIS_EVENT_MKT[0], tanggal: s?.tanggal || '',
     action: AKSI_FU_MKT[0], hasil: Object.keys(HASIL_FU_MKT)[0], note: '',
   })
   // After the target is set: the offered date depends on it.
@@ -252,7 +253,7 @@ async function simpan() {
         <UFormField label="Jenis Event">
           <USelect
             v-model="f.jenis"
-            :items="JENIS_EVENT_MKT"
+            :items="opsiJenis"
             class="w-full"
           />
         </UFormField>

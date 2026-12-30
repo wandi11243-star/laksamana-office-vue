@@ -8,6 +8,7 @@
   timerange "HH:MM - HH:MM", cur/num numbers, multi arrays, files [{key,name}].
 -->
 <script setup lang="ts">
+import { daftarJenisEventMkt } from '~/utils/marketing'
 import type { EventMkt } from '~/utils/marketing'
 import type { DrafEventMkt, FieldEventMkt, SeksiEventMkt } from '~/utils/marketing-event'
 import {
@@ -23,6 +24,8 @@ const props = defineProps<{
   fbFormats: string[]
   staffNames: string[]
   events: EventMkt[]
+  /** The types the team added (settings `jenisEvent`). */
+  jenisTambahan?: unknown
   /** Client choices for the `client` field. */
   clients?: { id: string, nama?: string, perusahaan?: string }[]
 }>()
@@ -57,7 +60,11 @@ const pdfAktif = (id: string) => ((draft.value.detail._pdfSec ?? {}) as Record<s
 function pdfSet(id: string, on: boolean) {
   draft.value.detail._pdfSec = { ...((draft.value.detail._pdfSec ?? {}) as Record<string, unknown>), [id]: on }
 }
-const opsiSel = (f: FieldEventMkt): string[] => (f.o === 'fb' ? [...props.fbFormats, 'Lainnya'] : (f.o as string[]))
+function opsiSel(f: FieldEventMkt): string[] {
+  if (f.o === 'fb') return [...props.fbFormats, 'Lainnya']
+  if (f.o === 'jenis') return daftarJenisEventMkt(props.jenisTambahan, String(baca(f.k) ?? ''))
+  return f.o as string[]
+}
 
 const angka = (v: unknown) => {
   const s = String(v ?? '').replace(/\D/g, '')

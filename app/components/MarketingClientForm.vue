@@ -31,7 +31,7 @@
 <script setup lang="ts">
 import type { ClientMkt } from '~/utils/marketing'
 import { SOURCE_CLIENT_MKT, hpKunci, klienSeHpMkt } from '~/utils/marketing'
-import { INDUSTRI_MKT, PANJANG_ACARA_MKT, PANJANG_CATATAN_ACARA_MKT, acaraBaruMkt, acaraTambahanMkt, bacaAcaraRutinMkt, bacaIndustriMkt, bacaPaxMkt, bacaPengingatAcaraMkt, hutSahMkt, opsiAcaraRutinMkt, pengingatAcaraMkt, perusahaanMkt, tulisAcaraRutinMkt } from '~/utils/marketing-profil'
+import { PANJANG_ACARA_MKT, PANJANG_CATATAN_ACARA_MKT, acaraBaruMkt, acaraTambahanMkt, bacaAcaraRutinMkt, bacaIndustriMkt, bacaPaxMkt, bacaPengingatAcaraMkt, daftarIndustriMkt, hutSahMkt, opsiAcaraRutinMkt, pengingatAcaraMkt, perusahaanMkt, tulisAcaraRutinMkt } from '~/utils/marketing-profil'
 import type { JadwalPengingatMkt } from '~/utils/marketing-antrian'
 import { jadwalPengingatMkt, ketPengingatMkt } from '~/utils/marketing-antrian'
 import { BULAN, hariIni } from '~/utils/format'
@@ -66,7 +66,10 @@ const tetapHp = ref(false)
 
 const opsiPic = computed(() => st.value.users.filter(u => u.role === 'marketing').map(u => ({ label: u.name, value: u.id })))
 const opsiSource = [{ label: '— pilih —', value: KOSONG }, ...SOURCE_CLIENT_MKT.map(s => ({ label: s, value: s })), { label: 'Lainnya — tulis sendiri', value: LAIN }]
-const opsiIndustri = [{ label: '— pilih —', value: KOSONG }, ...INDUSTRI_MKT.map(s => ({ label: s, value: s })), { label: 'Lainnya — tulis sendiri', value: LAIN }]
+const daftarIndustri = computed(() => daftarIndustriMkt(st.value.settings.industri))
+const opsiIndustri = computed(() => [{ label: '— pilih —', value: KOSONG }, ...daftarIndustri.value.map(s => ({ label: s, value: s })), { label: 'Lainnya — tulis sendiri', value: LAIN }])
+/** The list's own spelling of an industry, or undefined when it is not on the list. */
+const diDaftar = (v: string) => daftarIndustri.value.find(i => i.toLowerCase() === v.toLowerCase())
 const opsiIzin = [{ value: 'ya' as const, label: 'Boleh dikirimi promo', icon: 'i-lucide-circle-check' }, { value: 'tidak' as const, label: 'Tidak mau', icon: 'i-lucide-circle-x' }]
 const opsiHari = [{ label: 'Tgl', value: KOSONG }, ...Array.from({ length: 31 }, (_, i) => ({ label: String(i + 1), value: String(i + 1) }))]
 const opsiBulan = [{ label: 'Bulan', value: KOSONG }, ...BULAN.map((b, i) => ({ label: b, value: String(i + 1) }))]
@@ -107,7 +110,7 @@ function isiForm(c: ClientMkt | null | undefined) {
   const hut = hutSahMkt(c?.hut)
   Object.assign(f, {
     jabatan: c?.jabatan ?? '', izinWa: c?.izinWa === 'ya' || c?.izinWa === 'tidak' ? c.izinWa : undefined,
-    industri: !industri ? KOSONG : INDUSTRI_MKT.includes(industri) ? industri : LAIN, industriLain: industri && !INDUSTRI_MKT.includes(industri) ? industri : '',
+    industri: !industri ? KOSONG : (diDaftar(industri) ?? LAIN), industriLain: industri && !diDaftar(industri) ? industri : '',
     hutHari: hut ? String(Number(hut.slice(3))) : KOSONG, hutBulan: hut ? String(Number(hut.slice(0, 2))) : KOSONG,
     acara: bacaAcaraRutinMkt(c?.acaraRutin), pax: c?.paxBiasa ?? '', mitra: bacaKemitraanMkt(c?.kemitraan),
   })
@@ -218,7 +221,7 @@ async function simpan() {
     nama: t(f.nama), perusahaan: perusahaanMkt({ perusahaan: f.perusahaan }), pic: t(f.pic), hp: t(f.hp), alamat: t(f.alamat), source,
     mktPIC: f.mktPIC, birthday: f.birthday, nextFU: f.nextFU, catatan: t(f.catatan),
     jabatan: t(f.jabatan), izinWa: f.izinWa ?? '' as const,
-    industri: f.industri === LAIN ? bacaIndustriMkt(f.industriLain) : (f.industri === KOSONG ? '' : f.industri),
+    industri: f.industri === LAIN ? (diDaftar(bacaIndustriMkt(f.industriLain)) ?? bacaIndustriMkt(f.industriLain)) : (f.industri === KOSONG ? '' : f.industri),
     hut, acaraRutin: tulisAcaraRutinMkt(f.acara), pengingatAcara, paxBiasa: bacaPaxMkt(f.pax), kemitraan: tulisKemitraanMkt(f.mitra),
   }
   // Saved past the duplicate check: Log Activity says with whom it shares the number.

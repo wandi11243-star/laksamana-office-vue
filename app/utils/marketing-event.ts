@@ -18,7 +18,6 @@
 //
 // Pure: no API, no Vue. Tested by tools/uji-marketing-event.mjs.
 import type { EventMkt, SettingsMkt } from '~/utils/marketing'
-import { JENIS_EVENT_MKT } from '~/utils/marketing'
 import type { UangEventMkt } from '~/utils/marketing-uang'
 import { eventFinance, rincianPenawaran } from '~/utils/marketing-uang'
 
@@ -31,7 +30,7 @@ export interface FieldEventMkt {
   t: 'text' | 'ta' | 'num' | 'cur' | 'date' | 'time' | 'timerange' | 'sel' | 'multi' | 'yn' | 'ynnote' | 'tog' | 'mirror' | 'head' | 'files' | 'rundown' | 'menutbl' | 'barangtbl' | 'itemtbl' | 'billtbl' | 'mejalock' | 'salinlayout' | 'client'
   req?: boolean
   /** Select options (static) or a marker for a dynamic list. */
-  o?: string[] | 'fb'
+  o?: string[] | 'fb' | 'jenis'
   from?: string | string[]
   src?: string
   bar?: boolean
@@ -60,7 +59,7 @@ export interface SeksiEventMkt {
 const D1: FieldEventMkt[] = [
   { k: 'nama', l: 'Nama Event', t: 'text', req: true },
   { k: 'clientId', l: 'Client', t: 'client', help: 'Ganti bila event ini sebenarnya milik client lain.' },
-  { k: 'jenis', l: 'Jenis Event', t: 'sel', o: JENIS_EVENT_MKT, req: true },
+  { k: 'jenis', l: 'Jenis Event', t: 'sel', o: 'jenis', req: true },
   { k: 'jenisLain', l: 'Jenis Event — tulis sendiri', t: 'text', cond: { k: 'jenis', v: 'Lainnya' } },
   { k: 'fbFormat', l: 'Format F&B', t: 'sel', o: 'fb', req: true },
   { k: 'fbFormatLain', l: 'Format F&B — tulis sendiri', t: 'text', cond: { k: 'fbFormat', v: 'Lainnya' } },

@@ -5,7 +5,7 @@
 // Pure: no Vue, no API. Guard: tools/uji-klien-tawaran.mjs.
 import type { ClientMkt, EventMkt, FollowupMkt } from '~/utils/marketing'
 import type { RingkasKlienMkt } from '~/utils/marketing-tingkat'
-import { JENIS_EVENT_MKT, STATUS_OMSET_MKT, TAHAP_TERBUKA_MKT, hariAntaraMkt } from '~/utils/marketing'
+import { JENIS_EVENT_MKT, STATUS_OMSET_MKT, TAHAP_TERBUKA_MKT, hariAntaraMkt, jenisEvent } from '~/utils/marketing'
 import { hijriahMkt, ikutRamadanMkt } from '~/utils/marketing-antrian'
 import { bacaAcaraRutinMkt, hutBerikutMkt, intiNamaMkt, perusahaanMkt } from '~/utils/marketing-profil'
 import { cekPesanSiaranMkt } from '~/utils/marketing-siaran'
@@ -130,8 +130,6 @@ export function ketPaketMkt(p: PaketMkt): string {
   ].filter(Boolean).join(' · ')
 }
 
-export const OPSI_JENIS_PAKET = JENIS_EVENT_MKT
-
 // ---------------------------------------------------------------- the season
 
 /**
@@ -212,7 +210,7 @@ const sejenis: Record<PolaPaketMkt, (e: EventMkt, p: PaketMkt) => boolean> = {
   gathering: e => JENIS_GATHERING.includes(e.jenis ?? ''),
   ultah: e => e.jenis === 'Birthday',
   kangen: () => true,
-  kriteria: (e, p) => !p.kriteria.jenisEvent || e.jenis === p.kriteria.jenisEvent,
+  kriteria: (e, p) => !p.kriteria.jenisEvent || jenisEvent(e) === p.kriteria.jenisEvent,
 }
 
 /** People of one company are one customer for company offers; everyone else stands alone. */
@@ -307,7 +305,7 @@ function sinyalMkt(p: PaketMkt, c: ClientMkt, es: EventMkt[], b: BahanTawaranMkt
     if (k.jenisKlien && (pt ? 'perusahaan' : 'perorangan') !== k.jenisKlien) return null
     if (k.jenisKlien) jumlah(s, 20, pt ? 'Klien perusahaan' : 'Klien perorangan')
     if (k.jenisEvent) {
-      const n = jadi.filter(e => e.clientId === c.id && e.jenis === k.jenisEvent).length
+      const n = jadi.filter(e => e.clientId === c.id && jenisEvent(e) === k.jenisEvent).length
       if (!n) return null
       jumlah(s, 40 + Math.min(20, n * 5), `Pernah event ${k.jenisEvent} ${n} kali`)
     }
@@ -379,23 +377,23 @@ export function semuaTawaranMkt(paket: PaketMkt[], b: BahanTawaranMkt) {
 const JENIS_PELUANG: Partial<Record<PolaPaketMkt, string>> = { bukber: 'Gathering', gathering: 'Gathering', ultah: 'Birthday' }
 
 /** The type of the client's latest event that happened; "Lainnya" (typed by hand) when there is none to go by. */
-function jenisTerakhirMkt(events: EventMkt[], hari: string): string {
+function jenisTerakhirMkt(events: EventMkt[], hari: string, jenisAda: string[]): string {
   const jadi = events.filter(e => eventJadiDatangMkt(e, hari)).sort((a, b) => tglSah(b.tanggal).localeCompare(tglSah(a.tanggal)))
   const jenis = jadi[0]?.jenis ?? ''
-  return JENIS_EVENT_MKT.includes(jenis) ? jenis : 'Lainnya'
+  return jenisAda.includes(jenis) ? jenis : 'Lainnya'
 }
 
 /**
  * What "Catat peluang" starts the event form with. The new event must count as this package's kind, or the client
  * stays on the list: a renamed buka puasa package keeps the words that mark a Ramadan event in the event's name.
  */
-export function awalPeluangMkt(p: PaketMkt, events: EventMkt[] = [], hari = ''): { nama: string, jenis: string } {
+export function awalPeluangMkt(p: PaketMkt, events: EventMkt[] = [], hari = '', jenisAda: string[] = JENIS_EVENT_MKT): { nama: string, jenis: string } {
   const ramadan = ikutRamadanMkt({ nama: p.nama, jenis: '', tanggal: '' })
   return {
     // "Ajak datang lagi" is not an event: the name is typed.
     nama: p.pola === 'kangen' ? '' : p.pola === 'bukber' && !ramadan ? `Buka puasa bersama · ${p.nama}` : p.nama,
     // Never left to the form's first option: that saved a "Wedding" nobody asked for.
-    jenis: JENIS_PELUANG[p.pola] ?? (p.kriteria.jenisEvent || jenisTerakhirMkt(events, hari)),
+    jenis: JENIS_PELUANG[p.pola] ?? (p.kriteria.jenisEvent || jenisTerakhirMkt(events, hari, jenisAda)),
   }
 }
 

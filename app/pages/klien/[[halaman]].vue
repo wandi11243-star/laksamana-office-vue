@@ -546,6 +546,7 @@ async function terapkan() {
             />
           </div>
           <AppSaring
+            ringkas
             :saring="saringPanel"
             :hitung="hitungSaring"
             satuan="klien"

@@ -5,6 +5,7 @@
   What is filtering shows beside the button as small tags, each removable.
     <AppSaring :saring="[{ key: 'source', label: 'Source', items, nilai: fSource, ubah: v => fSource = v }]" />
   The first item of a filter means "no filter". `bawaan` is where Reset goes, when that is not the first item.
+  A page with many filters passes `ringkas`: smaller, long lists as dropdowns, so the panel fits one screen.
 -->
 <script lang="ts">
 </script>
@@ -23,6 +24,8 @@ export interface SaringItem {
 
 const props = defineProps<{
   saring: SaringItem[]
+  /** Small layout for many filters. */
+  ringkas?: boolean
   /** How many rows the chosen values would show, for the footer button. */
   hitung?: (pilihan: Record<string, string>) => number
   /** What is counted: "klien". */
@@ -33,6 +36,7 @@ const props = defineProps<{
 
 /** Up to this many choices show as buttons; a longer list is a dropdown. */
 const MAKS_TOMBOL = 10
+const MAKS_TOMBOL_RINGKAS = 5
 
 const desktop = useMediaQuery('(min-width: 1024px)')
 const buka = ref(false)
@@ -101,7 +105,8 @@ const labelTerapkan = computed(() => (jumlah.value === undefined ? 'Terapkan' : 
         <AppSaringIsi
           :saring="saring"
           :pilihan="pilihan"
-          :maks-tombol="MAKS_TOMBOL"
+          :maks-tombol="ringkas ? MAKS_TOMBOL_RINGKAS : MAKS_TOMBOL"
+          :ringkas="ringkas"
           @pilih="pilih"
         />
       </template>
@@ -129,7 +134,8 @@ const labelTerapkan = computed(() => (jumlah.value === undefined ? 'Terapkan' : 
         <AppSaringIsi
           :saring="saring"
           :pilihan="pilihan"
-          :maks-tombol="MAKS_TOMBOL"
+          :maks-tombol="ringkas ? MAKS_TOMBOL_RINGKAS : MAKS_TOMBOL"
+          :ringkas="ringkas"
           @pilih="pilih"
         />
       </template>

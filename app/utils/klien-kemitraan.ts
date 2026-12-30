@@ -16,7 +16,7 @@ export function bacaKemitraanMkt(v: unknown): KemitraanMkt[] {
 }
 export const tulisKemitraanMkt = (v: unknown) => bacaKemitraanMkt(Array.isArray(v) ? v.join(',') : v).join(', ')
 
-/** The filter: '' any, 'semua' any mark at all, else that mark. */
+/** The filter: '' any, else that mark. 'semua' (any mark at all) is no longer offered; a saved segment may hold it. */
 export function cocokKemitraanMkt(c: { kemitraan?: unknown }, saring: string): boolean {
   if (!saring) return true
   const ada = bacaKemitraanMkt(c.kemitraan)
@@ -29,6 +29,6 @@ export function opsiSaringKemitraanMkt(clients: readonly { kemitraan?: unknown }
   const n = (v: string) => clients.filter(c => cocokKemitraanMkt(c, v)).length
   return [
     { value: '', label: 'Semua klien' },
-    ...['semua', ...KEMITRAAN_MKT].map(v => ({ value: v, label: `${labelSaringKemitraanMkt(v)} (${n(v)})` })),
+    ...KEMITRAAN_MKT.map(v => ({ value: v, label: `${v} (${n(v)})` })),
   ]
 }

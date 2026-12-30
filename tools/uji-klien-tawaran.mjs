@@ -151,5 +151,14 @@ const siapa = r => r.calon.map(x => x.c.id)
   cek('Lost dengan digeser di Pipeline (tanpa follow up) tetap dihitung baru menolak', [geser.calon.length, geser.menolak], [0, 1])
 }
 
+const M = await import('../app/utils/marketing.ts')
+cek('jenis tambahan: rapi, sekali saja, tanpa yang bawaan', M.jenisTambahanMkt([' Arisan ', 'arisan', 'wedding', '', null]), ['Arisan'])
+cek('Lainnya selalu paling bawah, jenis yang sudah dihapus tetap terpilih', M.daftarJenisEventMkt(['Arisan'], 'Boxing').slice(-3), ['Arisan', 'Boxing', 'Lainnya'])
+cek('nama kembar ditolak', [M.salahJenisEventMkt('BIRTHDAY', []), M.salahJenisEventMkt('Arisan', ['Arisan']), M.salahJenisEventMkt('Akikah', [])].map(Boolean), [true, true, false])
+
+const P = await import('../app/utils/marketing-profil.ts')
+cek('industri tambahan: rapi, sekali saja, tanpa yang bawaan', P.industriTambahanMkt([' Kepolisian ', 'kepolisian', 'bumn', '']), ['Kepolisian'])
+cek('industri kembar ditolak', [P.salahIndustriMkt('f&b', []), P.salahIndustriMkt('Lainnya', []), P.salahIndustriMkt('Brand', [])].map(Boolean), [true, true, false])
+
 console.log(`\nuji-klien-tawaran: OK ${ok}, GAGAL ${gagal}`)
 process.exit(gagal ? 1 : 0)
