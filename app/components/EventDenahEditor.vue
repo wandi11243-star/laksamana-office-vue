@@ -10,6 +10,7 @@ import { STATUS_KURSI, bernama, titikWajik, ukuranDenah, urutArea, warnaArea } f
 import type { DenahTiket } from '~/utils/event-denah'
 import { aturKursi, bertumpuk, kirimanDenah, kursiMejaIni, namaMejaBaru, nomorBerikut, tempatKosong, terpakai } from '~/utils/event-editor'
 import type { Benda } from '~/utils/event-editor'
+import { PILIHAN_KURSI, PILIHAN_MEJA } from '~/utils/event-3d/perabot'
 import { angka } from '~/utils/format'
 
 const MEJA = 'fill-seat-wood stroke-meja-kosong-ink'
@@ -128,6 +129,27 @@ function ubahKelas(id: string) {
   if (!o) return
   catat()
   for (const b of rombongan(o)) b.class_id = id
+}
+
+// an older API drops these two fields on save, so they stay shut until it sends them
+const bisaPerabot = computed(() => props.denah.objects.some(o => o.kind === 'table' && o.jenis_meja !== undefined))
+// USelect takes no empty value
+const OTOMATIS = 'otomatis'
+const pilihanMeja = [{ value: OTOMATIS, label: 'Otomatis (dari nama)' }, ...PILIHAN_MEJA]
+const pilihanKursi = [{ value: OTOMATIS, label: 'Ikut meja' }, ...PILIHAN_KURSI]
+function ubahPerabot(kunci: 'jenis_meja' | 'jenis_kursi', nilai: string) {
+  const o = terpilih.value
+  if (!o) return
+  catat()
+  o[kunci] = nilai === OTOMATIS ? '' : nilai
+}
+
+/** Back to what the name says, table and chairs in one step. */
+function perabotBawaan() {
+  const o = terpilih.value
+  if (!o) return
+  catat()
+  Object.assign(o, { jenis_meja: '', jenis_kursi: '' })
 }
 
 /** The class most chairs of this floor have, else the first seated one. */
@@ -398,6 +420,47 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                 @update:model-value="ubahKelas(String($event))"
               />
             </UFormField>
+
+            <template v-if="terpilih.kind === 'table'">
+              <UFormField
+                label="Jenis meja (3D)"
+                :help="bisaPerabot ? undefined : 'Belum bisa dipakai: server API belum diperbarui.'"
+              >
+                <USelect
+                  :model-value="terpilih.jenis_meja || OTOMATIS"
+                  :items="pilihanMeja"
+                  :disabled="!bisaPerabot"
+                  class="w-full"
+                  @update:model-value="ubahPerabot('jenis_meja', String($event))"
+                />
+              </UFormField>
+              <UFormField label="Jenis kursi (3D)">
+                <USelect
+                  :model-value="terpilih.jenis_kursi || OTOMATIS"
+                  :items="pilihanKursi"
+                  :disabled="!bisaPerabot"
+                  class="w-full"
+                  @update:model-value="ubahPerabot('jenis_kursi', String($event))"
+                />
+              </UFormField>
+              <UButton
+                v-if="bisaPerabot"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-rotate-ccw"
+                class="min-h-11 justify-center"
+                :disabled="!terpilih.jenis_meja && !terpilih.jenis_kursi"
+                @click="perabotBawaan"
+              >
+                Kembalikan ke default
+              </UButton>
+              <p
+                v-if="terpilih.jenis_meja === 'sofa-u'"
+                class="text-xs text-muted"
+              >
+                Sofa U pas untuk kursi di sisi belakang dan kedua samping meja. Cek hasilnya di tampilan 3D.
+              </p>
+            </template>
 
             <div
               v-if="terpilih.kind === 'table'"

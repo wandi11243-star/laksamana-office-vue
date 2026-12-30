@@ -54,7 +54,46 @@ const ATURAN: Aturan[] = [
 /** Rows 1–9 stand against the LA wall: that side is one long bench. */
 const BARIS_DINDING = /^[1-9]$/
 
+/** The choices of the plan editor, in the order shown. */
+export const PILIHAN_MEJA: { value: JenisMeja, label: string }[] = [
+  { value: 'jati', label: 'Meja jati' },
+  { value: 'jati-bundar', label: 'Meja jati bundar' },
+  { value: 'jati-bangku', label: 'Meja jati + bangku ungu' },
+  { value: 'bm', label: 'Meja BM (taplak hitam)' },
+  { value: 'sofa-u', label: 'Sofa U' },
+  { value: 'lipat', label: 'Meja lipat' },
+  { value: 'panjang', label: 'Meja panjang gelap' },
+  { value: 'kopi', label: 'Meja kopi' },
+  { value: 'kecil', label: 'Meja kecil' },
+  { value: 'rangka', label: 'Meja cokelat rangka hitam' },
+]
+export const PILIHAN_KURSI: { value: JenisKursi, label: string }[] = [
+  { value: 'jati-lengan', label: 'Jati sandaran lengkung' },
+  { value: 'jati-oval', label: 'Jati sandaran oval' },
+  { value: 'besi-kayu', label: 'Besi-kayu' },
+  { value: 'besi', label: 'Besi tanpa lengan' },
+  { value: 'bulat', label: 'Kursi bulat' },
+  { value: 'bangku-besi', label: 'Bangku besi kotak' },
+  { value: 'bangku-ungu', label: 'Bangku ungu' },
+  { value: 'sofa-ungu', label: 'Sofa ungu' },
+  { value: 'santai', label: 'Kursi santai biru' },
+  { value: 'sofa-u', label: 'Jok sofa hitam' },
+]
+/** The chairs that come with a table picked by hand. */
+const KURSI_BAWAAN: Record<JenisMeja, JenisKursi> = {
+  'jati': 'jati-lengan', 'jati-bundar': 'jati-oval', 'jati-bangku': 'bangku-ungu', 'bm': 'besi-kayu', 'sofa-u': 'sofa-u',
+  'lipat': 'bulat', 'panjang': 'bangku-besi', 'kopi': 'sofa-ungu', 'kecil': 'santai', 'rangka': 'bangku-besi',
+}
+
+/** What the crew picked wins over what the name says. */
 function aturan(meja: ObjekDenah, jumlahKursi: number): { meja: JenisMeja, kursi: JenisKursi } {
+  const otomatis = dariNama(meja, jumlahKursi)
+  const m = PILIHAN_MEJA.find(p => p.value === meja.jenis_meja)?.value ?? otomatis.meja
+  const k = PILIHAN_KURSI.find(p => p.value === meja.jenis_kursi)?.value
+  return { meja: m, kursi: k ?? (m === otomatis.meja ? otomatis.kursi : KURSI_BAWAAN[m]) }
+}
+
+function dariNama(meja: ObjekDenah, jumlahKursi: number): { meja: JenisMeja, kursi: JenisKursi } {
   const a = ATURAN.find(r => r.lantai === meja.floor && r.pola.test(meja.label.trim()))
   if (a) return a
   if (/^EX/i.test(meja.label.trim())) return jumlahKursi > 3 ? { meja: 'panjang', kursi: 'bangku-besi' } : { meja: 'lipat', kursi: 'bulat' }
@@ -112,7 +151,7 @@ export function susunDenah(objek: ObjekDenah[]): { kursi: KursiRuang[], meja: Me
     const a = aturan(o, isi.length)
     const duduk = isi.map((s): KursiRuang => {
       const [sx, sy] = tengah(s)
-      const dinding = o.floor === '1' && BARIS_DINDING.test(o.label) && sy > cy + o.h / 2
+      const dinding = !o.jenis_meja && !o.jenis_kursi && o.floor === '1' && BARIS_DINDING.test(o.label) && sy > cy + o.h / 2
       return {
         o: s, x: x + (sx - cx) / M, y, z: z + (sy - cy) / M,
         arah: hadapMeja(o, sx - cx, sy - cy), jenis: dinding ? 'bangku-dinding' : a.kursi, ujung: 0,
