@@ -211,14 +211,14 @@ export default {
           'Untuk tiket tanpa kursi, tekan tombol *Regular standing* (atau *Tiket standing* kalau kelasnya lebih dari satu). Email opsional: kalau diisi, pembeli bisa membuka tiketnya di situs tiket.',
         ] },
         { t: 'langkah', judul: 'Tampilan denah', isi: [
-          'Satu lantai langsung terlihat utuh. Kursi yang dipilih berwarna biru. Tombol *Layar penuh* membuka denah memenuhi layar; tekan lagi atau Esc untuk keluar.',
+          'Satu lantai langsung terlihat utuh. Kursi yang dipilih berwarna *magenta* (biru berarti baru DP). Tombol *Layar penuh* membuka denah memenuhi layar; tekan lagi atau Esc untuk keluar.',
           'Bar status di atas denah menjelaskan arti tiap warna beserta jumlahnya. Tekan satu status untuk menyorot kursinya, tekan lagi untuk kembali.',
           '*Butuh … kursi*: isi jumlah orangnya. Meja yang masih muat menyala, dan empat yang terdekat ke stage disebut namanya. Tekan salah satu, atau mejanya di denah, untuk memilih kursinya sekaligus. Isi 0 untuk mematikannya.',
           '*Tiket standing*, *Kursi ekstra*, *Promo*, *Ubah denah*, dan *Template* ada di tombol titik tiga di atas denah.',
         ] },
         { t: 'langkah', judul: 'Memakai denah 3D', isi: [
           'Tekan *3D* di samping pilihan lantai. Kursi, status, dan cara memesannya sama dengan *2D*, hanya digambar seperti ruangan aslinya. Pilihan terakhir diingat di perangkat itu. Tombolnya hanya ada kalau acaranya memakai denah bawaan.',
-          'Klik kursi kosong untuk memilihnya (jadi biru), klik lagi untuk melepas. Kamera tetap diam, jadi banyak kursi bisa dipilih berurutan, lalu tekan *Booking*.',
+          'Klik kursi kosong untuk memilihnya (jadi magenta), klik lagi untuk melepas. Kamera tetap diam, jadi banyak kursi bisa dipilih berurutan, lalu tekan *Booking*.',
           '*View* juga ada di denah *2D*: pilih kursinya, tekan *View*, dan pandangan ke stage terbuka memenuhi layar. *Kembali* menutupnya, denah dan pilihannya tetap seperti tadi. Tidak perlu pindah ke *3D*.',
           '*View* memperlihatkan stage dari kursi yang terakhir dipilih, lengkap dengan harga dan jaraknya. Kalau kursinya lebih dari satu, tombol panah pindah ke kursi pilihan lain. *Lepas kursi* membatalkan satu kursi itu, *Kembali* membuka denahnya lagi tanpa menghapus pilihan.',
           'Klik dua kali di meja untuk memilih semua kursi kosongnya, klik dua kali di kursi untuk mendekatkan kamera. Kursi yang sudah terisi: klik sekali untuk membuka pesanannya.',

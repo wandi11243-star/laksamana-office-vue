@@ -63,7 +63,7 @@ export default {
         ] },
         { t: 'langkah', judul: 'Memilih meja di denah 3D', isi: [
           'Di *Posisi duduk / meja*, tekan *3D* di samping pilihan lantai. Meja, status, dan aturannya sama dengan *2D*, hanya digambar seperti ruangan aslinya. Di laptop pilihan terakhir diingat di perangkat itu. Di HP dan tablet denahnya terbuka memenuhi layar; tekan *Selesai* atau tombol kembali di HP untuk kembali ke form, isiannya tidak hilang.',
-          'Klik satu meja untuk memilihnya beserta semua kursinya (jadi biru). Klik lagi, atau tekan nomornya di bawah denah, untuk melepas. Boleh lebih dari satu meja, juga di lantai lain.',
+          'Klik satu meja untuk memilihnya beserta semua kursinya (jadi magenta). Klik lagi, atau tekan nomornya di bawah denah, untuk melepas. Boleh lebih dari satu meja, juga di lantai lain.',
           'Papan meja berisi nomor, status, dan jam. Nama tamu sengaja tidak ditulis, jadi layarnya bisa ditunjukkan ke tamu yang sedang memilih. Nama pemesan baru muncul kalau kamu menekan meja yang sudah dipesan, jadi jangan menekannya di depan tamu lain.',
           'Bar di atas denah menjelaskan arti tiap warna beserta jumlah mejanya di lantai itu. *Terkunci* berarti jamnya terlalu dekat dengan pesanan lain; *Dipesan nanti* masih bisa dipakai sesudah kamu mengonfirmasinya. Tekan salah satu untuk menyorot mejanya, tekan lagi untuk kembali.',
           '*View* memperlihatkan stage dari meja yang terakhir dipilih, lengkap dengan jaraknya. Kalau mejanya lebih dari satu, tombol panah pindah ke meja pilihan lain. *Kembali* membuka denahnya lagi.',
@@ -222,14 +222,14 @@ export default {
           'Kursi yang tidak dijual bisa dikunci dari form booking; membukanya lagi: tekan mejanya, lalu *Buka kunci*.',
         ] },
         { t: 'langkah', judul: 'Tampilan denah', isi: [
-          'Satu lantai langsung terlihat utuh. Kursi yang dipilih berwarna biru. Tombol *Layar penuh* membuka denah memenuhi layar; tekan lagi atau Esc untuk keluar.',
+          'Satu lantai langsung terlihat utuh. Kursi yang dipilih berwarna *magenta* (biru berarti baru DP). Tombol *Layar penuh* membuka denah memenuhi layar; tekan lagi atau Esc untuk keluar.',
           'Bar status di atas denah menjelaskan arti tiap warna beserta jumlahnya. Tekan satu status untuk menyorot kursinya, tekan lagi untuk kembali.',
           '*Butuh … kursi*: isi jumlah orangnya. Meja yang masih muat menyala, dan empat yang terdekat ke stage disebut namanya. Tekan salah satu, atau mejanya di denah, untuk memilih kursinya sekaligus. Isi 0 untuk mematikannya.',
           '*Tiket standing*, *Kursi ekstra*, *Promo*, *Ubah denah*, dan *Template* ada di tombol titik tiga di atas denah.',
         ] },
         { t: 'langkah', judul: 'Memakai denah 3D', isi: [
           'Tekan *3D* di samping pilihan lantai. Kursi, status, dan cara memesannya sama dengan *2D*, hanya digambar seperti ruangan aslinya. Pilihan terakhir diingat di perangkat itu. Tombolnya hanya ada kalau acaranya memakai denah bawaan.',
-          'Klik kursi kosong untuk memilihnya (jadi biru), klik lagi untuk melepas. Kamera tetap diam, jadi banyak kursi bisa dipilih berurutan, lalu tekan *Booking*.',
+          'Klik kursi kosong untuk memilihnya (jadi magenta), klik lagi untuk melepas. Kamera tetap diam, jadi banyak kursi bisa dipilih berurutan, lalu tekan *Booking*.',
           '*View* juga ada di denah *2D*: pilih kursinya, tekan *View*, dan pandangan ke stage terbuka memenuhi layar. *Kembali* menutupnya, denah dan pilihannya tetap seperti tadi. Tidak perlu pindah ke *3D*.',
           '*View* memperlihatkan stage dari kursi yang terakhir dipilih, lengkap dengan harga dan jaraknya. Kalau kursinya lebih dari satu, tombol panah pindah ke kursi pilihan lain. *Lepas kursi* membatalkan satu kursi itu, *Kembali* membuka denahnya lagi tanpa menghapus pilihan.',
           'Klik dua kali di meja untuk memilih semua kursi kosongnya, klik dua kali di kursi untuk mendekatkan kamera. Kursi yang sudah terisi: klik sekali untuk membuka pesanannya.',
