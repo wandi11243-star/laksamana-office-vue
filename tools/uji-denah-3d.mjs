@@ -303,16 +303,14 @@ cek('meja 61–69 melebar ke samping, 1 kursi di ujung kiri dan 1 di ujung kanan
   const k = kursiMeja2(l)
   return m.o.w > m.o.h && k.length === 2 && k.every(x => dekat(x.z, m.z, 0.01)) && k.some(x => x.x < m.x) && k.some(x => x.x > m.x)
 }))
-// the owner (30 Dec 2026): behind the left stairs stand two tables, not three and not one: 61 (where 62 stood) and 62
+// as the crew left them in Ubah denah (30 Dec 2026, evening): 69, 61 and 62 behind the left stairs, 63–68 two a column
 const belakangTangga = baris6.filter(l => meja2l(l).x < R.keX(R.TANGGA_KIRI[2]) + 0.5 && meja2l(l).z > R.keZ(TANGGA_KIRI_Y1))
-cek('di belakang tangga kiri tepat 2 meja (61, 62)', belakangTangga.join() === '61,62', belakangTangga.join())
-cek('61–69 dua baris rapat dan lurus, dua meja per lajur', ['61', '63', '65', '67', '69'].every(l => dekat(meja2l(l).z, meja2l('61').z, 0.001)) && ['62', '64', '66', '68'].every(l => dekat(meja2l(l).z, meja2l('62').z, 0.001))
-  && [['61', '62'], ['63', '64'], ['65', '66'], ['67', '68']].every(([a, b]) => dekat(meja2l(a).x, meja2l(b).x, 0.001)) && meja2l('62').z - meja2l('61').z < 0.75)
-cek('lajur 61–69 berjarak sama', [1, 2, 3, 4].map(i => meja2l(String(61 + 2 * i)).x - meja2l(String(59 + 2 * i)).x).every((d, _, a) => dekat(d, a[0], 0.01)))
+cek('di belakang tangga kiri 3 meja (61, 62, 69)', belakangTangga.join() === '61,62,69', belakangTangga.join())
+cek('63–68 dua meja per lajur, makin ke kanan', [['63', '64'], ['65', '66'], ['67', '68']].every(([a, b], i, l) => Math.abs(meja2l(a).x - meja2l(b).x) < 0.1 && meja2l(b).z > meja2l(a).z && (!i || meja2l(a).x - meja2l(l[i - 1][0]).x > 2)))
 cek('61–69 di belakang tangga kiri dan di depan tembok belakang', baris6.every(l => kursiMeja2(l).every(k => k.z > R.keZ(TANGGA_KIRI_Y1) + 0.3 && k.z < R.keZ(R.GEDUNG.belakang) - 0.3)))
-cek('di 2D baris 61–69 juga lurus dan tidak bertumpuk', (() => {
-  const m = l => baru2.find(o => o.kind === 'table' && o.label === l)
-  return ['61', '63', '65', '67', '69'].every(l => dekat(m(l).y, m('61').y, 0.2)) && [['61', '62'], ['63', '64'], ['65', '66'], ['67', '68']].every(([a, b]) => dekat(m(a).x, m(b).x, 0.2) && m(b).y >= m(a).y + m(a).h)
+cek('di 2D meja 61–69 tidak bertumpuk', (() => {
+  const m = baris6.map(l => baru2.find(o => o.kind === 'table' && o.label === l))
+  return m.every((a, i) => m.every((b, j) => i === j || a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h))
 })())
 // 87 is as 86 (owner, 30 Dec 2026): same table, same chairs, the same row along the back wall
 cek('meja 87 sama dengan meja 86, satu baris 81–87', (() => {

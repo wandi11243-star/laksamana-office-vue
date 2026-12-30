@@ -30,18 +30,17 @@ function diDenah(x: number, y: number) {
 /**
  * The back rooms, laid out in the hall (Lantai 1 units) after the owner's photos (30 Dec 2026), so their rows
  * stay straight in 3D and on the drawing alike:
- * - left, behind the stairs and on to the operator: 61–69 in two close rows, two tables a column (61 and 62
- *   behind the stairs, where 62 stood), 69 alone at the end;
+ * - left, 61–69 where the crew put them in Ubah denah (30 Dec 2026, middles in drawing units): 69, 61 and 62
+ *   behind the stairs, then 63–68 two tables a column on to the operator;
  * - right, along the back wall: 81–87 alike, 87 as 86, from the operator to the right wall.
  */
-const KOLOM_6 = [-25, 335, 695, 1055, 1415]
-const BARIS_6 = [2352, 2420]
+const TENGAH_6: readonly Titik[] = [[200, 1662], [200, 1714], [522, 1642], [517, 1699], [849, 1642], [849, 1694], [1216, 1642], [1216, 1694], [202, 1607]]
 const BARIS_8 = { x0: 2028, x1: 3322, y: 2445 }
 
 /** Middles of the 26 tables in the units of the Lantai 2 drawing, clear of the stairs, the rail seats and the operator. */
 const LETAK: Letak[] = [
   ...[0, 1, 2, 3, 4].map(i => ({ label: `${51 + i}`, x: 88, y: 150 + i * 228, w: 110, h: 60, kursi: ATAS_BAWAH, area: 'Reguler kiri' })),
-  ...Array.from({ length: 9 }, (_, i) => ({ label: `${61 + i}`, ...diDenah(KOLOM_6[Math.floor(i / 2)]!, BARIS_6[i % 2]!), ...MEJA_6, kursi: BERDUA, area: 'Reguler belakang kiri' })),
+  ...TENGAH_6.map(([x, y], i) => ({ label: `${61 + i}`, x, y, ...MEJA_6, kursi: BERDUA, area: 'Reguler belakang kiri' })),
   ...[0, 1, 2, 3, 4].map(i => ({ label: `${71 + i}`, x: 3075, y: 150 + i * 228, w: 120, h: 75, kursi: ATAS_BAWAH, area: 'Reguler kanan' })),
   ...Array.from({ length: 7 }, (_, i) => ({ label: `${81 + i}`, ...diDenah(BARIS_8.x0 + i * (BARIS_8.x1 - BARIS_8.x0) / 6, BARIS_8.y), w: 75, h: 120, kursi: KIRI_KANAN, area: 'Reguler belakang kanan' })),
 ]
