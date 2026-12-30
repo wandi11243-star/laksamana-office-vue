@@ -251,6 +251,8 @@ export default {
           'Pilih sebuah meja untuk *Tambah kursi* (nomornya lanjut dari nomor terakhir dan kursinya diatur ulang), mengurangi kursi, mengganti nama, area, atau kelas tiketnya. *Tambah meja* menaruh meja baru berisi 4 kursi.',
           'Geser dengan menyeret di laptop, atau dengan tombol panah di HP. Garis merah berarti ada yang bertumpuk. *Urungkan* membatalkan langkah terakhir.',
           'Kursi yang sudah dipesan, terjual, atau dikunci boleh digeser, tetapi nomor dan kelasnya tetap dan tidak bisa dihapus.',
+          'Meja yang tidak dijual untuk sementara: klik mejanya di *Ubah denah*, nyalakan *Nonaktifkan meja*, lalu *Simpan denah*. Kursinya tidak tampil dan tidak dijual, nomornya tetap. Meja yang masih ada pesanannya tidak bisa dinonaktifkan.',
+          '*VIP 1–3* di ruang kaca nonaktif sejak denah bawaan dipasang. Kalau mau dijual, klik mejanya satu per satu di *Ubah denah*, matikan *Nonaktifkan meja*, lalu *Simpan denah*.',
           'Meja yang tidak dipakai di event ini: klik mejanya di *Ubah denah*, lalu *Hapus meja & kursinya*, lalu *Simpan denah*. Event lain dan denah bawaan tidak berubah. Meja yang masih punya kursi ekstra: ganti dulu mejanya di pesanan itu.',
           'Tampilan meja di 3D: klik mejanya di *Ubah denah*, pilih *Jenis meja (3D)* dan *Jenis kursi (3D)*, lalu *Simpan denah*. Nama meja tidak berubah. Kalau dibiarkan *Otomatis* / *Ikut meja*, tampilannya ditentukan dari nama meja. Salah pilih: klik mejanya lalu *Kembalikan ke default*, kemudian *Simpan denah*.',
           'Lewat *Template*, denah event ini bisa disimpan untuk dipakai event lain. Mengganti denah dengan template hanya bisa selama belum ada kursi yang dipesan atau dikunci. Harga tidak ikut: isi di tab *Kelas Tiket*.',
