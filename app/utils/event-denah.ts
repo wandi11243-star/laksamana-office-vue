@@ -23,7 +23,17 @@ export interface ObjekDenah {
   /** tables only: furniture the crew picked for the 3D view; '' = from the name */
   jenis_meja?: string
   jenis_kursi?: string
+  /**
+   * A table taken out of use for a while (Ubah denah). Its seats come too, marked
+   * the same: they keep their numbers but are not shown, counted or sold.
+   * Undefined = an API that does not know the switch.
+   */
+  nonaktif?: boolean
 }
+/** The plan as the crew works with it: the seats of a table switched off are left out. */
+export const tanpaKursiNonaktif = (objek: ObjekDenah[]) => objek.filter(o => !(o.kind === 'seat' && o.nonaktif))
+/** … and for guests and the 3D view, the table itself too. */
+export const tanpaNonaktif = (objek: ObjekDenah[]) => objek.filter(o => !o.nonaktif)
 /** What comes with a ticket; stored as the two flags `ticket_only` and `open_bill`. */
 export const JENIS_PESANAN = [
   { value: 'paket', label: 'Menu Paket', color: 'neutral' as const, icon: 'i-lucide-utensils' },

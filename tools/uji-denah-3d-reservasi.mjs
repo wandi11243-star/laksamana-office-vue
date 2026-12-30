@@ -44,17 +44,17 @@ const kePeta = p => [p.x * R.M + R.PUSAT_X, p.z * R.M + R.DEPAN_Y]
 // ── what nothing may stand in: [name, x0, y0, x1, y1] in building units ───────
 const DINDING_KACA = [
   ['dinding kaca', 3010, 40, 3020, 1450],
-  ['dinding kaca belakang', 3015, 1445, 3700, 1455],
+  ['dinding kaca belakang', 3015, 1445, R.RUANG_KACA.kanan, 1455],
 ]
 const TERLARANG = {
   1: [...R.HALANGAN, ['stage', R.PANGGUNG.x, 0, R.PANGGUNG.x + R.PANGGUNG.w, R.PANGGUNG.y + R.PANGGUNG.h], ...DINDING_KACA],
   2: [
     ['void', R.BALKON.kiri, 0, R.BALKON.kanan, R.BALKON.belakang],
-    ['lubang tangga kiri', -150, 1830, 64, 2233], ['lubang tangga kanan', 3316, 1700, 3700, 2108],
-    ['operator', 1590, 2285, 1900, 2690],
+    ['lubang tangga kiri', -150, 1830, 64, 2233], ['lubang tangga kanan', ...R.LUBANG_TANGGA_KANAN],
+    ['operator', R.OPERATOR_L2.kiri, R.OPERATOR_L2.depan, R.OPERATOR_L2.kanan, R.GEDUNG.belakang],
   ],
 }
-const BATAS = { 1: [-150, 40, 3700, 2276], 2: [-150, 40, 3700, 2690] }
+const BATAS = { 1: [-150, 40, R.GEDUNG.kanan, 2276], 2: [-150, 40, R.GEDUNG.kanan, R.GEDUNG.belakang] }
 
 /** Everything wrong with one arrangement, as readable lines. */
 function periksa(s, lt1, lt2) {
@@ -154,7 +154,7 @@ for (const [nama, s] of [['Weekday', hariKerja], ['Weekend', akhirPekan]]) {
   cek(`${nama}: baris 1–9 di bangku dinding`, Array.from({ length: 9 }, (_, i) => mj(s, '1', `${i + 1}`)).every(m => dekat(kePeta(m)[1], 2130, 0.5) && m.kursi.filter(k => k.jenis === 'bangku-dinding').length === 3 && m.kursi.filter(k => k.jenis === 'jati-lengan').length === 2))
   cek(`${nama}: M1–M40 di pagar balkon, menghadap ke bawah`, s.meja.filter(m => /^M\d/.test(m.o.label)).length === 37 && s.meja.filter(m => /^M\d/.test(m.o.label)).every(m => m.jenis === 'bar' && m.kursi.length === 2 && m.kursi.every((k) => {
     const [x, y] = kePeta(k)
-    const kiri = dekat(x, 385, 1) && dekat(-Math.sin(k.arah), 1, 1e-6)
+    const kiri = dekat(x, R.BALKON.kiri - 105, 1) && dekat(-Math.sin(k.arah), 1, 1e-6)
     const kanan = dekat(x, 3120, 1) && dekat(-Math.sin(k.arah), -1, 1e-6)
     return kiri || kanan || (dekat(y, 2105, 1) && dekat(k.arah, 0))
   })))
@@ -250,7 +250,7 @@ cek('semua jenis kursi punya bentuk yang bisa diwarnai statusnya', kunciKursi.ev
 const pagarSaja = new Tumpukan()
 susunMeja(pagarSaja, mj(hariKerja, '2', 'M1'))
 cek('meja pagar tidak digambar dua kali: sudah bagian gedung', pagarSaja.jadi().size === 0)
-cek('ruang kaca dikosongkan hanya kalau diminta', buatGedung(R.PANGGUNG).dasar.has('kuning') && !buatGedung(R.PANGGUNG, { ruangKacaKosong: true }).dasar.has('kuning'))
+cek('meja asli ruang kaca terpisah dari gedung, bisa dikosongkan', buatGedung(R.PANGGUNG).perabotKaca.has('kuning') && !buatGedung(R.PANGGUNG).dasar.has('kuning'))
 
 console.log(`denah 3D Reservasi: ${ok} OK, ${gagal} gagal`)
 if (gagal) process.exit(1)

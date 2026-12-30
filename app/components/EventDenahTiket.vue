@@ -10,7 +10,7 @@ import { createEvent, getEvent, patchEvent, removeEvent } from '~/composables/us
 import type { KelasTiket } from '~/composables/useEvent'
 import { useLoketTiket } from '~/composables/useLoketTiket'
 import { cocokGedung } from '~/utils/event-3d/ruang'
-import { JENIS_PESANAN, catatanEkstra, daftarMeja, ekstraKosong, ekstraPerMeja, kunciMeja, isiEkstra, STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar } from '~/utils/event-denah'
+import { JENIS_PESANAN, catatanEkstra, daftarMeja, ekstraKosong, ekstraPerMeja, kunciMeja, isiEkstra, STATUS_KURSI, cocokKursi, denahDisaring, isiMeja, namaMeja, sudahDibayar, tanpaKursiNonaktif, tanpaNonaktif } from '~/utils/event-denah'
 import { tempatRombongan } from '~/utils/event-rombongan'
 import type { TempatRombongan } from '~/utils/event-rombongan'
 import type { JenisPesanan, BuktiBayar, ObjekDenah, PesananTiket, SaringDenah } from '~/utils/event-denah'
@@ -25,7 +25,9 @@ const toast = useToast()
 const loket = useLoketTiket(() => props.eventId)
 const { data, error, status, refresh } = useAsyncData(`event-tix-denah-${props.eventId}`, () => loket.denah())
 
-const objek = computed(() => data.value?.objects ?? [])
+// a table switched off stays on the 2D plan, greyed; its seats are not shown, counted or offered
+const objek = computed(() => tanpaKursiNonaktif(data.value?.objects ?? []))
+const objek3d = computed(() => tanpaNonaktif(objek.value))
 const semuaKursi = computed(() => objek.value.filter(o => o.kind !== 'area' && o.kind !== 'table'))
 const bookingById = computed(() => new Map((data.value?.bookings ?? []).map(b => [b.id, b])))
 // ── extra chairs, shown at the table they stand at ──
@@ -665,7 +667,7 @@ async function sesudahDenah() {
             v-model:status="saring.status"
             :view="!mode3d"
             :letak="id => peta?.letakKursi(id)"
-            :objek="objek"
+            :objek="objek3d"
             :dipilih="dipilih"
             :cocok="cocok"
             :ekstra="jumlahEkstra"
@@ -1016,7 +1018,7 @@ async function sesudahDenah() {
     >
       <ul class="grid list-disc gap-2 ps-5 text-sm">
         <li>
-          {{ angka(JUMLAH_MEJA_REGULER) }} meja seperti di Input Reservasi (51–55, 61–69, 71–75, 81–87), 4 kursi per meja. {{ angka(JUMLAH_KURSI_REGULER) }} kursinya bernomor dan dipesan seperti kursi lain.
+          {{ angka(JUMLAH_MEJA_REGULER) }} meja seperti di Input Reservasi (51–55, 61–69, 71–75, 81–87): 2 kursi di meja 61–69, 4 kursi di meja lain. {{ angka(JUMLAH_KURSI_REGULER) }} kursinya bernomor dan dipesan seperti kursi lain.
         </li>
         <li>
           Harga mengikuti {{ kelasReguler.name }}: <span class="num">{{ rupiah(kelasReguler.price) }}</span> per kursi.

@@ -11,8 +11,8 @@ import type { Material, Scene, Texture, WebGLRenderer } from 'three'
 import {
   BackSide, BoxGeometry, CanvasTexture, Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, NoColorSpace, PMREMGenerator, Scene as Panggung3, Vector4,
 } from 'three'
-import type { KursiRuang, MejaRuang } from './perabot'
-import { BALKON, GEDUNG, HALANGAN, PANGGUNG, TANGGA_KANAN, TANGGA_KIRI, keX as X, keZ as Z, petaTitik } from './ruang'
+import { type KursiRuang, type MejaRuang, rentangBangku } from './perabot'
+import { BALKON, BANGKU_DINDING, GEDUNG, HALANGAN, PANGGUNG, RUANG_KACA, TANGGA_KANAN, TANGGA_KIRI, keX as X, keZ as Z, petaTitik } from './ruang'
 
 /** The ground both pictures cover, metres. */
 const LUAS = { x: -24, z: -1.2, w: 46, d: 29.4 }
@@ -75,15 +75,15 @@ function lukisCahaya(c: Lukis, atas: boolean) {
     kolam(c, X(-90), Z(1490), 2.8, [255, 150, 200], 0.16)
     // strips under the treads
     kolam(c, X((TANGGA_KIRI[0] + TANGGA_KIRI[2]) / 2), Z(2000), 3.2, KUNING, 0.36)
-    kolam(c, X((TANGGA_KANAN[0] + TANGGA_KANAN[2]) / 2), Z(1880), 3.6, KUNING, 0.38)
+    kolam(c, X((TANGGA_KANAN[0] + TANGGA_KANAN[2]) / 2), Z((TANGGA_KANAN[1] + TANGGA_KANAN[3]) / 2), 3.6, KUNING, 0.38)
     // the glass room keeps its own, whiter light
-    for (const y of [360, 820, 1240]) kolam(c, X(3380), Z(y), 4, PUTIH, 0.26)
-    kolam(c, X(3520), Z(1520), 2.4, PUTIH, 0.24)
+    for (const y of [360, 820, 1240]) kolam(c, X((RUANG_KACA.kiri + RUANG_KACA.kanan) / 2), Z(y), 4, PUTIH, 0.26)
+    kolam(c, X(GEDUNG.kanan - 180), Z(1520), 2.4, PUTIH, 0.24)
   }
   else {
     for (const y of [180, 640, 1100, 1560]) {
       kolam(c, X(170), Z(y), 3.4, HANGAT, 0.2)
-      kolam(c, X(3380), Z(y), 3.6, KUNING, 0.26)
+      kolam(c, X((BALKON.kanan + GEDUNG.kanan) / 2), Z(y), 3.6, KUNING, 0.26)
     }
     for (const x of [200, 640, 1080, 2200, 2700, 3200]) kolam(c, X(x), Z(2470), 3.6, HANGAT, 0.27)
     kolam(c, X(1750), Z(2420), 2.2, BIRU, 0.14)
@@ -248,7 +248,7 @@ export class Cahaya {
       c.drawImage(bulat ? this.bundar : this.kotak, -w / 2, -d / 2, w, d)
       c.restore()
     }
-    for (const m of meja) cap(m.x, m.z, m.w * 1.45 + 0.1, m.d * 1.45 + 0.1, m.putar, m.o.shape === 'circle', m.jenis === 'bm' ? 0.6 : 0.42)
+    for (const m of meja) cap(m.x, m.z, m.w * 1.45 + 0.1, m.d * 1.45 + 0.1, m.putar, m.o.shape === 'circle', m.jenis === 'bm' ? 0.6 : m.jenis === 'kaca' ? 0.24 : 0.42)
     for (const k of kursi) cap(k.x, k.z, 0.86, 0.86, k.arah, true, 0.4)
 
     /** A dark hem around something that stands on the floor. */
@@ -277,11 +277,12 @@ export class Cahaya {
     if (lantai === '1') {
       keliling(X(PANGGUNG.x), Z(PANGGUNG.y) - 2, X(PANGGUNG.x + PANGGUNG.w), Z(PANGGUNG.y + PANGGUNG.h), 0.8, 0.5)
       for (const [nama, x0, y0, x1, y1] of HALANGAN) keliling(X(x0), Z(y0), X(x1), Z(y1), nama.startsWith('tiang') ? 0.25 : 0.4, 0.38)
-      keliling(X(385), Z(2184), X(2935), Z(dinding), 0.45, 0.45)
+      const bangku = rentangBangku(kursi)
+      if (bangku) keliling(bangku[0], Z(BANGKU_DINDING.y0), bangku[1], Z(dinding), 0.45, 0.45)
     }
     else {
-      const [ox0, oz0] = petaTitik('2', 1464, 1600)
-      const [ox1] = petaTitik('2', 1714, 1600)
+      const [ox0, oz0] = petaTitik('2', 1464, 1537)
+      const [ox1] = petaTitik('2', 1714, 1537)
       keliling(ox0, oz0, ox1, Z(belakang), 0.6, 0.45)
       // the counters along the rail
       keliling(X(BALKON.kiri) - 0.56, Z(depan), X(BALKON.kiri), Z(BALKON.belakang), 0.6, 0.34)

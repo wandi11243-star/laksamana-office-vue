@@ -195,7 +195,7 @@ export default {
         { t: 'langkah', judul: 'Menyiapkan tiket', isi: [
           'Buka acaranya di *Event Management*, lalu pastikan acaranya bertanda *Berbayar* (pilihan Free/Berbayar saat membuat acara).',
           'Buka menu *Ticketing*, pilih acaranya.',
-          'Di tab *Denah & Booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 kursi satuan 1–83 Regular+, Regular tanpa nomor kursi: kursi abu-abu di denah hanya gambar). Supaya Regular di Lantai 2 bisa dipesan per kursi, tekan *Pasang meja Reguler*: 26 meja yang sama dengan Reservasi (51–55, 61–69, 71–75, 81–87) dengan 104 kursi bernomor, dan tiket Regular tanpa kursi berkurang sebanyak itu. Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
+          'Di tab *Denah & Booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 kursi satuan 1–83 Regular+, Regular tanpa nomor kursi: kursi abu-abu di denah hanya gambar). Supaya Regular di Lantai 2 bisa dipesan per kursi, tekan *Pasang meja Reguler*: 26 meja yang sama dengan Reservasi (51–55, 61–69, 71–75, 81–87) dengan 86 kursi bernomor (2 di meja 61–69, 4 di meja lain), dan tiket Regular tanpa kursi berkurang sebanyak itu. Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
           'Di tab *Kelas Tiket*, isi harga tiap kelas. Kursi dengan harga Rp0 tidak bisa dijual, kecuali sebagai Compliment.',
           'Kuota kelas berkursi mengikuti jumlah kursinya di denah, jadi diubah lewat denah. Hanya kelas tanpa kursi yang kuotanya diketik.',
         ] },

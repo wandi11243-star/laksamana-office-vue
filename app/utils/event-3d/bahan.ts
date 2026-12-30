@@ -155,6 +155,26 @@ function lubangBunga(): CanvasTexture {
   })
 }
 
+/** Hammered glass seen from above: pale cells with a bright rim and a darker seam between them. */
+function kacaPalu(): CanvasTexture {
+  return kanvas(512, 512, (c) => {
+    const r = acak(83)
+    c.fillStyle = '#b5d8de'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 420; i++) {
+      const [x, y, s] = [r() * 512, r() * 512, 9 + r() * 13]
+      const g = c.createRadialGradient(x - s * 0.3, y - s * 0.3, 1, x, y, s)
+      g.addColorStop(0, 'rgba(255,255,255,0.75)')
+      g.addColorStop(0.55, 'rgba(214,234,236,0.25)')
+      g.addColorStop(1, 'rgba(70,98,104,0.35)')
+      c.fillStyle = g
+      c.beginPath()
+      c.ellipse(x, y, s, s * (0.7 + r() * 0.3), r() * 3, 0, 7)
+      c.fill()
+    }
+  })
+}
+
 /** What the LED wall shows between acts: the house's own name. */
 function layarLed(logo: HTMLImageElement | null): CanvasTexture {
   return kanvas(1280, 720, (c) => {
@@ -186,39 +206,6 @@ function layarLed(logo: HTMLImageElement | null): CanvasTexture {
     c.fillStyle = '#f5cf7a'
     c.font = '600 44px "Plus Jakarta Sans", "Noto Sans", sans-serif'
     c.fillText('Coffee & Live Space', 640, 480)
-  })
-}
-
-function tandaLa(): CanvasTexture {
-  return kanvas(512, 512, (c) => {
-    c.clearRect(0, 0, 512, 512)
-    c.fillStyle = '#c69a3e'
-    c.beginPath()
-    c.arc(256, 256, 254, 0, 7)
-    c.fill()
-    for (let ring = 0; ring < 4; ring++) {
-      const r = 238 - ring * 17
-      const n = Math.round(r / 5)
-      for (let i = 0; i < n; i++) {
-        const a = i * 2 * Math.PI / n + ring * 0.05
-        c.fillStyle = ring % 2 ? '#7a5518' : '#fff1c4'
-        c.beginPath()
-        c.arc(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 4.6, 0, 7)
-        c.fill()
-      }
-    }
-    c.fillStyle = '#5a4632'
-    c.beginPath()
-    c.arc(256, 256, 164, 0, 7)
-    c.fill()
-    c.strokeStyle = '#ffe9a8'
-    c.lineWidth = 9
-    c.stroke()
-    c.fillStyle = '#fff3cf'
-    c.font = 'italic 700 170px Georgia, serif'
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.fillText('L·A', 250, 268)
   })
 }
 
@@ -409,6 +396,8 @@ export function buatBahan(logo: HTMLImageElement | null): KumpulanBahan {
   std('daun-tua', '#2c5e2a', 0.85, { side: DoubleSide })
   std('kaca', '#d5e8ee', 0.06, { transparent: true, opacity: 0.17, depthWrite: false, side: DoubleSide, metalness: 0.1 })
   std('kaca-malam', '#16222e', 0.15, { metalness: 0.4 })
+  std('kaca-meja', putih, 0.12, { map: kacaPalu(), transparent: true, opacity: 0.5, depthWrite: false, side: DoubleSide, metalness: 0.15 })
+  std('rangka-cokelat', '#4b2e20', 0.42, { metalness: 0.5 })
   std('kerai', '#dcd8cf', 0.95, { side: DoubleSide })
   std('jaring', putih, 0.6, { map: jaring(), transparent: true, alphaTest: 0.12, side: DoubleSide, metalness: 0.3 })
   std('lukisan-1', putih, 0.8, { map: lukisan(71, ['#b8602a', '#e2a13c', '#2f5d3a', '#7c2f1a', '#f0d9a8']) })
@@ -429,7 +418,6 @@ export function buatBahan(logo: HTMLImageElement | null): KumpulanBahan {
   nyala('lampu-tangga', '#ffdf9c')
   nyala('neon', '#fdeff6')
   nyala('biru', '#4c86ff')
-  nyala('tanda-la', putih, tandaLa(), { transparent: true })
   nyala('bulan', putih, bulan(), { transparent: true })
   nyala('masuk', putih, papanTulisan('Pintu masuk', '#ffffff', '#187574'))
   nyala('non-smoking', putih, papanTulisan('Ruang non-smoking', '#ffffff', '#2a2620'))

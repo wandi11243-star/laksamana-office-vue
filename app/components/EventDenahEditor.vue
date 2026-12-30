@@ -14,6 +14,8 @@ import { PILIHAN_KURSI, PILIHAN_MEJA } from '~/utils/event-3d/perabot'
 import { angka } from '~/utils/format'
 
 const MEJA = 'fill-seat-wood stroke-meja-kosong-ink'
+/** a table switched off: grey, a dashed edge */
+const MATI = 'fill-meja-lain/20 stroke-meja-lain'
 const props = defineProps<{ eventId: string, denah: DenahTiket }>()
 const emit = defineEmits<{ selesai: [], tutup: [] }>()
 
@@ -150,6 +152,21 @@ function perabotBawaan() {
   if (!o) return
   catat()
   Object.assign(o, { jenis_meja: '', jenis_kursi: '' })
+}
+
+// ── a table out of use for a while: its seats stay, with their numbers, but nobody sees or sells them ──
+// an older API drops the switch, so it stays shut until the plan carries it
+const bisaNonaktif = computed(() => props.denah.objects.some(o => o.kind === 'table' && o.nonaktif !== undefined))
+const mejaMati = computed(() => new Set(benda.value.filter(o => o.kind === 'table' && o.nonaktif).map(o => `${o.floor}|${o.label}`)))
+/** A seat of a table switched off, shown faint here so its number is still in sight. */
+const kursiMati = (o: Benda) => o.kind === 'seat' && mejaMati.value.has(`${o.floor}|${o.meja}`)
+/** A guest on the table (a booking, a payment, a basket) keeps it on; seats the crew locked do not. */
+const adaTamu = computed(() => kursiTerpilih.value.some(k => !k.nonaktif && Boolean(k.status) && !['free', 'locked'].includes(k.status!)))
+function ubahNonaktif(nilai: boolean) {
+  const o = terpilih.value
+  if (!o || o.kind !== 'table') return
+  catat()
+  o.nonaktif = nilai
 }
 
 /** The class most chairs of this floor have, else the first seated one. */
@@ -323,7 +340,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
               :key="o.kunci"
               class="cursor-move"
               role="button"
-              :aria-label="`${o.kind === 'seat' ? 'Kursi' : o.kind === 'table' ? 'Meja' : 'Area'} ${o.label}`"
+              :opacity="kursiMati(o) ? 0.3 : 1"
+              :stroke-dasharray="o.kind === 'table' && o.nonaktif ? '8 6' : undefined"
+              :aria-label="`${o.kind === 'seat' ? 'Kursi' : o.kind === 'table' ? 'Meja' : 'Area'} ${o.label}${o.kind === 'table' && o.nonaktif ? ', nonaktif' : ''}`"
               @pointerdown="tekan(o, $event)"
               @click="pilih = o.kunci"
             >
@@ -333,13 +352,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                 :cy="o.y + o.h / 2"
                 :rx="o.w / 2"
                 :ry="o.h / 2"
-                :class="[o.kind === 'seat' ? STATUS_KURSI[o.status ?? 'free'].isi : o.kind === 'table' ? MEJA : 'fill-white stroke-meja-kosong-line', tumpuk.has(o.kunci) ? 'stroke-error' : '']"
+                :class="[o.kind === 'seat' ? STATUS_KURSI[o.status ?? 'free'].isi : o.kind === 'table' ? (o.nonaktif ? MATI : MEJA) : 'fill-white stroke-meja-kosong-line', tumpuk.has(o.kunci) ? 'stroke-error' : '']"
                 :stroke-width="tumpuk.has(o.kunci) ? 4 : 2"
               />
               <polygon
                 v-else-if="o.shape === 'diamond'"
                 :points="titikWajik(o)"
-                :class="[MEJA, tumpuk.has(o.kunci) ? 'stroke-error' : '']"
+                :class="[o.nonaktif ? MATI : MEJA, tumpuk.has(o.kunci) ? 'stroke-error' : '']"
                 :stroke-width="tumpuk.has(o.kunci) ? 4 : 2"
               />
               <rect
@@ -349,7 +368,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                 :width="o.w"
                 :height="o.h"
                 rx="12"
-                :class="[o.kind === 'area' ? warnaArea(o.label).isi : MEJA, tumpuk.has(o.kunci) ? 'stroke-error' : '']"
+                :class="[o.kind === 'area' ? warnaArea(o.label).isi : o.nonaktif ? MATI : MEJA, tumpuk.has(o.kunci) ? 'stroke-error' : '']"
                 :stroke-width="tumpuk.has(o.kunci) ? 4 : 2"
               />
               <ellipse
@@ -364,13 +383,21 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
               <text
                 v-if="bernama(o)"
                 :x="o.x + o.w / 2"
-                :y="o.y + o.h / 2"
+                :y="o.y + o.h / 2 - (o.kind === 'table' && o.nonaktif ? 10 : 0)"
                 text-anchor="middle"
                 :transform="o.kind === 'area' && o.h > o.w * 2.5 ? `rotate(-90 ${o.x + o.w / 2} ${o.y + o.h / 2})` : undefined"
                 dominant-baseline="central"
                 class="font-bold"
-                :class="o.kind === 'seat' ? ['text-[15px]', STATUS_KURSI[o.status ?? 'free'].tulis] : [o.kind === 'area' ? warnaArea(o.label).tulis : 'fill-meja-kosong-ink', 'text-[20px]']"
+                :class="o.kind === 'seat' ? ['text-[15px]', STATUS_KURSI[o.status ?? 'free'].tulis] : [o.kind === 'area' ? warnaArea(o.label).tulis : o.nonaktif ? 'fill-meja-lain' : 'fill-meja-kosong-ink', 'text-[20px]']"
               >{{ o.label }}</text>
+              <text
+                v-if="o.kind === 'table' && o.nonaktif"
+                :x="o.x + o.w / 2"
+                :y="o.y + o.h / 2 + 13"
+                text-anchor="middle"
+                dominant-baseline="central"
+                class="fill-meja-lain text-[14px] font-semibold"
+              >Nonaktif</text>
             </g>
           </svg>
         </div>
@@ -460,6 +487,20 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
               >
                 Sofa U pas untuk kursi di sisi belakang dan kedua samping meja. Cek hasilnya di tampilan 3D.
               </p>
+              <UFormField
+                v-if="bisaNonaktif"
+                label="Status meja"
+                :help="terpilih.nonaktif
+                  ? 'Meja tampil abu-abu di denah. Kursinya disembunyikan dari denah, tamu, dan 3D; nomornya tetap dan tidak dipakai kursi lain.'
+                  : adaTamu ? 'Masih ada pesanan di meja ini. Pindahkan dulu pesanannya.' : 'Untuk sementara: kursinya disembunyikan, nomornya tetap.'"
+              >
+                <USwitch
+                  :model-value="Boolean(terpilih.nonaktif)"
+                  label="Nonaktifkan meja"
+                  :disabled="!terpilih.nonaktif && adaTamu"
+                  @update:model-value="ubahNonaktif(Boolean($event))"
+                />
+              </UFormField>
             </template>
 
             <div

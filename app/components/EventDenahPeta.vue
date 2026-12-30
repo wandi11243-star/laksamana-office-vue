@@ -44,9 +44,13 @@ const kursiMeja = computed(() => {
   return m
 })
 const meja = computed(() => tampil.value.filter(o => o.kind === 'table').map((o) => {
+  // switched off in Ubah denah: grey, no seats, nothing to tap
+  if (o.nonaktif) return { o, kursi: [] as ObjekDenah[], total: 0, kosong: 0, keadaan: 'nonaktif' as const, teks: 'Nonaktif' }
   const kursi = kursiMeja.value.get(kunciMeja({ floor: o.floor, meja: o.label })) ?? []
   return { o, kursi, ...ringkasMeja(kursi) }
 }))
+/** A table too small for the second line (61–69 on Lantai 2, two rows close together) shows its number only. */
+const tulisan = (m: { o: ObjekDenah, teks: string }) => (m.o.w >= 50 && m.o.h > 50 ? m.teks : '')
 const area = computed(() => urutArea(tampil.value.filter(o => o.kind === 'area' && o.shape !== 'circle')))
 /** A name in a tall narrow strip reads from bottom to top. */
 const tegak = (a: ObjekDenah) => a.h > a.w * 2.5
@@ -71,8 +75,11 @@ const WARNA_MEJA = {
   locked: ['fill-meja-lain/35 stroke-meja-lain', 'fill-meja-kosong-ink'],
   online: ['fill-meja-sharing/30 stroke-meja-sharing', 'fill-meja-kosong-ink'],
   penuh: ['fill-meja-kosong-ink/35 stroke-meja-kosong-ink', 'fill-meja-kosong-ink'],
+  nonaktif: ['fill-meja-lain/20 stroke-meja-lain', 'fill-meja-lain'],
 } as const
-const tebal = (keadaan: string) => (['tanpa', 'kosong'].includes(keadaan) ? 2 : 7)
+/** A dashed edge: no chairs yet, or switched off. */
+const putus = (keadaan: string) => (['tanpa', 'nonaktif'].includes(keadaan) ? '8 6' : undefined)
+const tebal = (keadaan: string) => (['tanpa', 'kosong', 'nonaktif'].includes(keadaan) ? 2 : 7)
 
 /** Plans differ in units (old ones draw seats 18 wide): sizes and zoom follow the seat. */
 const lebarKursi = computed(() => kursi.value[0]?.w ?? 44)
@@ -263,6 +270,7 @@ defineExpose({ keObjek, letakKursi, paskan })
           :opacity="cocok && !m.kursi.some(k => cocok!.has(k.id)) ? 0.25 : 1"
           @click="tekanMeja(m.kursi)"
         >
+          <title v-if="m.keadaan === 'nonaktif'">Meja {{ m.o.label }} nonaktif. Aktifkan lagi lewat Ubah denah.</title>
           <ellipse
             v-if="m.o.shape === 'circle'"
             :cx="m.o.x + m.o.w / 2"
@@ -271,14 +279,14 @@ defineExpose({ keObjek, letakKursi, paskan })
             :ry="m.o.h / 2"
             :class="WARNA_MEJA[m.keadaan][0]"
             :stroke-width="tebal(m.keadaan)"
-            :stroke-dasharray="m.keadaan === 'tanpa' ? '8 6' : undefined"
+            :stroke-dasharray="putus(m.keadaan)"
           />
           <polygon
             v-else-if="m.o.shape === 'diamond'"
             :points="titikWajik(m.o)"
             :class="WARNA_MEJA[m.keadaan][0]"
             :stroke-width="tebal(m.keadaan)"
-            :stroke-dasharray="m.keadaan === 'tanpa' ? '8 6' : undefined"
+            :stroke-dasharray="putus(m.keadaan)"
           />
           <rect
             v-else
@@ -289,11 +297,11 @@ defineExpose({ keObjek, letakKursi, paskan })
             rx="12"
             :class="WARNA_MEJA[m.keadaan][0]"
             :stroke-width="tebal(m.keadaan)"
-            :stroke-dasharray="m.keadaan === 'tanpa' ? '8 6' : undefined"
+            :stroke-dasharray="putus(m.keadaan)"
           />
           <text
             :x="m.o.x + m.o.w / 2"
-            :y="m.o.y + m.o.h / 2 - (m.teks ? lebarKursi * 0.24 : 0)"
+            :y="m.o.y + m.o.h / 2 - (tulisan(m) ? lebarKursi * 0.24 : 0)"
             text-anchor="middle"
             dominant-baseline="central"
             class="font-extrabold"
@@ -308,7 +316,7 @@ defineExpose({ keObjek, letakKursi, paskan })
             class="font-semibold"
             :font-size="lebarKursi * 0.55"
             :class="WARNA_MEJA[m.keadaan][1]"
-          >{{ m.teks }}</text>
+          >{{ tulisan(m) }}</text>
         </g>
         <g
           v-for="k in kursi"

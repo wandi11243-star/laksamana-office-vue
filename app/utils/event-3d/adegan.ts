@@ -16,7 +16,7 @@ import { buangBahan, buatBahan, buatBahanKursi, lingkarPijar, warnaToken } from 
 import { Tumpukan, persegiBulat } from './bangun'
 import type { Bagian } from './bangun'
 import { Cahaya } from './cahaya'
-import { bohlam, buatGedung } from './gedung'
+import { bangkuDinding, bohlam, buatGedung } from './gedung'
 import type { Orbit, Sensitivitas } from './kamera'
 import { JEDA_KLIK_DUA, KendaliKamera, posOrbit } from './kamera'
 import { PlatMeja, TandaKursi } from './label'
@@ -28,8 +28,8 @@ import type { Kotak } from './panggung'
 import { kepalaLampu } from './panggung'
 import { TINGGI_MATA, TITIK_PANDANG } from './pandangan'
 import type { JenisKursi, KursiRuang, MejaRuang, Susunan } from './perabot'
-import { susunDenah } from './perabot'
-import { GEDUNG, PANGGUNG, keX, keZ, panggungDenah, tinggiLantai } from './ruang'
+import { rentangBangku, susunDenah } from './perabot'
+import { GEDUNG, PANGGUNG, diRuangKaca, keX, keZ, panggungDenah, tinggiLantai } from './ruang'
 
 /** How a whole table looks (`perMeja`): its chairs, the band around it and its plate follow. */
 export interface RupaMeja {
@@ -119,7 +119,7 @@ export class Adegan {
   private bahanKursi: KumpulanBahan
   private bahanRedup = new MeshStandardMaterial({ color: '#d9d4ca', roughness: 0.9 })
   private model = new Map<string, BagianKursi[]>()
-  private gedung: { dasar: Group, lantai2: Group, dalam: Group }
+  private gedung: { dasar: Group, lantai2: Group, dalam: Group, perabotKaca: Group }
   private lantai = new Map<string, Lantai>()
   private perId = new Map<string, KursiRuang>()
   private tapak = ''
@@ -166,8 +166,8 @@ export class Adegan {
     for (const s of Object.keys(STATUS_KURSI) as StatusKursi[]) {
       this.status.set(s, { latar: s === 'free' ? new Color('#ffffff') : warnaToken(WARNA_STATUS[s]), tulis: ['free', 'unpaid'].includes(s) ? warnaToken('meja-pending-ink') : new Color('#ffffff') })
     }
-    this.gedung = { dasar: new Group(), lantai2: new Group(), dalam: new Group() }
-    this.scene.add(this.gedung.dasar, this.gedung.lantai2, this.gedung.dalam)
+    this.gedung = { dasar: new Group(), lantai2: new Group(), dalam: new Group(), perabotKaca: new Group() }
+    this.scene.add(this.gedung.dasar, this.gedung.lantai2, this.gedung.dalam, this.gedung.perabotKaca)
 
     // the colour of picking, not the green of "Lunas" that may be all around it
     this.suar = buatSuar(this.pilihan)
@@ -209,12 +209,14 @@ export class Adegan {
     const pertama = !this.tapak
     this.tapak = tapak
     if (pertama) {
-      const g = buatGedung(letak, { ruangKacaKosong: this.opsi.ruangKacaKosong })
-      for (const n of ['dasar', 'lantai2', 'dalam'] as const) this.pasangBagian(this.gedung[n], g[n], n !== 'dalam')
+      const g = buatGedung(letak)
+      for (const n of ['dasar', 'lantai2', 'dalam', 'perabotKaca'] as const) this.pasangBagian(this.gedung[n], g[n], n !== 'dalam')
       this.lampu = new LampuPanggung(kepalaLampu(letak), this.pijar)
       this.scene.add(this.lampu.grup)
       this.gedung.dalam.add(pijarTitik(bohlam(), [new Color('#ffb765')], 1.3, 0.55, this.pijar))
     }
+    // the glass room keeps its own two tables only while the plan puts none of its own there
+    this.gedung.perabotKaca.visible = !(this.opsi.ruangKacaKosong || s.meja.some(m => m.o.floor === '1' && diRuangKaca(m.o.x + m.o.w / 2, m.o.y + m.o.h / 2)))
     for (const l of this.lantai.values()) this.buangLantai(l)
     this.lantai.clear()
     this.perId.clear()
@@ -255,6 +257,8 @@ export class Adegan {
     const bantu = new Group()
     const t = new Tumpukan()
     for (const m of meja) susunMeja(t, m)
+    const bangku = rentangBangku(kursi)
+    if (bangku) bangkuDinding(t, ...bangku)
     const mejaMesh = this.pasangBagian(grup, t.jadi(), true)
 
     const kelompok: Kelompok[] = []

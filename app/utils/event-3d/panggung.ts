@@ -159,14 +159,6 @@ export function panggung(t: Tumpukan, s: Kotak) {
   mikrofon(t, cx - 0.55, y, z1 - 1.5)
   mikrofon(t, cx + 0.9, y, z1 - 1.7)
   t.kotak('hitam', x0 + 0.1, y, z1 - 0.75, x0 + 0.75, y + 0.62, z1 - 0.1)
-  // the gold pillar at the corner
-  t.di(x0 - 0.28, 0, z1 + 0.1, 0.35, () => {
-    t.kotak('hitam', -0.13, 0, -0.13, 0.13, 0.12, 0.13)
-    t.kotak('emas', -0.1, 0.12, -0.1, 0.1, 1.75, 0.1)
-    for (const a of [-1, 1]) for (const b of [-1, 1]) t.kotak('lampu', a * 0.105 - 0.012, 0.12, b * 0.105 - 0.012, a * 0.105 + 0.012, 1.75, b * 0.105 + 0.012)
-    gambar(t, 'tanda-la', 0.42, 0.42, [0, 1.98, 0.03], 0)
-    t.kotak('hitam', -0.03, 1.75, -0.02, 0.03, 2.0, 0.02)
-  })
 
   // truss with moving heads, and the two hanging speakers
   const ty = RANGKA

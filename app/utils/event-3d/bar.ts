@@ -167,7 +167,7 @@ function freezer(t: Tumpukan) {
   gambar(t, 'es-krim', 0.9, 0.39, [x1 + 0.004, 0.42, (z0 + z1) / 2], Math.PI / 2)
 }
 
-/** Lit wooden rack of bread that faces the bar. */
+/** Lit wooden rack of bread, built with its sign to the bar (+z); sisiKiri turns it to the stage. */
 function rakRoti(t: Tumpukan) {
   const [x0, x1, z0, z1] = [X(-146), X(-56), Z(440), Z(478)]
   for (const x of [x0, x1]) for (const z of [z0, z1]) t.batang('kayu-kuning', [x, 0, z], [x, 1.75, z], 0.025, 0.025, 4)
@@ -184,7 +184,7 @@ function rakRoti(t: Tumpukan) {
   gambar(t, 'roti-tulis', x1 - x0, 0.3, [(x0 + x1) / 2, 1.89, z1 + 0.026], 0)
 }
 
-/** Two claw machines side by side: played from the wall side, white backs to the hall. */
+/** Two claw machines side by side, built played from the wall side with white backs to the hall; sisiKiri turns them round. */
 function mesinCapit(t: Tumpukan) {
   const [x0, x1] = [X(-46), X(34)]
   const r = acak(47)
@@ -209,7 +209,7 @@ function mesinCapit(t: Tumpukan) {
   t.kotak('hijau-neon', x0 + 0.08, 0.25, Z(302), x0 + 0.12, 1.9, Z(302) + 0.03)
 }
 
-/** SNAP BABY SNAP: mirrored front, curtain on the hall side, a lit sign around the top. */
+/** SNAP BABY SNAP: mirrored front (built to +z), curtain on one side, a lit sign around the top; sisiKiri turns it to the stage. */
 function photobooth(t: Tumpukan) {
   const [x0, x1, z0, z1] = [X(-146), X(-4), Z(48), Z(200)]
   t.kotak('baja', x0, 0, z0, x1, 0.1, z1)
@@ -226,6 +226,11 @@ function photobooth(t: Tumpukan) {
   t.kotak('hitam', x0 - 0.03, 2.1, z0 - 0.03, x1 + 0.05, 2.46, z1 + 0.05)
   gambar(t, 'snap', x1 - x0, 0.28, [(x0 + x1) / 2 + 0.01, 2.28, z1 + 0.056], 0)
   gambar(t, 'snap', z1 - z0, 0.28, [x1 + 0.056, 2.28, (z0 + z1) / 2 + 0.01], Math.PI / 2)
+}
+
+/** Build `kerja` turned by `putar` about (cx, cz), its middle set down at `ke`. */
+function putarDi(t: Tumpukan, cx: number, cz: number, putar: number, kerja: () => void, ke: [number, number] = [cx, cz]) {
+  t.di(ke[0], 0, ke[1], putar, () => t.di(-cx, 0, -cz, 0, kerja))
 }
 
 /** Entrance: dark double door in a black frame beside the bar, the sign above it. */
@@ -252,9 +257,11 @@ export function sisiKiri(t: Tumpukan) {
   mejaBar(t)
   kasir(t)
   freezer(t)
-  rakRoti(t)
-  mesinCapit(t)
-  photobooth(t)
+  // the corner by the stage faces the stage (owner, 30 Dec 2026): the rack and the booth a quarter turn, the claw machines round
+  putarDi(t, X(-101), Z(459), Math.PI / 2, () => rakRoti(t), [X(-127), Z(441)])
+  // the claw machines turned round stand with their white backs against the wall
+  putarDi(t, X(-6), Z(305), Math.PI, () => mesinCapit(t), [X(-106), Z(305)])
+  putarDi(t, X(-75), Z(124), Math.PI / 2, () => photobooth(t), [X(-73), Z(124)])
   pintuMasuk(t)
   // neon sign and its glow on the wall towards the stairs
   t.kotak('neon', DINDING + 0.01, 2.5, Z(1400), DINDING + 0.05, 2.82, Z(1580))
