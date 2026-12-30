@@ -89,8 +89,8 @@ export const PILIHAN_KURSI: { value: JenisKursi, label: string }[] = [
   { value: 'sofa-u', label: 'Jok sofa hitam' },
   { value: 'kuning', label: 'Kursi kuning (ruang kaca)' },
 ]
-/** The chairs that come with a table picked by hand. */
-const KURSI_BAWAAN: Record<JenisMeja, JenisKursi> = {
+/** The chairs that come with a table picked by hand; the counter and the DJ desk cannot be picked. */
+const KURSI_BAWAAN: Partial<Record<JenisMeja, JenisKursi>> = {
   'jati': 'jati-lengan', 'jati-bundar': 'jati-oval', 'jati-bangku': 'bangku-ungu', 'bm': 'besi-kayu', 'sofa-u': 'sofa-u',
   'lipat': 'bulat', 'panjang': 'bangku-besi', 'kopi': 'sofa-ungu', 'kecil': 'santai', 'rangka': 'bangku-besi', 'kaca': 'bulat',
 }
@@ -100,7 +100,7 @@ function aturan(meja: ObjekDenah, jumlahKursi: number): { meja: JenisMeja, kursi
   const otomatis = dariNama(meja, jumlahKursi)
   const m = PILIHAN_MEJA.find(p => p.value === meja.jenis_meja)?.value ?? otomatis.meja
   const k = PILIHAN_KURSI.find(p => p.value === meja.jenis_kursi)?.value
-  return { meja: m, kursi: k ?? (m === otomatis.meja ? otomatis.kursi : KURSI_BAWAAN[m]) }
+  return { meja: m, kursi: k ?? (m === otomatis.meja ? otomatis.kursi : KURSI_BAWAAN[m] ?? otomatis.kursi) }
 }
 
 function dariNama(meja: ObjekDenah, jumlahKursi: number): { meja: JenisMeja, kursi: JenisKursi } {

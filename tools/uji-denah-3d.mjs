@@ -97,7 +97,7 @@ cek('meja 9: persegi lurus 92 cm, 2 kursi jati oval di sisi aula, tanpa bangku d
     && kursiMeja('9').length === 2 && kursiMeja('9').every(k => k.jenis === 'jati-oval' && k.z < m.z)
 })())
 cek('bangku dinding hanya di baris 1–8', ['1', '2', '3', '4', '5', '6', '7', '8'].every(l => kursiMeja(l).some(k => k.jenis === 'bangku-dinding'))
-  && s.kursi.filter(k => k.jenis === 'bangku-dinding').every(k => /^[1-8]$/.test(k.o.meja)))
+&& s.kursi.filter(k => k.jenis === 'bangku-dinding').every(k => /^[1-8]$/.test(k.o.meja)))
 const bangku = P.rentangBangku(s.kursi)
 cek('bangku dinding berhenti di meja 8, sebelum meja 9', !!bangku && bangku[1] < R.keX(mj9().o.x) && bangku[1] > R.keX(mjl('8').o.x + mjl('8').o.w), String(bangku))
 cek('KC = meja kaca bundar 70 cm, 2 bangku bunga kiri-kanan', ['KC 1', 'KC 2'].every((l) => {
@@ -125,7 +125,7 @@ cek('BM 7 keluar dari ruang kaca, di lingkaran merah pemilik (tengah ~2960,1600)
     && Math.hypot(m.x + m.w / 2 - 2960, m.y + m.h / 2 - 1600) < 40
 })())
 cek('baris 1–8 dan 11–19 rapat: jarak meja 2,32 m', ['1', '2', '3', '4', '5', '6', '7', '8'].every((l, i) => !i || dekat(mjl(l).x - mjl(String(i)).x, 2.32, 1e-6))
-  && ['11', '12', '13', '14', '15', 'VIP 4', '17', '18', '19'].every((l, i, a) => !i || dekat(mjl(l).x - mjl(a[i - 1]).x, 2.32, 1e-6)))
+&& ['11', '12', '13', '14', '15', 'VIP 4', '17', '18', '19'].every((l, i, a) => !i || dekat(mjl(l).x - mjl(a[i - 1]).x, 2.32, 1e-6)))
 cek('meja 31: dua bangku isi tiga, ujungnya ditandai', kursiMeja('31').length === 6 && kursiMeja('31').every(k => k.jenis === 'bangku-ungu') && kursiMeja('31').filter(k => k.ujung !== 0).length === 4)
 
 // ── nothing of the plan inside the building's own parts ──────────────────────
@@ -137,7 +137,7 @@ for (const o of denah.filter(o => o.floor === '1' && o.kind !== 'area')) {
 }
 cek('tidak ada meja/kursi di dalam tangga, bar, atau tiang', !kena.length, kena.join(' '))
 cek('tangga kanan segaris dinding kaca, menempel ke tembok belakang', R.TANGGA_KANAN[0] - R.RUANG_KACA.kiri > 15 && R.TANGGA_KANAN[0] - R.RUANG_KACA.kiri <= 30
-  && R.TANGGA_KANAN[3] === R.GEDUNG.dinding)
+&& R.TANGGA_KANAN[3] === R.GEDUNG.dinding)
 cek('tidak ada tiang di samping tangga kanan', !R.TIANG.some(([x, y]) => Math.abs(x - R.TANGGA_KANAN[0]) < 60 && y > R.TANGGA_KANAN[1] && y < R.TANGGA_KANAN[3]))
 cek('pintu besi di samping tangga kanan', R.PINTU_BESI + 53 < R.TANGGA_KANAN[0] && R.PINTU_BESI + 53 > R.TANGGA_KANAN[0] - 40)
 const diLubang = s.kursi.filter(k => k.o.floor === '2').filter((k) => {
@@ -327,17 +327,18 @@ cek('lorong di antara kursi bar belakang dan meja belakang ±1,5–2,6 m', (() =
 })())
 const bar2 = n => denah.find(o => o.floor === '2' && o.kind === 'seat' && o.label === String(n))
 cek('kursi bar 61–83 satu baris rapat, 61 di tempat kursi 63 lama', bar2(61).y === 1138 && bar2(83).y === 50 && Array.from({ length: 23 }, (_, i) => bar2(61 + i)).every(o => o.x === 2721)
-  && Array.from({ length: 22 }, (_, i) => bar2(61 + i).y - bar2(62 + i).y).every(d => d >= 47 && d <= 52))
+&& Array.from({ length: 22 }, (_, i) => bar2(61 + i).y - bar2(62 + i).y).every(d => d >= 47 && d <= 52))
 cek('kursi bar terakhir tidak mepet tangga kanan', R.lurus(bar2(61).y + 44, [[49, 60], [1333, R.BALKON.belakang]], 0) < R.TANGGA_KANAN[1] - 50)
 // Lantai 2's left floor is as wide as its right one (owner, 30 Dec 2026)
 cek('lantai kiri Lantai 2 selebar dan simetris dengan lantai kanan', R.BALKON.kiri - R.GEDUNG.kiri === R.GEDUNG.kanan - R.BALKON.kanan)
 cek('tiang Lantai 1 tetap di tempatnya (Lantai 1 tidak diubah), tidak kena meja dan kursi Lantai 1', R.TIANG.filter(([x]) => x < 1000).every(([x]) => x === 490)
-  && R.TIANG.every(([x, y]) => [...s.kursi, ...s.meja].filter(b => b.o.floor === '1').every(b => Math.hypot(b.x - R.keX(x), b.z - R.keZ(y)) > 0.45 + ('d' in b ? Math.max(b.w, b.d) / 2 : 0))))
+&& R.TIANG.every(([x, y]) => [...s.kursi, ...s.meja].filter(b => b.o.floor === '1').every(b => Math.hypot(b.x - R.keX(x), b.z - R.keZ(y)) > 0.45 + ('d' in b ? Math.max(b.w, b.d) / 2 : 0))))
 const kursiBar = n => s2.kursi.find(k => k.o.floor === '2' && !k.o.meja && k.o.label === String(n))
 cek('kursi bar 24–60 lurus semua menghadap papan, di sepanjang papan belakang, jarak sama', (() => {
   const ks = Array.from({ length: 37 }, (_, i) => kursiBar(24 + i))
   const jarak = ks.slice(1).map((k, i) => k.x - ks[i].x)
-  return ks.every(k => k.arah === 0 && dekat(k.z, ks[0].z, 0.001)) && jarak.every(d => dekat(d, jarak[0], 0.01)) && jarak[0] > 0.6
+  // the plan is kept in whole units (about 1 cm), so the gaps may differ by one
+  return ks.every(k => k.arah === 0 && dekat(k.z, ks[0].z, 0.001)) && jarak.every(d => dekat(d, jarak[0], 0.02)) && jarak[0] > 0.6
     && ks[0].x - 0.25 > R.keX(R.BALKON.kiri) + 0.2 && ks[36].x + 0.25 < R.keX(R.BALKON.kanan) - 0.2
 })())
 cek('kursi 23 selajur dengan 22, menghadap papan kiri', dekat(kursiBar(23).x, kursiBar(22).x, 0.001) && kursiBar(23).arah === kursiBar(22).arah && kursiBar(23).z > kursiBar(22).z && kursiBar(23).z < R.keZ(R.BALKON.belakang) - 0.4)

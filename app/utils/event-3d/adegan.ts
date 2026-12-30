@@ -74,7 +74,7 @@ export interface OpsiAdegan {
 
 /** Status → token of main.css, the same colours as the 2D plan. */
 const WARNA_STATUS: Record<StatusKursi, string> = {
-  free: 'meja-kosong', unpaid: 'meja-pending', partial: 'brand-teal', paid: 'meja-confirmed', checked_in: 'meja-datang', locked: 'meja-lain', online: 'meja-sharing',
+  free: 'meja-kosong', unpaid: 'meja-pending', partial: 'meja-dp', paid: 'meja-confirmed', checked_in: 'meja-datang', locked: 'meja-lain', online: 'meja-sharing',
 }
 
 interface Kelompok { kursi: KursiRuang[], bagian: { mesh: InstancedMesh, b: BagianKursi, asli: Color }[] }

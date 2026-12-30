@@ -190,7 +190,7 @@ export const SARING_STATUS: { nilai: SaringStatus, label: string, pendek?: strin
   { nilai: 'free', label: 'Kosong', warna: 'denah-kosong', titik: 'bg-denah-kosong ring-1 ring-meja-kosong-ink', isi: 'bg-meja-kosong-ink text-white' },
   { nilai: 'penuh', label: 'Penuh', warna: 'denah-penuh', titik: 'bg-denah-penuh', isi: 'bg-denah-penuh text-white' },
   { nilai: 'unpaid', label: STATUS_KURSI.unpaid.label, warna: 'meja-pending', titik: 'bg-meja-pending text-meja-pending-ink', isi: 'bg-meja-pending text-meja-pending-ink' },
-  { nilai: 'partial', label: STATUS_KURSI.partial.label, warna: 'brand-teal', titik: 'bg-moss-dark text-white', isi: 'bg-moss-dark text-white' },
+  { nilai: 'partial', label: STATUS_KURSI.partial.label, warna: 'meja-dp', titik: 'bg-meja-dp text-white', isi: 'bg-meja-dp text-white' },
   { nilai: 'paid', label: STATUS_KURSI.paid.label, warna: 'meja-confirmed', titik: 'bg-meja-confirmed', isi: 'bg-meja-confirmed-line text-white' },
   { nilai: 'checked_in', label: STATUS_KURSI.checked_in.label, warna: 'meja-datang', titik: 'bg-meja-datang text-white', isi: 'bg-meja-datang text-white' },
   { nilai: 'locked', label: STATUS_KURSI.locked.label, pendek: 'Dikunci', warna: 'meja-lain', titik: 'bg-meja-lain text-white', isi: 'bg-meja-lain text-white' },
