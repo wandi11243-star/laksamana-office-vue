@@ -201,7 +201,7 @@ export default {
         ] },
         { t: 'langkah', judul: 'Menjual atau memesankan kursi', isi: [
           'Di tab *Denah & Booking* seluruh lantai langsung terlihat (di HP denahnya digeser; di laptop bisa diperbesar). Ketuk kursi kosong. Ketuk meja yang masih kosong untuk memilih semua kursinya. Ketuk meja yang sudah terisi untuk melihat siapa saja yang duduk di situ: tiap rombongan dalam kotak sendiri berisi nama, nomor kursi, status, sisa tagihan, dan tanda *Menu Paket*, *Ticket Only*, atau *Open Bill*; ketuk namanya untuk membuka pesanan, atau *Pilih kursi kosong*.',
-          'Meja berwarna cokelat kayu dan kursi kosong putih. Warna kursi menunjukkan statusnya (lihat keterangan di bawah denah); meja yang penuh ikut diberi warna tipis.',
+          'Meja berwarna cokelat kayu dan kursi kosong putih. Warna kursi menunjukkan statusnya: *hijau* lunas, *biru* baru DP, *kuning* belum bayar, *merah* sudah datang (lengkapnya lihat keterangan di bawah denah); meja yang penuh ikut diberi warna tipis.',
           'Tekan *Booking*, lalu isi nama dan nomor HP.',
           'Harga kursi boleh diubah, dengan alasan. Di *Menu tamu* pilih *Menu Paket*, *Ticket Only* (tanpa makanan/minuman), atau *Open Bill* (pesan sendiri, dibayar di tempat).',
           'Promo event diisi lewat tombol *Promo* di atas denah: *Harga per jumlah* (mis. mulai 3 tiket Rp 210.000 per tiket) atau *Beli X gratis Y*, lalu pilih kategori yang dapat promo. Saat memesan, pilih promonya di kolom *Promo*; harganya terisi sendiri tanpa perlu alasan. Untuk beli 10 gratis 1, pilih 11 kursi. Promo hanya berlaku untuk pesanan baru; pesanan lama diubah lewat *Ubah harga*.',

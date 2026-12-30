@@ -129,7 +129,7 @@ export const METODE_TIKET = [
 export const STATUS_KURSI: Record<StatusKursi, { label: string, tanda: string, isi: string, tulis: string }> = {
   free: { label: 'Kursi kosong', tanda: '', isi: 'fill-white stroke-meja-kosong-ink', tulis: 'fill-meja-kosong-ink' },
   unpaid: { label: 'Belum bayar', tanda: '!', isi: 'fill-meja-pending stroke-meja-pending', tulis: 'fill-meja-pending-ink' },
-  partial: { label: 'DP', tanda: '½', isi: 'fill-brand-teal stroke-moss-dark', tulis: 'fill-white' },
+  partial: { label: 'DP', tanda: '½', isi: 'fill-meja-dp stroke-meja-dp-line', tulis: 'fill-white' },
   paid: { label: 'Lunas', tanda: '', isi: 'fill-meja-confirmed stroke-meja-confirmed-line', tulis: 'fill-white' },
   checked_in: { label: 'Sudah datang', tanda: '✓', isi: 'fill-meja-datang stroke-meja-datang', tulis: 'fill-white' },
   locked: { label: 'Dikunci panitia', tanda: '×', isi: 'fill-meja-lain stroke-meja-lain', tulis: 'fill-white' },
