@@ -32,7 +32,9 @@ const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
 const router = useRouter()
 const { data: st } = useStateMkt()
-const opsiJenis = computed(() => daftarJenisEventMkt(st.value.settings.jenisEvent))
+const { bisa: bisaTambah, diDaftar, tambah: tambahPilihan } = useTambahPilihanMkt()
+const opsiJenis = computed(() => daftarJenisEventMkt(st.value.settings.jenisEvent)
+  .map(value => ({ value, label: value === 'Lainnya' && bisaTambah.value ? '+ Tambah jenis baru' : value })))
 const { saya } = useAksesMkt()
 
 const BARU = '__new__'
@@ -76,6 +78,10 @@ async function simpan() {
   const pax = +f.pax || 0
   let evId = ''
   sibuk.value = true
+  // A new type joins the list and the event carries it; without that right it stays typed under "Lainnya".
+  const terdaftar = jenisLain ? await tambahPilihan('jenis', jenisLain) : ''
+  const jenis = terdaftar || f.jenis
+  const lain = terdaftar ? '' : jenisLain
   const ok = await mktSimpan(async () => {
     let cl: ClientMkt | undefined
     if (f.client === BARU) {
@@ -91,9 +97,9 @@ async function simpan() {
     if (!cl) throw new Error('Client tidak ditemukan. Pilih client yang valid.')
     const pic = me.role === 'marketing' ? me.id : (cl.mktPIC || me.id)
     const ev = (await buatMkt<EventMkt>('events', {
-      clientId: cl.id, nama, jenis: f.jenis, tanggal: f.tanggal, status: 'Lead', pipeCol: 'Lead', mktPIC: pic, pax,
+      clientId: cl.id, nama, jenis, tanggal: f.tanggal, status: 'Lead', pipeCol: 'Lead', mktPIC: pic, pax,
       menuFix: f.menuFix, invoiceSent: false, createdAt: hari,
-      detail: { jenis: f.jenis, jenisLain, tanggal: f.tanggal, pax }, payments: [], tasks: {},
+      detail: { jenis, jenisLain: lain, tanggal: f.tanggal, pax }, payments: [], tasks: {},
     })).data
     evId = ev.id
     await logDenganCobaLagi(() => logMkt('event', ev.id, 'Event dibuat', nama))
@@ -182,11 +188,11 @@ async function simpan() {
             v-model="f.jenisLain"
             size="lg"
             placeholder="Contoh: Akikah, Arisan"
-            aria-label="Jenis event lainnya"
+            aria-label="Nama jenis event baru"
             class="mt-2 w-full"
           />
           <p class="mt-1 text-xs text-muted">
-            Hanya kalau tidak ada di daftar.
+            {{ bisaTambah && f.jenisLain.trim() && !diDaftar('jenis', f.jenisLain) ? 'Ditambahkan ke daftar jenis event saat disimpan.' : 'Hanya kalau tidak ada di daftar.' }}
           </p>
         </template>
       </UFormField>

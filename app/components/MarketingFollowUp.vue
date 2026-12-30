@@ -44,7 +44,9 @@ const open = defineModel<boolean>('open', { default: false })
 const toast = useToast()
 const router = useRouter()
 const { data: st } = useStateMkt()
-const opsiJenis = computed(() => daftarJenisEventMkt(st.value.settings.jenisEvent))
+const { bisa: bisaTambah, diDaftar, tambah: tambahPilihan } = useTambahPilihanMkt()
+const daftarJenis = computed(() => daftarJenisEventMkt(st.value.settings.jenisEvent))
+const opsiJenis = computed(() => daftarJenis.value.map(value => ({ value, label: value === 'Lainnya' && bisaTambah.value ? '+ Tambah jenis baru' : value })))
 const { saya } = useAksesMkt()
 
 const BARU = '__new__'
@@ -55,7 +57,7 @@ const riwayat = computed(() => st.value.followups.filter(f => f.clientId === pro
 const namaUser = (id?: string) => st.value.users.find(u => u.id === id)?.name ?? '—'
 const namaEvent = (id?: string) => st.value.events.find(e => e.id === id)?.nama
 
-const f = reactive({ target: BARU, nama: '', jenis: JENIS_EVENT_MKT[0]!, tanggal: '', action: AKSI_FU_MKT[0]!, hasil: Object.keys(HASIL_FU_MKT)[0]!, note: '', next: '' })
+const f = reactive({ target: BARU, nama: '', jenis: JENIS_EVENT_MKT[0]!, jenisLain: '', tanggal: '', action: AKSI_FU_MKT[0]!, hasil: Object.keys(HASIL_FU_MKT)[0]!, note: '', next: '' })
 const sibuk = ref(false)
 
 const opsiTarget = computed(() => [
@@ -107,8 +109,8 @@ watch(open, (o) => {
     // An annual offer is a new opportunity even while another one is open.
     target: props.eventId || (s ? BARU : terbuka.value[0]?.id || (props.umum ? UMUM : BARU)),
     // The event's own day: an annual offer brings its expected day, otherwise marketing asks the client.
-    nama: s?.nama ?? '', jenis: s?.jenis && opsiJenis.value.includes(s.jenis) ? s.jenis : JENIS_EVENT_MKT[0], tanggal: s?.tanggal || '',
-    action: AKSI_FU_MKT[0], hasil: Object.keys(HASIL_FU_MKT)[0], note: '',
+    nama: s?.nama ?? '', jenis: s?.jenis && daftarJenis.value.includes(s.jenis) ? s.jenis : JENIS_EVENT_MKT[0], tanggal: s?.tanggal || '',
+    action: AKSI_FU_MKT[0], hasil: Object.keys(HASIL_FU_MKT)[0], note: '', jenisLain: '',
   })
   // After the target is set: the offered date depends on it.
   nextDiketik.value = false
@@ -134,13 +136,18 @@ async function simpan() {
   let ditahan = ''
   let judulToast = ''
   sibuk.value = true
+  // A new type joins the list and the event carries it; without that right it stays typed under "Lainnya".
+  const jenisKetik = f.target === BARU && f.jenis === 'Lainnya' ? f.jenisLain.trim() : ''
+  const terdaftar = jenisKetik ? await tambahPilihan('jenis', jenisKetik) : ''
+  const jenis = terdaftar || f.jenis
+  const jenisLain = terdaftar ? '' : jenisKetik
   const ok = await mktSimpan(async () => {
     let ev: EventMkt | null = null
     if (f.target === BARU) {
       const nama = f.nama.trim()
       const draf: Partial<EventMkt> = {
-        clientId: c.id, nama, jenis: f.jenis, tanggal: f.tanggal, status: 'Lead', pipeCol: 'Lead', mktPIC: c.mktPIC || me.id,
-        pax: 0, invoiceSent: false, createdAt: hari, detail: { jenis: f.jenis, tanggal: f.tanggal }, payments: [], tasks: {},
+        clientId: c.id, nama, jenis, tanggal: f.tanggal, status: 'Lead', pipeCol: 'Lead', mktPIC: c.mktPIC || me.id,
+        pax: 0, invoiceSent: false, createdAt: hari, detail: { jenis, jenisLain, tanggal: f.tanggal }, payments: [], tasks: {},
       }
       ev = (await buatMkt<EventMkt>('events', draf)).data
       const evBaru = ev
@@ -256,6 +263,20 @@ async function simpan() {
             :items="opsiJenis"
             class="w-full"
           />
+          <template v-if="f.jenis === 'Lainnya'">
+            <UInput
+              v-model="f.jenisLain"
+              placeholder="Contoh: Akikah, Arisan"
+              aria-label="Nama jenis event baru"
+              class="mt-2 w-full"
+            />
+            <p
+              v-if="bisaTambah && f.jenisLain.trim() && !diDaftar('jenis', f.jenisLain)"
+              class="mt-1 text-xs text-muted"
+            >
+              Ditambahkan ke daftar jenis event saat disimpan.
+            </p>
+          </template>
         </UFormField>
         <UFormField
           label="Tanggal acara (perkiraan)"

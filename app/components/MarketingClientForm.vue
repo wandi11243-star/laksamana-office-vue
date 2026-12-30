@@ -67,7 +67,13 @@ const tetapHp = ref(false)
 const opsiPic = computed(() => st.value.users.filter(u => u.role === 'marketing').map(u => ({ label: u.name, value: u.id })))
 const opsiSource = [{ label: '— pilih —', value: KOSONG }, ...SOURCE_CLIENT_MKT.map(s => ({ label: s, value: s })), { label: 'Lainnya — tulis sendiri', value: LAIN }]
 const daftarIndustri = computed(() => daftarIndustriMkt(st.value.settings.industri))
-const opsiIndustri = computed(() => [{ label: '— pilih —', value: KOSONG }, ...daftarIndustri.value.map(s => ({ label: s, value: s })), { label: 'Lainnya — tulis sendiri', value: LAIN }])
+const { bisa: bisaTambah, tambah: tambahPilihan } = useTambahPilihanMkt()
+const opsiIndustri = computed(() => [{ label: '— pilih —', value: KOSONG }, ...daftarIndustri.value.map(s => ({ label: s, value: s })), { label: bisaTambah.value ? '+ Tambah industri baru' : 'Lainnya — tulis sendiri', value: LAIN }])
+/** A name typed now, not the unlisted one the client already had: saving adds it to the list. */
+const industriBaru = computed(() => {
+  const n = bacaIndustriMkt(f.industriLain)
+  return f.industri === LAIN && !!n && !diDaftar(n) && n !== bacaIndustriMkt(klien.value?.industri) ? n : ''
+})
 /** The list's own spelling of an industry, or undefined when it is not on the list. */
 const diDaftar = (v: string) => daftarIndustri.value.find(i => i.toLowerCase() === v.toLowerCase())
 const opsiIzin = [{ value: 'ya' as const, label: 'Boleh dikirimi promo', icon: 'i-lucide-circle-check' }, { value: 'tidak' as const, label: 'Tidak mau', icon: 'i-lucide-circle-x' }]
@@ -226,6 +232,7 @@ async function simpan() {
   }
   // Saved past the duplicate check: Log Activity says with whom it shares the number.
   const nomorSama = hpSama.value.length ? ` · nomor HP sama dengan ${hpSama.value.map(x => x.nama).join(', ')}` : ''
+  const tambahan = industriBaru.value
   sibuk.value = true
   const c = klien.value
   let id = c?.id ?? ''
@@ -236,6 +243,8 @@ async function simpan() {
         id = r.data.id
         await logDenganCobaLagi(() => logMkt('client', id, 'Lead baru masuk', isi.nama + (source ? ` · ${source}` : '') + nomorSama))
       }, `Client ${isi.nama} tersimpan.`)
+  // After the client is stored, so a failed save adds nothing to the list.
+  if (ok && tambahan) await tambahPilihan('industri', tambahan)
   sibuk.value = false
   if (!ok) return
   open.value = false
@@ -385,10 +394,17 @@ async function simpan() {
         <UInput
           v-if="f.industri === LAIN"
           v-model="f.industriLain"
-          placeholder="Tulis industrinya"
+          :placeholder="bisaTambah ? 'Nama industri baru' : 'Tulis industrinya'"
+          aria-label="Nama industri baru"
           class="mt-2 w-full"
           autofocus
         />
+        <p
+          v-if="bisaTambah && industriBaru"
+          class="mt-1 text-xs text-muted"
+        >
+          Ditambahkan ke daftar industri saat disimpan.
+        </p>
       </UFormField>
       <UFormField
         label="Jumlah orang biasanya"

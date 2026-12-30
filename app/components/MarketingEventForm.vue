@@ -65,6 +65,19 @@ function opsiSel(f: FieldEventMkt): string[] {
   if (f.o === 'jenis') return daftarJenisEventMkt(props.jenisTambahan, String(baca(f.k) ?? ''))
   return f.o as string[]
 }
+const { bisa: bisaTambah, tambah: tambahPilihan } = useTambahPilihanMkt()
+const itemSel = (f: FieldEventMkt) => (f.o === 'jenis'
+  ? opsiSel(f).map(value => ({ value, label: value === 'Lainnya' && bisaTambah.value ? '+ Tambah jenis baru' : value }))
+  : opsiSel(f))
+/** A new type typed on the event: once the box is left, it joins the list and becomes the event's type. */
+async function jenisDiketik(f: FieldEventMkt) {
+  if (f.k !== 'jenisLain') return
+  const nama = String(baca(f.k) ?? '').trim()
+  const jadi = nama ? await tambahPilihan('jenis', nama) : ''
+  if (!jadi) return
+  tulis('jenis', jadi)
+  tulis('jenisLain', '')
+}
 
 const angka = (v: unknown) => {
   const s = String(v ?? '').replace(/\D/g, '')
@@ -278,6 +291,7 @@ function rentangSet(f: FieldEventMkt, i: number, v: string) {
                 :disabled="!bisaUbah"
                 class="w-full"
                 @update:model-value="tulis(f.k, String($event))"
+                @change="jenisDiketik(f)"
               />
               <datalist
                 v-if="f.t === 'text' && f.src === 'staff'"
@@ -357,7 +371,7 @@ function rentangSet(f: FieldEventMkt, i: number, v: string) {
                 v-else-if="f.t === 'sel'"
                 size="lg"
                 :model-value="String(baca(f.k) ?? '')"
-                :items="opsiSel(f)"
+                :items="itemSel(f)"
                 :disabled="!bisaUbah"
                 placeholder="Pilih…"
                 class="w-full"
