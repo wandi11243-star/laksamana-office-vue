@@ -20,6 +20,9 @@ export interface ObjekDenah {
   status?: StatusKursi
   order_id?: string
   lock_reason?: string
+  /** tables only: furniture the crew picked for the 3D view; '' = from the name */
+  jenis_meja?: string
+  jenis_kursi?: string
 }
 /** What comes with a ticket; stored as the two flags `ticket_only` and `open_bill`. */
 export const JENIS_PESANAN = [

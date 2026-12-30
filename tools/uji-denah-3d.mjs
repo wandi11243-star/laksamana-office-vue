@@ -408,4 +408,13 @@ const tunggu = ms => new Promise(r => setTimeout(r, ms))
 }
 
 console.log(`denah 3D: ${ok} OK, ${gagal} gagal`)
+// ── perabot pilihan kru menang atas nama ──
+const dipilih = (label, pilih) => P.susunDenah(denah.map(o => (o.kind === 'table' && o.floor === '1' && o.label === label ? { ...o, ...pilih } : o))).meja.find(m => m.o.floor === '1' && m.o.label === label)
+const semuaKursi = (m, j) => m.kursi.length > 0 && m.kursi.every(k => k.jenis === j)
+const m12 = dipilih('12', { jenis_meja: 'bm' })
+cek('jenis meja dipilih: kursi ikut meja', m12.jenis === 'bm' && semuaKursi(m12, 'besi-kayu'))
+cek('jenis kursi dipilih sendiri', semuaKursi(dipilih('12', { jenis_kursi: 'santai' }), 'santai') && dipilih('12', { jenis_kursi: 'santai' }).jenis === 'jati')
+cek('pilihan kursi juga mengganti bangku dinding', semuaKursi(dipilih('5', { jenis_kursi: 'bulat' }), 'bulat'))
+cek('kosong atau tak dikenal = dari nama', dipilih('12', { jenis_meja: '', jenis_kursi: 'x' }).jenis === 'jati' && semuaKursi(dipilih('12', { jenis_meja: '', jenis_kursi: 'x' }), 'jati-lengan'))
+
 if (gagal) process.exit(1)
