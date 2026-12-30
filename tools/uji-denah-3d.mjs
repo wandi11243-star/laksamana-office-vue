@@ -61,8 +61,8 @@ cek('tanpa panggung tidak ditawarkan', !R.cocokGedung(denah.filter(o => o.label 
 // ── every seat and table of the plan ─────────────────────────────────────────
 const s = P.susunDenah(denah)
 const kursi2d = denah.filter(o => o.kind === 'seat')
-cek('semua kursi ada', s.kursi.length === kursi2d.length && s.kursi.length === 383, String(s.kursi.length))
-cek('semua meja ada', s.meja.length === 63, String(s.meja.length))
+cek('semua kursi ada', s.kursi.length === kursi2d.length && s.kursi.length === 395, String(s.kursi.length))
+cek('semua meja ada', s.meja.length === 66, String(s.meja.length))
 cek('kursi tanpa nomor ikut digambar', s.lepas.length === 144, String(s.lepas.length))
 const perId = new Map(s.kursi.map(k => [k.o.id, k]))
 const geser = kursi2d.filter(o => o.floor === '1' && !R.RAPI[o.meja]).filter((o) => {
@@ -82,6 +82,8 @@ const salah = s.kursi.filter((k) => {
 cek('kursi menghadap mejanya, kursi pagar menghadap panggung', !salah.length, salah.map(k => `${k.o.meja}/${k.o.label}`).join(' '))
 
 const jenis = label => s.meja.find(m => m.o.floor === '1' && m.o.label === label)?.jenis
+const mjl = l => s.meja.find(m => m.o.floor === '1' && m.o.label === l)
+const mj9 = () => mjl('9')
 cek('U = sofa', ['U1', 'U2', 'U3'].every(l => jenis(l) === 'sofa-u'))
 cek('BM = taplak hitam', ['BM 1', 'BM 7'].every(l => jenis(l) === 'bm'))
 cek('31–35 = jati dengan bangku ungu', [31, 32, 33, 34, 35].every(n => jenis(String(n)) === 'jati-bangku'))
@@ -89,6 +91,41 @@ cek('EX 2 kursi = meja lipat, EX besar = meja panjang', jenis('EX 1') === 'lipat
 cek('R5 dan 18 = jati, R2 dan 41 = jati bundar', jenis('R5') === 'jati' && jenis('18') === 'jati' && jenis('R2') === 'jati-bundar' && jenis('41') === 'jati-bundar')
 const kursiMeja = label => s.kursi.filter(k => k.o.floor === '1' && k.o.meja === label)
 cek('meja 5: sisi dinding = bangku panjang, sisi dalam = kursi', kursiMeja('5').filter(k => k.jenis === 'bangku-dinding').length === 3 && kursiMeja('5').filter(k => k.jenis === 'jati-lengan').length === 2)
+cek('meja 9: persegi lurus 92 cm, 2 kursi jati oval di sisi aula, tanpa bangku dinding', (() => {
+  const m = mj9()
+  return m.o.shape === 'rect' && m.o.w === 92 && m.o.h === 92 && m.jenis === 'jati' && m.putar === 0
+    && kursiMeja('9').length === 2 && kursiMeja('9').every(k => k.jenis === 'jati-oval' && k.z < m.z)
+})())
+cek('bangku dinding hanya di baris 1–8', ['1', '2', '3', '4', '5', '6', '7', '8'].every(l => kursiMeja(l).some(k => k.jenis === 'bangku-dinding'))
+  && s.kursi.filter(k => k.jenis === 'bangku-dinding').every(k => /^[1-8]$/.test(k.o.meja)))
+const bangku = P.rentangBangku(s.kursi)
+cek('bangku dinding berhenti di meja 8, sebelum meja 9', !!bangku && bangku[1] < R.keX(mj9().o.x) && bangku[1] > R.keX(mjl('8').o.x + mjl('8').o.w), String(bangku))
+cek('KC = meja kaca bundar 70 cm, 2 bangku bunga kiri-kanan', ['KC 1', 'KC 2'].every((l) => {
+  const m = mjl(l)
+  return m.jenis === 'kaca' && m.o.shape === 'circle' && m.o.w === 70 && kursiMeja(l).length === 2 && kursiMeja(l).every(k => k.jenis === 'bulat' && dekat(k.z, m.z, 1e-6))
+}))
+cek('KC tepat di kanan meja 19 dan meja 9', mjl('KC 1').x > mjl('19').x && mjl('KC 2').x > mj9().x && dekat(mjl('KC 1').z, mjl('19').z, 0.01) && dekat(mjl('KC 2').z, mj9().z, 0.01))
+cek('meja 9 segaris dengan meja 19', dekat(mj9().x, mjl('19').x, 0.01))
+// the owner's red line in the 3D view (30 Dec), read back to the plan: the middle block stops at x ~2670
+cek('blok tengah berhenti di garis merah pemilik (x 2670)', [...kursiMeja('KC 1'), ...kursiMeja('KC 2')].every(k => k.o.x + k.o.w <= 2670) && [...kursiMeja('KC 1'), ...kursiMeja('KC 2')].some(k => k.o.x + k.o.w > 2640))
+cek('VIP 1–3 di dalam ruang kaca: jati, 6 kursi kuning', ['VIP 1', 'VIP 2', 'VIP 3'].every((l) => {
+  const m = mjl(l)
+  const [x, y] = [m.o.x + m.o.w / 2, m.o.y + m.o.h / 2]
+  return R.diRuangKaca(x, y) && m.jenis === 'jati' && kursiMeja(l).length === 6 && kursiMeja(l).every(k => k.jenis === 'kuning' && R.diRuangKaca(k.o.x + 22, k.o.y + 22))
+}))
+// the right wall stands at the end of the right stairs, as the left wall at the left stairs (owner, 30 Dec 2026)
+cek('dinding kanan di ujung tangga kanan, seperti tangga kiri', R.TANGGA_KANAN[2] === R.GEDUNG.kanan && R.TANGGA_KIRI[0] === R.GEDUNG.kiri && R.RUANG_KACA.kanan === R.GEDUNG.kanan)
+cek('VIP 1–3 di tengah ruang kaca yang baru', ['VIP 1', 'VIP 2', 'VIP 3'].every(l => dekat(mjl(l).o.x + mjl(l).o.w / 2, (R.RUANG_KACA.kiri + R.RUANG_KACA.kanan) / 2, 1)))
+cek('tidak ada meja atau kursi (Lantai 1 dan 2) di luar dinding kanan', [...s.meja, ...s.kursi].every(b => b.x < R.keX(R.GEDUNG.kanan)), String([...s.meja, ...s.kursi].filter(b => b.x >= R.keX(R.GEDUNG.kanan)).map(b => b.o.label)))
+cek('VIP 4 tetap meja baris biasa', mjl('VIP 4').jenis === 'jati' && kursiMeja('VIP 4').every(k => k.jenis === 'jati-lengan'))
+cek('BM 7 keluar dari ruang kaca, di lingkaran merah pemilik (tengah ~2960,1600)', (() => {
+  const b = denah.filter(o => o.floor === '1' && (o.label === 'BM 7' || o.meja === 'BM 7'))
+  const m = b.find(o => o.kind === 'table')
+  return b.length === 7 && b.every(o => !R.diRuangKaca(o.x + o.w / 2, o.y + o.h / 2) && o.y > R.RUANG_KACA.belakang)
+    && Math.hypot(m.x + m.w / 2 - 2960, m.y + m.h / 2 - 1600) < 40
+})())
+cek('baris 1–8 dan 11–19 rapat: jarak meja 2,32 m', ['1', '2', '3', '4', '5', '6', '7', '8'].every((l, i) => !i || dekat(mjl(l).x - mjl(String(i)).x, 2.32, 1e-6))
+  && ['11', '12', '13', '14', '15', 'VIP 4', '17', '18', '19'].every((l, i, a) => !i || dekat(mjl(l).x - mjl(a[i - 1]).x, 2.32, 1e-6)))
 cek('meja 31: dua bangku isi tiga, ujungnya ditandai', kursiMeja('31').length === 6 && kursiMeja('31').every(k => k.jenis === 'bangku-ungu') && kursiMeja('31').filter(k => k.ujung !== 0).length === 4)
 
 // ── nothing of the plan inside the building's own parts ──────────────────────
@@ -99,6 +136,16 @@ for (const o of denah.filter(o => o.floor === '1' && o.kind !== 'area')) {
   }
 }
 cek('tidak ada meja/kursi di dalam tangga, bar, atau tiang', !kena.length, kena.join(' '))
+cek('tangga kanan segaris dinding kaca, menempel ke tembok belakang', R.TANGGA_KANAN[0] - R.RUANG_KACA.kiri > 15 && R.TANGGA_KANAN[0] - R.RUANG_KACA.kiri <= 30
+  && R.TANGGA_KANAN[3] === R.GEDUNG.dinding)
+cek('tidak ada tiang di samping tangga kanan', !R.TIANG.some(([x, y]) => Math.abs(x - R.TANGGA_KANAN[0]) < 60 && y > R.TANGGA_KANAN[1] && y < R.TANGGA_KANAN[3]))
+cek('pintu besi di samping tangga kanan', R.PINTU_BESI + 53 < R.TANGGA_KANAN[0] && R.PINTU_BESI + 53 > R.TANGGA_KANAN[0] - 40)
+const diLubang = s.kursi.filter(k => k.o.floor === '2').filter((k) => {
+  const [x, y] = R.titikPeta('1', k.x, k.z)
+  const [x0, y0, x1, y1] = R.LUBANG_TANGGA_KANAN
+  return x + 22 > x0 && x - 22 < x1 && y + 22 > y0 && y - 22 < y1
+})
+cek('tidak ada kursi lantai 2 di atas lubang tangga kanan', !diLubang.length, diLubang.map(k => k.o.label).join(' '))
 
 // ── the building, checked without a screen ───────────────────────────────────
 const { buatGedung } = await import('../app/utils/event-3d/gedung.ts')
@@ -118,6 +165,8 @@ const gedung3d = buatGedung(R.PANGGUNG)
 const tumpuk = new Tumpukan()
 for (const m of s.meja) susunMeja(tumpuk, m)
 const dipakai = new Set([...Object.values(gedung3d).flatMap(g => [...g.keys()]), ...tumpuk.jadi().keys()])
+cek('logo sponsor LA tidak ada di 3D', !dikenal.has('tanda-la') && !dipakai.has('tanda-la'))
+cek('meja asli ruang kaca terpisah, bisa disembunyikan', gedung3d.perabotKaca.has('kuning') && !gedung3d.dasar.has('kuning'))
 cek('semua bahan gedung dan meja ada', [...dipakai].every(n => dikenal.has(n)), [...dipakai].filter(n => !dikenal.has(n)).join(', '))
 cek('nama cat tidak kembar dengan nama bahan', Object.keys(CAT).every(n => !dikenal.has(n)))
 // the plan is read from above: no beam may lie over a seat, whatever the moment
@@ -218,10 +267,10 @@ cek('denah bawaan bisa diberi meja Reguler', G.bisaMejaReguler(denah))
 const kiriman = G.pasangMejaReguler(denah, 'kelas-meja')
 const jadi = kiriman.map((o, i) => ({ status: o.kind === 'seat' ? 'free' : undefined, ...o, id: o.id ?? `baru-${i}` }))
 const baru2 = kiriman.filter(o => !o.id)
-cek('26 meja, 104 kursi, 4 per meja', baru2.filter(o => o.kind === 'table').length === 26 && baru2.filter(o => o.kind === 'seat').length === 104
-&& baru2.filter(o => o.kind === 'table').every(m => baru2.filter(o => o.meja === m.label).length === 4))
+cek('26 meja, 86 kursi: 2 di meja 61–69, 4 di meja lain', baru2.filter(o => o.kind === 'table').length === 26 && baru2.filter(o => o.kind === 'seat').length === 86 && G.JUMLAH_KURSI_REGULER === 86
+&& baru2.filter(o => o.kind === 'table').every(m => baru2.filter(o => o.meja === m.label).length === (/^6\d$/.test(m.label) ? 2 : 4) && m.capacity === (/^6\d$/.test(m.label) ? 2 : 4)))
 cek('nomor meja sama dengan Reservasi lantai 2', baru2.filter(o => o.kind === 'table').map(o => o.label).join() === '51,52,53,54,55,61,62,63,64,65,66,67,68,69,71,72,73,74,75,81,82,83,84,85,86,87')
-cek('nomor kursi lanjut dari 83 dan tidak ada yang kembar', baru2.find(o => o.kind === 'seat').label === '84' && new Set(jadi.filter(o => o.kind === 'seat' && o.floor === '2').map(o => o.label)).size === 187)
+cek('nomor kursi lanjut dari 83 dan tidak ada yang kembar', baru2.find(o => o.kind === 'seat').label === '84' && new Set(jadi.filter(o => o.kind === 'seat' && o.floor === '2').map(o => o.label)).size === 169)
 cek('kursi lama tidak tersentuh', kursi2d.every((o) => {
   const k = kiriman.find(x => x.id === o.id)
   return k && k.label === o.label && k.x === o.x && k.y === o.y && k.class_id === o.class_id
@@ -235,9 +284,65 @@ const nabrak = lt2.filter(o => o.class_id === 'kelas-meja').filter(o => tanda2.s
 cek('dan tidak menutup tangga, toilet, operator, atau void', !nabrak.length, nabrak.join(' '))
 cek('2D tetap digambar apa adanya', D.rapatkanDenah(lt2) === lt2)
 const s2 = P.susunDenah(jadi)
-const lubangTangga = [[-150, 1830, 64, 2233], [3316, 1700, 3700, 2108]].map(([a, b, c, d]) => [R.keX(a) - 0.1, R.keZ(b) - 0.1, R.keX(c) + 0.1, R.keZ(d) + 0.1])
+const lubangTangga = [[-150, 1830, 64, 2233], R.LUBANG_TANGGA_KANAN].map(([a, b, c, d]) => [R.keX(a) - 0.1, R.keZ(b) - 0.1, R.keX(c) + 0.1, R.keZ(d) + 0.1])
 const jatuh = s2.kursi.filter(k => k.o.class_id === 'kelas-meja').filter(k => k.x < R.keX(R.GEDUNG.kiri) + 0.25 || k.x > R.keX(R.GEDUNG.kanan) - 0.25 || k.z > R.keZ(R.GEDUNG.belakang) - 0.25 || lubangTangga.some(([a, b, c, d]) => k.x > a - 0.25 && k.x < c + 0.25 && k.z > b - 0.25 && k.z < d + 0.25))
 cek('di 3D tidak berdiri di lubang tangga atau di dinding', !jatuh.length, jatuh.map(k => `${k.o.meja}/${k.o.label}`).join(' '))
+// Lantai 2 after the owner's photos (30 Dec 2026)
+const diLubang2 = (b, jarak) => lubangTangga.some(([a, c, d, e]) => b.x > a - jarak && b.x < d + jarak && b.z > c - jarak && b.z < e + jarak)
+const meja2 = s2.meja.filter(m => m.o.floor === '2')
+cek('Lantai 2: tidak ada meja di lubang tangga atau di luar tembok belakang', meja2.every(m => !diLubang2(m, 0.3) && m.z < R.keZ(R.GEDUNG.belakang) - 0.4), meja2.filter(m => diLubang2(m, 0.3) || m.z >= R.keZ(R.GEDUNG.belakang) - 0.4).map(m => m.o.label).join(' '))
+const kursiMeja2 = l => s2.kursi.filter(k => k.o.floor === '2' && k.o.meja === l)
+const meja2l = l => s2.meja.find(m => m.o.label === l && m.o.floor === '2')
+const m87 = meja2l('87')
+cek('meja 87 di belakang pagar tangga kanan, tidak menempel', m87.z - 0.5 > R.keZ(R.LUBANG_TANGGA_KANAN[3]) && kursiMeja2('87').every(k => k.z - 0.25 > R.keZ(R.LUBANG_TANGGA_KANAN[3]) + 0.05))
+cek('meja 87 tidak menabrak meja 86', kursiMeja2('87').every(k => kursiMeja2('86').every(j => Math.hypot(k.x - j.x, k.z - j.z) > 0.6)) && Math.abs(m87.x - meja2l('86').x) > 1)
+const TANGGA_KIRI_Y1 = R.TANGGA_KIRI[3] + 8
+const baris6 = ['61', '62', '63', '64', '65', '66', '67', '68', '69']
+cek('meja 61–69 melebar ke samping, 1 kursi di ujung kiri dan 1 di ujung kanan', baris6.every((l) => {
+  const m = meja2l(l)
+  const k = kursiMeja2(l)
+  return m.o.w > m.o.h && k.length === 2 && k.every(x => dekat(x.z, m.z, 0.01)) && k.some(x => x.x < m.x) && k.some(x => x.x > m.x)
+}))
+// as the crew left them in Ubah denah (30 Dec 2026, evening): 69, 61 and 62 behind the left stairs, 63–68 two a column
+const belakangTangga = baris6.filter(l => meja2l(l).x < R.keX(R.TANGGA_KIRI[2]) + 0.5 && meja2l(l).z > R.keZ(TANGGA_KIRI_Y1))
+cek('di belakang tangga kiri 3 meja (61, 62, 69)', belakangTangga.join() === '61,62,69', belakangTangga.join())
+cek('63–68 dua meja per lajur, makin ke kanan', [['63', '64'], ['65', '66'], ['67', '68']].every(([a, b], i, l) => Math.abs(meja2l(a).x - meja2l(b).x) < 0.1 && meja2l(b).z > meja2l(a).z && (!i || meja2l(a).x - meja2l(l[i - 1][0]).x > 2)))
+cek('61–69 di belakang tangga kiri dan di depan tembok belakang', baris6.every(l => kursiMeja2(l).every(k => k.z > R.keZ(TANGGA_KIRI_Y1) + 0.3 && k.z < R.keZ(R.GEDUNG.belakang) - 0.3)))
+cek('di 2D meja 61–69 tidak bertumpuk', (() => {
+  const m = baris6.map(l => baru2.find(o => o.kind === 'table' && o.label === l))
+  return m.every((a, i) => m.every((b, j) => i === j || a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h))
+})())
+// 87 is as 86 (owner, 30 Dec 2026): same table, same chairs, the same row along the back wall
+cek('meja 87 sama dengan meja 86, satu baris 81–87', (() => {
+  const [a, b] = [meja2l('86'), meja2l('87')]
+  return a.jenis === b.jenis && a.o.w === b.o.w && a.o.h === b.o.h && dekat(a.z, b.z, 0.001) && kursiMeja2('87').length === 4 && kursiMeja2('87').every(k => k.jenis === kursiMeja2('86')[0].jenis)
+    && ['81', '82', '83', '84', '85', '86'].every(l => dekat(meja2l(l).z, b.z, 0.001)) && b.x > a.x
+})())
+cek('81–87 di depan tembok belakang dan sebelum tembok kanan', ['81', '82', '83', '84', '85', '86', '87'].every(l => kursiMeja2(l).every(k => k.x < R.keX(R.GEDUNG.kanan) - 0.2) && meja2l(l).z + meja2l(l).d / 2 < R.keZ(R.GEDUNG.belakang)))
+cek('lorong di antara kursi bar belakang dan meja belakang ±1,5–2,6 m', (() => {
+  const kb = s2.kursi.filter(k => k.o.floor === '2' && !k.o.meja && +k.o.label >= 24 && +k.o.label <= 60)
+  const depan = Math.min(...['81', '82', '83', '84', '85', '86', '87'].map(l => meja2l(l).z - meja2l(l).d / 2))
+  const lorong = depan - (Math.max(...kb.map(k => k.z)) + 0.25)
+  return lorong > 1.5 && lorong < 2.6
+})())
+const bar2 = n => denah.find(o => o.floor === '2' && o.kind === 'seat' && o.label === String(n))
+cek('kursi bar 61–83 satu baris rapat, 61 di tempat kursi 63 lama', bar2(61).y === 1138 && bar2(83).y === 50 && Array.from({ length: 23 }, (_, i) => bar2(61 + i)).every(o => o.x === 2721)
+  && Array.from({ length: 22 }, (_, i) => bar2(61 + i).y - bar2(62 + i).y).every(d => d >= 47 && d <= 52))
+cek('kursi bar terakhir tidak mepet tangga kanan', R.lurus(bar2(61).y + 44, [[49, 60], [1333, R.BALKON.belakang]], 0) < R.TANGGA_KANAN[1] - 50)
+// Lantai 2's left floor is as wide as its right one (owner, 30 Dec 2026)
+cek('lantai kiri Lantai 2 selebar dan simetris dengan lantai kanan', R.BALKON.kiri - R.GEDUNG.kiri === R.GEDUNG.kanan - R.BALKON.kanan)
+cek('tiang Lantai 1 tetap di tempatnya (Lantai 1 tidak diubah), tidak kena meja dan kursi Lantai 1', R.TIANG.filter(([x]) => x < 1000).every(([x]) => x === 490)
+  && R.TIANG.every(([x, y]) => [...s.kursi, ...s.meja].filter(b => b.o.floor === '1').every(b => Math.hypot(b.x - R.keX(x), b.z - R.keZ(y)) > 0.45 + ('d' in b ? Math.max(b.w, b.d) / 2 : 0))))
+const kursiBar = n => s2.kursi.find(k => k.o.floor === '2' && !k.o.meja && k.o.label === String(n))
+cek('kursi bar 24–60 lurus semua menghadap papan, di sepanjang papan belakang, jarak sama', (() => {
+  const ks = Array.from({ length: 37 }, (_, i) => kursiBar(24 + i))
+  const jarak = ks.slice(1).map((k, i) => k.x - ks[i].x)
+  return ks.every(k => k.arah === 0 && dekat(k.z, ks[0].z, 0.001)) && jarak.every(d => dekat(d, jarak[0], 0.01)) && jarak[0] > 0.6
+    && ks[0].x - 0.25 > R.keX(R.BALKON.kiri) + 0.2 && ks[36].x + 0.25 < R.keX(R.BALKON.kanan) - 0.2
+})())
+cek('kursi 23 selajur dengan 22, menghadap papan kiri', dekat(kursiBar(23).x, kursiBar(22).x, 0.001) && kursiBar(23).arah === kursiBar(22).arah && kursiBar(23).z > kursiBar(22).z && kursiBar(23).z < R.keZ(R.BALKON.belakang) - 0.4)
+cek('papan kanan berhenti di kursi 61, papan kiri di kursi 23, sama panjang', [61, 23].every(n => R.keZ(R.UJUNG_BAR_SAMPING) > kursiBar(n).z + 0.2 && R.keZ(R.UJUNG_BAR_SAMPING) < kursiBar(n).z + 0.6))
+cek('kursi bar kiri 1–23 serapat dan secermin kursi kanan 61–83', Array.from({ length: 23 }, (_, i) => i + 1).every(n => dekat(kursiBar(n).z, kursiBar(84 - n).z, 0.001)))
 const jenis2 = l => s2.meja.find(m => m.o.label === l && m.o.floor === '2')
 cek('perabot Reguler sesuai foto', [['53', 'kopi', 'sofa-ungu'], ['66', 'kecil', 'santai'], ['74', 'jati', 'bulat'], ['85', 'rangka', 'bangku-besi']].every(([l, m, k]) => jenis2(l).jenis === m && jenis2(l).kursi.every(x => x.jenis === k)))
 cek('sekali saja: denah yang sudah punya meja Reguler tidak ditawari lagi', !G.bisaMejaReguler(jadi))
@@ -386,6 +491,25 @@ const tunggu = ms => new Promise(r => setTimeout(r, ms))
   k.langsung = true
   await k.keOrbit({ x: 0, y: 0, z: 11, jarak: 30, azimut: 0, polar: 0.7 })
   cek('gerak dikurangi: langsung pindah', k.mode === 'jelajah' && !k.terbangSekarang)
+}
+
+{
+  // the plan inside a long form: a plain scroll belongs to the page
+  const { k, el, diam } = siapkan()
+  const gulir = (deltaY, ctrlKey = false) => {
+    const e = new Event('wheel', { cancelable: true })
+    for (const [n, v] of Object.entries({ deltaY, deltaMode: 0, ctrlKey, metaKey: false, clientX: 400, clientY: 300 })) Object.defineProperty(e, n, { value: v })
+    el.dispatchEvent(e)
+    diam()
+    return e.defaultPrevented
+  }
+  cek('scroll zoom seperti biasa kalau tidak diatur lain', gulir(-300) && k.orbit.jarak < 29, String(k.orbit.jarak))
+  let ditahan = 0
+  k.rodaBebas = false
+  k.saatRodaDitahan = () => ditahan++
+  const jarak = k.orbit.jarak
+  cek('di dalam form: scroll biasa tetap menggulir halaman, dan orangnya diberi tahu', !gulir(-300) && k.orbit.jarak === jarak && ditahan === 1)
+  cek('di dalam form: Ctrl + scroll zoom', gulir(-300, true) && k.orbit.jarak < jarak && ditahan === 1)
 }
 
 console.log(`denah 3D: ${ok} OK, ${gagal} gagal`)

@@ -11,15 +11,15 @@ import { langitBar, sisiKiri } from './bar'
 import { berbingkai, gambar, keBarat, keSelatan, keTimur, keUtara, pijar } from './dinding'
 import type { Kotak } from './panggung'
 import { dindingDepan, panggung } from './panggung'
-import { ATAP, BALKON, BAWAH_PELAT, GEDUNG, LANTAI_2, M, RUANG_KACA, TANGGA_KANAN, TANGGA_KIRI, TIANG, keX as X, keZ as Z, petaTitik } from './ruang'
+import { ATAP, BALKON, BANGKU_DINDING, BAWAH_PELAT, GEDUNG, LANTAI_2, LUBANG_TANGGA_KANAN, M, PINTU_BESI, RUANG_KACA, TANGGA_KANAN, TANGGA_KIRI, TIANG, UJUNG_BAR_SAMPING, keX as X, keZ as Z, petaTitik } from './ruang'
 
-export interface Gedung { dasar: Bagian, lantai2: Bagian, dalam: Bagian }
+export interface Gedung { dasar: Bagian, lantai2: Bagian, dalam: Bagian, perabotKaca: Bagian }
 
 /** Rise of one stair. */
 const TANJAK = 0.175
 
-/** Something fixed to the LA wall, standing out by `tebal`: only its hall side and its cheeks are drawn. */
-function menempelLa(t: Tumpukan, b: string, x: number, lebar: number, y0: number, y1: number, tebal: number) {
+/** Something fixed to the back wall, standing out by `tebal`: only its hall side and its cheeks are drawn. */
+function menempelDinding(t: Tumpukan, b: string, x: number, lebar: number, y0: number, y1: number, tebal: number) {
   const z = Z(GEDUNG.dinding)
   keUtara(t, b, x - lebar / 2, x + lebar / 2, y0, y1, z - tebal)
   keTimur(t, b, z - tebal, z, y0, y1, x + lebar / 2)
@@ -77,7 +77,7 @@ const bordes = (t: Tumpukan, x0: number, x1: number, z0: number, z1: number, y: 
   t.kotak('anak-tangga', x0, y - 0.2, z0, x1, y, z1)
 }
 
-/** The stairs by the entrance: up along the left wall, a landing at the LA wall, back over it to the balcony. */
+/** The stairs by the entrance: up along the left wall, a landing at the back wall, back over it to the balcony. */
 function tanggaKiri(t: Tumpukan) {
   const [x0, , x1, y1] = TANGGA_KIRI
   const bordesZ = Z(2102)
@@ -122,7 +122,7 @@ function dindingKaca(t: Tumpukan, a: [number, number], b: [number, number], ruas
   t.bidang('kerai', k(0, 2.2), k(1, 2.2), k(1, BAWAH_PELAT - 0.08), k(0, BAWAH_PELAT - 0.08))
 }
 
-/** The yellow upholstered armchair of the glass room; not for sale yet, so it is part of the room. */
+/** The yellow upholstered armchair of the glass room; not for sale on the ticket plan, so it is part of the room. */
 function kursiKuning(t: Tumpukan, x: number, z: number, arah: number) {
   t.di(x, 0, z, arah, () => {
     for (const s of [-1, 1]) {
@@ -142,15 +142,27 @@ function ruangKaca(t: Tumpukan) {
   const { kiri, kanan, depan, belakang } = RUANG_KACA
   const [x0, x1, z0, z1] = [X(kiri), X(kanan), Z(depan), Z(belakang)]
   dindingKaca(t, [x0, z0], [x0, z1], 13, [0.07, 0])
-  dindingKaca(t, [x0, z1], [x1, z1], 6, [0, -0.07])
+  dindingKaca(t, [x0, z1], [x1, z1], Math.max(3, Math.round(x1 - x0)), [0, -0.07])
   // the door near the back corner, with its long chrome handle
   t.kotak('krom', x0 - 0.06, 0.9, Z(1318), x0 - 0.03, 1.5, Z(1321))
   for (const h of [1.0, 1.4]) t.kotak('krom', x0 - 0.05, h, Z(1318), x0, h + 0.02, Z(1321))
   gambar(t, 'non-smoking', 1.9, 0.42, [x0 - 0.06, 2.62, Z(760)], -Math.PI / 2)
+  // the TV in the middle of the stage-side wall
+  const tengah = (x0 + x1) / 2
+  t.kotak('hitam', tengah - 0.7, 1.35, z0 + 0.02, tengah + 0.7, 2.15, z0 + 0.07)
+  berbingkai(t, 'lukisan-1', 1.5, 1.05, [x1 - 0.02, 1.75, Z(1180)], -Math.PI / 2)
+  t.kotak('baja', x1 - 0.12, 1, Z(640), x1, BAWAH_PELAT, Z(662))
+  t.kotak('beton', x1 - 0.16, 0, Z(636), x1, 1, Z(666))
+}
 
-  // two teak tables: ten chairs near the stage wall, four by the door
+/**
+ * The glass room's own two teak tables: ten chairs near the stage wall, four by
+ * the door. Only shown while the plan has no tables of its own in the room
+ * (ticketing VIP 1–3, Reservasi VIP 1–4).
+ */
+function perabotKaca(t: Tumpukan) {
   for (const [y0, y1, sisi, ujung] of [[250, 520, 4, true], [760, 895, 2, false]] as const) {
-    const [cx, cz, d] = [X(3400), Z((y0 + y1) / 2), (y1 - y0) / M]
+    const [cx, cz, d] = [X((RUANG_KACA.kiri + RUANG_KACA.kanan) / 2), Z((y0 + y1) / 2), (y1 - y0) / M]
     t.di(cx, 0, cz, 0, () => {
       const buah = d > 2 ? 2 : 1
       for (let i = 0; i < buah; i++) t.papan('jati', 0, 0.755, (i - (buah - 1) / 2) * d / buah, 0.92, d / buah - 0.006, 0.036, 0.07)
@@ -167,10 +179,6 @@ function ruangKaca(t: Tumpukan) {
       kursiKuning(t, cx, cz + d / 2 + 0.26, 0)
     }
   }
-  t.kotak('hitam', X(3300), 1.35, z0 + 0.02, X(3440), 2.15, z0 + 0.07)
-  berbingkai(t, 'lukisan-1', 1.5, 1.05, [x1 - 0.02, 1.75, Z(1180)], -Math.PI / 2)
-  t.kotak('baja', x1 - 0.12, 1, Z(640), x1, BAWAH_PELAT, Z(662))
-  t.kotak('beton', x1 - 0.16, 0, Z(636), x1, 1, Z(666))
 }
 
 function sisiKanan(t: Tumpukan) {
@@ -185,30 +193,26 @@ function sisiKanan(t: Tumpukan) {
   keSelatan(t, 'beton', x, ujung, 0, 2.3, k0)
   keUtara(t, 'beton', x, ujung, 0, 2.3, k1)
   keBarat(t, 'jati-samping', k0, k1, 0, 2.3, ujung)
-  // the dark red till under the stairs
-  t.kotak('merah', X(3565), 0, Z(1562), X(3640), 1.02, Z(1690))
-  t.kotak('merah', X(3560), 1.02, Z(1560), X(3645), 1.05, Z(1692))
-  for (const [a, b, w] of [[1575, 1597, 'abu'], [1612, 1636, 'plastik'], [1650, 1676, 'abu']] as const) t.kotak(w, X(3585), 1.05, Z(a), X(3622), 1.11, Z(b))
+  // the dark red till under the top flight of the stairs (HALANGAN: meja kasir), measured from the foot of the stairs
+  const k = TANGGA_KANAN[1]
+  t.kotak('merah', X(3325), 0, Z(k + 22), X(3400), 1.02, Z(k + 150))
+  t.kotak('merah', X(3320), 1.02, Z(k + 20), X(3405), 1.05, Z(k + 152))
+  for (const [a, b, w] of [[35, 57, 'abu'], [72, 96, 'plastik'], [110, 136, 'abu']] as const) t.kotak(w, X(3345), 1.05, Z(k + a), X(3382), 1.11, Z(k + b))
   t.kotak('hitam', x - 0.05, 1.62, Z(1600), x, 1.82, Z(1640))
   t.kotak('oranye', x - 0.055, 1.67, Z(1607), x - 0.05, 1.77, Z(1633))
 }
 
-// ── the wall with the LA sign ────────────────────────────────────────────────
-function dindingLa(t: Tumpukan) {
+// ── the back wall ────────────────────────────────────────────────────────────
+function dindingBelakang(t: Tumpukan) {
   const z = Z(GEDUNG.dinding)
   keUtara(t, 'dinding', X(GEDUNG.kiri), X(GEDUNG.kanan), 0, BAWAH_PELAT, z)
-  // bench base along rows 1–9; its pads are the numbered seats
-  const [b0, b1] = [X(385), X(2935)]
-  t.kotak('lapis', b0, 0, Z(2184), b1, 0.385, z)
-  t.kotak('kulit', b0, 0.385, Z(2236), b1, 0.46, z)
-  for (const x of [445, 1010, 2060, 2590, 3130]) {
-    menempelLa(t, 'baja', X(x), 0.24, 1, BAWAH_PELAT, 0.13)
-    menempelLa(t, 'beton', X(x), 0.34, 0, 1, 0.16)
+  // the steel columns in the wall; the last one stands 1.4 m from the steel door (owner's photos, 30 Dec 2026)
+  for (const x of [445, 1010, 2060, PINTU_BESI - 225]) {
+    menempelDinding(t, 'baja', X(x), 0.24, 1, BAWAH_PELAT, 0.13)
+    menempelDinding(t, 'beton', X(x), 0.34, 0, 1, 0.16)
   }
-  menempelLa(t, 'baja', X(1480), 0.24, 1.15, BAWAH_PELAT, 0.1)
-  gambar(t, 'tanda-la', 1.3, 1.3, [X(1480), 2.05, z - 0.13], Math.PI)
-  // lanterns
-  for (const x of [720, 1180, 1780, 2320, 2830]) {
+  // lanterns; the sponsor's sign is not part of the hall
+  for (const x of [720, 1180, 1780, 2320, PINTU_BESI - 325]) {
     pijar(t, 2.4, 3, [X(x), 1.9, z - 0.02], Math.PI)
     t.di(X(x), 0, z, 0, () => {
       t.kotak('jati-kaki', -0.06, 1.75, -0.05, 0.06, 2.2, 0)
@@ -220,8 +224,15 @@ function dindingLa(t: Tumpukan) {
     })
   }
   // steel door beside the right stairs
-  menempelLa(t, 'besi', X(3245), 1.06, 0, 2.16, 0.02)
-  menempelLa(t, 'abu', X(3245), 0.92, 0, 2.09, 0.035)
+  menempelDinding(t, 'besi', X(PINTU_BESI), 1.06, 0, 2.16, 0.02)
+  menempelDinding(t, 'abu', X(PINTU_BESI), 0.92, 0, 2.09, 0.035)
+}
+
+/** The bench along the back wall between world x `x0` and `x1`; its pads are the numbered seats on it. */
+export function bangkuDinding(t: Tumpukan, x0: number, x1: number) {
+  const z = Z(GEDUNG.dinding)
+  t.kotak('lapis', x0, 0, Z(BANGKU_DINDING.y0), x1, 0.385, z)
+  t.kotak('kulit', x0, 0.385, Z(BANGKU_DINDING.jok), x1, 0.46, z)
 }
 
 // ── Lantai 2 ─────────────────────────────────────────────────────────────────
@@ -233,7 +244,7 @@ function lantaiAtas(t: Tumpukan) {
   const lubang = (x0: number, y0: number, x1: number, y1: number): [number, number][] => [p(x0, y0), p(x1, y0), p(x1, y1), p(x0, y1)]
   const bukaan = [
     lubang(TANGGA_KIRI[0] + 1, TANGGA_KIRI[1], TANGGA_KIRI[2] + 4, TANGGA_KIRI[3] + 8),
-    lubang(TANGGA_KANAN[0] - 4, TANGGA_KANAN[1], TANGGA_KANAN[2] - 1, TANGGA_KANAN[3] + 8),
+    lubang(...LUBANG_TANGGA_KANAN),
   ]
   t.denah('lantai2', luar, bukaan, LANTAI_2, true)
   t.denah('langit', luar, bukaan, BAWAH_PELAT, false)
@@ -247,10 +258,11 @@ function lantaiAtas(t: Tumpukan) {
   t.kotak('baja', X(BALKON.kanan) + 0.04, y0 - 0.26, Z(depan), X(BALKON.kanan) + 0.22, y0, Z(BALKON.belakang))
   t.kotak('baja', X(BALKON.kiri), y0 - 0.26, Z(BALKON.belakang) + 0.04, X(BALKON.kanan), y0, Z(BALKON.belakang) + 0.22)
   // stair openings: the thickness of the slab
-  for (const [a, b, c, d] of [[TANGGA_KIRI[0], TANGGA_KIRI[1], TANGGA_KIRI[2] + 4, TANGGA_KIRI[3] + 8], [TANGGA_KANAN[0] - 4, 1700, TANGGA_KANAN[2], 2108]] as const) {
+  for (const [a, b, c, d] of [[TANGGA_KIRI[0], TANGGA_KIRI[1], TANGGA_KIRI[2] + 4, TANGGA_KIRI[3] + 8], LUBANG_TANGGA_KANAN] as const) {
     keSelatan(t, 'beton', X(a), X(c), y0, y1, Z(b))
     keUtara(t, 'beton', X(a), X(c), y0, y1, Z(d))
-    keBarat(t, 'beton', Z(b), Z(d), y0, y1, X(c))
+    // an opening that reaches the wall has no edge there
+    if (c < kanan) keBarat(t, 'beton', Z(b), Z(d), y0, y1, X(c))
     keTimur(t, 'beton', Z(b), Z(d), y0, y1, X(a))
   }
 
@@ -263,10 +275,12 @@ function lantaiAtas(t: Tumpukan) {
   pagar(t, [kiriLuar, Z(TANGGA_KIRI[1]) + 0.05], [kiriLuar, Z(TANGGA_KIRI[3]) + 0.13], y1)
   pagar(t, [kiriLuar, Z(TANGGA_KIRI[3]) + 0.13], [X(kiri), Z(TANGGA_KIRI[3]) + 0.13], y1)
   pagar(t, [X(kiri), Z(TANGGA_KIRI[1]) - 0.05], [X(TANGGA_KIRI[0]) + 1.05, Z(TANGGA_KIRI[1]) - 0.05], y1)
-  const kananLuar = X(TANGGA_KANAN[0]) - 0.09
-  pagar(t, [kananLuar, Z(1700) - 0.05], [kananLuar, Z(2108) + 0.05], y1)
-  pagar(t, [kananLuar, Z(2108) + 0.05], [X(kanan), Z(2108) + 0.05], y1)
-  pagar(t, [kananLuar, Z(1700) - 0.05], [X(kanan) - 1.22, Z(1700) - 0.05], y1)
+  const [l0, l1, l2, l3] = LUBANG_TANGGA_KANAN
+  const [kananLuar, kananDalam] = [X(l0) - 0.05, X(l2) + 0.05]
+  pagar(t, [kananLuar, Z(l1) - 0.05], [kananLuar, Z(l3) + 0.05], y1)
+  pagar(t, [kananLuar, Z(l3) + 0.05], [kananDalam, Z(l3) + 0.05], y1)
+  if (l2 < kanan) pagar(t, [kananDalam, Z(l3) + 0.05], [kananDalam, Z(l1) - 0.05], y1)
+  pagar(t, [kananLuar, Z(l1) - 0.05], [X(l2) - 1.22, Z(l1) - 0.05], y1)
 
   // the bar counter along the rail (REGULER + on the plan)
   const atas = y1 + 0.8
@@ -279,8 +293,8 @@ function lantaiAtas(t: Tumpukan) {
       else t.kotak('besi', x0 + (x0 < 0 ? 0.06 : 0), atas - 0.3, z0 + s, x1 - (x0 < 0 ? 0 : 0.06), atas - 0.04, z0 + s + 0.03)
     }
   }
-  bar(X(BALKON.kiri) - 0.1 - dalam, Z(depan) + 0.05, X(BALKON.kiri) - 0.1, Z(BALKON.belakang) - 0.2)
-  bar(X(BALKON.kanan) + 0.1, Z(depan) + 0.05, X(BALKON.kanan) + 0.1 + dalam, Z(BALKON.belakang) - 0.2)
+  bar(X(BALKON.kiri) - 0.1 - dalam, Z(depan) + 0.05, X(BALKON.kiri) - 0.1, Z(UJUNG_BAR_SAMPING))
+  bar(X(BALKON.kanan) + 0.1, Z(depan) + 0.05, X(BALKON.kanan) + 0.1 + dalam, Z(UJUNG_BAR_SAMPING))
   bar(X(BALKON.kiri) + 0.2, Z(BALKON.belakang) + 0.1, X(BALKON.kanan) - 0.2, Z(BALKON.belakang) + 0.1 + dalam)
 }
 
@@ -289,8 +303,8 @@ function lantaiAtas(t: Tumpukan) {
  * sides, with a low front under a strip of glass (owner's photos, Dec 2026).
  */
 function operator(t: Tumpukan) {
-  const [x0, z0] = petaTitik('2', 1464, 1600)
-  const [x1] = petaTitik('2', 1714, 1600)
+  const [x0, z0] = petaTitik('2', 1464, 1537)
+  const [x1] = petaTitik('2', 1714, 1537)
   const z1 = Z(GEDUNG.belakang)
   const y = LANTAI_2
   const tinggi = 1.72
@@ -414,6 +428,7 @@ function diAtasKepala(t: Tumpukan) {
   }
 }
 
+/** `perabotKaca` is kept apart: it is hidden while the plan brings its own tables for the glass room. */
 export function buatGedung(s: Kotak): Gedung {
   const { kiri, kanan, depan, dinding } = GEDUNG
   const a = new Tumpukan()
@@ -421,14 +436,16 @@ export function buatGedung(s: Kotak): Gedung {
   dindingDepan(a)
   sisiKiri(a)
   sisiKanan(a)
-  dindingLa(a)
+  dindingBelakang(a)
   ruangKaca(a)
   tanggaKiri(a)
   tanggaKanan(a)
   panggung(a, s)
   for (const [x, y] of TIANG) {
+    // under a balcony a column holds it up; in the open middle it runs on to the roof
+    const lepas = x > BALKON.kiri && x < BALKON.kanan && y < BALKON.belakang
     a.kotak('beton', X(x) - 0.15, 0, Z(y) - 0.15, X(x) + 0.15, 1.05, Z(y) + 0.15)
-    a.kotak('baja', X(x) - 0.1, 1.05, Z(y) - 0.1, X(x) + 0.1, BAWAH_PELAT, Z(y) + 0.1)
+    a.kotak('baja', X(x) - 0.1, 1.05, Z(y) - 0.1, X(x) + 0.1, lepas ? tinggiAtap(Z(y)) : BAWAH_PELAT, Z(y) + 0.1)
   }
   const b = new Tumpukan()
   lantaiAtas(b)
@@ -437,5 +454,7 @@ export function buatGedung(s: Kotak): Gedung {
   const c = new Tumpukan()
   diAtasKepala(c)
   langitBar(c)
-  return { dasar: a.jadi(), lantai2: b.jadi(), dalam: c.jadi() }
+  const d = new Tumpukan()
+  perabotKaca(d)
+  return { dasar: a.jadi(), lantai2: b.jadi(), dalam: c.jadi(), perabotKaca: d.jadi() }
 }

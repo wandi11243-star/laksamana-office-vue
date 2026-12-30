@@ -177,6 +177,19 @@ const bangkuDinding: Model = {
   },
 }
 
+/** VIP 1–4 in the glass room: the yellow upholstered armchair. */
+const kuning: Model = {
+  rupa: { kayu: ['kayu', TEAK], duduk: ['kain', '#b39a1c', true] },
+  susun(t) {
+    for (const s of SISI) {
+      t.batang('kayu', [s * 0.25, 0, -0.2], [s * 0.235, 0.66, -0.05], 0.014, 0.022)
+      t.batang('kayu', [s * 0.24, 0, 0.26], [s * 0.21, 0.66, 0.1], 0.014, 0.022)
+    }
+    t.papan('duduk', 0, 0.48, 0, 0.47, 0.44, 0.06, 0.1, 2)
+    t.tambah('duduk', pita({ rx: 0.265, rz: 0.235, sudut: 1.75, seg: 12, tebal: 0.04, bawah: () => 0.65, atas: () => 0.8 }))
+  },
+}
+
 /** A chair the plan draws but does not sell. */
 const lepas: Model = {
   rupa: { besi: ['logam', '#8c8a86'], duduk: ['kain', '#b9b4aa'] },
@@ -189,7 +202,7 @@ const lepas: Model = {
 
 const MODEL: Record<JenisKursi, Model> = {
   'jati-lengan': jatiLengan, 'jati-oval': jatiOval, 'besi-kayu': besiKayu, besi, bulat, 'bangku-besi': bangkuBesi,
-  'bangku-ungu': bangkuUngu, 'sofa-ungu': sofaUngu, santai, 'sofa-u': sofaU, 'bangku-dinding': bangkuDinding, lepas,
+  'bangku-ungu': bangkuUngu, 'sofa-ungu': sofaUngu, santai, 'sofa-u': sofaU, 'bangku-dinding': bangkuDinding, kuning, lepas,
 }
 const BERUJUNG = new Set<JenisKursi>(['bangku-ungu', 'sofa-ungu'])
 

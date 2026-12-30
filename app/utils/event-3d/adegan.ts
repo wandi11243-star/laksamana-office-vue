@@ -1,21 +1,22 @@
 // The 3D plan on screen: the hall, the furniture, the colours of every seat,
 // and what the pointer is on. It knows no booking rules: it reports clicks and
-// paints what it is told (EventDenah3D.vue).
+// paints what it is told. Seats are sold one by one (EventDenah3D.vue), or a
+// chair answers for its whole table (`perMeja`, ReservasiDenah3D.vue).
 //
 // Drawn only when something changed, so an open plan costs nothing while idle.
 import type { BufferGeometry, Material, Object3D } from 'three'
 import {
   CircleGeometry, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, Group, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Raycaster, RingGeometry, Scene, Vector2, Vector3, WebGLRenderer, BoxGeometry, DoubleSide,
+  MeshStandardMaterial, NeutralToneMapping, PCFSoftShadowMap, PerspectiveCamera, Raycaster, RingGeometry, Scene, ShapeGeometry, Vector2, Vector3, WebGLRenderer, BoxGeometry, DoubleSide,
 } from 'three'
 import type { ObjekDenah, StatusKursi } from '~/utils/event-denah'
 import { STATUS_KURSI, kunciMeja, ringkasMeja } from '~/utils/event-denah'
 import type { KumpulanBahan } from './bahan'
 import { buangBahan, buatBahan, buatBahanKursi, lingkarPijar, warnaToken } from './bahan'
-import { Tumpukan } from './bangun'
+import { Tumpukan, persegiBulat } from './bangun'
 import type { Bagian } from './bangun'
 import { Cahaya } from './cahaya'
-import { bohlam, buatGedung } from './gedung'
+import { bangkuDinding, bohlam, buatGedung } from './gedung'
 import type { Orbit, Sensitivitas } from './kamera'
 import { JEDA_KLIK_DUA, KendaliKamera, posOrbit } from './kamera'
 import { PlatMeja, TandaKursi } from './label'
@@ -23,26 +24,43 @@ import { LampuPanggung, pijarTitik } from './lampu'
 import type { BagianKursi } from './model-kursi'
 import { kunciModel, modelKursi } from './model-kursi'
 import { susunMeja } from './model-meja'
+import type { Kotak } from './panggung'
 import { kepalaLampu } from './panggung'
 import { TINGGI_MATA, TITIK_PANDANG } from './pandangan'
-import type { JenisKursi, KursiRuang, MejaRuang } from './perabot'
-import { susunDenah } from './perabot'
-import { GEDUNG, PANGGUNG, keX, keZ, panggungDenah, tinggiLantai } from './ruang'
+import type { JenisKursi, KursiRuang, MejaRuang, Susunan } from './perabot'
+import { rentangBangku, susunDenah } from './perabot'
+import { GEDUNG, PANGGUNG, diRuangKaca, keX, keZ, panggungDenah, tinggiLantai } from './ruang'
 
+/** How a whole table looks (`perMeja`): its chairs, the band around it and its plate follow. */
+export interface RupaMeja {
+  /** a token of main.css; '' = free, so white */
+  warna: string
+  /** dark letters on that colour */
+  gelap: boolean
+  /** second line of the plate */
+  teks: string
+  terpilih: boolean
+}
 /** What the seats should look like right now. */
 export interface Tampilan {
   dipilih: Set<string>
-  /** seats that match the search or filter; null = nothing is filtered */
+  /** seats (or tables, `perMeja`) that match the search or filter; null = nothing is filtered */
   cocok: Set<string> | null
   /** one colour for every matching seat (a token of main.css); '' = each keeps its status */
   sorot: string
   /** extra chairs per table (kunciMeja) */
   ekstra: Map<string, number>
+  /** `perMeja`: the look of every table that can be picked, by the id of its plan object */
+  meja?: Map<string, RupaMeja>
 }
 export interface Tunjuk { x: number, y: number, kursi?: KursiRuang, meja?: MejaRuang }
 export interface OpsiAdegan {
   logo: HTMLImageElement | null
   kurangiGerak: boolean
+  /** whole tables are picked, not seats: chairs carry no number, and a click on one is a click on its table */
+  perMeja?: boolean
+  /** the plan brings its own tables for the glass room */
+  ruangKacaKosong?: boolean
   saatKursi: (k: KursiRuang) => void
   saatKursiDua: (k: KursiRuang) => void
   saatMeja: (m: MejaRuang) => void
@@ -75,6 +93,9 @@ interface Lantai {
   /** things that only make sense from above: discs, rings, plates, tags */
   bantu: Group
   mejaMesh: Mesh[]
+  /** `perMeja`: the table of each chair, and the bands around the picked ones */
+  milik: Map<KursiRuang, MejaRuang>
+  pita: Map<MejaRuang, Mesh>
 }
 
 const NOL = new Matrix4().makeScale(0, 0, 0)
@@ -98,7 +119,7 @@ export class Adegan {
   private bahanKursi: KumpulanBahan
   private bahanRedup = new MeshStandardMaterial({ color: '#d9d4ca', roughness: 0.9 })
   private model = new Map<string, BagianKursi[]>()
-  private gedung: { dasar: Group, lantai2: Group, dalam: Group }
+  private gedung: { dasar: Group, lantai2: Group, dalam: Group, perabotKaca: Group }
   private lantai = new Map<string, Lantai>()
   private perId = new Map<string, KursiRuang>()
   private tapak = ''
@@ -124,6 +145,10 @@ export class Adegan {
   /** picked seats: not gold, which is what an unpaid seat looks like */
   private pilihan = warnaToken('denah-pilih')
   private putih = new Color('#ffffff')
+  private bahanPita = new MeshBasicMaterial({ color: this.pilihan, transparent: true, depthWrite: false, toneMapped: false })
+  /** outline on the floor per table, made when it is first needed */
+  private garis = new Map<MejaRuang, BufferGeometry>()
+  private token = new Map<string, Color>()
 
   constructor(private kanvas: HTMLCanvasElement, wadah: HTMLElement, private opsi: OpsiAdegan) {
     this.renderer = new WebGLRenderer({ canvas: kanvas, antialias: true, powerPreference: 'high-performance' })
@@ -141,8 +166,8 @@ export class Adegan {
     for (const s of Object.keys(STATUS_KURSI) as StatusKursi[]) {
       this.status.set(s, { latar: s === 'free' ? new Color('#ffffff') : warnaToken(WARNA_STATUS[s]), tulis: ['free', 'unpaid'].includes(s) ? warnaToken('meja-pending-ink') : new Color('#ffffff') })
     }
-    this.gedung = { dasar: new Group(), lantai2: new Group(), dalam: new Group() }
-    this.scene.add(this.gedung.dasar, this.gedung.lantai2, this.gedung.dalam)
+    this.gedung = { dasar: new Group(), lantai2: new Group(), dalam: new Group(), perabotKaca: new Group() }
+    this.scene.add(this.gedung.dasar, this.gedung.lantai2, this.gedung.dalam, this.gedung.perabotKaca)
 
     // the colour of picking, not the green of "Lunas" that may be all around it
     this.suar = buatSuar(this.pilihan)
@@ -172,26 +197,36 @@ export class Adegan {
       this.cat()
       return
     }
+    this.bangun(tapak, susunDenah(objek), [...new Set(objek.map(o => o.floor))], panggungDenah(objek) ?? PANGGUNG)
+  }
+
+  /** Take furniture that already has its place in the hall; `tapak` tells whether anything of it changed. */
+  muatSusunan(tapak: string, susun: () => Susunan) {
+    if (tapak !== this.tapak) this.bangun(tapak, susun(), ['1', '2'], PANGGUNG)
+  }
+
+  private bangun(tapak: string, s: Susunan, lantai: string[], letak: Kotak) {
     const pertama = !this.tapak
     this.tapak = tapak
     if (pertama) {
-      const letak = panggungDenah(objek) ?? PANGGUNG
       const g = buatGedung(letak)
-      for (const n of ['dasar', 'lantai2', 'dalam'] as const) this.pasangBagian(this.gedung[n], g[n], n !== 'dalam')
+      for (const n of ['dasar', 'lantai2', 'dalam', 'perabotKaca'] as const) this.pasangBagian(this.gedung[n], g[n], n !== 'dalam')
       this.lampu = new LampuPanggung(kepalaLampu(letak), this.pijar)
       this.scene.add(this.lampu.grup)
       this.gedung.dalam.add(pijarTitik(bohlam(), [new Color('#ffb765')], 1.3, 0.55, this.pijar))
     }
+    // the glass room keeps its own two tables only while the plan puts none of its own there
+    this.gedung.perabotKaca.visible = !(this.opsi.ruangKacaKosong || s.meja.some(m => m.o.floor === '1' && diRuangKaca(m.o.x + m.o.w / 2, m.o.y + m.o.h / 2)))
     for (const l of this.lantai.values()) this.buangLantai(l)
     this.lantai.clear()
     this.perId.clear()
-    const s = susunDenah(objek)
-    for (const f of [...new Set(objek.map(o => o.floor))]) {
+    for (const f of lantai) {
       this.lantai.set(f, this.buatLantai(s.meja.filter(m => m.o.floor === f), s.kursi.filter(k => k.o.floor === f), s.lepas.filter(k => k.o.floor === f)))
     }
     for (const k of s.kursi) this.perId.set(k.o.id, k)
-    for (const f of ['1', '2'] as const) this.cahaya.bayangkan(f, s.meja.filter(m => m.o.floor === f), [...s.kursi, ...s.lepas].filter(k => k.o.floor === f))
+    for (const f of ['1', '2'] as const) this.cahaya.bayangkan(f, s.meja.filter(m => m.o.floor === f && m.jenis !== 'bar'), [...s.kursi, ...s.lepas].filter(k => k.o.floor === f))
     if (this.suarDi && !this.perId.has(this.suarDi.o.id)) this.tandai(null)
+    this.sorotan.visible = false
     this.terapkanSuasana()
   }
 
@@ -222,6 +257,8 @@ export class Adegan {
     const bantu = new Group()
     const t = new Tumpukan()
     for (const m of meja) susunMeja(t, m)
+    const bangku = rentangBangku(kursi)
+    if (bangku) bangkuDinding(t, ...bangku)
     const mejaMesh = this.pasangBagian(grup, t.jadi(), true)
 
     const kelompok: Kelompok[] = []
@@ -256,8 +293,8 @@ export class Adegan {
     kursi.forEach((k, i) => sasaranKursi.setMatrixAt(i, new Matrix4().makeScale(0.56, 0.9, 0.56).setPosition(k.x, k.y + 0.45, k.z)))
     const sasaranMeja = new InstancedMesh(kotak, this.bahanRedup, Math.max(1, meja.length))
     meja.forEach((m, i) => sasaranMeja.setMatrixAt(i, new Matrix4().makeRotationY(m.putar).multiply(new Matrix4().makeScale(m.w, 0.85, m.d)).setPosition(m.x, m.y + 0.43, m.z)))
-    // empty slots must not be hit
-    if (!kursi.length) sasaranKursi.setMatrixAt(0, NOL)
+    // empty slots must not be hit, nor show
+    if (!kursi.length) for (const m of [sasaranKursi, cakram, cincin, panah]) m.setMatrixAt(0, NOL)
     if (!meja.length) sasaranMeja.setMatrixAt(0, NOL)
 
     const plat = meja.filter(m => m.kursi.length).map((m) => {
@@ -265,12 +302,14 @@ export class Adegan {
       bantu.add(p.sprite)
       return { p, m }
     })
-    const tanda = new TandaKursi(kursi.map(k => [k.x + Math.sin(k.arah) * 0.05, k.y + (TINGGI_TANDA[k.jenis] ?? 0.98), k.z + Math.cos(k.arah) * 0.05]))
+    const tanda = new TandaKursi((this.opsi.perMeja ? [] : kursi).map(k => [k.x + Math.sin(k.arah) * 0.05, k.y + (TINGGI_TANDA[k.jenis] ?? 0.98), k.z + Math.cos(k.arah) * 0.05]))
+    tanda.mesh.visible = !this.opsi.perMeja
     bantu.add(tanda.mesh)
     grup.add(bantu)
     this.scene.add(grup)
     tanda.layar(this.lebar, this.tinggi)
-    return { grup, meja, kursi, kelompok, cakram, cincin, panah, sasaranKursi, sasaranMeja, plat, tanda, bantu, mejaMesh }
+    const milik = new Map(meja.flatMap(m => m.kursi.map(k => [k, m] as const)))
+    return { grup, meja, kursi, kelompok, cakram, cincin, panah, sasaranKursi, sasaranMeja, plat, tanda, bantu, mejaMesh, milik, pita: new Map() }
   }
 
   private buangLantai(l: Lantai) {
@@ -286,6 +325,10 @@ export class Adegan {
     ;(l.panah.material as Material).dispose()
     for (const { p } of l.plat) p.buang()
     l.tanda.buang()
+    for (const m of l.meja) {
+      this.garis.get(m)?.dispose()
+      this.garis.delete(m)
+    }
   }
 
   // ── colours ────────────────────────────────────────────────────────────────
@@ -296,6 +339,7 @@ export class Adegan {
   }
 
   private cat() {
+    if (this.opsi.perMeja) return this.catMeja()
     const { dipilih, cocok, sorot, ekstra } = this.tampilan
     const terang = sorot ? warnaToken(sorot) : null
     const sorotKosong = sorot === 'denah-kosong'
@@ -366,10 +410,79 @@ export class Adegan {
     this.minta()
   }
 
+  private warna(nama: string): Color {
+    let c = this.token.get(nama)
+    if (!c) this.token.set(nama, c = warnaToken(nama))
+    return c
+  }
+
+  /** `perMeja`: chairs, discs, band, arrow and plate all take the look of their table. */
+  private catMeja() {
+    const { cocok, meja: rupa } = this.tampilan
+    const [redup, redupGelap] = [new Color('#d3cec4'), new Color('#bfb9ae')]
+    const duduk = this.suasana === 'kursi'
+    const c = new Color()
+    for (const l of this.lantai.values()) {
+      const nomor = new Map(l.kursi.map((k, i) => [k, i]))
+      for (const g of l.kelompok) {
+        g.kursi.forEach((k, i) => {
+          const m = l.milik.get(k)!
+          const r = rupa?.get(m.o.id)
+          const mati = cocok !== null && !cocok.has(m.o.id) && !r?.terpilih
+          const warna = r?.warna && !mati ? this.warna(r.warna) : null
+          for (const { mesh, b, asli } of g.bagian) {
+            if (mati) c.copy(b.status ? redup : redupGelap)
+            else if (!b.status) c.copy(asli)
+            // someone at a table sees the free chairs as they are
+            else c.copy(warna ?? (duduk ? asli : PUTIH))
+            mesh.setColorAt(i, c)
+          }
+          const n = nomor.get(k)!
+          l.cakram.setMatrixAt(n, warna ? datar(k, 0.014) : NOL)
+          l.cakram.setColorAt(n, warna ?? redup)
+          l.cincin.setMatrixAt(n, NOL)
+          // one arrow per picked table, big enough to stand clear of its plate
+          l.panah.setMatrixAt(n, r?.terpilih && k === m.kursi[0] ? new Matrix4().makeScale(1.7, 1.7, 1.7).setPosition(m.x, m.y - 0.45, m.z) : NOL)
+        })
+        for (const { mesh } of g.bagian) if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+      }
+      for (const m of [l.cakram, l.cincin, l.panah]) {
+        m.instanceMatrix.needsUpdate = true
+        if (m.instanceColor) m.instanceColor.needsUpdate = true
+      }
+      for (const m of l.mejaMesh) {
+        m.userData.asli ??= m.material
+        m.material = cocok ? this.bahanRedup : m.userData.asli as Material
+      }
+      const tinta = `#${this.warna('meja-pending-ink').getHexString()}`
+      for (const { p, m } of l.plat) {
+        const r = rupa?.get(m.o.id)
+        const latar = r?.warna ? `#${this.warna(r.warna).getHexString()}` : '#ffffff'
+        p.tulis({ nama: m.o.label, teks: r?.teks ?? '', latar, tepi: r?.warna ? latar : `#${this.warna('meja-kosong-ink').getHexString()}`, tulis: r?.warna && !r.gelap ? '#ffffff' : tinta })
+        p.redup(cocok !== null && !cocok.has(m.o.id) && !r?.terpilih)
+        let pita = l.pita.get(m)
+        if (r?.terpilih && !pita) {
+          l.pita.set(m, pita = new Mesh(this.garisMeja(m), this.bahanPita))
+          letakkan(pita, m, 0.018)
+          l.bantu.add(pita)
+        }
+        if (pita) pita.visible = Boolean(r?.terpilih)
+      }
+    }
+    this.minta()
+  }
+
+  private garisMeja(m: MejaRuang): BufferGeometry {
+    let g = this.garis.get(m)
+    if (!g) this.garis.set(m, g = pitaMeja(m))
+    return g
+  }
+
   // ── views ──────────────────────────────────────────────────────────────────
 
-  /** Pixels at the top of the canvas that the status bar covers. */
+  /** Pixels at the top of the canvas that the status bar covers, and at the bottom that a bar of buttons does. */
   ruangAtas = 62
+  ruangBawah = 22
 
   get lantaiAktif() {
     return this.aktif
@@ -411,7 +524,7 @@ export class Adegan {
     const o: Orbit = { x: tengah, y, z: (z0 + z1) / 2, jarak: 36, azimut: 0, polar: tegak ? 0.5 : f === '2' ? 0.6 : 0.68 }
     // room for the buttons along the top and the bottom, in half screens
     const atas = 1 - 2 * this.ruangAtas / this.tinggi
-    const bawah = -1 + 2 * 22 / this.tinggi
+    const bawah = -1 + 2 * this.ruangBawah / this.tinggi
     const kamera = new PerspectiveCamera(this.kendali.fovJelajah, this.lebar / this.tinggi, 0.1, 500)
     const v = new Vector3()
     for (let i = 0; i < 14; i++) {
@@ -534,6 +647,14 @@ export class Adegan {
   // ── pointer ────────────────────────────────────────────────────────────────
 
   private bidik(x: number, y: number, sentuh: number): { kursi?: KursiRuang, meja?: MejaRuang } | null {
+    const b = this.bidikBenda(x, y, sentuh)
+    if (!b || !this.opsi.perMeja) return b
+    const meja = b.meja ?? this.lantai.get(this.aktif)?.milik.get(b.kursi!)
+    // furniture that is not for picking, like the DJ desk, has no look
+    return meja && this.tampilan.meja?.has(meja.o.id) ? { meja } : null
+  }
+
+  private bidikBenda(x: number, y: number, sentuh: number): { kursi?: KursiRuang, meja?: MejaRuang } | null {
     const l = this.lantai.get(this.aktif)
     if (!l || this.suasana === 'kursi') return null
     this.penunjuk.setFromCamera(new Vector2((x / this.lebar) * 2 - 1, 1 - (y / this.tinggi) * 2), this.kamera)
@@ -570,6 +691,7 @@ export class Adegan {
     const b = this.bidik(x, y, 22)
     this.ketukan = b?.kursi?.o.id ?? b?.meja?.o.id ?? ''
     const kerja = () => (b?.kursi ? this.opsi.saatKursi(b.kursi) : b?.meja ? this.opsi.saatMeja(b.meja) : this.opsi.saatKosong())
+    if (this.opsi.perMeja) return kerja()
     const terisi = b?.kursi ? b.kursi.o.status !== 'free' : b?.meja?.kursi.some(k => k.o.status !== 'free')
     if (terisi) this.tunggu = setTimeout(kerja, JEDA_KLIK_DUA)
     else kerja()
@@ -581,6 +703,8 @@ export class Adegan {
     // two neighbours picked in a hurry are two taps
     if (!id || id !== this.ketukan) return false
     clearTimeout(this.tunggu)
+    // the first tap picked the table; a hasty second one does not let it go again
+    if (this.opsi.perMeja) return true
     if (b?.kursi) this.opsi.saatKursiDua(b.kursi)
     else if (b?.meja) this.opsi.saatMejaDua(b.meja)
     return true
@@ -596,10 +720,14 @@ export class Adegan {
       const { x, y } = this.kejadian
       const b = x < 0 || this.kendali.terbangSekarang ? null : this.bidik(x, y, 0)
       this.kanvas.style.cursor = b ? 'pointer' : 'grab'
-      const k = b?.kursi
+      const k = b?.kursi ?? (this.opsi.perMeja ? b?.meja : undefined)
       const berubah = this.sorotan.visible !== Boolean(k) || (k && this.sorotan.position.distanceToSquared(new Vector3(k.x, k.y + 0.022, k.z)) > 1e-6)
       this.sorotan.visible = Boolean(k)
       if (k) this.sorotan.position.set(k.x, k.y + 0.022, k.z)
+      if (this.opsi.perMeja && b?.meja) {
+        this.sorotan.geometry = this.garisMeja(b.meja)
+        this.sorotan.rotation.y = b.meja.putar
+      }
       if (berubah) this.minta()
       this.opsi.saatTunjuk(b ? { x, y, ...b } : null)
     })
@@ -708,6 +836,7 @@ export class Adegan {
     })
     buangi(this.suar)
     buangi(this.sorotan)
+    this.bahanPita.dispose()
     buangBahan(this.bahan)
     buangBahan(this.bahanKursi)
     this.bahanRedup.dispose()
@@ -717,6 +846,28 @@ export class Adegan {
   }
 }
 
+/** Lay something flat on the floor under a table, turned with it. */
+function letakkan(o: Object3D, m: MejaRuang, y: number) {
+  o.position.set(m.x, m.y + y, m.z)
+  o.rotation.y = m.putar
+}
+/** A band on the floor around a table and its chairs, in the table's own frame. */
+function pitaMeja(m: MejaRuang): BufferGeometry {
+  const [c, s] = [Math.cos(m.putar), Math.sin(m.putar)]
+  let [x0, x1, z0, z1] = [-m.w / 2, m.w / 2, -m.d / 2, m.d / 2]
+  for (const k of m.kursi) {
+    const [dx, dz] = [k.x - m.x, k.z - m.z]
+    const [x, z] = [dx * c - dz * s, dx * s + dz * c]
+    x0 = Math.min(x0, x - 0.32)
+    x1 = Math.max(x1, x + 0.32)
+    z0 = Math.min(z0, z - 0.32)
+    z1 = Math.max(z1, z + 0.32)
+  }
+  const [w, d] = [x1 - x0, z1 - z0]
+  const luar = persegiBulat(w + 0.14, d + 0.14, 0.3)
+  luar.holes.push(persegiBulat(w, d, 0.23))
+  return new ShapeGeometry(luar, 6).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2)
+}
 const letakKursi = (k: KursiRuang) => new Matrix4().makeRotationY(k.arah).setPosition(k.x, k.y, k.z)
 const datar = (k: KursiRuang, y: number) => new Matrix4().makeTranslation(k.x, k.y + y, k.z)
 

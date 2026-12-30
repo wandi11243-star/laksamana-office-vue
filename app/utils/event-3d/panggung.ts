@@ -94,6 +94,21 @@ function mikrofon(t: Tumpukan, x: number, y: number, z: number, tinggi = 1.45) {
   t.tambah('abu', new SphereGeometry(0.032, 8, 6), new Matrix4().makeTranslation(x, y + tinggi + 0.14, z + 0.18))
 }
 
+/** The DJ desk: slate front with gold lines and the ship, the front towards the hall. */
+export function mejaDj(t: Tumpukan) {
+  t.kotak('dj', -1, 0, -0.4, 1, 1.08, 0.4)
+  t.kotak('dj', -1.03, 1.08, -0.43, 1.03, 1.12, 0.43)
+  for (const g of [-0.62, 0.62]) t.batang('emas', [g * 1.45, 0.08, 0.406], [g * 0.9, 1.02, 0.406], 0.012, 0.012, 4)
+  t.batang('emas', [-0.558, 1.02, 0.406], [0.558, 1.02, 0.406], 0.01, 0.01, 4)
+  gambar(t, 'logo', 0.55, 0.55, [0, 0.55, 0.41], 0)
+  t.kotak('hitam', -0.75, 1.12, -0.25, -0.33, 1.19, 0.2)
+  t.kotak('hitam', -0.25, 1.12, -0.25, 0.12, 1.21, 0.2)
+  t.kotak('hitam', 0.2, 1.12, -0.25, 0.62, 1.19, 0.2)
+  for (const d of [-0.54, 0.41]) t.tabung('krom', [d, 1.19, -0.02], 0.15, 0.15, 0.015, 24)
+  t.kotak('biru', -0.2, 1.21, -0.2, 0.07, 1.215, -0.05)
+  t.balok('abu', [0.8, 1.27, -0.12], [0.32, 0.22, 0.015], [-0.3, 0, 0])
+}
+
 export function panggung(t: Tumpukan, s: Kotak) {
   const { x0, x1, z0, z1, cx, tx, tz } = ukuran(s)
   const y = TINGGI_PANGGUNG
@@ -116,20 +131,7 @@ export function panggung(t: Tumpukan, s: Kotak) {
   keBarat(t, 'hitam', z0, z0 + 0.16, fy0, fy1, fx0)
   gambar(t, 'led', lw, lh, [cx, ly + lh / 2, z0 + 0.17], 0)
 
-  // DJ desk: slate front with gold lines and the ship
-  t.di(cx - 1.5, y, z0 + 2.0, 0.06, () => {
-    t.kotak('dj', -1, 0, -0.4, 1, 1.08, 0.4)
-    t.kotak('dj', -1.03, 1.08, -0.43, 1.03, 1.12, 0.43)
-    for (const g of [-0.62, 0.62]) t.batang('emas', [g * 1.45, 0.08, 0.406], [g * 0.9, 1.02, 0.406], 0.012, 0.012, 4)
-    t.batang('emas', [-0.558, 1.02, 0.406], [0.558, 1.02, 0.406], 0.01, 0.01, 4)
-    gambar(t, 'logo', 0.55, 0.55, [0, 0.55, 0.41], 0)
-    t.kotak('hitam', -0.75, 1.12, -0.25, -0.33, 1.19, 0.2)
-    t.kotak('hitam', -0.25, 1.12, -0.25, 0.12, 1.21, 0.2)
-    t.kotak('hitam', 0.2, 1.12, -0.25, 0.62, 1.19, 0.2)
-    for (const d of [-0.54, 0.41]) t.tabung('krom', [d, 1.19, -0.02], 0.15, 0.15, 0.015, 24)
-    t.kotak('biru', -0.2, 1.21, -0.2, 0.07, 1.215, -0.05)
-    t.balok('abu', [0.8, 1.27, -0.12], [0.32, 0.22, 0.015], [-0.3, 0, 0])
-  })
+  t.di(cx - 1.5, y, z0 + 2.0, 0.06, () => mejaDj(t))
   // keyboard on its X stand, angled to the middle
   t.di(cx - 3.75, y, z0 + 2.3, 0.7, () => {
     t.kotak('hitam', -0.62, 0.86, -0.17, 0.62, 0.95, 0.17)
@@ -157,14 +159,6 @@ export function panggung(t: Tumpukan, s: Kotak) {
   mikrofon(t, cx - 0.55, y, z1 - 1.5)
   mikrofon(t, cx + 0.9, y, z1 - 1.7)
   t.kotak('hitam', x0 + 0.1, y, z1 - 0.75, x0 + 0.75, y + 0.62, z1 - 0.1)
-  // the gold pillar at the corner
-  t.di(x0 - 0.28, 0, z1 + 0.1, 0.35, () => {
-    t.kotak('hitam', -0.13, 0, -0.13, 0.13, 0.12, 0.13)
-    t.kotak('emas', -0.1, 0.12, -0.1, 0.1, 1.75, 0.1)
-    for (const a of [-1, 1]) for (const b of [-1, 1]) t.kotak('lampu', a * 0.105 - 0.012, 0.12, b * 0.105 - 0.012, a * 0.105 + 0.012, 1.75, b * 0.105 + 0.012)
-    gambar(t, 'tanda-la', 0.42, 0.42, [0, 1.98, 0.03], 0)
-    t.kotak('hitam', -0.03, 1.75, -0.02, 0.03, 2.0, 0.02)
-  })
 
   // truss with moving heads, and the two hanging speakers
   const ty = RANGKA

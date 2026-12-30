@@ -31,6 +31,7 @@
     "uji:analytics": "node tools/uji-analytics.mjs",
     "uji:denah": "node tools/uji-denah.mjs",
     "uji:denah-3d": "node tools/uji-denah-3d.mjs",
+    "uji:denah-3d-reservasi": "node tools/uji-denah-3d-reservasi.mjs",
     "uji:dw": "node tools/uji-dw.mjs",
     "uji:event": "node tools/uji-event.mjs",
     "uji:event-jadwal": "node tools/uji-event-jadwal.mjs",
