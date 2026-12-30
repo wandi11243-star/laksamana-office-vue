@@ -30,6 +30,7 @@
     "uji:stock-catat": "node tools/uji-stock-catat.mjs",
     "uji:analytics": "node tools/uji-analytics.mjs",
     "uji:denah": "node tools/uji-denah.mjs",
+    "uji:denah-3d": "node tools/uji-denah-3d.mjs",
     "uji:dw": "node tools/uji-dw.mjs",
     "uji:event": "node tools/uji-event.mjs",
     "uji:event-jadwal": "node tools/uji-event-jadwal.mjs",
@@ -56,10 +57,12 @@
     "@vueuse/core": "^15.0.0",
     "nuxt": "^4.5.2",
     "tailwindcss": "^4.3.3",
-    "tesseract.js": "^5.1.1"
+    "tesseract.js": "^5.1.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
+    "@types/three": "^0.188.0",
     "eslint": "^10.11.0",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.3.11"
