@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
-import { daftarMeja, judulEkstra, kunciMeja } from '~/utils/event-denah'
+import { daftarMeja, judulEkstra, kunciMeja, tanpaKursiNonaktif } from '~/utils/event-denah'
 import type { KursiEkstra, PesananTiket } from '~/utils/event-denah'
 
 const props = defineProps<{ pesanan: PesananTiket, ekstra: KursiEkstra, eventId: string }>()
@@ -14,7 +14,8 @@ const emit = defineEmits<{ tutup: [], selesai: [] }>()
 const toast = useToast()
 const loket = useLoketTiket(() => props.eventId)
 const { data: denah, error, refresh } = useAsyncData(`event-tix-ekstra-${props.eventId}`, () => loket.denah())
-const pilihan = computed(() => daftarMeja(denah.value?.objects ?? []))
+// a table switched off takes no extra chair
+const pilihan = computed(() => daftarMeja(tanpaKursiNonaktif(denah.value?.objects ?? [])))
 const buka = computed({ get: () => true, set: (v) => {
   if (!v) emit('tutup')
 } })

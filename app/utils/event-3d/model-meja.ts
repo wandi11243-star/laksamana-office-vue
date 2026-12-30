@@ -1,8 +1,8 @@
 // The tables of the hall after the owner's photos. A plan has fewer than a
 // hundred of them, so they are not instanced: all tables of a floor are merged
 // into one mesh per material.
-import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Matrix4 } from 'three'
-import type { Tumpukan } from './bangun'
+import { BufferGeometry, CircleGeometry, CylinderGeometry, Float32BufferAttribute, Matrix4, TorusGeometry } from 'three'
+import type { Titik, Tumpukan } from './bangun'
 import { mejaDj } from './panggung'
 import type { MejaRuang } from './perabot'
 import { SOFA_U } from './ruang'
@@ -50,6 +50,32 @@ function jatiBundar(t: Tumpukan, w: number) {
   t.papan('jati', 0, 0.756, 0, r * 2, r * 2, 0.012, r, 10)
   kakiJati(t, 0, r * 1.5, r * 1.5, 0.72)
   perlengkapan(t, 0.756, -0.05, 0)
+}
+
+/**
+ * KC: the round glass patio table of the photo. Hammered glass in a thin brown
+ * steel ring, a cross of flat bars under the glass, four legs that splay out
+ * and kick out again at the foot.
+ */
+function kaca(t: Tumpukan, w: number) {
+  const r = Math.min(w / 2, 0.36)
+  const atas = 0.7
+  const datar = (y: number) => new Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, y, 0)
+  t.tambah('kaca-meja', new CircleGeometry(r - 0.006, 40), datar(atas - 0.004))
+  // the ring: a flat band round the edge with a rolled lip on top
+  t.tambah('rangka-cokelat', new CylinderGeometry(r, r, 0.026, 40, 1, true), new Matrix4().makeTranslation(0, atas - 0.013, 0))
+  t.tambah('rangka-cokelat', new TorusGeometry(r - 0.002, 0.007, 5, 40), datar(atas))
+  for (const a of [0, Math.PI / 2]) {
+    const [c, s] = [Math.cos(a) * (r - 0.01), Math.sin(a) * (r - 0.01)]
+    t.batang('rangka-cokelat', [-c, atas - 0.018, -s], [c, atas - 0.018, s], 0.007, 0.007, 4)
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + i * Math.PI / 2
+    const di = (jari: number, y: number): Titik => [Math.cos(a) * jari, y, Math.sin(a) * jari]
+    t.batang('rangka-cokelat', di(r * 0.55, atas - 0.02), di(r * 0.78, 0.07), 0.009, 0.009, 6)
+    t.batang('rangka-cokelat', di(r * 0.78, 0.07), di(r * 0.98, 0.008), 0.009, 0.009, 6)
+  }
+  qr(t, atas, 0.12, -0.12)
 }
 
 /** BM tables: a black cloth that falls to the floor in folds. */
@@ -197,6 +223,7 @@ export function susunMeja(t: Tumpukan, m: MejaRuang) {
       case 'jati':
       case 'jati-bangku': return jati(t, m.w, m.d)
       case 'jati-bundar': return jatiBundar(t, m.w)
+      case 'kaca': return kaca(t, m.w)
       case 'bm': return taplak(t, m.w)
       case 'lipat': return lipat(t, m)
       case 'panjang': return panjangGelap(t, m.w, m.d)

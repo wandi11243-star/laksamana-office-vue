@@ -7,7 +7,7 @@ import type { ObjekDenah } from '~/utils/event-denah'
 import { M, PUSAT_X, RAPI, SOFA_U, keX, petaTitik, tinggiLantai } from './ruang'
 
 export type JenisMeja
-  = | 'jati' | 'jati-bangku' | 'jati-bundar' | 'bm' | 'lipat' | 'panjang' | 'sofa-u' // Lantai 1
+  = | 'jati' | 'jati-bangku' | 'jati-bundar' | 'bm' | 'lipat' | 'panjang' | 'sofa-u' | 'kaca' // Lantai 1
     | 'kopi' | 'kecil' | 'rangka' // Lantai 2
     | 'bar' // the counter along the rail, which is part of the building
     | 'dj' // the DJ desk on the floor, never for sale
@@ -50,13 +50,17 @@ const ATURAN: Aturan[] = [
   { lantai: '1', pola: /^BM/i, meja: 'bm', kursi: 'besi-kayu' },
   { lantai: '1', pola: /^3[1-5]$/, meja: 'jati-bangku', kursi: 'bangku-ungu' },
   { lantai: '1', pola: /^2[1-4]$/, meja: 'jati-bundar', kursi: 'bangku-besi' },
+  // KC = meja kaca: a small round glass patio table for two, on the flower stools (owner, 30 Dec 2026)
+  { lantai: '1', pola: /^KC\s*\d/i, meja: 'kaca', kursi: 'bulat' },
+  // VIP 1–3 stand in the non-smoking glass room: its teak tables and yellow armchairs (owner, 30 Dec 2026)
+  { lantai: '1', pola: /^VIP\s*[1-3]$/i, meja: 'jati', kursi: 'kuning' },
   { lantai: '2', pola: /^5\d$/, meja: 'kopi', kursi: 'sofa-ungu' },
   { lantai: '2', pola: /^6\d$/, meja: 'kecil', kursi: 'santai' },
   { lantai: '2', pola: /^7\d$/, meja: 'jati', kursi: 'bulat' },
   { lantai: '2', pola: /^8\d$/, meja: 'rangka', kursi: 'bangku-besi' },
 ]
-/** Rows 1–9 stand against the LA wall: that side is one long bench. */
-const BARIS_DINDING = /^[1-9]$/
+/** Rows 1–8 stand against the back wall: that side is one long bench. Table 9 is a square table without it (owner, 30 Dec 2026). */
+const BARIS_DINDING = /^[1-8]$/
 
 /** The choices of the plan editor, in the order shown. */
 export const PILIHAN_MEJA: { value: JenisMeja, label: string }[] = [
@@ -70,6 +74,7 @@ export const PILIHAN_MEJA: { value: JenisMeja, label: string }[] = [
   { value: 'kopi', label: 'Meja kopi' },
   { value: 'kecil', label: 'Meja kecil' },
   { value: 'rangka', label: 'Meja cokelat rangka hitam' },
+  { value: 'kaca', label: 'Meja kaca bundar' },
 ]
 export const PILIHAN_KURSI: { value: JenisKursi, label: string }[] = [
   { value: 'jati-lengan', label: 'Jati sandaran lengkung' },
@@ -82,11 +87,12 @@ export const PILIHAN_KURSI: { value: JenisKursi, label: string }[] = [
   { value: 'sofa-ungu', label: 'Sofa ungu' },
   { value: 'santai', label: 'Kursi santai biru' },
   { value: 'sofa-u', label: 'Jok sofa hitam' },
+  { value: 'kuning', label: 'Kursi kuning (ruang kaca)' },
 ]
 /** The chairs that come with a table picked by hand. */
 const KURSI_BAWAAN: Record<JenisMeja, JenisKursi> = {
   'jati': 'jati-lengan', 'jati-bundar': 'jati-oval', 'jati-bangku': 'bangku-ungu', 'bm': 'besi-kayu', 'sofa-u': 'sofa-u',
-  'lipat': 'bulat', 'panjang': 'bangku-besi', 'kopi': 'sofa-ungu', 'kecil': 'santai', 'rangka': 'bangku-besi',
+  'lipat': 'bulat', 'panjang': 'bangku-besi', 'kopi': 'sofa-ungu', 'kecil': 'santai', 'rangka': 'bangku-besi', 'kaca': 'bulat',
 }
 
 /** What the crew picked wins over what the name says. */
@@ -102,7 +108,9 @@ function dariNama(meja: ObjekDenah, jumlahKursi: number): { meja: JenisMeja, kur
   if (a) return a
   if (/^EX/i.test(meja.label.trim())) return jumlahKursi > 3 ? { meja: 'panjang', kursi: 'bangku-besi' } : { meja: 'lipat', kursi: 'bulat' }
   if (meja.shape === 'circle') return { meja: 'jati-bundar', kursi: 'jati-oval' }
-  return { meja: 'jati', kursi: meja.shape === 'diamond' ? 'jati-oval' : 'jati-lengan' }
+  // a square table, straight or turned into a diamond, has the oval-backed chairs of tables 42–45
+  const persegi = meja.shape === 'diamond' || Math.abs(meja.w - meja.h) <= 10
+  return { meja: 'jati', kursi: persegi ? 'jati-oval' : 'jati-lengan' }
 }
 export const jenisMeja = (meja: ObjekDenah, jumlahKursi: number): JenisMeja => aturan(meja, jumlahKursi).meja
 
@@ -117,11 +125,10 @@ function hadapMeja(meja: ObjekDenah, dx: number, dy: number): number {
 /** A chair without a table stands along a balcony rail and looks over it. */
 function hadapPagar(o: ObjekDenah): number {
   const x = o.x + o.w / 2
-  const y = o.y + o.h / 2
   const kiri = x < 574
   if (!kiri && x < 2616) return 0
-  const sisi = kiri ? 1 : -1
-  return arahKe(sisi, y > 1250 ? -1 : 0)
+  // straight at the counter, the last seat by the stairs too (owner, 30 Dec 2026)
+  return arahKe(kiri ? 1 : -1, 0)
 }
 
 const tengah = (o: ObjekDenah): [number, number] => [o.x + o.w / 2, o.y + o.h / 2]
@@ -167,6 +174,12 @@ export function susunDenah(objek: ObjekDenah[]): Susunan {
     return { o, x, y, z, w: sama ? SOFA_U.w : o.w / M, d: sama ? SOFA_U.d : o.h / M, putar: o.shape === 'diamond' ? Math.PI / 4 : 0, jenis: a.meja, kursi: duduk }
   })
   return { kursi, meja, lepas }
+}
+
+/** Where the bench along the back wall runs, world x from–to: under every seat that sits on it, null without any. */
+export function rentangBangku(kursi: KursiRuang[]): [number, number] | null {
+  const xs = kursi.filter(k => k.jenis === 'bangku-dinding').map(k => k.x)
+  return xs.length ? [Math.min(...xs) - 0.45, Math.max(...xs) + 0.45] : null
 }
 
 /** Spread a booth's seats over its three benches; false when it has more than fit, or none on a side. */

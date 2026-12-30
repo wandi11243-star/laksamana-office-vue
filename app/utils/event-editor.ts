@@ -125,7 +125,7 @@ export const kirimanDenah = (semua: Benda[]) => semua.map(o => ({
   floor: o.floor,
   class_id: o.class_id ?? '',
   ...(o.capacity === undefined ? {} : { capacity: o.capacity }),
-  ...(o.kind === 'table' ? { jenis_meja: o.jenis_meja ?? '', jenis_kursi: o.jenis_kursi ?? '' } : {}),
+  ...(o.kind === 'table' ? { jenis_meja: o.jenis_meja ?? '', jenis_kursi: o.jenis_kursi ?? '', nonaktif: Boolean(o.nonaktif) } : {}),
   x: o.x,
   y: o.y,
   w: o.w,
