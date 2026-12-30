@@ -2,7 +2,7 @@
 //
 //   one finger / left drag     turn around the hall (in a seat: look around)
 //   two fingers / right drag   slide over the floor
-//   pinch / wheel              nearer and further, towards the cursor
+//   pinch / wheel              nearer and further, towards the cursor (Ctrl + wheel inside a form)
 //   W A S D / arrows           slide over the floor
 //   tap, double tap            handed to the caller; a drag is never a tap
 //
@@ -44,6 +44,8 @@ export class KendaliKamera {
   jarakMaks = 78
   /** jump instead of fly (prefers-reduced-motion) */
   langsung = false
+  /** false = the plan is part of a longer page: a plain scroll moves the page, Ctrl + scroll (or a pinch) the camera */
+  rodaBebas = true
 
   /** every tap, at once: whoever listens decides whether it can wait for a second one */
   saatKlik: (x: number, y: number) => void = () => {}
@@ -53,6 +55,8 @@ export class KendaliKamera {
   saatArah: (p: { x: number, y: number } | null) => void = () => {}
   /** something moved: a new frame is needed */
   saatUbah: () => void = () => {}
+  /** a plain scroll was left to the page (`rodaBebas` false) */
+  saatRodaDitahan: () => void = () => {}
 
   private kini: Orbit = { x: 0, y: 0, z: 11, jarak: 34, azimut: 0, polar: 0.75 }
   private tuju: Orbit = { ...this.kini }
@@ -387,6 +391,7 @@ export class KendaliKamera {
   }
 
   private roda = (e: WheelEvent) => {
+    if (!this.rodaBebas && !e.ctrlKey && !e.metaKey) return this.saatRodaDitahan()
     e.preventDefault()
     if (this.terbang) return
     const p = this.titik(e)

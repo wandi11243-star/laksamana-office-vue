@@ -3,6 +3,7 @@
 // into one mesh per material.
 import { BufferGeometry, CylinderGeometry, Float32BufferAttribute, Matrix4 } from 'three'
 import type { Tumpukan } from './bangun'
+import { mejaDj } from './panggung'
 import type { MejaRuang } from './perabot'
 import { SOFA_U } from './ruang'
 
@@ -203,6 +204,9 @@ export function susunMeja(t: Tumpukan, m: MejaRuang) {
       case 'kopi': return kopi(t, m.w, m.d, 0.45)
       case 'kecil': return kopi(t, m.w, m.d, 0.52)
       case 'rangka': return rangka(t, m.w, m.d)
+      case 'dj': return mejaDj(t)
+      // the counter along the rail stands there already (gedung.ts)
+      case 'bar':
     }
   })
 }

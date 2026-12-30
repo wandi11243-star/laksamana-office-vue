@@ -12,11 +12,12 @@
   and tables go back to EventDenahTiket, which owns the forms.
 -->
 <script setup lang="ts">
-import { useLocalStorage, usePreferredReducedMotion, useResizeObserver } from '@vueuse/core'
+import { usePreferredReducedMotion, useResizeObserver } from '@vueuse/core'
 import { SARING_STATUS, STATUS_KURSI, namaMeja, ringkasMeja } from '~/utils/event-denah'
 import type { KelasDenah, ObjekDenah, SaringStatus, StatusKursi } from '~/utils/event-denah'
 import { Adegan } from '~/utils/event-3d/adegan'
 import type { Tunjuk } from '~/utils/event-3d/adegan'
+import { muatLogo } from '~/utils/event-3d/bahan'
 import type { Orbit } from '~/utils/event-3d/kamera'
 import { kosongBerikut, kursiKosong, pandanganKursi } from '~/utils/event-3d/pandangan'
 import type { KursiRuang, MejaRuang } from '~/utils/event-3d/perabot'
@@ -61,15 +62,7 @@ const kanvas = ref<HTMLCanvasElement>()
 const keadaan = ref<'siap' | 'memuat' | 'gagal'>('memuat')
 let adegan: Adegan | undefined
 
-// ── what this device remembers ──
-const SETELAN = { putar: 1, geser: 1, zoom: 1 }
-const setelan = useLocalStorage('lm-denah-3d', { ...SETELAN }, { mergeDefaults: true })
 const setelanBuka = ref(false)
-const GESERAN = [
-  { kunci: 'putar', label: 'Putar', ket: '1 jari atau klik kiri' },
-  { kunci: 'geser', label: 'Geser', ket: '2 jari, klik kanan, atau WASD' },
-  { kunci: 'zoom', label: 'Dekat dan jauh', ket: 'cubit atau scroll' },
-] as const
 const gerak = usePreferredReducedMotion()
 
 // ── the seats, as the scene holds them ──
@@ -265,12 +258,6 @@ onMounted(() => window.addEventListener('keydown', escape))
 onBeforeUnmount(() => window.removeEventListener('keydown', escape))
 
 // ── the scene ──
-const muatLogo = () => new Promise<HTMLImageElement | null>((beres) => {
-  const i = new Image()
-  i.onload = () => beres(i)
-  i.onerror = () => beres(null)
-  i.src = '/mark.png'
-})
 const tampilan = () => ({ dipilih: props.dipilih, cocok: props.cocok, sorot: sorot.value, ekstra: props.ekstra })
 /** Bring the scene up to what the counter holds now. */
 function samakan() {
@@ -363,7 +350,6 @@ onMounted(async () => {
     adegan = a
     // a handle for looking at the scene from the browser console while developing
     if (import.meta.dev) Object.assign(window, { __denah3d: a })
-    a.sensitif(setelan.value)
     a.ukuran()
     a.muat(props.objek)
     a.tampil(tampilan())
@@ -413,7 +399,6 @@ watch(lantai, (l) => {
   tutupTemuan()
   adegan.keLantai(l)
 })
-watch(setelan, s => adegan?.sensitif(s), { deep: true })
 
 defineExpose({
   lihat,
@@ -449,40 +434,13 @@ defineExpose({
       aria-label="Denah 3D. Panah atau W A S D menggeser kamera. Untuk pembaca layar pakai tampilan 2D."
     />
 
-    <div
-      v-if="keadaan === 'memuat'"
-      class="absolute inset-0 grid place-items-center bg-shell"
-      role="status"
-    >
-      <span class="flex items-center gap-2 text-sm font-semibold text-muted">
-        <UIcon
-          name="i-lucide-loader-circle"
-          class="size-5 animate-spin"
-        />
-        Menyiapkan denah 3D…
-      </span>
-    </div>
-    <div
-      v-else-if="keadaan === 'gagal'"
-      class="absolute inset-0 grid place-items-center bg-shell p-6 text-center"
-    >
-      <div class="grid max-w-sm justify-items-center gap-3">
-        <UIcon
-          name="i-lucide-monitor-x"
-          class="size-8 text-muted"
-        />
-        <p class="text-sm">
-          Perangkat ini tidak bisa menampilkan denah 3D. Semua kursi tetap bisa dipesan di tampilan 2D.
-        </p>
-        <UButton
-          color="primary"
-          class="min-h-11"
-          @click="view ? berdiri() : emit('ke2d')"
-        >
-          {{ view ? 'Kembali ke denah' : 'Buka tampilan 2D' }}
-        </UButton>
-      </div>
-    </div>
+    <Denah3DKeadaan
+      v-if="keadaan !== 'siap'"
+      :gagal="keadaan === 'gagal'"
+      pesan="Semua kursi tetap bisa dipesan di tampilan 2D."
+      :tombol="view ? 'Kembali ke denah' : 'Buka tampilan 2D'"
+      @kembali="view ? berdiri() : emit('ke2d')"
+    />
 
     <template v-else>
       <!-- in a seat: where you are, and the way back -->
@@ -524,92 +482,18 @@ defineExpose({
         </EventDenahStatus>
       </div>
 
-      <!-- camera tools -->
-      <div
+      <Denah3DAlat
         v-if="!view || sampai"
-        class="absolute end-3 grid gap-1.5 sm:top-3"
-        :class="duduk ? 'top-3' : penuh ? 'top-[10.25rem]' : 'top-28'"
-      >
-        <UButton
-          v-if="!view"
-          color="neutral"
-          variant="outline"
-          :icon="penuh ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
-          class="size-11 justify-center shadow-panel"
-          :aria-label="penuh ? 'Keluar dari layar penuh' : 'Layar penuh'"
-          @click="penuh = !penuh"
-        />
-        <template v-if="!duduk">
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-settings-2"
-            class="size-11 justify-center shadow-panel"
-            aria-label="Atur kamera"
-            :aria-expanded="setelanBuka"
-            @click="setelanBuka = !setelanBuka"
-          />
-          <UButton
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-home"
-            class="size-11 justify-center shadow-panel"
-            aria-label="Lihat seluruh lantai"
-            @click="tutupTemuan(), adegan?.semua()"
-          />
-        </template>
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-plus"
-          class="size-11 justify-center shadow-panel max-sm:hidden"
-          aria-label="Lebih dekat"
-          @click="adegan?.kendali.zoom(0.75)"
-        />
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-minus"
-          class="size-11 justify-center shadow-panel max-sm:hidden"
-          aria-label="Lebih jauh"
-          @click="adegan?.kendali.zoom(1.33)"
-        />
-      </div>
-
-      <div
-        v-if="setelanBuka && !duduk"
-        class="absolute end-16 top-3 z-10 grid w-[min(20rem,calc(100%-5rem))] gap-4 rounded-panel bg-default p-4 shadow-xl"
-      >
-        <p class="font-display text-base font-bold text-highlighted">
-          Kecepatan kamera
-        </p>
-        <label
-          v-for="g in GESERAN"
-          :key="g.kunci"
-          class="grid gap-1.5"
-        >
-          <span class="flex items-baseline justify-between gap-2 text-sm font-semibold text-highlighted">
-            {{ g.label }}
-            <span class="num text-xs text-muted">{{ Math.round(setelan[g.kunci] * 100) }}%</span>
-          </span>
-          <USlider
-            v-model="setelan[g.kunci]"
-            :min="0.3"
-            :max="2.5"
-            :step="0.1"
-            :aria-label="`Kecepatan ${g.label.toLowerCase()}`"
-          />
-          <span class="text-xs text-muted">{{ g.ket }}</span>
-        </label>
-        <UButton
-          color="neutral"
-          variant="soft"
-          class="min-h-10 justify-center"
-          @click="setelan = { ...SETELAN }"
-        >
-          Kembalikan ke awal
-        </UButton>
-      </div>
+        v-model:buka="setelanBuka"
+        :mulai="duduk ? 'top-3' : penuh ? 'top-[10.25rem]' : 'top-28'"
+        :bisa-penuh="!view"
+        :penuh="penuh"
+        :duduk="Boolean(duduk)"
+        @penuh="penuh = !penuh"
+        @semua="tutupTemuan(), adegan?.semua()"
+        @zoom="kali => adegan?.kendali.zoom(kali)"
+        @setel="s => adegan?.sensitif(s)"
+      />
 
       <span
         v-if="tunjuk && teksTunjuk && !duduk"

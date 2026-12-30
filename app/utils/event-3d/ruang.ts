@@ -76,12 +76,14 @@ export const RAPI: Record<string, readonly [number, number, number, number]> = {
 /** Every booth is the same: table, and the outside of its bench from the middle of the table, metres. */
 export const SOFA_U = { w: 1.6, d: 1.2, kiri: 1.6, kanan: 0.95, sisi: 1.31 }
 
-type Paku = readonly (readonly [number, number])[]
+/** Pins between two drawings: each pair is the same spot on both. */
+export type Paku = readonly (readonly [number, number])[]
 /** Lantai 2 → Lantai 1, one straight piece between two pins. */
 const PAKU_X: Paku = [[14, -140], [432, 385], [574, BALKON.kiri], [2616, BALKON.kanan], [2743, 3120], [3152, 3690]]
 const PAKU_Y: Paku = [[49, 60], [1333, BALKON.belakang], [1461, 2105], [1905, 2680]]
 
-function lurus(v: number, paku: Paku, dari: 0 | 1): number {
+/** A value carried over by its pins, straight between two of them and on past the last; `dari` = which side `v` is on. */
+export function lurus(v: number, paku: Paku, dari: 0 | 1): number {
   const ke = dari ? 0 : 1
   let i = 0
   while (i < paku.length - 2 && v > paku[i + 1]![dari]) i++

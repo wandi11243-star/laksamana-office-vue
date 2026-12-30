@@ -9,9 +9,11 @@ import { M, PUSAT_X, RAPI, SOFA_U, keX, petaTitik, tinggiLantai } from './ruang'
 export type JenisMeja
   = | 'jati' | 'jati-bangku' | 'jati-bundar' | 'bm' | 'lipat' | 'panjang' | 'sofa-u' // Lantai 1
     | 'kopi' | 'kecil' | 'rangka' // Lantai 2
+    | 'bar' // the counter along the rail, which is part of the building
+    | 'dj' // the DJ desk on the floor, never for sale
 export type JenisKursi
   = | 'jati-lengan' | 'jati-oval' | 'besi-kayu' | 'bulat' | 'bangku-besi'
-    | 'bangku-ungu' | 'bangku-dinding' | 'sofa-u' // Lantai 1
+    | 'bangku-ungu' | 'bangku-dinding' | 'sofa-u' | 'kuning' // Lantai 1
     | 'besi' | 'sofa-ungu' | 'santai' | 'lepas' // Lantai 2
 
 export interface KursiRuang {
@@ -38,6 +40,8 @@ export interface MejaRuang {
   jenis: JenisMeja
   kursi: KursiRuang[]
 }
+/** A whole plan as it stands in the hall; `lepas` = chairs that are drawn but not sold. */
+export interface Susunan { kursi: KursiRuang[], meja: MejaRuang[], lepas: KursiRuang[] }
 
 interface Aturan { lantai: string, pola: RegExp, meja: JenisMeja, kursi: JenisKursi }
 /** First match wins; a table the crew adds later falls through to its shape. */
@@ -123,7 +127,7 @@ function hadapPagar(o: ObjekDenah): number {
 const tengah = (o: ObjekDenah): [number, number] => [o.x + o.w / 2, o.y + o.h / 2]
 
 /** Every seat, table and unsold chair of a plan where it stands in the hall. */
-export function susunDenah(objek: ObjekDenah[]): { kursi: KursiRuang[], meja: MejaRuang[], lepas: KursiRuang[] } {
+export function susunDenah(objek: ObjekDenah[]): Susunan {
   const perMeja = new Map<string, ObjekDenah[]>()
   const kunci = (floor: string, meja: string) => `${floor}|${meja}`
   const tabel = new Map(objek.filter(o => o.kind === 'table').map(o => [kunci(o.floor, o.label), o]))
@@ -166,7 +170,7 @@ export function susunDenah(objek: ObjekDenah[]): { kursi: KursiRuang[], meja: Me
 }
 
 /** Spread a booth's seats over its three benches; false when it has more than fit, or none on a side. */
-function dudukSofa(kursi: KursiRuang[], x: number, z: number): boolean {
+export function dudukSofa(kursi: KursiRuang[], x: number, z: number): boolean {
   const sisi = (f: (k: KursiRuang) => number) => kursi.filter(k => f(k) > 0.5)
   const belakang = sisi(k => -Math.sin(k.arah)).sort((a, b) => a.z - b.z)
   const lengan = [sisi(k => -Math.cos(k.arah)), sisi(k => Math.cos(k.arah))]
@@ -177,7 +181,7 @@ function dudukSofa(kursi: KursiRuang[], x: number, z: number): boolean {
 }
 
 /** Seats of one table that look the same way share a bench: mark its two ends. */
-function tandaiUjung(kursi: KursiRuang[]) {
+export function tandaiUjung(kursi: KursiRuang[]) {
   const deret = new Map<string, KursiRuang[]>()
   for (const k of kursi) {
     const a = k.arah.toFixed(2)
