@@ -21,6 +21,7 @@ import { muatLogo } from '~/utils/event-3d/bahan'
 import type { Orbit } from '~/utils/event-3d/kamera'
 import { kosongBerikut, kursiKosong, pandanganKursi } from '~/utils/event-3d/pandangan'
 import type { KursiRuang, MejaRuang } from '~/utils/event-3d/perabot'
+import { mejaReguler } from '~/utils/event-reguler'
 import { angka, rupiah } from '~/utils/format'
 
 const props = defineProps<{
@@ -44,6 +45,8 @@ const emit = defineEmits<{
   /** a tap that means the same as on the 2D plan */
   kursi: [ObjekDenah]
   meja: [ObjekDenah[]]
+  /** a Regular table: no seats of its own, sold by quota */
+  reguler: []
   /** double click on a table: every free seat of it */
   pilih: [ObjekDenah[]]
   booking: []
@@ -159,12 +162,16 @@ function klikKursiDua(k: KursiRuang) {
 }
 function klikMeja(m: MejaRuang) {
   setelanBuka.value = false
-  if (!m.kursi.length) return
+  if (!m.kursi.length) {
+    if (props.bolehPilih && mejaReguler(m.o)) emit('reguler')
+    return
+  }
   // someone sits there: the sheet with who does; an empty table only introduces itself
   if (m.kursi.some(k => k.o.status !== 'free') || props.ekstra.has(`${m.o.floor}|${m.o.label}`)) return emit('meja', m.kursi.map(k => k.o))
   tandaiMeja(m)
 }
 function klikMejaDua(m: MejaRuang) {
+  if (!m.kursi.length) return
   const bebas = m.kursi.filter(k => k.o.status === 'free').map(k => k.o)
   tutupTemuan()
   if (!bebas.length) return emit('meja', m.kursi.map(k => k.o))

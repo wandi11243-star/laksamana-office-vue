@@ -11,6 +11,7 @@ import {
 } from 'three'
 import type { ObjekDenah, StatusKursi } from '~/utils/event-denah'
 import { STATUS_KURSI, kunciMeja, ringkasMeja } from '~/utils/event-denah'
+import { mejaReguler } from '~/utils/event-reguler'
 import type { KumpulanBahan } from './bahan'
 import { buangBahan, buatBahan, buatBahanKursi, lingkarPijar, warnaToken } from './bahan'
 import { Tumpukan, persegiBulat } from './bangun'
@@ -297,7 +298,8 @@ export class Adegan {
     if (!kursi.length) for (const m of [sasaranKursi, cakram, cincin, panah]) m.setMatrixAt(0, NOL)
     if (!meja.length) sasaranMeja.setMatrixAt(0, NOL)
 
-    const plat = meja.filter(m => m.kursi.length).map((m) => {
+    // a Regular table has no seats to sell, but its number is still what a guest is sent to
+    const plat = meja.filter(m => m.kursi.length || (!this.opsi.perMeja && mejaReguler(m.o))).map((m) => {
       const p = new PlatMeja(m.x, m.y + 1.12, m.z)
       bantu.add(p.sprite)
       return { p, m }
@@ -394,12 +396,12 @@ export class Adegan {
       for (const { p, m } of l.plat) {
         const r = ringkasMeja(m.kursi.map(k => k.o))
         // while one status is lit, a plate keeps out of it: white, edged in that colour
-        const penuh = r.kosong === 0 && !terang
+        const penuh = r.total > 0 && r.kosong === 0 && !terang
         const satu = penuh && r.keadaan !== 'penuh' && r.keadaan !== 'tanpa' && r.keadaan !== 'kosong' && r.keadaan !== 'sisa' ? this.status.get(r.keadaan) : null
         const n = ekstra.get(kunciMeja({ floor: m.o.floor, meja: m.o.label }))
         p.tulis({
           nama: `${m.o.label}${n ? ` +${n}` : ''}`,
-          teks: r.teks,
+          teks: r.total ? r.teks : 'Regular',
           latar: satu ? `#${satu.latar.getHexString()}` : penuh ? `#${warnaToken('meja-kosong-ink').getHexString()}` : '#ffffff',
           tepi: terang && !sorotKosong ? `#${terang.getHexString()}` : satu ? `#${satu.latar.getHexString()}` : `#${warnaToken(r.keadaan === 'sisa' ? 'meja-sisa' : 'meja-kosong-ink').getHexString()}`,
           tulis: satu ? `#${satu.tulis.getHexString()}` : penuh ? '#ffffff' : `#${warnaToken('meja-pending-ink').getHexString()}`,

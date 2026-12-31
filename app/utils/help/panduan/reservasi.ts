@@ -216,6 +216,7 @@ export default {
           + 'Kursi yang dijual di sini langsung terlihat terjual di sana, begitu juga sebaliknya.' },
         { t: 'langkah', judul: 'Booking kursi dan terima bayar', isi: [
           'Pilih acaranya, lalu di *Denah & booking* ketuk kursi yang diminta tamu.',
+          'Tiket Regular tidak bernomor kursi: tekan *Jual tiket Regular* di atas denah atau salah satu meja 51–87, lalu isi jumlahnya.',
           'Isi nama dan nomor HP. Bisa simpan belum bayar, atau langsung terima pembayaran.',
           'Di tab *Pesanan* cari menurut meja, kursi, nama, atau HP untuk menerima bayar atau membatalkan yang belum bayar.',
           'Tamu datang: tekan *Tandai masuk* di pesanan atau di mejanya. Salah tekan: *Batalkan masuk* di tempat yang sama.',
@@ -225,7 +226,7 @@ export default {
           'Satu lantai langsung terlihat utuh. Kursi yang dipilih berwarna *magenta* (biru berarti baru DP). Tombol *Layar penuh* membuka denah memenuhi layar; tekan lagi atau Esc untuk keluar.',
           'Bar status di atas denah menjelaskan arti tiap warna beserta jumlahnya. Tekan satu status untuk menyorot kursinya, tekan lagi untuk kembali.',
           '*Butuh … kursi*: isi jumlah orangnya. Meja yang masih muat menyala, dan empat yang terdekat ke stage disebut namanya. Tekan salah satu, atau mejanya di denah, untuk memilih kursinya sekaligus. Isi 0 untuk mematikannya.',
-          '*Tiket standing*, *Kursi ekstra*, *Promo*, *Ubah denah*, dan *Template* ada di tombol titik tiga di atas denah.',
+          '*Kursi ekstra* ada di tombol titik tiga di atas denah. Mengubah denah dan promo dilakukan di Event › Ticketing.',
         ] },
         { t: 'langkah', judul: 'Memakai denah 3D', isi: [
           'Tekan *3D* di samping pilihan lantai. Kursi, status, dan cara memesannya sama dengan *2D*, hanya digambar seperti ruangan aslinya. Pilihan terakhir diingat di perangkat itu. Tombolnya hanya ada kalau acaranya memakai denah bawaan.',

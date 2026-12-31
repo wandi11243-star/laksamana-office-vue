@@ -195,9 +195,10 @@ export default {
         { t: 'langkah', judul: 'Menyiapkan tiket', isi: [
           'Buka acaranya di *Event Management*, lalu pastikan acaranya bertanda *Berbayar* (pilihan Free/Berbayar saat membuat acara).',
           'Buka menu *Ticketing*, pilih acaranya.',
-          'Di tab *Denah & Booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 kursi satuan 1–83 Regular+, Regular tanpa nomor kursi: kursi abu-abu di denah hanya gambar). Supaya Regular di Lantai 2 bisa dipesan per kursi, tekan *Pasang meja Reguler*: 26 meja yang sama dengan Reservasi (51–55, 61–69, 71–75, 81–87) dengan 86 kursi bernomor (2 di meja 61–69, 4 di meja lain), dan tiket Regular tanpa kursi berkurang sebanyak itu. Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
+          'Di tab *Denah & Booking*, tekan *Pasang denah bawaan* kalau acaranya memakai tempat duduk (Lantai 1 VIP, Lantai 2 kursi satuan 1–83 Regular+, Regular tanpa nomor kursi: kursi abu-abu di denah hanya gambar). Supaya denahnya menampilkan meja Regular, tekan titik tiga lalu *Pasang meja Reguler*: 26 meja yang sama dengan Reservasi (51–55, 61–69, 71–75, 81–87) muncul di Lantai 2, dan *Kuota Regular* diisi di situ. Meja itu hanya gambar: tiket Regular dijual menurut kuotanya, tanpa nomor kursi. Event yang masih memakai denah lama diberi peringatan dengan tombol *Ganti denah*, selama belum ada kursi yang terpakai.',
           'Di tab *Kelas Tiket*, isi harga tiap kelas. Kursi dengan harga Rp0 tidak bisa dijual, kecuali sebagai Compliment.',
           'Kuota kelas berkursi mengikuti jumlah kursinya di denah, jadi diubah lewat denah. Hanya kelas tanpa kursi yang kuotanya diketik.',
+          'Kalau di *Kelas Tiket* ada *Regular (meja)* selain *Regular*, satukan lewat titik tiga di atas denah, lalu *Gabungkan Regular*, dan isi kuotanya. Tombol ini hanya muncul selama kursi Regular bernomor belum ada yang dipesan atau dikunci.',
         ] },
         { t: 'langkah', judul: 'Menjual atau memesankan kursi', isi: [
           'Di tab *Denah & Booking* seluruh lantai langsung terlihat (di HP denahnya digeser; di laptop bisa diperbesar). Ketuk kursi kosong. Ketuk meja yang masih kosong untuk memilih semua kursinya. Ketuk meja yang sudah terisi untuk melihat siapa saja yang duduk di situ: tiap rombongan dalam kotak sendiri berisi nama, nomor kursi, status, sisa tagihan, dan tanda *Menu Paket*, *Ticket Only*, atau *Open Bill*; ketuk namanya untuk membuka pesanan, atau *Pilih kursi kosong*.',
@@ -208,13 +209,13 @@ export default {
           'Kalau tamu bayar penuh sekarang, biarkan *Booking, belum bayar* tidak dicentang (tercatat *On The Spot*). Centang kalau bayarnya nanti atau baru DP (tercatat *Pesan dulu*, ada batas bayar).',
           'Ketuk metodenya, lalu tombol *Terima* di bawah. Sesudah itu muncul tombol *Kirim WhatsApp* ke tamu. *Compliment* wajib mencantumkan pemberi izin dan alasan.',
           '*Bukti bayar* (foto atau PDF transfer/QRIS) bisa dilampirkan saat menerima uang, atau belakangan lewat *Upload bukti bayar* di rincian pesanan. Ketuk gambarnya untuk memperbesar. Menghapus bukti yang salah hanya oleh Manajemen atau Finance.',
-          'Untuk tiket tanpa kursi, tekan tombol *Regular standing* (atau *Tiket standing* kalau kelasnya lebih dari satu). Email opsional: kalau diisi, pembeli bisa membuka tiketnya di situs tiket.',
+          'Untuk tiket Regular, tekan tombol *Jual tiket Regular* di atas denah atau salah satu meja 51–87 di denah (tombolnya bernama *Jual tiket tanpa kursi* kalau kelas tanpa kursi lebih dari satu). Email opsional: kalau diisi, pembeli bisa membuka tiketnya di situs tiket.',
         ] },
         { t: 'langkah', judul: 'Tampilan denah', isi: [
           'Satu lantai langsung terlihat utuh. Kursi yang dipilih berwarna *magenta* (biru berarti baru DP). Tombol *Layar penuh* membuka denah memenuhi layar; tekan lagi atau Esc untuk keluar.',
           'Bar status di atas denah menjelaskan arti tiap warna beserta jumlahnya. Tekan satu status untuk menyorot kursinya, tekan lagi untuk kembali.',
           '*Butuh … kursi*: isi jumlah orangnya. Meja yang masih muat menyala, dan empat yang terdekat ke stage disebut namanya. Tekan salah satu, atau mejanya di denah, untuk memilih kursinya sekaligus. Isi 0 untuk mematikannya.',
-          '*Tiket standing*, *Kursi ekstra*, *Promo*, *Ubah denah*, dan *Template* ada di tombol titik tiga di atas denah.',
+          '*Kursi ekstra*, *Promo*, *Ubah denah*, dan *Template* ada di tombol titik tiga di atas denah.',
         ] },
         { t: 'langkah', judul: 'Memakai denah 3D', isi: [
           'Tekan *3D* di samping pilihan lantai. Kursi, status, dan cara memesannya sama dengan *2D*, hanya digambar seperti ruangan aslinya. Pilihan terakhir diingat di perangkat itu. Tombolnya hanya ada kalau acaranya memakai denah bawaan.',
