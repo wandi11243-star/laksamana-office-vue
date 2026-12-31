@@ -287,34 +287,39 @@ cek('penuh dihitung sebagai saringan aktif', D.denahDisaring(saring('penuh')))
 
 // ── Lantai 2 Regular as real tables ──────────────────────────────────────────
 cek('denah bawaan bisa diberi meja Reguler', G.bisaMejaReguler(denah))
-const kiriman = G.pasangMejaReguler(denah, 'kelas-meja')
-const jadi = kiriman.map((o, i) => ({ status: o.kind === 'seat' ? 'free' : undefined, ...o, id: o.id ?? `baru-${i}` }))
-const baru2 = kiriman.filter(o => !o.id)
-cek('26 meja, 86 kursi: 2 di meja 61–69, 4 di meja lain', baru2.filter(o => o.kind === 'table').length === 26 && baru2.filter(o => o.kind === 'seat').length === 86 && G.JUMLAH_KURSI_REGULER === 86
+const kiriman = G.pasangMejaReguler(denah)
+const tersimpan = kiriman.map((o, i) => ({ status: o.kind === 'seat' ? 'free' : undefined, ...o, id: o.id ?? `baru-${i}` }))
+const hias = G.kursiHiasReguler(tersimpan)
+const jadi = [...tersimpan, ...hias]
+const baru2 = [...kiriman.filter(o => !o.id), ...hias]
+const regulerSaja = o => G.mejaReguler(o) || o.id?.startsWith('hias-')
+cek('26 meja, 86 kursi gambar: 2 di meja 61–69, 4 di meja lain', baru2.filter(o => o.kind === 'table').length === 26 && hias.length === 86 && G.JUMLAH_KURSI_REGULER === 86
 && baru2.filter(o => o.kind === 'table').every(m => baru2.filter(o => o.meja === m.label).length === (/^6\d$/.test(m.label) ? 2 : 4) && m.capacity === (/^6\d$/.test(m.label) ? 2 : 4)))
 cek('nomor meja sama dengan Reservasi lantai 2', baru2.filter(o => o.kind === 'table').map(o => o.label).join() === '51,52,53,54,55,61,62,63,64,65,66,67,68,69,71,72,73,74,75,81,82,83,84,85,86,87')
-cek('nomor kursi lanjut dari 83 dan tidak ada yang kembar', baru2.find(o => o.kind === 'seat').label === '84' && new Set(jadi.filter(o => o.kind === 'seat' && o.floor === '2').map(o => o.label)).size === 169)
+cek('kursi Reguler tidak bernomor: yang dijual per kursi di Lantai 2 tetap 83', jadi.filter(o => o.kind === 'seat' && o.floor === '2').length === 83)
 cek('kursi lama tidak tersentuh', kursi2d.every((o) => {
   const k = kiriman.find(x => x.id === o.id)
   return k && k.label === o.label && k.x === o.x && k.y === o.y && k.class_id === o.class_id
 }))
 cek('yang dibuang hanya gambar kursi Reguler', denah.filter(o => !kiriman.some(x => x.id === o.id)).every(o => o.kind === 'area' && (o.shape === 'chair' || o.label === 'REGULER')) && denah.length - kiriman.filter(o => o.id).length === 148)
-const lt2 = jadi.filter(o => o.floor === '2').map(o => ({ ...o, kunci: o.id }))
+// for the overlap check a drawn chair counts as a chair
+const lt2 = jadi.filter(o => o.floor === '2').map(o => ({ ...o, kunci: o.id, ...(o.id.startsWith('hias-') ? { kind: 'seat', shape: 'circle' } : {}) }))
 const tindih = [...E.bertumpuk(lt2)].map(k => lt2.find(o => o.kunci === k).label)
 cek('meja Reguler tidak menindih apa pun di 2D', !tindih.length, tindih.join(' '))
 const tanda2 = lt2.filter(o => o.kind === 'area' && o.shape === 'rect')
-const nabrak = lt2.filter(o => o.class_id === 'kelas-meja').filter(o => tanda2.some(a => o.x < a.x + a.w && o.x + o.w > a.x && o.y < a.y + a.h && o.y + o.h > a.y)).map(o => `${o.meja || 'meja'} ${o.label}`)
+const nabrak = lt2.filter(regulerSaja).filter(o => tanda2.some(a => o.x < a.x + a.w && o.x + o.w > a.x && o.y < a.y + a.h && o.y + o.h > a.y)).map(o => `${o.meja || 'meja'} ${o.label}`)
 cek('dan tidak menutup tangga, toilet, operator, atau void', !nabrak.length, nabrak.join(' '))
 cek('2D tetap digambar apa adanya', D.rapatkanDenah(lt2) === lt2)
 const s2 = P.susunDenah(jadi)
 const lubangTangga = [[-150, 1830, 64, 2233], R.LUBANG_TANGGA_KANAN].map(([a, b, c, d]) => [R.keX(a) - 0.1, R.keZ(b) - 0.1, R.keX(c) + 0.1, R.keZ(d) + 0.1])
-const jatuh = s2.kursi.filter(k => k.o.class_id === 'kelas-meja').filter(k => k.x < R.keX(R.GEDUNG.kiri) + 0.25 || k.x > R.keX(R.GEDUNG.kanan) - 0.25 || k.z > R.keZ(R.GEDUNG.belakang) - 0.25 || lubangTangga.some(([a, b, c, d]) => k.x > a - 0.25 && k.x < c + 0.25 && k.z > b - 0.25 && k.z < d + 0.25))
+cek('kursi gambar tidak bisa dipilih di 3D', s2.kursi.every(k => k.o.kind === 'seat') && s2.lepas.length === 86)
+const jatuh = s2.lepas.filter(k => k.x < R.keX(R.GEDUNG.kiri) + 0.25 || k.x > R.keX(R.GEDUNG.kanan) - 0.25 || k.z > R.keZ(R.GEDUNG.belakang) - 0.25 || lubangTangga.some(([a, b, c, d]) => k.x > a - 0.25 && k.x < c + 0.25 && k.z > b - 0.25 && k.z < d + 0.25))
 cek('di 3D tidak berdiri di lubang tangga atau di dinding', !jatuh.length, jatuh.map(k => `${k.o.meja}/${k.o.label}`).join(' '))
 // Lantai 2 after the owner's photos (30 Dec 2026)
 const diLubang2 = (b, jarak) => lubangTangga.some(([a, c, d, e]) => b.x > a - jarak && b.x < d + jarak && b.z > c - jarak && b.z < e + jarak)
 const meja2 = s2.meja.filter(m => m.o.floor === '2')
 cek('Lantai 2: tidak ada meja di lubang tangga atau di luar tembok belakang', meja2.every(m => !diLubang2(m, 0.3) && m.z < R.keZ(R.GEDUNG.belakang) - 0.4), meja2.filter(m => diLubang2(m, 0.3) || m.z >= R.keZ(R.GEDUNG.belakang) - 0.4).map(m => m.o.label).join(' '))
-const kursiMeja2 = l => s2.kursi.filter(k => k.o.floor === '2' && k.o.meja === l)
+const kursiMeja2 = l => s2.lepas.filter(k => k.o.floor === '2' && k.o.meja === l)
 const meja2l = l => s2.meja.find(m => m.o.label === l && m.o.floor === '2')
 const m87 = meja2l('87')
 cek('meja 87 di belakang pagar tangga kanan, tidak menempel', m87.z - 0.5 > R.keZ(R.LUBANG_TANGGA_KANAN[3]) && kursiMeja2('87').every(k => k.z - 0.25 > R.keZ(R.LUBANG_TANGGA_KANAN[3]) + 0.05))
@@ -373,10 +378,16 @@ cek('kursi 23 selajur dengan 22, menghadap papan kiri', dekat(kursiBar(23).x, ku
 cek('papan kanan berhenti di kursi 61, papan kiri di kursi 23, sama panjang', [61, 23].every(n => R.keZ(R.UJUNG_BAR_SAMPING) > kursiBar(n).z + 0.2 && R.keZ(R.UJUNG_BAR_SAMPING) < kursiBar(n).z + 0.6))
 cek('kursi bar kiri 1–23 serapat dan secermin kursi kanan 61–83', Array.from({ length: 23 }, (_, i) => i + 1).every(n => dekat(kursiBar(n).z, kursiBar(84 - n).z, 0.001)))
 const jenis2 = l => s2.meja.find(m => m.o.label === l && m.o.floor === '2')
-cek('perabot Reguler sesuai foto', [['53', 'kopi', 'sofa-ungu'], ['66', 'kecil', 'santai'], ['74', 'jati', 'bulat'], ['85', 'rangka', 'bangku-besi']].every(([l, m, k]) => jenis2(l).jenis === m && jenis2(l).kursi.every(x => x.jenis === k)))
+cek('perabot Reguler sesuai foto', [['53', 'kopi', 'sofa-ungu'], ['66', 'kecil', 'santai'], ['74', 'jati', 'bulat'], ['85', 'rangka', 'bangku-besi']].every(([l, m, k]) => jenis2(l).jenis === m && kursiMeja2(l).every(x => x.jenis === k)))
 cek('sekali saja: denah yang sudah punya meja Reguler tidak ditawari lagi', !G.bisaMejaReguler(jadi))
-cek('total Regular tetap 200', G.sisaTanpaKursi({ total: 200, free: 171 }) + G.JUMLAH_KURSI_REGULER === 200)
-cek('kuota tanpa kursi tidak pernah di bawah yang sudah dipesan', G.sisaTanpaKursi({ total: 200, free: 40 }) === 160)
+// plans of 30–31 Dec 2026 carry numbered seats at these tables
+const bernomor = (status, nonaktif) => [...tersimpan.map(o => (nonaktif && G.mejaReguler(o) ? { ...o, nonaktif } : o)), ...hias.map((h, i) => ({ ...h, id: `n${i}`, kind: 'seat', label: `${84 + i}`, status, nonaktif }))]
+cek('denah tanpa kursi bernomor tidak ditawari Gabungkan', !G.bisaGabungReguler(jadi) && !G.bisaGabungReguler(denah))
+cek('kursi bernomor yang kosong atau nonaktif bisa digabung, yang dipesan tidak', G.bisaGabungReguler(bernomor('free')) && G.bisaGabungReguler(bernomor('locked', true)) && !G.bisaGabungReguler(bernomor('paid')) && !G.bisaGabungReguler(bernomor('locked')))
+const gabung = G.gabungReguler(bernomor('locked', true))
+cek('gabung: 86 kursi hilang, 26 meja tampil lagi, sisanya sama', gabung.length === tersimpan.length && gabung.filter(G.mejaReguler).every(o => o.nonaktif === false) && gabung.filter(G.mejaReguler).length === 26 && gabung.every((o, i) => o.id === tersimpan[i].id))
+cek('gabung tidak menyentuh meja nonaktif lain', gabung.filter(o => !G.mejaReguler(o)).every(o => !('nonaktif' in o)))
+cek('meja Reguler nonaktif tidak punya kursi gambar', !G.kursiHiasReguler(bernomor('locked', true)).length)
 
 // ── camera: what a finger does ───────────────────────────────────────────────
 const { PerspectiveCamera } = await import('three')

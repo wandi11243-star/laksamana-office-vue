@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { useEventListener, useLocalStorage, useScrollLock } from '@vueuse/core'
 import { apiErrorMessage } from '~/composables/useApi'
-import { createEvent, getEvent, patchEvent, removeEvent } from '~/composables/useEvent'
+import { getEvent, patchEvent, removeEvent } from '~/composables/useEvent'
 import type { KelasTiket } from '~/composables/useEvent'
 import { useLoketTiket } from '~/composables/useLoketTiket'
 import { cocokGedung } from '~/utils/event-3d/ruang'
@@ -14,7 +14,7 @@ import { JENIS_PESANAN, catatanEkstra, daftarMeja, ekstraKosong, ekstraPerMeja, 
 import { tempatRombongan } from '~/utils/event-rombongan'
 import type { TempatRombongan } from '~/utils/event-rombongan'
 import type { JenisPesanan, BuktiBayar, ObjekDenah, PesananTiket, SaringDenah } from '~/utils/event-denah'
-import { JUMLAH_KURSI_REGULER, JUMLAH_MEJA_REGULER, KELAS_REGULER_MEJA, bisaMejaReguler, pasangMejaReguler, sisaTanpaKursi } from '~/utils/event-reguler'
+import { JUMLAH_MEJA_REGULER, KELAS_REGULER_MEJA, bisaGabungReguler, bisaMejaReguler, gabungReguler, kursiBernomorReguler, kursiHiasReguler, pasangMejaReguler } from '~/utils/event-reguler'
 import { angka, rupiah } from '~/utils/format'
 import { versiDari } from '~/utils/versi'
 
@@ -27,7 +27,9 @@ const { data, error, status, refresh } = useAsyncData(`event-tix-denah-${props.e
 
 // a table switched off stays on the 2D plan, greyed; its seats are not shown, counted or offered
 const objek = computed(() => tanpaKursiNonaktif(data.value?.objects ?? []))
-const objek3d = computed(() => tanpaNonaktif(objek.value))
+/** … with the chairs that only stand at the Regular tables. */
+const objekPeta = computed(() => [...objek.value, ...kursiHiasReguler(data.value?.objects ?? [])])
+const objek3d = computed(() => tanpaNonaktif(objekPeta.value))
 const semuaKursi = computed(() => objek.value.filter(o => o.kind !== 'area' && o.kind !== 'table'))
 const bookingById = computed(() => new Map((data.value?.bookings ?? []).map(b => [b.id, b])))
 // ── extra chairs, shown at the table they stand at ──
@@ -233,10 +235,17 @@ const kunciBaru = () => `${Date.now().toString(36)}-${Math.random().toString(36)
 const kelasDipilih = ref('')
 const kelasStanding = computed(() => kelasBerdiri.value.find(k => k.id === kelasDipilih.value)
   ?? kelasBerdiri.value.find(k => k.free > 0) ?? kelasBerdiri.value[0])
-const tombolStanding = computed(() => (kelasBerdiri.value.length > 1 ? 'Tiket standing' : `${kelasStanding.value?.name} standing`))
+const tombolStanding = computed(() => `Jual tiket ${kelasBerdiri.value.length > 1 ? 'tanpa kursi' : kelasStanding.value?.name}`)
+const standingHabis = computed(() => kelasBerdiri.value.every(k => k.free <= 0))
 function gantiKelas(id: string) {
   kelasDipilih.value = id
   form.value.hargaBerdiri = String(kelasStanding.value?.price ?? 0)
+}
+/** A Regular table was tapped: its tickets are sold by quota. */
+function jualReguler() {
+  if (!props.bolehUbah || !kelasReguler.value || standingHabis.value) return
+  kelasDipilih.value = kelasReguler.value.id
+  bukaForm('berdiri')
 }
 function bukaForm(jenis: 'kursi' | 'berdiri') {
   form.value = baru()
@@ -381,13 +390,15 @@ async function simpan() {
 /** What the counter rarely needs sits in one menu. */
 const menuB = computed(() => [
   [
-    ...(props.bolehUbah && kelasStanding.value ? [{ label: tombolStanding.value, icon: 'i-lucide-plus', onSelect: () => bukaForm('berdiri') }] : []),
+    // its own button sits above the plan, which the whole screen covers
+    ...(penuhB.value && props.bolehUbah && kelasStanding.value ? [{ label: tombolStanding.value, icon: 'i-lucide-plus', onSelect: () => bukaForm('berdiri') }] : []),
     ...(props.bolehUbah && !kursiDipilih.value.length ? [{ label: 'Kursi ekstra', icon: 'i-lucide-armchair', onSelect: () => bukaForm('kursi') }] : []),
     ...(bolehAturDenah.value ? [{ label: `Promo${promoAktif.value.length ? ` (${promoAktif.value.length})` : ''}`, icon: 'i-lucide-tag', onSelect: () => { promoBuka.value = true } }] : []),
   ],
   bolehAturDenah.value
     ? [
-        ...(bisaReguler.value ? [{ label: 'Pasang meja Reguler', icon: 'i-lucide-armchair', onSelect: () => { regulerBuka.value = true } }] : []),
+        ...(bisaReguler.value ? [{ label: 'Pasang meja Reguler', icon: 'i-lucide-armchair', onSelect: bukaReguler }] : []),
+        ...(bisaGabung.value ? [{ label: 'Gabungkan Regular', icon: 'i-lucide-merge', onSelect: bukaReguler }] : []),
         { label: 'Ubah denah', icon: 'i-lucide-pencil-ruler', onSelect: () => { void bukaEditor() } },
         { label: 'Template', icon: 'i-lucide-copy', onSelect: () => { templatBuka.value = true } },
       ]
@@ -459,41 +470,46 @@ const pesanDenahLama = computed(() => {
     ? 'Denah tiket berisi Lantai 1 dan Lantai 2, dengan meja yang bisa diklik. Tekan Ganti denah lalu pilih Denah bawaan.'
     : 'Denah tiket berisi Lantai 1 dan Lantai 2. Gantinya lewat menu Event, Ticketing, oleh tim Event.'
 })
-// ── Regular of Lantai 2: drawn chairs become tables with numbered seats ──
+// ── Regular of Lantai 2: one class, sold by the quota set here; its tables only stand there ──
 const kelasReguler = computed(() => kelasBerdiri.value.find(k => /^regul/i.test(k.name)))
 const bisaReguler = computed(() => bolehAturDenah.value && Boolean(kelasReguler.value) && bisaMejaReguler(objek.value))
+/** Plans of 30–31 Dec 2026 sold numbered Regular seats as a second class. */
+const bisaGabung = computed(() => bolehAturDenah.value && Boolean(kelasReguler.value) && bisaGabungReguler(data.value?.objects ?? []))
 const regulerBuka = ref(false)
-async function pasangReguler() {
+const kuotaReguler = ref(0)
+const regulerTerpakai = computed(() => (kelasReguler.value ? kelasReguler.value.total - kelasReguler.value.free : 0))
+function bukaReguler() {
+  // the numbered seats took their tickets off this quota
+  kuotaReguler.value = (kelasReguler.value?.total ?? 0) + (bisaGabung.value ? kursiBernomorReguler(data.value!.objects).length : 0)
+  regulerBuka.value = true
+}
+async function simpanReguler() {
   const k = kelasReguler.value
+  const kuota = Math.floor(Number(kuotaReguler.value) || 0)
   if (!k) return
-  let kuotaGagal = ''
+  if (kuota < Math.max(1, regulerTerpakai.value)) return toast.add({ title: `Kuota minimal ${angka(Math.max(1, regulerTerpakai.value))}, sesuai tiket yang sudah dipesan.`, color: 'error' })
+  const gagal: string[] = []
   const ok = await jalankan('reguler', async () => {
-    // from what the server has now: the plan and what is left of the class
-    const [kini, lama] = await Promise.all([loket.denah(), getEvent<KelasTiket>('ticket-classes', k.id)])
-    const sisa = kini.classes.find(c => c.id === k.id) ?? k
-    const ada = kini.classes.find(c => c.seated && c.name === KELAS_REGULER_MEJA)
-    const { price, benefit, description, sale_start, sale_end } = lama.data
-    const baru = ada
-      ? null
-      : await createEvent<KelasTiket>('ticket-classes', {
-          event_id: props.eventId, name: KELAS_REGULER_MEJA, price, quota: 0, sold: 0, is_seated: true, benefit, description, sale_start, sale_end, createdAt: Date.now(), updatedAt: Date.now(),
-        })
-    try {
-      await loket.simpanDenah(kini.version, pasangMejaReguler(kini.objects, ada?.id ?? baru!.data.id))
+    // from what the server has now, not from a screen left open
+    const kini = await loket.denah()
+    const gabung = bisaGabungReguler(kini.objects)
+    if (gabung || bisaMejaReguler(kini.objects)) await loket.simpanDenah(kini.version, gabung ? gabungReguler(kini.objects) : pasangMejaReguler(kini.objects))
+    const lama = await getEvent<KelasTiket>('ticket-classes', k.id)
+    if (lama.data.quota !== kuota) {
+      await patchEvent('ticket-classes', k.id, { quota: kuota, updatedAt: Date.now() }, versiDari(lama))
+        .catch(e => gagal.push(`Kuota ${k.name} belum berubah: ${apiErrorMessage(e)} Ubah di tab Kelas tiket.`))
     }
-    catch (e) {
-      // no seats, no class: leave nothing half done
-      if (baru) await removeEvent('ticket-classes', baru.data.id, versiDari(baru)).catch(() => {})
-      throw e
+    // the second class has no seats left and never sold one: it goes
+    const kedua = gabung ? kini.classes.find(c => c.seated && c.name === KELAS_REGULER_MEJA) : undefined
+    if (kedua) {
+      await getEvent<KelasTiket>('ticket-classes', kedua.id).then(r => removeEvent('ticket-classes', kedua.id, versiDari(r)))
+        .catch(e => gagal.push(`Kelas ${kedua.name} belum terhapus: ${apiErrorMessage(e)} Hapus di tab Kelas tiket.`))
     }
-    // the seats now count for the class, so fewer tickets go without one
-    await patchEvent('ticket-classes', k.id, { quota: sisaTanpaKursi(sisa), updatedAt: Date.now() }, versiDari(lama))
-      .catch(e => (kuotaGagal = apiErrorMessage(e)))
-  }, `${angka(JUMLAH_KURSI_REGULER)} kursi Reguler di Lantai 2 siap dipesan.`)
+  }, `Regular dijual ${angka(kuota)} tiket, tanpa nomor kursi.`)
   if (!ok) return
   regulerBuka.value = false
   lantai.value = '2'
-  if (kuotaGagal) toast.add({ title: `Kuota ${k.name} tanpa kursi belum dikurangi: ${kuotaGagal} Ubah di tab Kelas tiket.`, color: 'warning', duration: 12000 })
+  for (const title of gagal) toast.add({ title, color: 'warning', duration: 12000 })
 }
 
 /** The editor starts from what the server has now, not from a screen left open. */
@@ -623,6 +639,16 @@ async function sesudahDenah() {
             </dd>
           </div>
         </dl>
+        <UButton
+          v-if="bolehUbah && kelasStanding"
+          color="primary"
+          icon="i-lucide-ticket-plus"
+          class="min-h-11 max-sm:w-full max-sm:justify-center"
+          :disabled="standingHabis"
+          @click="bukaForm('berdiri')"
+        >
+          {{ tombolStanding }}{{ standingHabis ? ' (habis)' : '' }}
+        </UButton>
       </div>
       <!-- one box for the plan and the booking bar: both can take the whole screen -->
       <div :class="penuhB ? 'fixed inset-0 z-30 overflow-auto bg-default [&>section]:mb-0 [&>section]:rounded-none [&>section]:shadow-none' : 'contents'">
@@ -650,14 +676,16 @@ async function sesudahDenah() {
           <EventDenahPeta
             v-if="!mode3d"
             ref="peta"
-            :objek="objek.filter(o => o.floor === lantai)"
+            :objek="objekPeta.filter(o => o.floor === lantai)"
             :dipilih="dipilih"
             :cocok="cocok"
             :ekstra="jumlahEkstra"
             baru
             :penuh="penuhB"
+            :jual-reguler="bolehUbah && Boolean(kelasReguler) && !standingHabis"
             @kursi="tekanKursi"
             @meja="tekanMeja"
+            @reguler="jualReguler"
           />
           <LazyEventDenah3D
             v-if="mode3d || (bisa3d && muat3d)"
@@ -676,6 +704,7 @@ async function sesudahDenah() {
             :boleh-pilih="bolehUbah"
             @kursi="tekanKursi"
             @meja="tekanMeja"
+            @reguler="jualReguler"
             @pilih="pilihKursi"
             @booking="bukaForm('kursi')"
             @ke2d="tampilanDenah = '2d'"
@@ -757,7 +786,7 @@ async function sesudahDenah() {
 
     <ResponsiveSheet
       v-model:open="lembarBuka"
-      :title="lembar === 'berdiri' ? 'Tiket standing' : kursiDipilih.length ? `Booking ${kursiDipilih.length} kursi` : 'Booking kursi ekstra'"
+      :title="lembar === 'berdiri' ? tombolStanding : kursiDipilih.length ? `Booking ${kursiDipilih.length} kursi` : 'Booking kursi ekstra'"
       detail
     >
       <div class="grid gap-3">
@@ -1013,29 +1042,38 @@ async function sesudahDenah() {
     <ResponsiveSheet
       v-if="bolehAturDenah && kelasReguler"
       v-model:open="regulerBuka"
-      title="Pasang meja Reguler di Lantai 2"
-      description="Kursi Reguler yang sekarang hanya gambar diganti meja sungguhan."
+      :title="bisaGabung ? 'Gabungkan Regular' : 'Pasang meja Reguler di Lantai 2'"
+      :description="bisaGabung ? 'Regular (meja) digabung ke Regular, jadi satu kelas dengan satu kuota.' : 'Kursi Reguler yang sekarang hanya gambar diganti meja 51–87.'"
     >
       <ul class="grid list-disc gap-2 ps-5 text-sm">
         <li>
-          {{ angka(JUMLAH_MEJA_REGULER) }} meja seperti di Input Reservasi (51–55, 61–69, 71–75, 81–87): 2 kursi di meja 61–69, 4 kursi di meja lain. {{ angka(JUMLAH_KURSI_REGULER) }} kursinya bernomor dan dipesan seperti kursi lain.
+          {{ angka(JUMLAH_MEJA_REGULER) }} meja (51–55, 61–69, 71–75, 81–87) tampil di denah sebagai gambar. Kursinya tidak bernomor dan tidak dihitung.
         </li>
         <li>
-          Harga mengikuti {{ kelasReguler.name }}: <span class="num">{{ rupiah(kelasReguler.price) }}</span> per kursi.
-        </li>
-        <li>
-          Tiket {{ kelasReguler.name }} tanpa kursi turun dari <span class="num">{{ angka(kelasReguler.total) }}</span> menjadi <span class="num">{{ angka(sisaTanpaKursi(kelasReguler)) }}</span>. Yang sudah dipesan tetap berlaku.
+          Tiketnya dijual lewat tombol {{ tombolStanding }}, <span class="num">{{ rupiah(kelasReguler.price) }}</span> per tiket.
         </li>
       </ul>
+      <UFormField
+        class="mt-4"
+        :label="`Kuota ${kelasReguler.name}`"
+        :help="`Sudah dipesan ${angka(regulerTerpakai)} tiket. Bisa diubah lagi di tab Kelas tiket.`"
+      >
+        <UInputNumber
+          v-model="kuotaReguler"
+          :min="Math.max(1, regulerTerpakai)"
+          :format-options="{ useGrouping: false }"
+          class="w-full"
+        />
+      </UFormField>
       <template #footer>
         <UButton
           color="primary"
           class="min-h-11"
           :loading="sibuk === 'reguler'"
           :disabled="Boolean(sibuk)"
-          @click="pasangReguler"
+          @click="simpanReguler"
         >
-          {{ sibuk === 'reguler' ? 'Memproses…' : `Pasang ${angka(JUMLAH_MEJA_REGULER)} meja` }}
+          {{ sibuk === 'reguler' ? 'Memproses…' : bisaGabung ? 'Gabungkan' : 'Pasang meja' }}
         </UButton>
         <UButton
           color="neutral"
