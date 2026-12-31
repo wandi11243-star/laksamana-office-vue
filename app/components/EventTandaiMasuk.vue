@@ -23,7 +23,7 @@ const toast = useToast()
 const semua = computed(() => props.pesanan.tickets ?? props.pesanan.seats.length + props.pesanan.standing)
 const masuk = computed(() => props.pesanan.arrived ?? 0)
 /** how many this button can still move: in, or with `batal` back out */
-const sisa = computed(() => (props.batal ? masuk.value : semua.value - masuk.value))
+const sisa = computed(() => (props.batal ? masuk.value - (props.pesanan.left ?? 0) : semua.value - masuk.value))
 /** The front desk works from Reservasi and may not hold the Event module. */
 const berhak = computed(() => (me.value?.modules.includes('event')
   ? bolehUbahEvent('checkin', peranEvent(me.value))

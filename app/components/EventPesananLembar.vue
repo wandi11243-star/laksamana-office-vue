@@ -850,6 +850,23 @@ function batalkan() {
         class="col-span-2 min-h-12 justify-center"
         @selesai="emit('tutup')"
       />
+      <EventTamuPulang
+        v-if="pesanan && !langkah"
+        :pesanan="pesanan"
+        :event-id="eventId"
+        :segarkan="() => emit('selesai')"
+        class="col-span-2 min-h-12 justify-center"
+        @selesai="emit('tutup')"
+      />
+      <EventTamuPulang
+        v-if="pesanan && !langkah"
+        balik
+        :pesanan="pesanan"
+        :event-id="eventId"
+        :segarkan="() => emit('selesai')"
+        class="col-span-2 min-h-12 justify-center"
+        @selesai="emit('tutup')"
+      />
       <UButton
         v-if="bisaPulih && !langkah"
         color="primary"

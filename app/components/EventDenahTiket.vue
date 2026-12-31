@@ -1192,6 +1192,15 @@ async function sesudahDenah() {
               class="min-h-11"
               @selesai="lihatMeja = undefined"
             />
+            <EventTamuPulang
+              v-if="pesananDari(t.orderId) && t.status === 'checked_in'"
+              :pesanan="pesananDari(t.orderId)!"
+              :event-id="eventId"
+              :meja="lihatMeja"
+              :segarkan="sesudahUbah"
+              class="min-h-11"
+              @selesai="lihatMeja = undefined"
+            />
             <UButton
               v-if="bisaEkstra(t.orderId)"
               color="neutral"

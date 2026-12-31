@@ -220,6 +220,7 @@ export default {
           'Isi nama dan nomor HP. Bisa simpan belum bayar, atau langsung terima pembayaran.',
           'Di tab *Pesanan* cari menurut meja, kursi, nama, atau HP untuk menerima bayar atau membatalkan yang belum bayar.',
           'Tamu datang: tekan *Tandai masuk* di pesanan atau di mejanya. Salah tekan: *Batalkan masuk* di tempat yang sama.',
+          'Tamu pulang: tekan mejanya atau buka pesanannya, lalu *Tamu pulang*. Kursinya kosong lagi untuk tamu berikutnya. Kalau tamunya balik, buka pesanannya lalu *Masuk lagi*.',
           'Kursi yang tidak dijual bisa dikunci dari form booking; membukanya lagi: tekan mejanya, lalu *Buka kunci*.',
         ] },
         { t: 'langkah', judul: 'Tampilan denah', isi: [
