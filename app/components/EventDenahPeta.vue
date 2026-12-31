@@ -7,6 +7,7 @@
 import { useEventListener, useResizeObserver } from '@vueuse/core'
 import { STATUS_KURSI, kunciMeja, rapatkanDenah, ringkasMeja, bernama, titikWajik, ukuranDenah, urutArea, warnaArea } from '~/utils/event-denah'
 import type { ObjekDenah } from '~/utils/event-denah'
+import { mejaReguler } from '~/utils/event-reguler'
 
 const props = defineProps<{
   /** objects of ONE floor */
@@ -20,8 +21,10 @@ const props = defineProps<{
   baru?: boolean
   /** the ticket plan on the whole screen */
   penuh?: boolean
+  /** a tap on a Regular table (no seats, sold by quota) means something here */
+  jualReguler?: boolean
 }>()
-const emit = defineEmits<{ kursi: [ObjekDenah], meja: [ObjekDenah[]] }>()
+const emit = defineEmits<{ kursi: [ObjekDenah], meja: [ObjekDenah[]], reguler: [] }>()
 
 const skala = ref(1)
 /** Room for the plan on the ticket plan, px; undefined = as tall as it is. */
@@ -47,6 +50,8 @@ const meja = computed(() => tampil.value.filter(o => o.kind === 'table').map((o)
   // switched off in Ubah denah: grey, no seats, nothing to tap
   if (o.nonaktif) return { o, kursi: [] as ObjekDenah[], total: 0, kosong: 0, keadaan: 'nonaktif' as const, teks: 'Nonaktif' }
   const kursi = kursiMeja.value.get(kunciMeja({ floor: o.floor, meja: o.label })) ?? []
+  // no seats of its own by design, so not a table that still misses them
+  if (!kursi.length && mejaReguler(o)) return { o, kursi, total: 0, kosong: 0, keadaan: 'kosong' as const, teks: 'Regular' }
   return { o, kursi, ...ringkasMeja(kursi) }
 }))
 /** A table too small for the second line (61–69 on Lantai 2, two rows close together) shows its number only. */
@@ -128,8 +133,10 @@ const ALAT = [
   { label: 'Lihat semua', icon: 'i-lucide-scan', aksi: () => lihatSemua() },
 ]
 /** The screen decides what a table tap does; it gets every seat of the table. */
-function tekanMeja(isi: ObjekDenah[]) {
-  if (isi.length) emit('meja', isi)
+const bisaReguler = (m: { o: ObjekDenah, kursi: ObjekDenah[] }) => Boolean(props.jualReguler && !m.kursi.length && !m.o.nonaktif && mejaReguler(m.o))
+function tekanMeja(m: { o: ObjekDenah, kursi: ObjekDenah[] }) {
+  if (m.kursi.length) emit('meja', m.kursi)
+  else if (bisaReguler(m)) emit('reguler')
 }
 function lihatSemua() {
   if (kotak.value) skala.value = skalaPas(kotak.value.clientWidth)
@@ -266,9 +273,9 @@ defineExpose({ keObjek, letakKursi, paskan })
         <g
           v-for="m in meja"
           :key="m.o.id"
-          :class="m.kursi.length ? 'cursor-pointer' : ''"
+          :class="m.kursi.length || bisaReguler(m) ? 'cursor-pointer' : ''"
           :opacity="cocok && !m.kursi.some(k => cocok!.has(k.id)) ? 0.25 : 1"
-          @click="tekanMeja(m.kursi)"
+          @click="tekanMeja(m)"
         >
           <title v-if="m.keadaan === 'nonaktif'">Meja {{ m.o.label }} nonaktif. Aktifkan lagi lewat Ubah denah.</title>
           <ellipse

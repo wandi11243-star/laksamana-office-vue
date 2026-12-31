@@ -1,13 +1,14 @@
 // Lantai 2 Regular as tables (owner request, Dec 2026): the house plan only
-// draws grey chairs there and sells the tickets by quota. This lays the tables of
-// Reservasi › Input Lantai 2 (51–55, 61–69, 71–75, 81–87) with numbered chairs:
-// four at most tables, two at 61–69 (owner, 30 Dec 2026), sold through the same seat map as every other seat.
+// draws grey chairs there. This lays the tables of Reservasi › Input Lantai 2
+// (51–55, 61–69, 71–75, 81–87) with their chairs: four at most tables, two at 61–69
+// (owner, 30 Dec 2026). They only stand there: Regular is one class, sold by the
+// quota the crew sets, without seat numbers (owner, 31 Dec 2026).
 //
-// Pure: the caller makes the ticket class and saves the plan.
-import type { KelasDenah, ObjekDenah } from '~/utils/event-denah'
+// Pure: the caller saves the plan and the quota.
+import type { ObjekDenah } from '~/utils/event-denah'
 import { keX, keZ, titikPeta } from '~/utils/event-3d/ruang'
 
-/** Same category as "Regular" on the server, which ignores words in brackets. */
+/** The second class that plans of 30–31 Dec 2026 got for numbered Regular seats; merged back by `gabungReguler`. */
 export const KELAS_REGULER_MEJA = 'Regular (meja)'
 const KURSI = 44
 
@@ -46,8 +47,9 @@ const LETAK: Letak[] = [
 ]
 export const JUMLAH_MEJA_REGULER = LETAK.length
 export const JUMLAH_KURSI_REGULER = LETAK.reduce((n, l) => n + l.kursi.length, 0)
-/** How many chairs come before each table, to number them straight on. */
-const SEBELUM = LETAK.map((_, i) => LETAK.slice(0, i).reduce((n, l) => n + l.kursi.length, 0))
+const PER_NOMOR = new Map(LETAK.map(l => [l.label, l]))
+/** One of the Regular tables of Lantai 2, by its number. */
+export const mejaReguler = (o: Pick<ObjekDenah, 'kind' | 'floor' | 'label'>) => o.kind === 'table' && o.floor === '2' && PER_NOMOR.has(o.label.trim())
 
 /** Chairs drawn on the plan but not for sale, and the strips that stand for their tables. */
 const hiasan = (o: ObjekDenah) => o.floor === '2' && o.kind === 'area' && (o.shape === 'chair' || o.label.trim().toUpperCase() === 'REGULER')
@@ -55,29 +57,45 @@ const hiasan = (o: ObjekDenah) => o.floor === '2' && o.kind === 'area' && (o.sha
 /** Is this the house plan's Lantai 2 with its Regular still only drawn? */
 export function bisaMejaReguler(objek: ObjekDenah[]): boolean {
   const lt2 = objek.filter(o => o.floor === '2')
-  const nama = new Set(LETAK.map(l => l.label))
   return lt2.some(o => o.kind === 'area' && o.shape === 'chair')
     && lt2.some(o => o.kind === 'area' && /VOID/i.test(o.label))
-    && !lt2.some(o => o.kind === 'table' && nama.has(o.label))
+    && !lt2.some(mejaReguler)
 }
 
-/** The whole plan as PUT seat-map takes it: the drawn chairs make way for real tables and seats. */
-export function pasangMejaReguler(objek: ObjekDenah[], classId: string) {
-  const tetap = objek.filter(o => !hiasan(o)).map(o => ({
-    id: o.id, kind: o.kind, shape: o.shape, label: o.label, meja: o.meja, area: o.area, floor: o.floor, class_id: o.class_id ?? '', x: o.x, y: o.y, w: o.w, h: o.h,
-  }))
-  const terakhir = Math.max(0, ...objek.filter(o => o.kind === 'seat' && o.floor === '2').map(o => Number(o.label)).filter(Number.isFinite))
-  const baru = LETAK.flatMap((l, i) => [
-    { kind: 'table' as const, shape: 'rect', label: l.label, meja: '', area: l.area, floor: '2', class_id: classId, capacity: l.kursi.length, x: l.x - l.w / 2, y: l.y - l.h / 2, w: l.w, h: l.h },
-    ...l.kursi.map(([dx, dy], j) => ({
-      kind: 'seat' as const, shape: 'circle', label: `${terakhir + SEBELUM[i]! + j + 1}`, meja: l.label, area: l.area, floor: '2', class_id: classId, capacity: 1,
-      x: l.x + dx - KURSI / 2, y: l.y + dy - KURSI / 2, w: KURSI, h: KURSI,
-    })),
-  ])
-  return [...tetap, ...baru]
+const kirim = (o: ObjekDenah) => ({
+  id: o.id, kind: o.kind, shape: o.shape, label: o.label, meja: o.meja, area: o.area, floor: o.floor, class_id: o.class_id ?? '', x: o.x, y: o.y, w: o.w, h: o.h,
+})
+
+/** The whole plan as PUT seat-map takes it: the drawn chairs make way for the tables. */
+export function pasangMejaReguler(objek: ObjekDenah[]) {
+  return [
+    ...objek.filter(o => !hiasan(o)).map(kirim),
+    ...LETAK.map(l => ({ kind: 'table' as const, shape: 'rect', label: l.label, meja: '', area: l.area, floor: '2', class_id: '', capacity: l.kursi.length, x: l.x - l.w / 2, y: l.y - l.h / 2, w: l.w, h: l.h })),
+  ]
 }
 
-/** What stays for sale without a chair, so the class as a whole keeps its size; never below what is already taken. */
-export function sisaTanpaKursi(k: Pick<KelasDenah, 'total' | 'free'>): number {
-  return Math.max(k.total - k.free, k.total - JUMLAH_KURSI_REGULER)
+/** Numbered seats at the Regular tables, from when those were a class of their own. */
+export const kursiBernomorReguler = (objek: ObjekDenah[]) =>
+  objek.filter(o => o.kind === 'seat' && o.floor === '2' && PER_NOMOR.has(o.meja.trim()))
+
+/** Can they go? Not while a guest sits on one, or the crew locked one by hand. */
+export function bisaGabungReguler(objek: ObjekDenah[]): boolean {
+  const kursi = kursiBernomorReguler(objek)
+  return kursi.length > 0 && kursi.every(k => k.status === 'free' || k.nonaktif)
+}
+
+/** The plan without those seats, every Regular table standing there again. */
+export function gabungReguler(objek: ObjekDenah[]) {
+  const buang = new Set(kursiBernomorReguler(objek).map(k => k.id))
+  return objek.filter(o => !buang.has(o.id)).map(o => (mejaReguler(o) ? { ...kirim(o), nonaktif: false } : kirim(o)))
+}
+
+/** The chairs around Regular tables that have no seats of their own: drawn, never sold or counted. */
+export function kursiHiasReguler(objek: ObjekDenah[]): ObjekDenah[] {
+  const terisi = new Set(kursiBernomorReguler(objek).map(k => k.meja.trim()))
+  return objek.filter(o => mejaReguler(o) && !o.nonaktif && !terisi.has(o.label.trim())).flatMap(m =>
+    PER_NOMOR.get(m.label.trim())!.kursi.map(([dx, dy], i) => ({
+      id: `hias-${m.id}-${i}`, kind: 'area' as const, shape: 'chair', label: '', meja: m.label, area: m.area, floor: m.floor,
+      x: m.x + m.w / 2 + dx - KURSI / 2, y: m.y + m.h / 2 + dy - KURSI / 2, w: KURSI, h: KURSI,
+    })))
 }

@@ -136,6 +136,7 @@ const tengah = (o: ObjekDenah): [number, number] => [o.x + o.w / 2, o.y + o.h / 
 /** Every seat, table and unsold chair of a plan where it stands in the hall. */
 export function susunDenah(objek: ObjekDenah[]): Susunan {
   const perMeja = new Map<string, ObjekDenah[]>()
+  const hias = new Map<string, ObjekDenah[]>()
   const kunci = (floor: string, meja: string) => `${floor}|${meja}`
   const tabel = new Map(objek.filter(o => o.kind === 'table').map(o => [kunci(o.floor, o.label), o]))
   const kursi: KursiRuang[] = []
@@ -146,6 +147,11 @@ export function susunDenah(objek: ObjekDenah[]): Susunan {
       continue
     }
     const takDijual = o.kind === 'area' && o.shape === 'chair'
+    // chairs that only stand at a table (Regular): its furniture, nothing to pick
+    if (takDijual && o.meja && tabel.has(kunci(o.floor, o.meja))) {
+      hias.set(kunci(o.floor, o.meja), [...(hias.get(kunci(o.floor, o.meja)) ?? []), o])
+      continue
+    }
     if (o.kind !== 'seat' && !takDijual) continue
     const [x, z] = petaTitik(o.floor, ...tengah(o))
     const k: KursiRuang = { o, x, y: tinggiLantai(o.floor), z, arah: takDijual ? 0 : hadapPagar(o), jenis: takDijual ? 'lepas' : 'besi', ujung: 3 }
@@ -160,16 +166,20 @@ export function susunDenah(objek: ObjekDenah[]): Susunan {
     const [x, z] = petaTitik(o.floor, ...(diTempat ? [rapi[2], rapi[3]] as const : [cx, cy] as const))
     const y = tinggiLantai(o.floor)
     const a = aturan(o, isi.length)
-    const duduk = isi.map((s): KursiRuang => {
+    const letak = (s: ObjekDenah): KursiRuang => {
       const [sx, sy] = tengah(s)
       const dinding = !o.jenis_meja && !o.jenis_kursi && o.floor === '1' && BARIS_DINDING.test(o.label) && sy > cy + o.h / 2
       return {
         o: s, x: x + (sx - cx) / M, y, z: z + (sy - cy) / M,
         arah: hadapMeja(o, sx - cx, sy - cy), jenis: dinding ? 'bangku-dinding' : a.kursi, ujung: 0,
       }
-    })
+    }
+    const duduk = isi.map(letak)
+    const kosongan = (hias.get(k) ?? []).map(letak)
     tandaiUjung(duduk)
+    tandaiUjung(kosongan)
     kursi.push(...duduk)
+    lepas.push(...kosongan)
     const sama = a.meja === 'sofa-u' && dudukSofa(duduk, x, z)
     return { o, x, y, z, w: sama ? SOFA_U.w : o.w / M, d: sama ? SOFA_U.d : o.h / M, putar: o.shape === 'diamond' ? Math.PI / 4 : 0, jenis: a.meja, kursi: duduk }
   })
