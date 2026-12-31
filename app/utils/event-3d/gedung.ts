@@ -11,7 +11,7 @@ import { langitBar, sisiKiri } from './bar'
 import { berbingkai, gambar, keBarat, keSelatan, keTimur, keUtara, pijar } from './dinding'
 import type { Kotak } from './panggung'
 import { dindingDepan, panggung } from './panggung'
-import { ATAP, BALKON, BANGKU_DINDING, BAWAH_PELAT, GEDUNG, LANTAI_2, LUBANG_TANGGA_KANAN, M, PINTU_BESI, RUANG_KACA, TANGGA_KANAN, TANGGA_KIRI, TIANG, UJUNG_BAR_SAMPING, keX as X, keZ as Z, petaTitik } from './ruang'
+import { ATAP, BALKON, BANGKU_DINDING, BAWAH_PELAT, GEDUNG, LANTAI_2, LUBANG_TANGGA_KANAN, M, OPERATOR_L2, PINTU_BESI, RUANG_KACA, TANGGA_KANAN, TANGGA_KIRI, TIANG, UJUNG_BAR_SAMPING, keX as X, keZ as Z } from './ruang'
 
 export interface Gedung { dasar: Bagian, lantai2: Bagian, dalam: Bagian, perabotKaca: Bagian }
 
@@ -303,8 +303,9 @@ function lantaiAtas(t: Tumpukan) {
  * sides, with a low front under a strip of glass (owner's photos, Dec 2026).
  */
 function operator(t: Tumpukan) {
-  const [x0, z0] = petaTitik('2', 1464, 1537)
-  const [x1] = petaTitik('2', 1714, 1537)
+  const x0 = X(OPERATOR_L2.kiri)
+  const x1 = X(OPERATOR_L2.kanan)
+  const z0 = Z(OPERATOR_L2.depan)
   const z1 = Z(GEDUNG.belakang)
   const y = LANTAI_2
   const tinggi = 1.72
@@ -336,7 +337,7 @@ function operator(t: Tumpukan) {
     t.kotak('biru', cx - w / 2 + 0.02, cy - h / 2 + 0.02, z0 + 0.15, cx + w / 2 - 0.02, cy + h / 2 - 0.02, z0 + 0.153)
   }
   for (const dx of [1.0, 2.15]) {
-    t.di(x0 + dx, y, z0 + 1.5, dx > 2 ? -0.3 : 0.2, () => {
+    t.di(x0 + dx, y, z0 + 1.3, dx > 2 ? -0.3 : 0.2, () => {
       t.tabung('besi', [0, 0, 0], 0.26, 0.05, 0.06, 5)
       t.tabung('krom', [0, 0.05, 0], 0.025, 0.025, 0.4, 8)
       t.papan('hitam', 0, 0.52, 0, 0.48, 0.46, 0.08, 0.1, 2)

@@ -118,8 +118,11 @@ const PAKU_X_BELAKANG: Paku = [[14, -140], [1464, 1590], [1714, 1900], [3152, GE
 export const AWAL_BELAKANG_L2 = 1500
 const pakuX = (y: number) => (y >= AWAL_BELAKANG_L2 ? PAKU_X_BELAKANG : PAKU_X)
 const PAKU_Y: Paku = [[49, 60], [1333, BALKON.belakang], [1461, 2105], [1905, 2680]]
-/** The operator's booth on Lantai 2, Lantai 1 units: from its front to the back wall. */
-export const OPERATOR_L2 = { kiri: lurus(1464, PAKU_X_BELAKANG, 0), kanan: lurus(1714, PAKU_X_BELAKANG, 0), depan: lurus(1537, PAKU_Y, 0) }
+/**
+ * The operator's booth on Lantai 2, Lantai 1 units: from its front to the back wall. The front stands
+ * 185 behind the middle of the rail seats, so there is a real walkway between them (photos, 30 Dec 2026).
+ */
+export const OPERATOR_L2 = { kiri: lurus(1464, PAKU_X_BELAKANG, 0), kanan: lurus(1714, PAKU_X_BELAKANG, 0), depan: 2290 }
 
 /** A value carried over by its pins, straight between two of them and on past the last; `dari` = which side `v` is on. */
 export function lurus(v: number, paku: Paku, dari: 0 | 1): number {
