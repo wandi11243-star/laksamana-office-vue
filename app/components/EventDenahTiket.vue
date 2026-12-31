@@ -208,6 +208,11 @@ const viewBuka = ref(false)
 watch(mode3d, (m) => {
   if (m) muat3d.value = true
 }, { immediate: true })
+/** Batal: drop the picked seats and, when looking from one, get up again as Kembali does. */
+function batalPilih() {
+  dipilih.value = new Set()
+  tiga.value?.selesai()
+}
 function view() {
   if (mode3d.value) return tiga.value?.lihat()
   muat3d.value = true
@@ -752,7 +757,7 @@ async function sesudahDenah() {
                   color="neutral"
                   variant="outline"
                   class="min-h-11"
-                  @click="dipilih = new Set()"
+                  @click="batalPilih"
                 >
                   Batal
                 </UButton>
@@ -791,7 +796,7 @@ async function sesudahDenah() {
               color="neutral"
               variant="outline"
               class="min-h-11"
-              @click="dipilih = new Set()"
+              @click="batalPilih"
             >
               Batal
             </UButton>
