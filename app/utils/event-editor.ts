@@ -18,6 +18,18 @@ export const terpakai = (o: Benda) => o.kind === 'seat' && Boolean(o.status) && 
 export const kursiMejaIni = (semua: Benda[], meja: Benda) =>
   semua.filter(o => o.kind === 'seat' && o.floor === meja.floor && o.meja === meja.label)
 
+/**
+ * Move what was picked together (Shift+click) as one: every table takes its chairs, a chair picked along with its
+ * own table moves once, and nothing goes past the top or left edge of the plan.
+ */
+export function geserBersama(semua: Benda[], kunci: readonly string[], dx: number, dy: number) {
+  const ikut = new Set(kunci.flatMap(k => semua.filter(o => o.kunci === k)).flatMap(o => (o.kind === 'table' ? [o, ...kursiMejaIni(semua, o)] : [o])))
+  if (!ikut.size) return
+  const x = Math.max(dx, -Math.min(...[...ikut].map(b => b.x)))
+  const y = Math.max(dy, -Math.min(...[...ikut].map(b => b.y)))
+  for (const b of ikut) Object.assign(b, { x: b.x + x, y: b.y + y })
+}
+
 /** The next free seat number of a floor. */
 export function nomorBerikut(semua: Benda[], floor: string) {
   const angka = semua.filter(o => o.kind === 'seat' && o.floor === floor).map(o => Number(o.label)).filter(Number.isFinite)

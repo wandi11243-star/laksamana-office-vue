@@ -189,9 +189,9 @@ export class Adegan {
 
   // ── the plan ───────────────────────────────────────────────────────────────
 
-  /** Take a plan. Furniture is rebuilt only when something moved; a new status is only paint. */
+  /** Take a plan. Furniture is rebuilt only when something moved or changed its type; a new status is only paint. */
   muat(objek: ObjekDenah[]) {
-    const tapak = objek.map(o => [o.id, o.kind, o.shape, o.label, o.meja, o.floor, o.x, o.y, o.w, o.h].join(',')).join(';')
+    const tapak = objek.map(o => [o.id, o.kind, o.shape, o.label, o.meja, o.floor, o.x, o.y, o.w, o.h, o.jenis_meja, o.jenis_kursi].join(',')).join(';')
     if (tapak === this.tapak) {
       const baru = new Map(objek.map(o => [o.id, o]))
       for (const k of this.perId.values()) k.o = baru.get(k.o.id) ?? k.o

@@ -18,7 +18,7 @@ import { TITIK_PANDANG } from './pandangan'
 import type { JenisKursi, JenisMeja, KursiRuang, MejaRuang, Susunan } from './perabot'
 import { arahKe, dudukSofa, tandaiUjung } from './perabot'
 import type { Paku } from './ruang'
-import { BALKON, GEDUNG, HALANGAN, LUBANG_TANGGA_KANAN, M, OPERATOR_L2, PANGGUNG, RUANG_KACA, SOFA_U, TANGGA_KANAN, TANGGA_KIRI, keX, keZ, lurus, tinggiLantai } from './ruang'
+import { BALKON, BANGKU_DINDING, GEDUNG, HALANGAN, LUBANG_TANGGA_KANAN, M, OPERATOR_L2, PANGGUNG, RUANG_KACA, SOFA_U, TANGGA_KANAN, TANGGA_KIRI, keX, keZ, lurus, tinggiLantai } from './ruang'
 
 type Lantai = '1' | '2'
 interface Kotak { x: number, y: number, w: number, h: number }
@@ -45,8 +45,9 @@ const LINTANG_DEPAN: Paku = [[0, -150], [62, 60], [120, 200], [190, 400], [370, 
 /** … and along the back rows, 1–9 over their bench. */
 const LINTANG_BARIS: Paku = [[0, -150], [120, 357], [1490, 2938], [1600, GEDUNG.kanan]]
 /** Lantai 1, away from the stage wall: in the open hall, and at the booths, which stand closer together than they are drawn. */
-const bujurAula = (s: Kotak): Paku => [[s.y, 60], [s.y + s.h, 530], [437, 1010], [667, 1429], [855, 1766], [1025, 2130], [1160, 2276]]
-const BUJUR_SOFA: Paku = [[10, 60], [95, 177], [267, 445], [445, 713], [525, 844], [667, 1429], [855, 1766], [1025, 2130], [1160, 2276]]
+// the hall from table 31 back came 246 closer to the stage (owner's count of the floor tiles, 31 Dec 2026)
+const bujurAula = (s: Kotak): Paku => [[s.y, 60], [s.y + s.h, 530], [437, 764], [667, 1183], [855, 1520], [1025, 1884], [1160, GEDUNG.dinding]]
+const BUJUR_SOFA: Paku = [[10, 60], [95, 177], [267, 445], [445, 713], [525, 844], [667, 1183], [855, 1520], [1025, 1884], [1160, GEDUNG.dinding]]
 
 /**
  * Lantai 2: both sides follow the balcony rail, the back follows the operator's booth.
@@ -55,9 +56,9 @@ const BUJUR_SOFA: Paku = [[10, 60], [95, 177], [267, 445], [445, 713], [525, 844
  */
 const LINTANG_BALKON: Paku = [[0, -150], [72, -88], [150, BALKON.kiri - 153], [222, BALKON.kiri - 105], [300, BALKON.kiri], [1275, BALKON.kanan], [1352, 3120], [1425, 3210], [1477, 3374], [1600, GEDUNG.kanan]]
 const lintangBelakang = (f: Kotak): Paku => [[0, -150], [f.x, 1583], [f.x + f.w, 1907], [1600, GEDUNG.kanan]]
-/** Behind the back rail seats (2105) Reservasi's rows keep their order, closer together, up to the wall. */
-const keBelakang = (y: number) => Math.round(2105 + (y - 2105) * (GEDUNG.belakang - 2105) / (2690 - 2105))
-const BUJUR_BALKON: Paku = [[35, 60], [85, 213], [533, 1590], [613, 1985], [675, 2105], [780, keBelakang(2160)], [930, keBelakang(2382)], [1010, keBelakang(2537)], [1160, GEDUNG.belakang]]
+/** Behind the back rail seats (1859) Reservasi's rows keep their order, closer together, up to the wall. */
+const keBelakang = (y: number) => Math.round(1859 + (y - 1859) * (GEDUNG.belakang - 1859) / (2444 - 1859))
+const BUJUR_BALKON: Paku = [[35, 60], [85, 194], [533, 1396], [613, BALKON.belakang - 15], [675, 1859], [780, keBelakang(1914)], [930, keBelakang(2136)], [1010, keBelakang(2291)], [1160, GEDUNG.belakang]]
 
 /** A plan's own block of this kind, if it is about where the building has it. */
 function acuan(l: LayoutDenah | null | undefined, jenis: string, bawaan: Kotak): Kotak {
@@ -253,15 +254,15 @@ function blokPagar(t: MejaDenah, cx: number, cy: number, n: number): Blok | null
   // half of its chairs' width stays free at both ends of the counter
   const tepiKursi = n * 33 + 12
   const di = (v: number, a: number, b: number) => Math.min(b - tepiKursi, Math.max(a + tepiKursi, v))
-  const y = di(lurus(cy, [[35, 60], [613, 1985]], 0), GEDUNG.depan, BALKON.belakang)
+  const y = di(lurus(cy, [[35, 60], [613, BALKON.belakang - 15]], 0), GEDUNG.depan, BALKON.belakang)
   if (cy < 640 && cx >= 140 && cx < 300) return buat(BALKON.kiri - 33, y, 46, 130, -1, 0, 72)
   if (cy < 640 && cx > 1275 && cx <= 1430) return buat(BALKON.kanan + 33, y, 46, 130, 1, 0, 72)
-  if (cy >= 590 && cy < 760 && cx >= 290 && cx <= 1290) return buat(di(lurus(cx, [[300, 510], [1275, 2995]], 0), BALKON.kiri, BALKON.kanan), 2033, 120, 46, 0, 1, 72)
+  if (cy >= 590 && cy < 760 && cx >= 290 && cx <= 1290) return buat(di(lurus(cx, [[300, 510], [1275, 2995]], 0), BALKON.kiri, BALKON.kanan), 1787, 120, 46, 0, 1, 72)
   return null
 }
 
 /** Where Reservasi's rows 1–9 stand on the bench under the back wall, and the row's own line. */
-const BANGKU = { x0: 385, x1: 2935, y0: 2184, baris: 2130 }
+const BANGKU = { x0: 385, x1: 2935, y0: BANGKU_DINDING.y0, baris: 1884 }
 
 function blokMeja(f: Lantai, t: MejaDenah, blok: Kotak): Blok {
   const k = kotakDari(t)
@@ -316,9 +317,13 @@ const LARANGAN: Record<Lantai, Larangan[]> = {
 
 const tepi = (b: Blok) => [b.x - b.luas.kiri, b.y - b.luas.atas, b.x + b.luas.kanan, b.y + b.luas.bawah] as const
 
-/** The shortest move that takes a table clear of everything in `larangan`; it may lead past more than one of them. */
-function jalanKeluar(b: Blok, larangan: Larangan[]): readonly [number, number] {
+/**
+ * The shortest move that takes a table clear of everything in `larangan`; it may lead past more than one of them.
+ * It never leads out of the building (`dalam`): a table with no room left stays where it is.
+ */
+function jalanKeluar(b: Blok, larangan: Larangan[], dalam: Larangan): readonly [number, number] {
   const [x0, y0, x1, y1] = tepi(b)
+  const diDalam = ([dx, dy]: readonly [number, number]) => x0 + dx >= dalam[0] - 0.01 && x1 + dx <= dalam[2] + 0.01 && y0 + dy >= dalam[1] - 0.01 && y1 + dy <= dalam[3] + 0.01
   const kena = (dx: number, dy: number) => larangan.find(l => x0 + dx < l[2] - 0.01 && x1 + dx > l[0] + 0.01 && y0 + dy < l[3] - 0.01 && y1 + dy > l[1] + 0.01)
   const antre: [number, number][] = [[0, 0]]
   const sudah = new Set<string>()
@@ -334,7 +339,8 @@ function jalanKeluar(b: Blok, larangan: Larangan[]): readonly [number, number] {
     ]
     for (const v of sisi) {
       const kunci = v.map(Math.round).join()
-      if (!sudah.has(kunci)) antre.push(v)
+      // out through a wall is no way out: a crowded plan once sent a table 100 m behind the back wall
+      if (!sudah.has(kunci) && diDalam(v)) antre.push(v)
       sudah.add(kunci)
     }
   }
@@ -379,7 +385,12 @@ function longgarkan(blok: Blok[], f: Lantai) {
       }
     })
     // last, so that whatever happens nothing ends up inside the building
-    for (const b of lepas) geser(b, ...jalanKeluar(b, b.diamY ? larangan.filter(l => l[1] !== BANGKU.y0) : larangan))
+    for (const b of lepas) geser(b, ...jalanKeluar(b, b.diamY ? larangan.filter(l => l[1] !== BANGKU.y0) : larangan, [x0, y0, x1, y1]))
+  }
+  // a table the others pushed against a wall stays in the hall, even where it still touches one of them
+  for (const b of lepas) {
+    b.x = Math.min(x1 - b.luas.kanan, Math.max(x0 + b.luas.kiri, b.x))
+    b.y = Math.min(y1 - b.luas.bawah, Math.max(y0 + b.luas.atas, b.y))
   }
 }
 

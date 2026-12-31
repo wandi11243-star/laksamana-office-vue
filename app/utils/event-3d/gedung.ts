@@ -80,7 +80,7 @@ const bordes = (t: Tumpukan, x0: number, x1: number, z0: number, z1: number, y: 
 /** The stairs by the entrance: up along the left wall, a landing at the back wall, back over it to the balcony. */
 function tanggaKiri(t: Tumpukan) {
   const [x0, , x1, y1] = TANGGA_KIRI
-  const bordesZ = Z(2102)
+  const bordesZ = Z(y1 - 123)
   const lebar = (x1 - x0) / 2 / M - 0.02
   tangga(t, { p: [X(x0), 0, bordesZ - 9 * 0.28], lebar, n: 9, tapak: 0.28, putar: 0, pagar: [false, true] })
   bordes(t, X(x0), X(x1), bordesZ, Z(y1), 9 * TANJAK)
@@ -144,13 +144,13 @@ function ruangKaca(t: Tumpukan) {
   dindingKaca(t, [x0, z0], [x0, z1], 13, [0.07, 0])
   dindingKaca(t, [x0, z1], [x1, z1], Math.max(3, Math.round(x1 - x0)), [0, -0.07])
   // the door near the back corner, with its long chrome handle
-  t.kotak('krom', x0 - 0.06, 0.9, Z(1318), x0 - 0.03, 1.5, Z(1321))
-  for (const h of [1.0, 1.4]) t.kotak('krom', x0 - 0.05, h, Z(1318), x0, h + 0.02, Z(1321))
+  t.kotak('krom', x0 - 0.06, 0.9, Z(belakang - 132), x0 - 0.03, 1.5, Z(belakang - 129))
+  for (const h of [1.0, 1.4]) t.kotak('krom', x0 - 0.05, h, Z(belakang - 132), x0, h + 0.02, Z(belakang - 129))
   gambar(t, 'non-smoking', 1.9, 0.42, [x0 - 0.06, 2.62, Z(760)], -Math.PI / 2)
   // the TV in the middle of the stage-side wall
   const tengah = (x0 + x1) / 2
   t.kotak('hitam', tengah - 0.7, 1.35, z0 + 0.02, tengah + 0.7, 2.15, z0 + 0.07)
-  berbingkai(t, 'lukisan-1', 1.5, 1.05, [x1 - 0.02, 1.75, Z(1180)], -Math.PI / 2)
+  berbingkai(t, 'lukisan-1', 1.5, 1.05, [x1 - 0.02, 1.75, Z(belakang - 270)], -Math.PI / 2)
   t.kotak('baja', x1 - 0.12, 1, Z(640), x1, BAWAH_PELAT, Z(662))
   t.kotak('beton', x1 - 0.16, 0, Z(636), x1, 1, Z(666))
 }
@@ -183,7 +183,8 @@ function perabotKaca(t: Tumpukan) {
 
 function sisiKanan(t: Tumpukan) {
   const x = X(GEDUNG.kanan)
-  const [k0, k1] = [Z(1472), Z(1552)]
+  // just behind the glass room
+  const [k0, k1] = [Z(RUANG_KACA.belakang + 22), Z(RUANG_KACA.belakang + 102)]
   keBarat(t, 'dinding', Z(GEDUNG.depan), k0, 0, BAWAH_PELAT, x)
   keBarat(t, 'dinding', k0, k1, 2.3, BAWAH_PELAT, x)
   keBarat(t, 'dinding', k1, Z(GEDUNG.dinding), 0, BAWAH_PELAT, x)
@@ -198,8 +199,8 @@ function sisiKanan(t: Tumpukan) {
   t.kotak('merah', X(3325), 0, Z(k + 22), X(3400), 1.02, Z(k + 150))
   t.kotak('merah', X(3320), 1.02, Z(k + 20), X(3405), 1.05, Z(k + 152))
   for (const [a, b, w] of [[35, 57, 'abu'], [72, 96, 'plastik'], [110, 136, 'abu']] as const) t.kotak(w, X(3345), 1.05, Z(k + a), X(3382), 1.11, Z(k + b))
-  t.kotak('hitam', x - 0.05, 1.62, Z(1600), x, 1.82, Z(1640))
-  t.kotak('oranye', x - 0.055, 1.67, Z(1607), x - 0.05, 1.77, Z(1633))
+  t.kotak('hitam', x - 0.05, 1.62, k1 + 0.48, x, 1.82, k1 + 0.88)
+  t.kotak('oranye', x - 0.055, 1.67, k1 + 0.55, x - 0.05, 1.77, k1 + 0.81)
 }
 
 // ── the back wall ────────────────────────────────────────────────────────────
@@ -376,9 +377,9 @@ function dindingAtas(t: Tumpukan) {
 
   berbingkai(t, 'lukisan-2', 1.3, 1.75, [xR - 0.02, y + 1.75, Z(700)], -Math.PI / 2)
   berbingkai(t, 'lukisan-1', 1.25, 1.7, [xR - 0.02, y + 1.75, Z(1500)], -Math.PI / 2)
-  gambar(t, 'bulan', 0.95, 0.95, [xR - 0.06, y + 1.75, Z(2420)], -Math.PI / 2)
+  gambar(t, 'bulan', 0.95, 0.95, [xR - 0.06, y + 1.75, Z(GEDUNG.belakang - 120)], -Math.PI / 2)
   // picture lights and the glow of the moon
-  for (const u of [700, 1500, 2420]) pijar(t, 3, 3.6, [xR - 0.012, y + 1.9, Z(u)], -Math.PI / 2)
+  for (const u of [700, 1500, GEDUNG.belakang - 120]) pijar(t, 3, 3.6, [xR - 0.012, y + 1.9, Z(u)], -Math.PI / 2)
   for (const x of [700, 3340]) pijar(t, 2.8, 3.4, [X(x), y + 1.9, z1 - 0.012], Math.PI)
   berbingkai(t, 'lukisan-3', 1.0, 1.55, [X(3340), y + 1.7, z1 - 0.02], Math.PI)
   berbingkai(t, 'lukisan-3', 1.0, 1.4, [X(700), y + 1.7, z1 - 0.02], Math.PI)

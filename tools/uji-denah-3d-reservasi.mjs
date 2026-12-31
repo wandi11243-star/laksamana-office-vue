@@ -43,18 +43,18 @@ const kePeta = p => [p.x * R.M + R.PUSAT_X, p.z * R.M + R.DEPAN_Y]
 
 // ── what nothing may stand in: [name, x0, y0, x1, y1] in building units ───────
 const DINDING_KACA = [
-  ['dinding kaca', 3010, 40, 3020, 1450],
-  ['dinding kaca belakang', 3015, 1445, R.RUANG_KACA.kanan, 1455],
+  ['dinding kaca', 3010, 40, 3020, R.RUANG_KACA.belakang],
+  ['dinding kaca belakang', 3015, R.RUANG_KACA.belakang - 5, R.RUANG_KACA.kanan, R.RUANG_KACA.belakang + 5],
 ]
 const TERLARANG = {
   1: [...R.HALANGAN, ['stage', R.PANGGUNG.x, 0, R.PANGGUNG.x + R.PANGGUNG.w, R.PANGGUNG.y + R.PANGGUNG.h], ...DINDING_KACA],
   2: [
     ['void', R.BALKON.kiri, 0, R.BALKON.kanan, R.BALKON.belakang],
-    ['lubang tangga kiri', -150, 1830, 64, 2233], ['lubang tangga kanan', ...R.LUBANG_TANGGA_KANAN],
+    ['lubang tangga kiri', R.TANGGA_KIRI[0], R.TANGGA_KIRI[1], R.TANGGA_KIRI[2] + 4, R.TANGGA_KIRI[3] + 8], ['lubang tangga kanan', ...R.LUBANG_TANGGA_KANAN],
     ['operator', R.OPERATOR_L2.kiri, R.OPERATOR_L2.depan, R.OPERATOR_L2.kanan, R.GEDUNG.belakang],
   ],
 }
-const BATAS = { 1: [-150, 40, R.GEDUNG.kanan, 2276], 2: [-150, 40, R.GEDUNG.kanan, R.GEDUNG.belakang] }
+const BATAS = { 1: [-150, 40, R.GEDUNG.kanan, R.GEDUNG.dinding], 2: [-150, 40, R.GEDUNG.kanan, R.GEDUNG.belakang] }
 
 /** Everything wrong with one arrangement, as readable lines. */
 function periksa(s, lt1, lt2) {
@@ -151,12 +151,12 @@ for (const [nama, s] of [['Weekday', hariKerja], ['Weekend', akhirPekan]]) {
     const m = mj(s, '1', `VIP ${n}`)
     return x > R.RUANG_KACA.kiri && x < R.RUANG_KACA.kanan && y < R.RUANG_KACA.belakang && m.kursi.length === 6 && m.kursi.every(k => k.jenis === 'kuning')
   }))
-  cek(`${nama}: baris 1–9 di bangku dinding`, Array.from({ length: 9 }, (_, i) => mj(s, '1', `${i + 1}`)).every(m => dekat(kePeta(m)[1], 2130, 0.5) && m.kursi.filter(k => k.jenis === 'bangku-dinding').length === 3 && m.kursi.filter(k => k.jenis === 'jati-lengan').length === 2))
+  cek(`${nama}: baris 1–9 di bangku dinding`, Array.from({ length: 9 }, (_, i) => mj(s, '1', `${i + 1}`)).every(m => dekat(kePeta(m)[1], 1884, 0.5) && m.kursi.filter(k => k.jenis === 'bangku-dinding').length === 3 && m.kursi.filter(k => k.jenis === 'jati-lengan').length === 2))
   cek(`${nama}: M1–M40 di pagar balkon, menghadap ke bawah`, s.meja.filter(m => /^M\d/.test(m.o.label)).length === 37 && s.meja.filter(m => /^M\d/.test(m.o.label)).every(m => m.jenis === 'bar' && m.kursi.length === 2 && m.kursi.every((k) => {
     const [x, y] = kePeta(k)
     const kiri = dekat(x, R.BALKON.kiri - 105, 1) && dekat(-Math.sin(k.arah), 1, 1e-6)
     const kanan = dekat(x, 3120, 1) && dekat(-Math.sin(k.arah), -1, 1e-6)
-    return kiri || kanan || (dekat(y, 2105, 1) && dekat(k.arah, 0))
+    return kiri || kanan || (dekat(y, 1859, 1) && dekat(k.arah, 0))
   })))
   cek(`${nama}: lantai 2 berdiri di balkon`, s.kursi.every(k => k.y === (k.o.floor === '2' ? R.LANTAI_2 : 0)))
 }
