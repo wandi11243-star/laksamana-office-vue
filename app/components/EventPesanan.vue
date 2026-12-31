@@ -327,9 +327,33 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
                 >
                   {{ belumMasuk(p) > 0 ? `Masuk ${angka(p.arrived)}/${angka(jumlahTiket(p))}` : 'Sudah masuk' }}
                 </AppStatus>
+                <AppStatus
+                  v-if="p.left"
+                  color="neutral"
+                  icon="i-lucide-log-out"
+                  size="sm"
+                  class="mt-1"
+                >
+                  Pulang {{ angka(p.left) }}/{{ angka(jumlahTiket(p)) }}
+                </AppStatus>
               </td>
               <td class="space-y-1.5 px-3 py-3 text-right">
                 <EventTandaiMasuk
+                  :pesanan="p"
+                  :event-id="eventId"
+                  :segarkan="sesudahUbah"
+                  size="sm"
+                  class="whitespace-nowrap"
+                />
+                <EventTamuPulang
+                  :pesanan="p"
+                  :event-id="eventId"
+                  :segarkan="sesudahUbah"
+                  size="sm"
+                  class="whitespace-nowrap"
+                />
+                <EventTamuPulang
+                  balik
                   :pesanan="p"
                   :event-id="eventId"
                   :segarkan="sesudahUbah"
@@ -437,9 +461,31 @@ const belumMasuk = (p: PesananTiket) => jumlahTiket(p) - (p.arrived ?? 0)
             >
               {{ belumMasuk(p) > 0 ? `Masuk ${angka(p.arrived)}/${angka(jumlahTiket(p))}` : 'Sudah masuk' }}
             </AppStatus>
+            <AppStatus
+              v-if="p.left"
+              color="neutral"
+              icon="i-lucide-log-out"
+              size="sm"
+              class="justify-self-start"
+            >
+              Pulang {{ angka(p.left) }}/{{ angka(jumlahTiket(p)) }}
+            </AppStatus>
           </div>
           <div class="grid gap-2">
             <EventTandaiMasuk
+              :pesanan="p"
+              :event-id="eventId"
+              :segarkan="sesudahUbah"
+              class="min-h-11 justify-center"
+            />
+            <EventTamuPulang
+              :pesanan="p"
+              :event-id="eventId"
+              :segarkan="sesudahUbah"
+              class="min-h-11 justify-center"
+            />
+            <EventTamuPulang
+              balik
               :pesanan="p"
               :event-id="eventId"
               :segarkan="sesudahUbah"

@@ -51,7 +51,7 @@ const AKSI: Record<string, string> = {
   booked: 'Pesanan dibuat', dp: 'Terima DP', paid: 'Lunas', arrived: 'Tamu masuk', moved: 'Pindah kursi',
   seats_added: 'Kursi ditambah', exchanged: 'Tiket ditukar', contact_corrected: 'Data pesanan diubah', price_corrected: 'Harga diubah', payment_corrected: 'Pembayaran diubah',
   payment_voided: 'Pembayaran dihapus', removed: 'Pesanan dihapus', cancelled: 'Dibatalkan', dp_forfeited: 'Dibatalkan, DP hangus',
-  arrival_undone: 'Tamu masuk dibatalkan', restored: 'Pesanan dipulihkan', seats_removed: 'Tambahan dibatalkan', places_removed: 'Kursi dihapus',
+  arrival_undone: 'Tamu masuk dibatalkan', left: 'Tamu pulang', came_back: 'Tamu masuk lagi', restored: 'Pesanan dipulihkan', seats_removed: 'Tambahan dibatalkan', places_removed: 'Kursi dihapus',
   refunded: 'Direfund', proof_added: 'Bukti bayar diunggah', proof_removed: 'Bukti bayar dihapus',
 }
 export const labelAksi = (a: string) => AKSI[a] ?? a
@@ -72,6 +72,7 @@ export interface BookingDenah {
   additions?: TambahanTiket[]
   tickets?: number
   arrived?: number
+  left?: number
   id: string
   name: string
   phone: string
@@ -305,7 +306,9 @@ export function ukuranDenah(objek: ObjekDenah[]) {
 
 /** One order as the booking sheet and the order list show it. */
 /** Places not drawn on the plan: `price` is for all `qty` of them, 0 = free. */
-export interface KursiEkstra { line: number, note: string, qty: number, price: number, tier: string, meja: string, floor: string }
+export interface KursiEkstra { line: number, note: string, qty: number, price: number, tier: string, meja: string, floor: string, left?: boolean }
+/** Guests of an order who can go home, or come back. */
+export interface TamuPulang { seats: { id: string, label: string, meja: string, floor: string }[], standing: number, extras: KursiEkstra[] }
 /** Its note, unless that only repeats the table's name. */
 export function catatanEkstra(e: KursiEkstra) {
   return [e.meja, `meja ${e.meja}`, namaMeja(e.meja)].some(n => n.toLowerCase() === e.note.toLowerCase()) ? '' : e.note
@@ -355,6 +358,8 @@ export interface PesananTiket {
   promo?: string
   /** tickets of this order already scanned in at the door */
   arrived?: number
+  /** of those, how many went home: their places are open again */
+  left?: number
   tickets?: number
   id: string
   name: string
@@ -372,7 +377,8 @@ export interface PesananTiket {
   paid: number
   remaining: number
   payments: PembayaranTiket[]
-  seats: { id: string, label: string, floor: string, meja?: string }[]
+  /** `left`: the guests of that chair went home; it has no id any more */
+  seats: { id: string, label: string, floor: string, meja?: string, left?: boolean }[]
   /** false = online shop or the old sales form: read only here */
   box_office: boolean
   ref?: string

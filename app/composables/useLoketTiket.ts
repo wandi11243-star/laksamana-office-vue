@@ -1,6 +1,6 @@
 // The office ticket counter (laksamana-api docs/api/event.md "Box office").
 import type { Envelope } from '~/composables/useApi'
-import type { DenahTiket, OrderLoket, PerbaruanDenah, PesananTiket, RekapTiket, TemplatDenah, TiketPesanan } from '~/utils/event-denah'
+import type { DenahTiket, OrderLoket, PerbaruanDenah, PesananTiket, RekapTiket, TamuPulang, TemplatDenah, TiketPesanan } from '~/utils/event-denah'
 
 export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
   const api = useApi()
@@ -38,6 +38,9 @@ export function useLoketTiket(eventId: MaybeRefOrGetter<string>) {
     simpanPromo: (promos: unknown[]) => api(`${acara()}/promos`, { method: 'PUT', body: { promos } }),
     masuk: (orderId: string, arrived: number) => kirim<{ arrived: number, tickets: number }>(`/event/bookings/${orderId}/arrivals`, { arrived }),
     batalMasuk: (orderId: string, arrived: number) => kirim<{ arrived: number, tickets: number }>(`/event/bookings/${orderId}/arrivals/undo`, { arrived }),
+    tamuPulang: (orderId: string) => api<Envelope<{ leave: TamuPulang, back: TamuPulang }>>(`/event/bookings/${orderId}/departures`).then(r => r.data),
+    pulang: (orderId: string, body: Record<string, unknown>) => kirim<{ left: number, tickets: number }>(`/event/bookings/${orderId}/departures`, body),
+    masukLagi: (orderId: string, body: Record<string, unknown>) => kirim<{ left: number, tickets: number }>(`/event/bookings/${orderId}/departures/undo`, body),
     hapusKursi: (orderId: string, body: Record<string, unknown>) => kirim(`/event/bookings/${orderId}/seats/remove`, body),
     mejaEkstra: (orderId: string, line: number, meja: string, floor: string) => kirim(`/event/bookings/${orderId}/extras/table`, { line, meja, floor }),
     batalTambah: (orderId: string, key: string) => kirim(`/event/bookings/${orderId}/seats/undo`, { key }),
