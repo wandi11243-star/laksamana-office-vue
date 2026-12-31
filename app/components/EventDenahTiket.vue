@@ -141,7 +141,7 @@ function tekanKursi(k: ObjekDenah) {
   }
   else if (k.order_id && bookingById.value.has(k.order_id)) bukaBooking(k.order_id)
   else if (k.status === 'locked') lihatKunci.value = k
-  else toast.add({ title: `Kursi ${k.label}: ${STATUS_KURSI[k.status!].label}.` })
+  else toast.add({ title: `Kursi ${k.label}: ${STATUS_KURSI[k.status!].label}.`, actions: bisa3d.value ? [{ label: 'View', icon: 'i-lucide-eye', color: 'neutral', variant: 'outline', onClick: () => void viewKursi([k.id]) }] : undefined })
 }
 /** An empty table picks all its seats; a used one first shows who sits there. */
 function tekanMeja(kursi: ObjekDenah[]) {
@@ -213,6 +213,27 @@ function view() {
   muat3d.value = true
   viewBuka.value = true
 }
+/** Seats only looked from (an order, a lock, a table): a guest who paid sees the stage from their seat again. */
+const lihatSaja = ref<string[]>()
+async function viewKursi(ids: string[]) {
+  if (!bisa3d.value || !ids.length) return
+  lihatBooking.value = ''
+  lihatKunci.value = undefined
+  lihatMeja.value = undefined
+  lihatSaja.value = ids
+  if (!mode3d.value) {
+    muat3d.value = true
+    viewBuka.value = true
+    return
+  }
+  await nextTick()
+  tiga.value?.lihat()
+  // the hall was not ready yet: nothing was opened, so the picked seats keep "View"
+  if (!tiga.value?.sedangView) lihatSaja.value = undefined
+}
+watch(viewBuka, (b) => {
+  if (!b) lihatSaja.value = undefined
+})
 // get the hall ready once the crew stops clicking: building it takes a moment, and must not hold up the next click
 let siapkan: ReturnType<typeof setTimeout> | undefined
 watch(() => dipilih.value.size, (n) => {
@@ -702,6 +723,7 @@ async function sesudahDenah() {
             :kelas="data!.classes"
             :area="saring.area"
             :boleh-pilih="bolehUbah"
+            :lihat-saja="lihatSaja"
             @kursi="tekanKursi"
             @meja="tekanMeja"
             @reguler="jualReguler"
@@ -709,6 +731,7 @@ async function sesudahDenah() {
             @booking="bukaForm('kursi')"
             @ke2d="tampilanDenah = '2d'"
             @hilang="muat3d = false"
+            @berdiri="lihatSaja = undefined"
           >
             <template #pilihan>
               <span
@@ -1090,8 +1113,10 @@ async function sesudahDenah() {
       :pesanan="pesanan"
       :event-id="eventId"
       :boleh-ubah="bolehUbah"
+      :bisa-view="bisa3d"
       @tutup="lihatBooking = ''"
       @selesai="sesudahUbah"
+      @view="viewKursi"
     />
 
     <EventTambahKursi
@@ -1207,6 +1232,16 @@ async function sesudahDenah() {
       </ul>
       <template #footer>
         <UButton
+          v-if="bisa3d && kursiMeja.length"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-eye"
+          class="min-h-11"
+          @click="viewKursi(kursiMeja.map(k => k.id))"
+        >
+          View
+        </UButton>
+        <UButton
           v-if="bolehUbah && kosongMeja.length"
           color="primary"
           class="min-h-11"
@@ -1249,6 +1284,15 @@ async function sesudahDenah() {
           @click="bukaKunci"
         >
           Buka kunci
+        </UButton>
+        <UButton
+          v-if="bisa3d && lihatKunci"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-eye"
+          @click="viewKursi([lihatKunci.id])"
+        >
+          View
         </UButton>
         <UButton
           color="neutral"

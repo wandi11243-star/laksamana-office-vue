@@ -3,6 +3,8 @@
   picks a seat and the camera stays put, so a busy counter can pick many in a
   row; "View" shows the stage from the picked seats. Double-click a table for all
   its free seats, light up one status, or let the camera find a free seat.
+  With `lihatSaja` "View" shows the stage from seats that are already taken
+  (an order, a lock, a table) and offers nothing to book.
 
   With `view` it serves the 2D plan instead: it waits out of sight until
   `terbuka`, then dives from the seat on the plan down into it while the plan
@@ -40,6 +42,8 @@ const props = defineProps<{
   view?: boolean
   /** with `view`: where the 2D plan shows a seat on screen */
   letak?: (id: string) => { x: number, y: number, px: number } | undefined
+  /** "View" from these seats instead of the picked ones, only to look: a guest who paid sees their seat again */
+  lihatSaja?: string[]
 }>()
 const emit = defineEmits<{
   /** a tap that means the same as on the 2D plan */
@@ -53,6 +57,8 @@ const emit = defineEmits<{
   ke2d: []
   /** the graphics card let go of a scene nobody is looking at */
   hilang: []
+  /** out of the seat again, whichever way */
+  berdiri: []
 }>()
 const lantai = defineModel<string>('lantai', { required: true })
 const status = defineModel<SaringStatus>('status', { required: true })
@@ -102,9 +108,13 @@ const kartu = computed(() => {
     ],
   }
 })
-/** The picked seats, in the order they were picked: "View" walks along them. */
-const pilihan = computed(() => (versi.value, [...props.dipilih].flatMap(id => adegan?.kursi(id) ?? [])))
+/** Only looking from seats that are not being picked: nothing to book from there. */
+const hanyaLihat = computed(() => Boolean(props.lihatSaja?.length))
+/** The picked seats, in the order they were picked, or the ones only looked from: "View" walks along them. */
+const pilihan = computed(() => (versi.value, (hanyaLihat.value ? props.lihatSaja! : [...props.dipilih]).flatMap(id => adegan?.kursi(id) ?? [])))
 const urutan = computed(() => pilihan.value.findIndex(k => k.o.id === duduk.value?.o.id))
+/** Where "View" starts: the seat picked last, or the first of an order. */
+const awal = () => (hanyaLihat.value ? pilihan.value[0] : pilihan.value.at(-1))
 
 function dudukDi(k: KursiRuang) {
   if (!adegan) return
@@ -114,10 +124,11 @@ function dudukDi(k: KursiRuang) {
   duduk.value = k
   return adegan.duduk(k)
 }
-/** "View": the stage from the seat picked last. */
+/** "View": the stage from the seat picked last, or from the first seat only looked from. */
 function lihat() {
-  const k = pilihan.value.at(-1)
-  if (!k || duduk.value) return
+  const k = awal()
+  // only looking may start over from another order while still in a seat
+  if (!k || (duduk.value && !hanyaLihat.value)) return
   setelanBuka.value = false
   kotak.value?.scrollIntoView({ block: 'nearest', behavior: gerak.value === 'reduce' ? 'auto' : 'smooth' })
   dudukDi(k)
@@ -144,6 +155,10 @@ function lepasKursi() {
   if (lain) dudukDi(lain)
   else berdiri()
 }
+
+watch(duduk, (k, lama) => {
+  if (!k && lama) emit('berdiri')
+})
 
 // ── clicks ──
 function klikKursi(k: KursiRuang) {
@@ -282,7 +297,7 @@ async function bukaView() {
   await nextTick()
   adegan.ukuran()
   samakan()
-  const k = pilihan.value.at(-1)
+  const k = awal()
   if (!k) return void tutupView()
   sampai.value = false
   adegan.mulaiDari(k, adegan.atasKursi(k, props.letak?.(k.o.id)))
@@ -543,13 +558,16 @@ defineExpose({
           </div>
         </dl>
         <p
-          v-if="!kartu.kosong"
+          v-if="!kartu.kosong && !hanyaLihat"
           class="text-sm font-semibold text-error"
           role="status"
         >
           Kursi ini baru saja terisi. Pilih kursi lain.
         </p>
-        <div class="flex gap-1.5 sm:gap-2">
+        <div
+          v-if="!hanyaLihat || pilihan.length > 1"
+          class="flex gap-1.5 sm:gap-2"
+        >
           <template v-if="urutan >= 0">
             <template v-if="pilihan.length > 1">
               <UButton
@@ -557,7 +575,7 @@ defineExpose({
                 variant="outline"
                 icon="i-lucide-chevron-left"
                 class="size-11 shrink-0 justify-center"
-                aria-label="Kursi pilihan sebelumnya"
+                :aria-label="hanyaLihat ? 'Kursi sebelumnya' : 'Kursi pilihan sebelumnya'"
                 @click="geserKursi(-1)"
               />
               <UButton
@@ -565,25 +583,27 @@ defineExpose({
                 variant="outline"
                 icon="i-lucide-chevron-right"
                 class="size-11 shrink-0 justify-center"
-                aria-label="Kursi pilihan berikutnya"
+                :aria-label="hanyaLihat ? 'Kursi berikutnya' : 'Kursi pilihan berikutnya'"
                 @click="geserKursi(1)"
               />
             </template>
-            <UButton
-              color="neutral"
-              variant="outline"
-              class="min-h-11 flex-1 justify-center px-1.5 text-xs whitespace-nowrap sm:px-3 sm:text-sm"
-              @click="lepasKursi"
-            >
-              Lepas kursi
-            </UButton>
-            <UButton
-              color="primary"
-              class="min-h-11 flex-1 justify-center px-1.5 text-xs whitespace-nowrap sm:px-3 sm:text-sm"
-              @click="emit('booking')"
-            >
-              {{ pilihan.length > 1 ? `Booking ${angka(pilihan.length)} kursi` : 'Booking' }}
-            </UButton>
+            <template v-if="!hanyaLihat">
+              <UButton
+                color="neutral"
+                variant="outline"
+                class="min-h-11 flex-1 justify-center px-1.5 text-xs whitespace-nowrap sm:px-3 sm:text-sm"
+                @click="lepasKursi"
+              >
+                Lepas kursi
+              </UButton>
+              <UButton
+                color="primary"
+                class="min-h-11 flex-1 justify-center px-1.5 text-xs whitespace-nowrap sm:px-3 sm:text-sm"
+                @click="emit('booking')"
+              >
+                {{ pilihan.length > 1 ? `Booking ${angka(pilihan.length)} kursi` : 'Booking' }}
+              </UButton>
+            </template>
           </template>
           <UButton
             v-else-if="kartu.kosong && bolehPilih"

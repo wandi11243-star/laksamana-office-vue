@@ -27,7 +27,7 @@ import { kunciModel, modelKursi } from './model-kursi'
 import { susunMeja } from './model-meja'
 import type { Kotak } from './panggung'
 import { kepalaLampu } from './panggung'
-import { TINGGI_MATA, TITIK_PANDANG } from './pandangan'
+import { TITIK_PANDANG, tinggiMata } from './pandangan'
 import type { JenisKursi, KursiRuang, MejaRuang, Susunan } from './perabot'
 import { rentangBangku, susunDenah } from './perabot'
 import { GEDUNG, PANGGUNG, diRuangKaca, keX, keZ, panggungDenah, tinggiLantai } from './ruang'
@@ -578,7 +578,7 @@ export class Adegan {
 
   /** Sit down in a seat and look at the stage. */
   duduk(k: KursiRuang): Promise<void> {
-    const mata = new Vector3(k.x, k.y + TINGGI_MATA, k.z)
+    const mata = new Vector3(k.x, k.y + tinggiMata(k), k.z)
     const ke = new Vector3(TITIK_PANDANG.x, TITIK_PANDANG.y, TITIK_PANDANG.z).sub(mata)
     this.gantiSuasana = { ke: 'kursi', saat: 0.72 }
     this.minta()

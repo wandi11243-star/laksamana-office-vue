@@ -234,6 +234,12 @@ cek('panggung lebih lebar dilihat dari tengah', pt.lebar > ps.lebar, `${pt.lebar
 
 const diSamping = V.pandanganKursi(s.kursi.find(k => k.o.floor === '1' && k.o.label === '39'))
 cek('kursi tepat di samping stage tidak ditulis sempit', diSamping.lebar > 30, String(diSamping.lebar))
+// the owner (31 Dec 2026): from the single seats at the rail of Lantai 2 the guest looks as if standing
+const pagar = s.kursi.filter(k => k.o.floor === '2' && !k.o.meja)
+cek('kursi satuan Lantai 2 (Regular+): mata setinggi orang berdiri', pagar.length === 83 && pagar.every(k => V.tinggiMata(k) === V.TINGGI_MATA_BERDIRI) && V.TINGGI_MATA_BERDIRI > V.TINGGI_MATA + 0.3, String(pagar.length))
+// the house plan has no table seats on Lantai 2 (an event adds them): one stands in for 51-87
+const dudukL1 = s.kursi.filter(k => k.o.floor === '1').every(k => V.tinggiMata(k) === V.TINGGI_MATA)
+cek('kursi di meja (Lantai 1 dan meja 51-87 Lantai 2) tetap setinggi orang duduk', dudukL1 && V.tinggiMata({ o: { floor: '2', meja: '51' } }) === V.TINGGI_MATA)
 
 // ── finding a free seat ──────────────────────────────────────────────────────
 const isi = (id, status) => ({ ...denah.find(o => o.id === id), status })
