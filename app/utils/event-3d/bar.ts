@@ -267,8 +267,9 @@ export function sisiKiri(t: Tumpukan) {
   t.kotak('neon', DINDING + 0.01, 2.5, Z(1400), DINDING + 0.05, 2.82, Z(1580))
   t.kotak('pink', DINDING + 0.005, 2.46, Z(1396), DINDING + 0.03, 2.86, Z(1584))
   pijar(t, 4.2, 2.6, [DINDING + 0.02, 2.1, Z(1490)], Math.PI / 2)
-  // the pink cabinet with nine boxes and the wooden totem beside the column
-  t.di(X(432), 0, Z(1238), 0, () => {
+  // the pink cabinet with nine boxes beside the column, the wooden totem behind them: at the end of
+  // the row of tables 41, R2, R1 … that runs straight to it (owner's photo, 31 Dec 2026)
+  t.di(X(432), 0, Z(1182), 0, () => {
     t.kotak('pink', -0.2, 0, -0.45, 0.2, 1.85, 0.45)
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) t.kotak('plastik', 0.2, 0.62 + i * 0.38, -0.39 + j * 0.27, 0.206, 0.94 + i * 0.38, -0.16 + j * 0.27)
     for (const z of [-0.4, 0.34]) t.kotak('pink', -0.06, 1.85, z, 0.06, 2.42, z + 0.06)

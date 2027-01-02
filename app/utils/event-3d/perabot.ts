@@ -114,6 +114,19 @@ function dariNama(meja: ObjekDenah, jumlahKursi: number): { meja: JenisMeja, kur
 }
 export const jenisMeja = (meja: ObjekDenah, jumlahKursi: number): JenisMeja => aturan(meja, jumlahKursi).meja
 
+/**
+ * The furniture a table stands with now, and what its name alone gives (`bawaan`), for the plan
+ * editor: it shows the real type instead of "automatic" and keeps a pick equal to the default empty,
+ * so the name still rules that table. `dinding`: rows 1–8 left alone sit on the bench along the wall.
+ */
+export function perabotMeja(meja: ObjekDenah, jumlahKursi: number) {
+  const mejaBawaan = dariNama(meja, jumlahKursi).meja
+  const kursiBawaan = aturan({ ...meja, jenis_kursi: '' }, jumlahKursi).kursi
+  const kini = aturan(meja, jumlahKursi)
+  const dinding = !meja.jenis_meja && !meja.jenis_kursi && meja.floor === '1' && BARIS_DINDING.test(meja.label.trim())
+  return { meja: kini.meja, kursi: kini.kursi, mejaBawaan, kursiBawaan, dinding }
+}
+
 /** The turn that makes a chair look along (dx, dz). */
 export const arahKe = (dx: number, dz: number) => Math.atan2(-dx, -dz)
 
