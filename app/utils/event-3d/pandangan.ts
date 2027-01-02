@@ -7,6 +7,22 @@ import { PANGGUNG, TINGGI_PANGGUNG, keX, keZ } from './ruang'
 
 /** Eye level of someone sitting, above the floor of the chair. */
 export const TINGGI_MATA = 1.2
+/**
+ * Eye level of someone standing. The single seats along the rail of Lantai 2 (Regular+) see the stage
+ * as a guest standing at the rail does, over the counter (owner, 31 Dec 2026).
+ */
+export const TINGGI_MATA_BERDIRI = 1.6
+/**
+ * Seen from behind the rail seats of Lantai 2, the counter and the rail hide the front of the hall, so the camera goes
+ * up until they drop out of the view (owner, 31 Dec 2026): the rail seats that face the stage, and the numbered seats
+ * at Regular tables 51–87 that plans of 30–31 Dec 2026 still carry, which all stand behind a rail.
+ */
+export const TINGGI_MATA_BELAKANG = 2
+/** How high the eyes are in a seat: high behind the rails of Lantai 2, standing at its side rails, sitting on Lantai 1. */
+export function tinggiMata(k: Pick<KursiRuang, 'o' | 'arah'>): number {
+  if (k.o.floor !== '2') return TINGGI_MATA
+  return k.o.meja || k.arah === 0 ? TINGGI_MATA_BELAKANG : TINGGI_MATA_BERDIRI
+}
 /** Lip of the stage: its two front corners and the middle, in metres. */
 const KIRI = keX(PANGGUNG.x)
 const KANAN = keX(PANGGUNG.x + PANGGUNG.w)

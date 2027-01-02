@@ -11,8 +11,20 @@ import type { BuktiBayar, JenisPesanan, KursiEkstra, PembayaranTiket, PesananTik
 import { manajemenEvent } from '~/utils/layar/event'
 import { rupiah } from '~/utils/format'
 
-const props = defineProps<{ pesanan?: PesananTiket, eventId: string, bolehUbah: boolean, langsungBayar?: boolean }>()
-const emit = defineEmits<{ tutup: [], selesai: [] }>()
+const props = defineProps<{
+  pesanan?: PesananTiket
+  eventId: string
+  bolehUbah: boolean
+  langsungBayar?: boolean
+  /** the plan can show the stage from a seat (3D) */
+  bisaView?: boolean
+}>()
+const emit = defineEmits<{
+  tutup: []
+  selesai: []
+  /** the stage from this order's seats, only to look */
+  view: [ids: string[]]
+}>()
 
 const toast = useToast()
 const loket = useLoketTiket(() => props.eventId)
@@ -152,6 +164,12 @@ const adaAksi = computed(() => langkah.value === 'refund' || langkah.value === '
   || (belum.value && props.bolehUbah && (langkah.value !== '' || !menunggu.value)))
 const bisaPindah = computed(() => props.bolehUbah && Boolean(props.pesanan?.seats.some(k => k.id))
   && (props.pesanan?.status === 'Paid' || belum.value))
+/** A guest who paid, or still has to, may see the stage from their seats again. */
+const kursiView = computed(() => (props.pesanan?.seats ?? []).filter(k => k.id)
+  .sort((a, b) => a.floor.localeCompare(b.floor) || a.label.localeCompare(b.label, 'id', { numeric: true }))
+  .map(k => k.id))
+const bisaLihat = computed(() => Boolean(props.bisaView) && kursiView.value.length > 0
+  && props.pesanan?.status !== 'Failed' && props.pesanan?.status !== 'Refunded')
 /** more seats for a group that grew; only orders the crew made */
 const bisaTambah = computed(() => props.bolehUbah && Boolean(props.pesanan?.box_office) && !menunggu.value
   && (props.pesanan?.status === 'Paid' || belum.value))
@@ -484,9 +502,19 @@ function batalkan() {
         />
 
         <div
-          v-if="wa || bisaPindah || bisaRefund || bolehKoreksi || pesanan.status === 'Paid' || (pesanan.box_office && bolehUbah)"
+          v-if="wa || bisaPindah || bisaRefund || bolehKoreksi || bisaLihat || pesanan.status === 'Paid' || (pesanan.box_office && bolehUbah)"
           class="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]"
         >
+          <UButton
+            v-if="bisaLihat"
+            color="neutral"
+            variant="soft"
+            icon="i-lucide-eye"
+            :class="KOTAK"
+            @click="emit('view', kursiView)"
+          >
+            View dari kursi
+          </UButton>
           <UButton
             v-if="pesanan.box_office && bolehUbah"
             color="neutral"

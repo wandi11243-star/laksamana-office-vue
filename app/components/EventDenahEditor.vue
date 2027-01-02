@@ -8,9 +8,9 @@ import { apiErrorMessage } from '~/composables/useApi'
 import { useLoketTiket } from '~/composables/useLoketTiket'
 import { STATUS_KURSI, bernama, titikWajik, ukuranDenah, urutArea, warnaArea } from '~/utils/event-denah'
 import type { DenahTiket } from '~/utils/event-denah'
-import { aturKursi, bertumpuk, kirimanDenah, kursiMejaIni, namaMejaBaru, nomorBerikut, tempatKosong, terpakai } from '~/utils/event-editor'
+import { aturKursi, bertumpuk, geserBersama, kirimanDenah, kursiMejaIni, namaMejaBaru, nomorBerikut, tempatKosong, terpakai } from '~/utils/event-editor'
 import type { Benda } from '~/utils/event-editor'
-import { PILIHAN_KURSI, PILIHAN_MEJA } from '~/utils/event-3d/perabot'
+import { PILIHAN_KURSI, PILIHAN_MEJA, perabotMeja } from '~/utils/event-3d/perabot'
 import { angka } from '~/utils/format'
 
 const MEJA = 'fill-seat-wood stroke-meja-kosong-ink'
@@ -60,45 +60,66 @@ const kotak = ref<HTMLElement>()
 // ── selection and dragging ──
 const pilih = ref('')
 const terpilih = computed(() => benda.value.find(o => o.kunci === pilih.value))
+/** Picked together with Shift (or Ctrl/⌘) and moved as one; `pilih` is the last of them. */
+const grup = ref<string[]>([])
+const banyak = computed(() => grup.value.length > 1)
+const isiGrup = computed(() => grup.value.flatMap(k => benda.value.filter(o => o.kunci === k)))
+// whatever picks one thing (a new table, a floor, an empty spot) starts the group over
+watch(pilih, (k) => {
+  if (!k) grup.value = []
+  else if (!grup.value.includes(k)) grup.value = [k]
+})
 watch(lantai, () => (pilih.value = ''))
 /** A table takes its chairs along. */
 const rombongan = (o: Benda) => (o.kind === 'table' ? [o, ...kursiMejaIni(benda.value, o)] : [o])
-function geser(o: Benda, dx: number, dy: number) {
-  const semua = rombongan(o)
-  const x = Math.max(dx, -Math.min(...semua.map(b => b.x)))
-  const y = Math.max(dy, -Math.min(...semua.map(b => b.y)))
-  for (const b of semua) Object.assign(b, { x: b.x + x, y: b.y + y })
-}
+const geser = (o: Benda, dx: number, dy: number) => geserBersama(benda.value, [o.kunci], dx, dy)
 function tombolGeser(dx: number, dy: number) {
-  const o = terpilih.value
-  if (!o) return
+  if (!grup.value.length) return
   catat()
-  geser(o, dx, dy)
+  geserBersama(benda.value, grup.value, dx, dy)
+}
+function lepasGrup() {
+  grup.value = pilih.value ? [pilih.value] : []
 }
 
-let seret: { kunci: string, x: number, y: number, mulai: boolean } | null = null
+let seret: { kunci: string, x: number, y: number, mulai: boolean, sendiri: boolean } | null = null
 function tekan(o: Benda, e: PointerEvent) {
+  let sendiri = false
+  if (e.shiftKey || e.ctrlKey || e.metaKey) {
+    // into the group, or out of it again
+    if (grup.value.includes(o.kunci) && banyak.value) {
+      grup.value = grup.value.filter(k => k !== o.kunci)
+      if (pilih.value === o.kunci) pilih.value = grup.value.at(-1)!
+      return
+    }
+    grup.value = [...grup.value.filter(k => k !== o.kunci), o.kunci]
+  }
+  // pressed on one of the group: it stays together to be dragged, a plain click picks only this one
+  else if (grup.value.includes(o.kunci)) sendiri = banyak.value
+  else grup.value = [o.kunci]
   pilih.value = o.kunci
   // dragging is for a mouse; on a touch screen the finger pans and the arrows move
   if (e.pointerType !== 'mouse') return
   e.preventDefault()
-  seret = { kunci: o.kunci, x: e.clientX, y: e.clientY, mulai: false }
+  seret = { kunci: o.kunci, x: e.clientX, y: e.clientY, mulai: false, sendiri }
 }
 function tarik(e: PointerEvent) {
   if (!seret) return
   const dx = Math.round((e.clientX - seret.x) / skala.value / 5) * 5
   const dy = Math.round((e.clientY - seret.y) / skala.value / 5) * 5
-  const o = benda.value.find(b => b.kunci === seret!.kunci)
-  if (!o || (!dx && !dy)) return
+  if (!dx && !dy) return
   if (!seret.mulai) {
     catat()
     seret.mulai = true
   }
-  geser(o, dx, dy)
+  geserBersama(benda.value, grup.value, dx, dy)
   seret.x += dx * skala.value
   seret.y += dy * skala.value
 }
-const lepas = () => (seret = null)
+function lepas() {
+  if (seret?.sendiri && !seret.mulai) grup.value = [seret.kunci]
+  seret = null
+}
 onMounted(() => window.addEventListener('pointerup', lepas))
 onBeforeUnmount(() => window.removeEventListener('pointerup', lepas))
 
@@ -135,15 +156,20 @@ function ubahKelas(id: string) {
 
 // an older API drops these two fields on save, so they stay shut until it sends them
 const bisaPerabot = computed(() => props.denah.objects.some(o => o.kind === 'table' && o.jenis_meja !== undefined))
-// USelect takes no empty value
-const OTOMATIS = 'otomatis'
-const pilihanMeja = [{ value: OTOMATIS, label: 'Otomatis (dari nama)' }, ...PILIHAN_MEJA]
-const pilihanKursi = [{ value: OTOMATIS, label: 'Ikut meja' }, ...PILIHAN_KURSI]
+// the lists show the type the table really has; the one its name gives is marked, and picking it
+// stores nothing, so the name keeps ruling that table (and rows 1–8 keep their wall bench)
+const perabot = computed(() => (terpilih.value?.kind === 'table' ? perabotMeja(terpilih.value, kursiTerpilih.value.length) : undefined))
+const pilihanMeja = computed(() => PILIHAN_MEJA.map(p => ({ ...p, label: p.value === perabot.value?.mejaBawaan ? `${p.label} (bawaan)` : p.label })))
+const pilihanKursi = computed(() => PILIHAN_KURSI.map(p => ({
+  ...p,
+  label: p.value === perabot.value?.kursiBawaan ? `${p.label} (${perabot.value.dinding ? 'bawaan, + bangku dinding' : 'bawaan'})` : p.label,
+})))
 function ubahPerabot(kunci: 'jenis_meja' | 'jenis_kursi', nilai: string) {
   const o = terpilih.value
   if (!o) return
+  const bawaan = kunci === 'jenis_meja' ? perabot.value?.mejaBawaan : perabot.value?.kursiBawaan
   catat()
-  o[kunci] = nilai === OTOMATIS ? '' : nilai
+  o[kunci] = nilai === bawaan ? '' : nilai
 }
 
 /** Back to what the name says, table and chairs in one step. */
@@ -333,7 +359,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
             :viewBox="`0 0 ${ukuran.w} ${ukuran.h}`"
             class="block select-none"
             @pointermove="tarik"
-            @click.self="pilih = ''"
+            @click.self="(e: MouseEvent) => { if (!e.shiftKey && !e.ctrlKey && !e.metaKey) pilih = '' }"
           >
             <g
               v-for="o in gambar"
@@ -344,7 +370,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
               :stroke-dasharray="o.kind === 'table' && o.nonaktif ? '8 6' : undefined"
               :aria-label="`${o.kind === 'seat' ? 'Kursi' : o.kind === 'table' ? 'Meja' : 'Area'} ${o.label}${o.kind === 'table' && o.nonaktif ? ', nonaktif' : ''}`"
               @pointerdown="tekan(o, $event)"
-              @click="pilih = o.kunci"
             >
               <ellipse
                 v-if="o.shape === 'circle' || o.kind === 'seat'"
@@ -372,7 +397,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                 :stroke-width="tumpuk.has(o.kunci) ? 4 : 2"
               />
               <ellipse
-                v-if="pilih === o.kunci"
+                v-if="grup.includes(o.kunci)"
                 :cx="o.x + o.w / 2"
                 :cy="o.y + o.h / 2"
                 :rx="o.w / 2 + 6"
@@ -407,8 +432,49 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
             v-if="!terpilih"
             class="text-muted"
           >
-            Ketuk meja, kursi, atau area untuk mengubahnya. Di laptop bisa langsung diseret.
+            Ketuk meja, kursi, atau area untuk mengubahnya. Di laptop bisa langsung diseret. Tahan Shift sambil klik untuk memilih beberapa sekaligus, lalu seret salah satunya.
           </p>
+          <div
+            v-else-if="banyak"
+            class="grid gap-3"
+          >
+            <div>
+              <p class="font-semibold text-highlighted num">
+                {{ angka(grup.length) }} dipilih
+              </p>
+              <p class="text-muted">
+                {{ isiGrup.map(o => `${o.kind === 'seat' ? 'Kursi' : o.kind === 'table' ? 'Meja' : 'Area'} ${o.label}`).join(', ') }}
+              </p>
+            </div>
+            <p class="text-xs text-muted">
+              Seret salah satunya atau pakai tombol panah: semuanya ikut pindah, kursinya juga. Shift + klik sekali lagi untuk melepas satu.
+            </p>
+            <div>
+              <p class="mb-1 text-xs text-muted">
+                Geser
+              </p>
+              <div class="flex gap-2">
+                <UButton
+                  v-for="a in ([['left', -10, 0, 'kiri'], ['up', 0, -10, 'atas'], ['down', 0, 10, 'bawah'], ['right', 10, 0, 'kanan']] as const)"
+                  :key="a[0]"
+                  color="neutral"
+                  variant="outline"
+                  :icon="`i-lucide-arrow-${a[0]}`"
+                  :aria-label="`Geser semua ke ${a[3]}`"
+                  class="size-11 justify-center"
+                  @click="tombolGeser(a[1], a[2])"
+                />
+              </div>
+            </div>
+            <UButton
+              color="neutral"
+              variant="outline"
+              class="min-h-11 justify-self-start"
+              @click="lepasGrup"
+            >
+              Pilih satu saja
+            </UButton>
+          </div>
           <div
             v-else
             :key="terpilih.kunci"
@@ -454,7 +520,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
                 :help="bisaPerabot ? undefined : 'Belum bisa dipakai: server API belum diperbarui.'"
               >
                 <USelect
-                  :model-value="terpilih.jenis_meja || OTOMATIS"
+                  :model-value="perabot?.meja"
                   :items="pilihanMeja"
                   :disabled="!bisaPerabot"
                   class="w-full"
@@ -463,7 +529,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', tahan))
               </UFormField>
               <UFormField label="Jenis kursi (3D)">
                 <USelect
-                  :model-value="terpilih.jenis_kursi || OTOMATIS"
+                  :model-value="perabot?.kursi"
                   :items="pilihanKursi"
                   :disabled="!bisaPerabot"
                   class="w-full"
