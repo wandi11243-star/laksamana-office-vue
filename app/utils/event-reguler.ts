@@ -6,7 +6,6 @@
 //
 // Pure: the caller saves the plan and the quota.
 import type { ObjekDenah } from '~/utils/event-denah'
-import { keX, keZ, titikPeta } from '~/utils/event-3d/ruang'
 
 /** The second class that plans of 30–31 Dec 2026 got for numbered Regular seats; merged back by `gabungReguler`. */
 export const KELAS_REGULER_MEJA = 'Regular (meja)'
@@ -22,28 +21,21 @@ const KIRI_KANAN: readonly Titik[] = [[-66, -28], [66, -28], [-66, 28], [66, 28]
 const MEJA_6 = { w: 90, h: 50 }
 const BERDUA: readonly Titik[] = [[-(MEJA_6.w / 2 + 26), 0], [MEJA_6.w / 2 + 26, 0]]
 
-/** A spot of the hall in Lantai 1 units (cm, as in 3D) → the Lantai 2 drawing, a tenth rounded. */
-function diDenah(x: number, y: number) {
-  const [a, b] = titikPeta('2', keX(x), keZ(y))
-  return { x: Math.round(a * 10) / 10, y: Math.round(b * 10) / 10 }
-}
-
 /**
- * The back rooms, laid out in the hall (Lantai 1 units) after the owner's photos (30 Dec 2026), so their rows
- * stay straight in 3D and on the drawing alike:
- * - left, 61–69 where the crew put them in Ubah denah (30 Dec 2026, middles in drawing units): 69, 61 and 62
- *   behind the stairs, then 63–68 two tables a column on to the operator;
- * - right, along the back wall: 81–87 alike, 87 as 86, from the operator to the right wall.
+ * The back rooms, where the crew laid them out in Ubah denah (31 Dec 2026), middles in drawing units:
+ * - left, 61–69: 69, 61 and 62 behind the stairs, then 63–68 two tables a column on to the operator;
+ * - right, 81–86 along the back wall from the operator to the right wall, 87 in front of 86, 20 back from where the
+ *   crew put it so its chairs keep clear of the right stairs' rail (31 Dec 2026).
  */
-const TENGAH_6: readonly Titik[] = [[200, 1662], [200, 1714], [522, 1642], [517, 1699], [849, 1642], [849, 1694], [1216, 1642], [1216, 1694], [202, 1607]]
-const BARIS_8 = { x0: 2028, x1: 3322, y: 2445 }
+const TENGAH_6: readonly Titik[] = [[200, 1672], [200, 1724], [547, 1652], [547, 1704], [884, 1647], [884, 1699], [1191, 1652], [1191, 1704], [197, 1622]]
+const TENGAH_8: readonly Titik[] = [[1835.5, 1739], [2075.5, 1744], [2329.5, 1739], [2574.5, 1739], [2819.5, 1739], [3069.5, 1739], [3073.5, 1619]]
 
 /** Middles of the 26 tables in the units of the Lantai 2 drawing, clear of the stairs, the rail seats and the operator. */
 const LETAK: Letak[] = [
   ...[0, 1, 2, 3, 4].map(i => ({ label: `${51 + i}`, x: 88, y: 150 + i * 228, w: 110, h: 60, kursi: ATAS_BAWAH, area: 'Reguler kiri' })),
   ...TENGAH_6.map(([x, y], i) => ({ label: `${61 + i}`, x, y, ...MEJA_6, kursi: BERDUA, area: 'Reguler belakang kiri' })),
   ...[0, 1, 2, 3, 4].map(i => ({ label: `${71 + i}`, x: 3075, y: 150 + i * 228, w: 120, h: 75, kursi: ATAS_BAWAH, area: 'Reguler kanan' })),
-  ...Array.from({ length: 7 }, (_, i) => ({ label: `${81 + i}`, ...diDenah(BARIS_8.x0 + i * (BARIS_8.x1 - BARIS_8.x0) / 6, BARIS_8.y), w: 75, h: 120, kursi: KIRI_KANAN, area: 'Reguler belakang kanan' })),
+  ...TENGAH_8.map(([x, y], i) => ({ label: `${81 + i}`, x, y, w: 75, h: 120, kursi: KIRI_KANAN, area: 'Reguler belakang kanan' })),
 ]
 export const JUMLAH_MEJA_REGULER = LETAK.length
 export const JUMLAH_KURSI_REGULER = LETAK.reduce((n, l) => n + l.kursi.length, 0)

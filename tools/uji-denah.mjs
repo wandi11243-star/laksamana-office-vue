@@ -153,5 +153,12 @@ cek('rupa: nama tamu tidak pernah ada di papan', ['31', '21', '22', '23', '24', 
 cek('rupa: meja tanpa kapasitas tidak tertulis "pax" kosong', [P.rupaMeja(stat('31'), '', TGL).teks, P.paxTeks(''), P.paxTeks('10-12'), P.paxTeks(4)], ['Kosong', '', '10 - 12 pax', '4 pax'])
 cek('rupa: semua kelompok ada di bar status', ['kosong', 'terpilih', 'pending', 'confirmed', 'datang', 'sharing', 'dipesan', 'terkunci'].every(k => P.KELOMPOK_MEJA.some(x => x.nilai === k && x.label)), true)
 
+// --- names on the ticket plan's tables --------------------------------------------
+const E = await import('../app/utils/event-denah.ts')
+const nm = (label, w, h) => E.namaDiMeja({ label, w, h }, 34)
+cek('nama meja: muat = satu baris, ukuran biasa', [nm('31', 92, 190), nm('EX 15', 92, 210), nm('EX 8', 76, 50)], [{ baris: ['31'], huruf: 34 }, { baris: ['EX 15'], huruf: 34 }, { baris: ['EX 8'], huruf: 34 }])
+cek('nama meja: EX 10 di meja 50 cm = dua baris yang muat', (({ baris, huruf }) => [baris, huruf * 2 * 0.66 <= 50, huruf * 2 <= 76, huruf >= 24])(nm('EX 10', 50, 76)), [['EX', '10'], true, true, true])
+cek('nama meja: KC 1 tetap satu baris, mengecil', (({ baris, huruf }) => [baris, huruf < 34, huruf >= 24])(nm('KC 1', 70, 70)), [['KC 1'], true, true])
+
 console.log(`${ok} lulus, ${gagal} gagal`)
 if (gagal) process.exit(1)

@@ -5,7 +5,7 @@
 -->
 <script setup lang="ts">
 import { useEventListener, useResizeObserver } from '@vueuse/core'
-import { STATUS_KURSI, kunciMeja, rapatkanDenah, ringkasMeja, bernama, titikWajik, ukuranDenah, urutArea, warnaArea } from '~/utils/event-denah'
+import { STATUS_KURSI, kunciMeja, namaDiMeja, rapatkanDenah, ringkasMeja, bernama, titikWajik, ukuranDenah, urutArea, warnaArea } from '~/utils/event-denah'
 import type { ObjekDenah } from '~/utils/event-denah'
 import { mejaReguler } from '~/utils/event-reguler'
 
@@ -54,8 +54,12 @@ const meja = computed(() => tampil.value.filter(o => o.kind === 'table').map((o)
   if (!kursi.length && mejaReguler(o)) return { o, kursi, total: 0, kosong: 0, keadaan: 'kosong' as const, teks: 'Regular' }
   return { o, kursi, ...ringkasMeja(kursi) }
 }))
-/** A table too small for the second line (61–69 on Lantai 2, two rows close together) shows its number only. */
-const tulisan = (m: { o: ObjekDenah, teks: string }) => (m.o.w >= 50 && m.o.h > 50 ? m.teks : '')
+const nama = (o: ObjekDenah) => namaDiMeja(o, lebarKursi.value * 0.78)
+/**
+ * A table too small for the second line (61–69 on Lantai 2, two rows close together, or a name that takes two lines
+ * itself, EX 1–10) shows its name only: the colour and the chairs still tell the rest.
+ */
+const tulisan = (m: { o: ObjekDenah, teks: string }) => (m.o.w >= 50 && m.o.h > 50 && nama(m.o).baris.length === 1 ? m.teks : '')
 const area = computed(() => urutArea(tampil.value.filter(o => o.kind === 'area' && o.shape !== 'circle')))
 /** A name in a tall narrow strip reads from bottom to top. */
 const tegak = (a: ObjekDenah) => a.h > a.w * 2.5
@@ -312,9 +316,14 @@ defineExpose({ keObjek, letakKursi, paskan })
             text-anchor="middle"
             dominant-baseline="central"
             class="font-extrabold"
-            :font-size="lebarKursi * 0.78"
+            :font-size="nama(m.o).huruf"
             :class="WARNA_MEJA[m.keadaan][1]"
-          >{{ m.o.label }}</text>
+          ><tspan
+            v-for="(b, i) in nama(m.o).baris"
+            :key="i"
+            :x="m.o.x + m.o.w / 2"
+            :dy="i ? nama(m.o).huruf : -(nama(m.o).baris.length - 1) * nama(m.o).huruf / 2"
+          >{{ b }}</tspan></text>
           <text
             :x="m.o.x + m.o.w / 2"
             :y="m.o.y + m.o.h / 2 + lebarKursi * 0.42"

@@ -172,6 +172,17 @@ export const bernama = (o: { shape?: string }) => o.shape !== 'plain' && o.shape
 
 export const kunciMeja = (o: Pick<ObjekDenah, 'floor' | 'meja'>) => `${o.floor}|${o.meja}`
 
+/**
+ * A table's name as it fits on the table: on one line at the usual size, or else ("EX 10" on a table of 50 cm) a word a
+ * line and smaller. A letter is about half as wide as it is high, two thirds for a short word in capitals.
+ */
+export function namaDiMeja(o: Pick<ObjekDenah, 'label' | 'w' | 'h'>, huruf: number): { baris: string[], huruf: number } {
+  if (o.label.length * huruf * 0.52 <= o.w) return { baris: [o.label], huruf }
+  const baris = o.h > o.w ? o.label.split(' ') : [o.label]
+  const panjang = Math.max(...baris.map(b => b.length))
+  return { baris, huruf: Math.min(huruf, o.w * 0.8 / (panjang * (baris.length > 1 ? 0.66 : 0.52)), o.h * 0.8 / baris.length) }
+}
+
 /** A table's colour and caption from its seats: free, partly filled, or full in the colour of its one status. */
 export function ringkasMeja(kursi: ObjekDenah[]) {
   const total = kursi.length

@@ -74,19 +74,19 @@ function lukisCahaya(c: Lukis, atas: boolean) {
     kolam(c, X(-90), Z(1130), 2.6, HANGAT, 0.26)
     kolam(c, X(-90), Z(1490), 2.8, [255, 150, 200], 0.16)
     // strips under the treads
-    kolam(c, X((TANGGA_KIRI[0] + TANGGA_KIRI[2]) / 2), Z(2000), 3.2, KUNING, 0.36)
+    kolam(c, X((TANGGA_KIRI[0] + TANGGA_KIRI[2]) / 2), Z((TANGGA_KIRI[1] + TANGGA_KIRI[3]) / 2), 3.2, KUNING, 0.36)
     kolam(c, X((TANGGA_KANAN[0] + TANGGA_KANAN[2]) / 2), Z((TANGGA_KANAN[1] + TANGGA_KANAN[3]) / 2), 3.6, KUNING, 0.38)
     // the glass room keeps its own, whiter light
-    for (const y of [360, 820, 1240]) kolam(c, X((RUANG_KACA.kiri + RUANG_KACA.kanan) / 2), Z(y), 4, PUTIH, 0.26)
-    kolam(c, X(GEDUNG.kanan - 180), Z(1520), 2.4, PUTIH, 0.24)
+    for (const y of [320, 660, 1000]) kolam(c, X((RUANG_KACA.kiri + RUANG_KACA.kanan) / 2), Z(y), 4, PUTIH, 0.26)
+    kolam(c, X(GEDUNG.kanan - 180), Z(RUANG_KACA.belakang + 70), 2.4, PUTIH, 0.24)
   }
   else {
     for (const y of [180, 640, 1100, 1560]) {
       kolam(c, X(170), Z(y), 3.4, HANGAT, 0.2)
       kolam(c, X((BALKON.kanan + GEDUNG.kanan) / 2), Z(y), 3.6, KUNING, 0.26)
     }
-    for (const x of [200, 640, 1080, 2200, 2700, 3200]) kolam(c, X(x), Z(2470), 3.6, HANGAT, 0.27)
-    kolam(c, X(1750), Z(2420), 2.2, BIRU, 0.14)
+    for (const x of [200, 640, 1080, 2200, 2700, 3200]) kolam(c, X(x), Z(GEDUNG.belakang - 70), 3.6, HANGAT, 0.27)
+    kolam(c, X(1750), Z(GEDUNG.belakang - 120), 2.2, BIRU, 0.14)
   }
 }
 
